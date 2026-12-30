@@ -60,8 +60,8 @@ public final class AlterShardingTableReferenceRulesStatementAssert {
             assertNull(actual, assertContext.getText("Actual sharding table reference rule should not exist."));
         } else {
             assertNotNull(actual, assertContext.getText("Actual sharding table reference rule should exist."));
-            assertThat(assertContext.getText(String.format("Actual sharding table reference rule size should be %s , but it was %s", expected.size(), actual.size())),
-                    actual.size(), is(expected.size()));
+            assertThat(assertContext.getText(String.format("Actual sharding table reference rule size should be %s , but it was %s", expected.size(), actual.size())), actual.size(),
+                    is(expected.size()));
             int count = 0;
             for (TableReferenceRuleSegment each : actual) {
                 ShardingTableReferenceRuleAssert.assertIs(assertContext, each, expected.get(count));

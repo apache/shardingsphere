@@ -125,6 +125,7 @@ import org.apache.shardingsphere.sql.parser.statement.core.segment.generic.table
 import org.apache.shardingsphere.sql.parser.statement.core.util.IdentifierValueUtils;
 import org.apache.shardingsphere.sql.parser.statement.core.value.identifier.IdentifierValue;
 
+import javax.annotation.Nullable;
 import java.util.Collection;
 import java.util.LinkedList;
 import java.util.List;
@@ -161,8 +162,8 @@ public final class ShardingDistSQLStatementVisitor extends ShardingDistSQLStatem
         }
         SequenceKeyGenerateStrategyDefinitionContext definition = ctx.keyGenerateStrategyDefinition().sequenceKeyGenerateStrategyDefinition();
         return new CreateShardingKeyGenerateStrategyStatement(null != ctx.ifNotExists(), name,
-                new SequenceKeyGenerateStrategyDefinitionSegment(new IdentifierValue(definition.sequenceName().getText()).getValue(),
-                        getKeyGeneratorName(definition.keyGenerateAlgorithmDefinition()), getAlgorithmSegment(definition.keyGenerateAlgorithmDefinition())));
+                new SequenceKeyGenerateStrategyDefinitionSegment(new IdentifierValue(definition.sequenceName().getText()).getValue(), getKeyGeneratorName(definition.keyGenerateAlgorithmDefinition()),
+                        getAlgorithmSegment(definition.keyGenerateAlgorithmDefinition())));
     }
     
     @Override
@@ -181,8 +182,8 @@ public final class ShardingDistSQLStatementVisitor extends ShardingDistSQLStatem
         }
         SequenceKeyGenerateStrategyDefinitionContext definition = ctx.keyGenerateStrategyDefinition().sequenceKeyGenerateStrategyDefinition();
         return new AlterShardingKeyGenerateStrategyStatement(name,
-                new SequenceKeyGenerateStrategyDefinitionSegment(new IdentifierValue(definition.sequenceName().getText()).getValue(),
-                        getKeyGeneratorName(definition.keyGenerateAlgorithmDefinition()), getAlgorithmSegment(definition.keyGenerateAlgorithmDefinition())));
+                new SequenceKeyGenerateStrategyDefinitionSegment(new IdentifierValue(definition.sequenceName().getText()).getValue(), getKeyGeneratorName(definition.keyGenerateAlgorithmDefinition()),
+                        getAlgorithmSegment(definition.keyGenerateAlgorithmDefinition())));
     }
     
     @Override
@@ -263,8 +264,7 @@ public final class ShardingDistSQLStatementVisitor extends ShardingDistSQLStatem
     
     @Override
     public ASTNode visitDropShardingKeyGenerateStrategy(final DropShardingKeyGenerateStrategyContext ctx) {
-        return new DropShardingKeyGenerateStrategyStatement(null != ctx.ifExists(),
-                ctx.keyGenerateStrategyName().stream().map(IdentifierValueUtils::getValue).collect(Collectors.toList()));
+        return new DropShardingKeyGenerateStrategyStatement(null != ctx.ifExists(), ctx.keyGenerateStrategyName().stream().map(IdentifierValueUtils::getValue).collect(Collectors.toList()));
     }
     
     @Override
@@ -307,6 +307,7 @@ public final class ShardingDistSQLStatementVisitor extends ShardingDistSQLStatem
         return result;
     }
     
+    @Nullable
     private ASTNode visitAuditDefinition(final String tableName, final AuditDefinitionContext ctx) {
         if (null == ctx) {
             return null;
@@ -343,8 +344,8 @@ public final class ShardingDistSQLStatementVisitor extends ShardingDistSQLStatem
     public ASTNode visitKeyGenerateDefinition(final KeyGenerateDefinitionContext ctx) {
         return null == ctx
                 ? null
-                : new KeyGenerateStrategySegment(IdentifierValueUtils.getValue(ctx.columnName()),
-                        getAlgorithmSegment(ctx.keyGenerateAlgorithmDefinition()), getKeyGeneratorName(ctx.keyGenerateAlgorithmDefinition()));
+                : new KeyGenerateStrategySegment(IdentifierValueUtils.getValue(ctx.columnName()), getAlgorithmSegment(ctx.keyGenerateAlgorithmDefinition()),
+                        getKeyGeneratorName(ctx.keyGenerateAlgorithmDefinition()));
     }
     
     @Override
@@ -362,29 +363,32 @@ public final class ShardingDistSQLStatementVisitor extends ShardingDistSQLStatem
         return ctx.storageUnit().stream().map(IdentifierValueUtils::getValue).collect(Collectors.toList());
     }
     
+    private String buildShardingColumn(final AutoShardingColumnDefinitionContext ctx) {
+        return null == ctx.shardingColumn() ? null : IdentifierValueUtils.getValue(ctx.shardingColumn().columnName());
+    }
+    
+    private String buildShardingColumn(final ShardingColumnDefinitionContext ctx) {
+        String result = Optional.ofNullable(ctx.shardingColumn()).map(optional -> IdentifierValueUtils.getValue(optional.columnName()))
+                .orElseGet(() -> ctx.shardingColumns().columnName().stream().map(IdentifierValueUtils::getValue).collect(Collectors.joining(",")));
+        return result.isEmpty() ? null : result;
+    }
+    
     private Collection<String> getDataNodes(final DataNodesContext ctx) {
         return ctx.dataNode().stream().map(this::getIdentifierValueForDataNodes).collect(Collectors.toList());
     }
     
-    @Override
-    public ASTNode visitAlgorithmDefinition(final AlgorithmDefinitionContext ctx) {
-        return new AlgorithmSegment(IdentifierValueUtils.getValue(ctx.algorithmTypeName()), getProperties(ctx.propertiesDefinition()));
-    }
-    
-    private String getKeyGeneratorName(final KeyGenerateAlgorithmDefinitionContext ctx) {
-        return null == ctx.keyGeneratorName() ? null : IdentifierValueUtils.getValue(ctx.keyGeneratorName());
-    }
-    
-    private AlgorithmSegment getAlgorithmSegment(final KeyGenerateAlgorithmDefinitionContext ctx) {
-        return null == ctx.algorithmDefinition() ? null : (AlgorithmSegment) visit(ctx.algorithmDefinition());
-    }
-    
+    @Nullable
     private String getIdentifierValueForDataNodes(final ParseTree context) {
         if (null == context) {
             return null;
         }
         String value = new IdentifierValue(context.getText()).getValue();
         return value.startsWith("'") ? value.substring(1, value.length() - 1) : value.trim();
+    }
+    
+    @Override
+    public ASTNode visitAlgorithmDefinition(final AlgorithmDefinitionContext ctx) {
+        return new AlgorithmSegment(IdentifierValueUtils.getValue(ctx.algorithmTypeName()), getProperties(ctx.propertiesDefinition()));
     }
     
     private Properties getProperties(final PropertiesDefinitionContext ctx) {
@@ -396,6 +400,14 @@ public final class ShardingDistSQLStatementVisitor extends ShardingDistSQLStatem
             result.setProperty(QuoteCharacter.unwrapText(each.key.getText()), QuoteCharacter.unwrapText(each.value.getText()));
         }
         return result;
+    }
+    
+    private String getKeyGeneratorName(final KeyGenerateAlgorithmDefinitionContext ctx) {
+        return null == ctx.keyGeneratorName() ? null : IdentifierValueUtils.getValue(ctx.keyGeneratorName());
+    }
+    
+    private AlgorithmSegment getAlgorithmSegment(final KeyGenerateAlgorithmDefinitionContext ctx) {
+        return null == ctx.algorithmDefinition() ? null : (AlgorithmSegment) visit(ctx.algorithmDefinition());
     }
     
     @Override
@@ -446,16 +458,6 @@ public final class ShardingDistSQLStatementVisitor extends ShardingDistSQLStatem
     public ASTNode visitShowUnusedShardingAlgorithms(final ShowUnusedShardingAlgorithmsContext ctx) {
         return new ShowUnusedShardingAlgorithmsStatement(
                 null == ctx.databaseName() ? null : new FromDatabaseSegment(ctx.FROM().getSymbol().getStartIndex(), (DatabaseSegment) visit(ctx.databaseName())));
-    }
-    
-    private String buildShardingColumn(final AutoShardingColumnDefinitionContext ctx) {
-        return null == ctx.shardingColumn() ? null : IdentifierValueUtils.getValue(ctx.shardingColumn().columnName());
-    }
-    
-    private String buildShardingColumn(final ShardingColumnDefinitionContext ctx) {
-        String result = Optional.ofNullable(ctx.shardingColumn()).map(optional -> IdentifierValueUtils.getValue(optional.columnName()))
-                .orElseGet(() -> ctx.shardingColumns().columnName().stream().map(IdentifierValueUtils::getValue).collect(Collectors.joining(",")));
-        return result.isEmpty() ? null : result;
     }
     
     @Override

@@ -52,7 +52,7 @@ public final class DataSourceSegmentsConverter {
     
     @SuppressWarnings({"unchecked", "rawtypes", "CollectionWithoutInitialCapacity"})
     private static Map<String, Object> createProperties(final DatabaseType databaseType, final DataSourceSegment segment) {
-        Map<String, Object> result = new LinkedHashMap<>();
+        Map<String, Object> result = new LinkedHashMap<>(16);
         result.put("jdbcUrl", getURL(databaseType, segment));
         result.put("username", segment.getUser());
         result.put("password", segment.getPassword());

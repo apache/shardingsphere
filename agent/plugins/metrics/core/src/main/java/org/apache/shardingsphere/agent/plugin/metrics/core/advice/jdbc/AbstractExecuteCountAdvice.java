@@ -32,8 +32,8 @@ import java.util.Collections;
  */
 public abstract class AbstractExecuteCountAdvice extends AbstractInstanceMethodAdvice {
     
-    private final MetricConfiguration config = new MetricConfiguration("jdbc_statement_execute_total", MetricCollectorType.COUNTER,
-            "Total number of statement execute", Collections.singletonList("statement_type"));
+    private final MetricConfiguration config = new MetricConfiguration("jdbc_statement_execute_total", MetricCollectorType.COUNTER, "Total number of statement execute",
+            Collections.singletonList("statement_type"));
     
     @Override
     public void afterMethod(final TargetAdviceObject target, final TargetAdviceMethod method, final Object[] args, final Object result, final String pluginType) {

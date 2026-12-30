@@ -46,8 +46,7 @@ class ReadwriteSplittingLoadBalanceAlgorithmCompletionHandlerTest {
     
     @Test
     void assertSupportsWithAlgorithmResource() {
-        assertTrue(new ReadwriteSplittingLoadBalanceAlgorithmCompletionHandler().supports(createRequestContext(
-                ReadwriteSplittingFeatureDefinition.LOAD_BALANCE_ALGORITHM_PLUGINS_RESOURCE_URI)));
+        assertTrue(new ReadwriteSplittingLoadBalanceAlgorithmCompletionHandler().supports(createRequestContext(ReadwriteSplittingFeatureDefinition.LOAD_BALANCE_ALGORITHM_PLUGINS_RESOURCE_URI)));
     }
     
     @Test
@@ -75,8 +74,7 @@ class ReadwriteSplittingLoadBalanceAlgorithmCompletionHandlerTest {
     
     private MCPCompletionRequest createRequestContext(final String reference) {
         String referenceType = reference.startsWith("shardingsphere://") ? "resource" : "prompt";
-        return new MCPCompletionRequest(
-                new MCPCompletionTargetDescriptor(referenceType, reference, List.of(ReadwriteSplittingFeatureDefinition.LOAD_BALANCER_TYPE_FIELD), 50, Map.of()),
+        return new MCPCompletionRequest(new MCPCompletionTargetDescriptor(referenceType, reference, List.of(ReadwriteSplittingFeatureDefinition.LOAD_BALANCER_TYPE_FIELD), 50, Map.of()),
                 ReadwriteSplittingFeatureDefinition.LOAD_BALANCER_TYPE_FIELD, Map.of("database", "logic_db"));
     }
 }

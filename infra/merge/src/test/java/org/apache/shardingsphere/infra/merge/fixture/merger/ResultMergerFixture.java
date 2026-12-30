@@ -33,6 +33,9 @@ import java.util.List;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
+/**
+ * Result merger fixture.
+ */
 public final class ResultMergerFixture implements ResultMerger {
     
     @Override

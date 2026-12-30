@@ -18,11 +18,12 @@
 package org.apache.shardingsphere.mode.repository.standalone.jdbc;
 
 import com.zaxxer.hikari.HikariDataSource;
+import org.apache.shardingsphere.infra.spi.type.typed.TypedSPILoader;
 import org.apache.shardingsphere.infra.util.props.PropertiesBuilder;
 import org.apache.shardingsphere.infra.util.props.PropertiesBuilder.Property;
+import org.apache.shardingsphere.mode.repository.standalone.StandalonePersistRepository;
 import org.apache.shardingsphere.mode.repository.standalone.jdbc.sql.JDBCRepositorySQL;
 import org.apache.shardingsphere.mode.repository.standalone.jdbc.sql.JDBCRepositorySQLLoader;
-import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -35,7 +36,7 @@ import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.Statement;
-import java.util.List;
+import java.util.Collection;
 import java.util.Properties;
 
 import static org.hamcrest.MatcherAssert.assertThat;
@@ -70,27 +71,23 @@ class JDBCRepositoryTest {
     @Mock
     private ResultSet mockResultSet;
     
-    private MockedConstruction<HikariDataSource> mockedConstruction;
+    private HikariDataSource dataSource;
     
     private JDBCRepository repository;
     
     @BeforeEach
     void setup() throws SQLException {
-        mockedConstruction = mockConstruction(HikariDataSource.class, (mock, context) -> when(mock.getConnection()).thenReturn(mockJdbcConnection));
         when(mockJdbcConnection.createStatement()).thenReturn(mockStatement);
-        repository = new JDBCRepository();
         Properties props = PropertiesBuilder.build(
                 new Property("jdbc_url", "jdbc:h2:mem:config;DB_CLOSE_DELAY=0;DATABASE_TO_UPPER=false;MODE=MYSQL"),
                 new Property("username", "sa"),
                 new Property("password", ""),
                 new Property("provider", "H2"));
-        repository.init(props);
+        try (MockedConstruction<HikariDataSource> mockedConstruction = mockConstruction(HikariDataSource.class, (mock, context) -> when(mock.getConnection()).thenReturn(mockJdbcConnection))) {
+            repository = (JDBCRepository) TypedSPILoader.getService(StandalonePersistRepository.class, "JDBC", props);
+            dataSource = mockedConstruction.constructed().get(0);
+        }
         repositorySQL = JDBCRepositorySQLLoader.load("H2");
-    }
-    
-    @AfterEach
-    void tearDown() {
-        mockedConstruction.close();
     }
     
     @Test
@@ -151,7 +148,7 @@ class JDBCRepositoryTest {
         when(mockPreparedStatement.executeQuery()).thenReturn(mockResultSet);
         when(mockResultSet.next()).thenReturn(true, true, true, false);
         when(mockResultSet.getString("key")).thenReturn("parent1/test1", "parent1/test2", "");
-        List<String> actual = repository.getChildrenKeys("/testPath");
+        Collection<String> actual = repository.getChildrenKeys("/testPath");
         assertThat(actual.size(), is(2));
         assertTrue(actual.contains("test1"));
         assertTrue(actual.contains("test2"));
@@ -162,7 +159,7 @@ class JDBCRepositoryTest {
         when(mockJdbcConnection.prepareStatement(repositorySQL.getSelectByParentKeySQL())).thenReturn(mockPreparedStatement);
         when(mockPreparedStatement.executeQuery()).thenReturn(mockResultSet);
         when(mockResultSet.next()).thenThrow(new SQLException(""));
-        List<String> actual = repository.getChildrenKeys("key");
+        Collection<String> actual = repository.getChildrenKeys("key");
         assertTrue(actual.isEmpty());
     }
     
@@ -190,13 +187,13 @@ class JDBCRepositoryTest {
         String key = "/parent/child/test1";
         String value = "test1_content";
         repository.persist(key, value);
-        int depthOfDirectory = (int) key.chars().filter(each -> each == '/').count();
+        int depthOfDirectory = (int) key.chars().filter(each -> '/' == each).count();
         int beginIndex = 0;
         String parentDirectory = "/";
         for (int i = 0; i < depthOfDirectory; i++) {
             int separatorIndex = key.indexOf('/', beginIndex);
             int nextSeparatorIndex = key.indexOf('/', separatorIndex + 1);
-            if (nextSeparatorIndex == -1) {
+            if (-1 == nextSeparatorIndex) {
                 nextSeparatorIndex = key.length();
             }
             String directoryPath = key.substring(0, nextSeparatorIndex);
@@ -290,7 +287,6 @@ class JDBCRepositoryTest {
     @Test
     void assertClose() {
         repository.close();
-        HikariDataSource hikariDataSource = mockedConstruction.constructed().get(0);
-        verify(hikariDataSource).close();
+        verify(dataSource).close();
     }
 }

@@ -53,8 +53,8 @@ public final class DistSQLUpdateExecuteEngine {
     
     private final DistSQLConnectionContext distsqlConnectionContext;
     
-    public DistSQLUpdateExecuteEngine(final DistSQLStatement sqlStatement, final String currentDatabaseName,
-                                      final ContextManager contextManager, final DistSQLConnectionContext distsqlConnectionContext) {
+    public DistSQLUpdateExecuteEngine(final DistSQLStatement sqlStatement, final String currentDatabaseName, final ContextManager contextManager,
+                                      final DistSQLConnectionContext distsqlConnectionContext) {
         this.sqlStatement = sqlStatement;
         this.contextManager = contextManager;
         databaseName = DatabaseNameUtils.getDatabaseName(sqlStatement, currentDatabaseName);

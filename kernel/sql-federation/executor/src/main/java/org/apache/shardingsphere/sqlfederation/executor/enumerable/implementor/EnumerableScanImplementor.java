@@ -93,13 +93,12 @@ public final class EnumerableScanImplementor implements ScanImplementor {
             return createMemoryEnumerable(sqlStatementContext, databaseType, table);
         }
         QueryContext scanQueryContext = createQueryContext(queryContext.getMetaData(), scanContext, databaseType, queryContext.isUseCache());
-        ExecutionContext executionContext = new KernelProcessor().generateExecutionContext(
-                scanQueryContext, queryContext.getMetaData().getGlobalRuleMetaData(), queryContext.getMetaData().getProps());
+        ExecutionContext executionContext = new KernelProcessor().generateExecutionContext(scanQueryContext, queryContext.getMetaData().getGlobalRuleMetaData(), queryContext.getMetaData().getProps());
         if (executorContext.isPreview()) {
             executorContext.getPreviewExecutionUnits().addAll(executionContext.getExecutionUnits());
             return createEmptyEnumerable();
         }
-        return createJDBCEnumerable(scanQueryContext, queryContext.getMetaData().getDatabase(executorContext.getCurrentDatabaseName()), executionContext);
+        return createJdbcEnumerable(scanQueryContext, queryContext.getMetaData().getDatabase(executorContext.getCurrentDatabaseName()), executionContext);
     }
     
     private Enumerable<Object> createMemoryEnumerable(final SQLStatementContext sqlStatementContext, final DatabaseType databaseType, final ShardingSphereTable table) {
@@ -148,7 +147,7 @@ public final class EnumerableScanImplementor implements ScanImplementor {
         };
     }
     
-    private AbstractEnumerable<Object> createJDBCEnumerable(final QueryContext queryContext, final ShardingSphereDatabase database, final ExecutionContext executionContext) {
+    private AbstractEnumerable<Object> createJdbcEnumerable(final QueryContext queryContext, final ShardingSphereDatabase database, final ExecutionContext executionContext) {
         return new AbstractEnumerable<Object>() {
             
             @SneakyThrows(SQLException.class)
@@ -159,8 +158,8 @@ public final class EnumerableScanImplementor implements ScanImplementor {
                 setParameters(executionGroupContext.getInputGroups());
                 ShardingSpherePreconditions.checkState(!ProcessRegistry.getInstance().get(executorContext.getProcessId()).isInterrupted(), SQLExecutionInterruptedException::new);
                 processEngine.executeSQL(executionGroupContext, queryContext);
-                List<QueryResult> queryResults = executorContext.getJdbcExecutor().execute(
-                        executionGroupContext, executorContext.getQueryCallback()).stream().map(QueryResult.class::cast).collect(Collectors.toList());
+                List<QueryResult> queryResults = executorContext.getJdbcExecutor().execute(executionGroupContext,
+                        executorContext.getQueryCallback()).stream().map(QueryResult.class::cast).collect(Collectors.toList());
                 MergeEngine mergeEngine = new MergeEngine(queryContext.getMetaData(), database, queryContext.getMetaData().getProps(), queryContext.getConnectionContext());
                 MergedResult mergedResult = mergeEngine.merge(queryResults, queryContext);
                 Collection<Statement> statements = getStatements(executionGroupContext.getInputGroups());
@@ -185,19 +184,27 @@ public final class EnumerableScanImplementor implements ScanImplementor {
     private Collection<Statement> getStatements(final Collection<ExecutionGroup<JDBCExecutionUnit>> inputGroups) {
         Collection<Statement> result = new LinkedList<>();
         for (ExecutionGroup<JDBCExecutionUnit> each : inputGroups) {
-            for (JDBCExecutionUnit executionUnit : each.getInputs()) {
-                result.add(executionUnit.getStorageResource());
-            }
+            collectStatements(result, each);
         }
         return result;
     }
     
+    private void collectStatements(final Collection<Statement> statements, final ExecutionGroup<JDBCExecutionUnit> group) {
+        for (JDBCExecutionUnit each : group.getInputs()) {
+            statements.add(each.getStorageResource());
+        }
+    }
+    
     private void setParameters(final Collection<ExecutionGroup<JDBCExecutionUnit>> inputGroups) {
         for (ExecutionGroup<JDBCExecutionUnit> each : inputGroups) {
-            for (JDBCExecutionUnit executionUnit : each.getInputs()) {
-                if (executionUnit.getStorageResource() instanceof PreparedStatement) {
-                    setParameters((PreparedStatement) executionUnit.getStorageResource(), executionUnit.getExecutionUnit().getSqlUnit().getParameters());
-                }
+            setParameters(each);
+        }
+    }
+    
+    private void setParameters(final ExecutionGroup<JDBCExecutionUnit> group) {
+        for (JDBCExecutionUnit each : group.getInputs()) {
+            if (each.getStorageResource() instanceof PreparedStatement) {
+                setParameters((PreparedStatement) each.getStorageResource(), each.getExecutionUnit().getSqlUnit().getParameters());
             }
         }
     }

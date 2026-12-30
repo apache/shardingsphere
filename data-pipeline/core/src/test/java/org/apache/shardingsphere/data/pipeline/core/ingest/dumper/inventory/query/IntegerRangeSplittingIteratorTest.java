@@ -79,8 +79,8 @@ class IntegerRangeSplittingIteratorTest {
     
     @Test
     void assertBigIntegerRange() {
-        IntegerRangeSplittingIterator iterator = new IntegerRangeSplittingIterator(
-                new BigInteger("1234567890123456789012345678"), new BigInteger("1234567890123456789032345678"), new BigInteger("10000000"));
+        IntegerRangeSplittingIterator iterator = new IntegerRangeSplittingIterator(new BigInteger("1234567890123456789012345678"), new BigInteger("1234567890123456789032345678"),
+                new BigInteger("10000000"));
         List<Range<BigInteger>> actual = new LinkedList<>();
         while (iterator.hasNext()) {
             actual.add(iterator.next());

@@ -25,6 +25,7 @@ import org.apache.shardingsphere.infra.binder.context.statement.type.dml.SelectS
 import org.apache.shardingsphere.infra.metadata.statistics.collector.DialectDatabaseStatisticsCollector;
 import org.apache.shardingsphere.infra.spi.type.typed.TypedSPILoader;
 import org.apache.shardingsphere.proxy.backend.handler.admin.executor.DatabaseAdminExecutor;
+import org.apache.shardingsphere.proxy.backend.handler.admin.executor.DatabaseAdminExecutorCreator;
 import org.apache.shardingsphere.proxy.backend.handler.admin.executor.DatabaseMetaDataExecutor;
 import org.apache.shardingsphere.proxy.backend.opengauss.handler.admin.executor.OpenGaussSelectDatCompatibilityExecutor;
 import org.apache.shardingsphere.proxy.backend.opengauss.handler.admin.executor.OpenGaussSelectPasswordDeadlineExecutor;
@@ -57,12 +58,14 @@ import static org.mockito.Mockito.when;
 @StaticMockSettings(DatabaseTypedSPILoader.class)
 class OpenGaussAdminExecutorCreatorTest {
     
+    private final DatabaseAdminExecutorCreator creator = DatabaseTypedSPILoader.getService(DatabaseAdminExecutorCreator.class, TypedSPILoader.getService(DatabaseType.class, "openGauss"));
+    
     @Test
     void assertCreateExecutorForSelectDatCompatibilityFromPgDatabase() {
         String sql = "SELECT datcompatibility FROM pg_database WHERE datname='sharding_db'";
         String databaseName = "postgres";
         SelectStatementContext selectStatementContext = mockSelectStatementContext("pg_catalog", "pg_database", "datcompatibility");
-        Optional<DatabaseAdminExecutor> actual = new OpenGaussAdminExecutorCreator().create(selectStatementContext, sql, databaseName, Collections.emptyList());
+        Optional<DatabaseAdminExecutor> actual = creator.create(selectStatementContext, sql, databaseName, Collections.emptyList());
         assertTrue(actual.isPresent());
         assertThat(actual.get(), isA(OpenGaussSelectDatCompatibilityExecutor.class));
     }
@@ -73,7 +76,7 @@ class OpenGaussAdminExecutorCreatorTest {
         String sql = "SELECT relname FROM pg_class";
         String databaseName = "postgres";
         SelectStatementContext selectStatementContext = mockSelectStatementContext("pg_catalog", "pg_class", null);
-        Optional<DatabaseAdminExecutor> actual = new OpenGaussAdminExecutorCreator().create(selectStatementContext, sql, databaseName, Collections.emptyList());
+        Optional<DatabaseAdminExecutor> actual = creator.create(selectStatementContext, sql, databaseName, Collections.emptyList());
         assertFalse(actual.isPresent());
     }
     
@@ -82,7 +85,7 @@ class OpenGaussAdminExecutorCreatorTest {
         initDialectDatabaseStatisticsCollector(false);
         String sql = "SELECT * FROM pg_type";
         SelectStatementContext selectStatementContext = mockSelectStatementContext("pg_catalog", "pg_type", null);
-        Optional<DatabaseAdminExecutor> actual = new OpenGaussAdminExecutorCreator().create(selectStatementContext, sql, "postgres", Collections.emptyList());
+        Optional<DatabaseAdminExecutor> actual = creator.create(selectStatementContext, sql, "postgres", Collections.emptyList());
         assertTrue(actual.isPresent());
         assertThat(actual.get(), isA(DatabaseMetaDataExecutor.class));
     }
@@ -120,9 +123,8 @@ class OpenGaussAdminExecutorCreatorTest {
     
     private void assertCreateExecutorForFunction(final String sql, final String expression, final Class<?> type) {
         SelectStatementContext selectStatementContext = mock(SelectStatementContext.class, RETURNS_DEEP_STUBS);
-        when(selectStatementContext.getSqlStatement().getProjections().getProjections())
-                .thenReturn(Collections.singletonList(new ExpressionProjectionSegment(-1, -1, expression)));
-        Optional<DatabaseAdminExecutor> actual = new OpenGaussAdminExecutorCreator().create(selectStatementContext, sql, "postgres", Collections.emptyList());
+        when(selectStatementContext.getSqlStatement().getProjections().getProjections()).thenReturn(Collections.singletonList(new ExpressionProjectionSegment(-1, -1, expression)));
+        Optional<DatabaseAdminExecutor> actual = creator.create(selectStatementContext, sql, "postgres", Collections.emptyList());
         assertTrue(actual.isPresent());
         assertThat(actual.get(), isA(type));
     }

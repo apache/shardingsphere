@@ -32,6 +32,7 @@ import java.util.stream.Stream;
 import static org.hamcrest.MatcherAssert.assertThat;
 import static org.hamcrest.Matchers.is;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class FirebirdParseBatchBlrTest {
     
@@ -56,8 +57,8 @@ class FirebirdParseBatchBlrTest {
     
     @ParameterizedTest(name = "{0}")
     @MethodSource("validSingleFieldArguments")
-    void assertParseSingleField(final String name, final int version, final byte[] fieldBlr, final FirebirdBinaryColumnType expectedType,
-                                final int expectedLength, final int expectedScale, final int expectedMessageLength, final int expectedNetLength) {
+    void assertParseSingleField(final String name, final int version, final byte[] fieldBlr, final FirebirdBinaryColumnType expectedType, final int expectedLength, final int expectedScale,
+                                final int expectedMessageLength, final int expectedNetLength) {
         ByteBuf blr = createBlr(version, fieldBlr, 2);
         FirebirdParseBatchBlr actual = FirebirdParseBatchBlr.parse(blr, blr.readableBytes());
         assertThat(actual.getFields().size(), is(1));
@@ -70,7 +71,7 @@ class FirebirdParseBatchBlrTest {
     void assertParseEmptyMessage() {
         ByteBuf blr = createBlr(BlrConstants.blr_version4, new byte[0], 0);
         FirebirdParseBatchBlr actual = FirebirdParseBatchBlr.parse(blr, blr.readableBytes());
-        assertThat(actual.getFields().size(), is(0));
+        assertTrue(actual.getFields().isEmpty());
         assertThat(actual.getMessageLength(), is(0));
         assertThat(actual.getNetLength(), is(0));
     }
@@ -145,10 +146,20 @@ class FirebirdParseBatchBlrTest {
                 Arguments.of("boolean", BlrConstants.blr_version5, field(BlrConstants.blr_bool), FirebirdBinaryColumnType.BOOLEAN, 1, 0, 4, 4));
     }
     
+    private static byte[] field(final int... values) {
+        byte[] result = new byte[values.length + 2];
+        for (int i = 0; i < values.length; i++) {
+            result[i] = (byte) values[i];
+        }
+        result[values.length] = (byte) BlrConstants.blr_short;
+        return result;
+    }
+    
     private static Stream<Arguments> blobFieldArguments() {
         return Stream.of(
                 Arguments.of("blob2", new byte[]{(byte) BlrConstants.blr_blob2, 0, 0, 0, 0, (byte) BlrConstants.blr_short, 0}, 0),
-                Arguments.of("quad", new byte[]{(byte) BlrConstants.blr_quad, -3, (byte) BlrConstants.blr_short, 0}, -3));
+                Arguments.of("quad", new byte[]{(byte) BlrConstants.blr_quad, -3, (byte) BlrConstants.blr_short, 0}, -3),
+                Arguments.of("unscaled quad", new byte[]{(byte) BlrConstants.blr_quad, 0, (byte) BlrConstants.blr_short, 0}, 0));
     }
     
     private static Stream<Arguments> invalidTerminatorArguments() {
@@ -173,25 +184,16 @@ class FirebirdParseBatchBlrTest {
                 Arguments.of("missing_message", header(BlrConstants.blr_version5, BlrConstants.blr_begin, BlrConstants.blr_end), 6, "Expected blr_message"));
     }
     
+    private static byte[] header(final int version, final int begin, final int message) {
+        return append(messageHeader(version, begin, message), 0, 0);
+    }
+    
     private static Stream<Arguments> truncatedBlrArguments() {
         return Stream.of(
                 Arguments.of("missing_count", new byte[]{(byte) BlrConstants.blr_version5, (byte) BlrConstants.blr_begin, (byte) BlrConstants.blr_message, 0}),
                 Arguments.of("truncated_text_length", append(messageHeader(BlrConstants.blr_version5, BlrConstants.blr_begin, BlrConstants.blr_message), 2, 0, BlrConstants.blr_text, 3)),
                 Arguments.of("truncated_null_indicator", append(messageHeader(BlrConstants.blr_version5, BlrConstants.blr_begin, BlrConstants.blr_message),
                         2, 0, BlrConstants.blr_long, 0, BlrConstants.blr_short)));
-    }
-    
-    private static byte[] field(final int... values) {
-        byte[] result = new byte[values.length + 2];
-        for (int i = 0; i < values.length; i++) {
-            result[i] = (byte) values[i];
-        }
-        result[values.length] = (byte) BlrConstants.blr_short;
-        return result;
-    }
-    
-    private static byte[] header(final int version, final int begin, final int message) {
-        return append(messageHeader(version, begin, message), 0, 0);
     }
     
     private static byte[] messageHeader(final int version, final int begin, final int message) {
@@ -212,8 +214,8 @@ class FirebirdParseBatchBlrTest {
                 .writeShortLE(fieldCount).writeBytes(fields).writeByte(BlrConstants.blr_end).writeByte(BlrConstants.blr_eoc);
     }
     
-    private static void assertDescriptor(final FirebirdBatchColumnDescriptor actual, final FirebirdBinaryColumnType expectedType,
-                                         final int expectedLength, final int expectedScale, final int expectedOffset) {
+    private static void assertDescriptor(final FirebirdBatchColumnDescriptor actual, final FirebirdBinaryColumnType expectedType, final int expectedLength, final int expectedScale,
+                                         final int expectedOffset) {
         assertThat(actual.getType(), is(expectedType));
         assertThat(actual.getLength(), is(expectedLength));
         assertThat(actual.getScale(), is(expectedScale));

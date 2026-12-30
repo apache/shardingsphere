@@ -40,7 +40,8 @@ class SQLTranslatorRuleConfigurationTest {
     private static Stream<Arguments> validRuleConfigurationArguments() {
         return Stream.of(
                 Arguments.of("Null type and properties", new SQLTranslatorRuleConfiguration(null, null, true)),
-                Arguments.of("Type and properties", new SQLTranslatorRuleConfiguration("FIXTURE", new Properties(), false)));
+                Arguments.of("Type and properties", new SQLTranslatorRuleConfiguration("FIXTURE", new Properties(), false)),
+                Arguments.of("Type without properties", new SQLTranslatorRuleConfiguration("FIXTURE", null, true)));
     }
     
     @ParameterizedTest(name = "{0}")

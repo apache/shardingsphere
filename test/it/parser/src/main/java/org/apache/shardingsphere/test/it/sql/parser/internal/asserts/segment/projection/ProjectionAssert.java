@@ -125,13 +125,6 @@ public final class ProjectionAssert {
         SQLSegmentAssert.assertIs(assertContext, actual, expected);
     }
     
-    private static void assertSubqueryProjection(final SQLCaseAssertContext assertContext, final SubqueryProjectionSegment actual, final ExpectedSubqueryProjection expected) {
-        assertThat(assertContext.getText("Subquery projection alias assertion error: "), actual.getAliasName().orElse(null), is(expected.getAlias()));
-        String expectedText = SQLCaseType.LITERAL == assertContext.getCaseType() && null != expected.getLiteralText() ? expected.getLiteralText() : expected.getText();
-        assertThat(assertContext.getText("Subquery projection text assertion error: "), actual.getText(), is(expectedText));
-        SelectStatementAssert.assertIs(assertContext, actual.getSubquery().getSelect(), expected.getSubquery().getSelectTestCases());
-    }
-    
     private static void assertShorthandProjection(final SQLCaseAssertContext assertContext, final ShorthandProjectionSegment actual, final ExpectedShorthandProjection expected) {
         if (null == expected.getOwner()) {
             assertFalse(actual.getOwner().isPresent(), assertContext.getText("Actual owner should not exist."));
@@ -178,24 +171,6 @@ public final class ProjectionAssert {
         }
     }
     
-    private static void assertLeftParentheses(final SQLCaseAssertContext assertContext, final ColumnProjectionSegment actual, final ExpectedColumnProjection expected) {
-        if (null == expected.getLeftParentheses()) {
-            assertFalse(actual.getColumn().getLeftParentheses().isPresent(), assertContext.getText("Actual left parentheses should not exist."));
-        } else {
-            assertTrue(actual.getColumn().getLeftParentheses().isPresent(), assertContext.getText("Actual left parentheses should exist."));
-            ParenthesesAssert.assertIs(assertContext, actual.getColumn().getLeftParentheses().get(), expected.getLeftParentheses());
-        }
-    }
-    
-    private static void assertRightParentheses(final SQLCaseAssertContext assertContext, final ColumnProjectionSegment actual, final ExpectedColumnProjection expected) {
-        if (null == expected.getRightParentheses()) {
-            assertFalse(actual.getColumn().getRightParentheses().isPresent(), assertContext.getText("Actual right parentheses should not exist."));
-        } else {
-            assertTrue(actual.getColumn().getRightParentheses().isPresent(), assertContext.getText("Actual right parentheses should exist."));
-            ParenthesesAssert.assertIs(assertContext, actual.getColumn().getRightParentheses().get(), expected.getRightParentheses());
-        }
-    }
-    
     private static void assertAggregationProjection(final SQLCaseAssertContext assertContext, final AggregationProjectionSegment actual, final ExpectedAggregationProjection expected) {
         assertThat(assertContext.getText("Aggregation projection type assertion error: "), actual.getType().name(), is(expected.getType()));
         String expectedExpression = SQLCaseType.LITERAL == assertContext.getCaseType() && null != expected.getLiteralExpression() ? expected.getLiteralExpression() : expected.getExpression();
@@ -217,8 +192,8 @@ public final class ProjectionAssert {
         }
         if (expected instanceof ExpectedAggregationDistinctProjection) {
             assertTrue(actual instanceof AggregationDistinctProjectionSegment, assertContext.getText("Actual aggregation projection should be distinct."));
-            assertThat(assertContext.getText("Aggregation projection distinct inner expression assertion error: "),
-                    ((AggregationDistinctProjectionSegment) actual).getDistinctInnerExpression(), is(((ExpectedAggregationDistinctProjection) expected).getDistinctInnerExpression()));
+            assertThat(assertContext.getText("Aggregation projection distinct inner expression assertion error: "), ((AggregationDistinctProjectionSegment) actual).getDistinctInnerExpression(),
+                    is(((ExpectedAggregationDistinctProjection) expected).getDistinctInnerExpression()));
         } else {
             assertFalse(actual instanceof AggregationDistinctProjectionSegment, assertContext.getText("Actual aggregation projection should not be distinct."));
         }
@@ -236,11 +211,8 @@ public final class ProjectionAssert {
     }
     
     private static void assertExpressionProjection(final SQLCaseAssertContext assertContext, final ExpressionProjectionSegment actual, final ExpectedExpressionProjection expected) {
-        assertThat(assertContext.getText("Expression projection alias assertion error: "),
-                actual.getAliasName().orElse(null), is(expected.getAlias()));
-        String expectedText = SQLCaseType.LITERAL == assertContext.getCaseType() && null != expected.getLiteralText()
-                ? expected.getLiteralText()
-                : expected.getText();
+        assertThat(assertContext.getText("Expression projection alias assertion error: "), actual.getAliasName().orElse(null), is(expected.getAlias()));
+        String expectedText = SQLCaseType.LITERAL == assertContext.getCaseType() && null != expected.getLiteralText() ? expected.getLiteralText() : expected.getText();
         assertThat(assertContext.getText("Expression projection text assertion error: "), actual.getText(), is(expectedText));
         if (null != expected.getExpr()) {
             ExpressionAssert.assertExpression(assertContext, actual.getExpr(), expected.getExpr());
@@ -249,13 +221,38 @@ public final class ProjectionAssert {
     
     private static void assertTopProjection(final SQLCaseAssertContext assertContext, final TopProjectionSegment actual, final ExpectedTopProjection expected) {
         if (actual.getTop() instanceof NumberLiteralRowNumberValueSegment) {
-            assertThat(assertContext.getText("Expression projection top value assertion error: "),
-                    ((NumberLiteralRowNumberValueSegment) actual.getTop()).getValue(), is(expected.getTopValue().getValue()));
+            assertThat(assertContext.getText("Expression projection top value assertion error: "), ((NumberLiteralRowNumberValueSegment) actual.getTop()).getValue(),
+                    is(expected.getTopValue().getValue()));
         } else {
-            assertThat(assertContext.getText("Expression projection top parameter index assertion error: "),
-                    ((ParameterMarkerRowNumberValueSegment) actual.getTop()).getParameterIndex(), is(expected.getTopValue().getParameterIndex()));
+            assertThat(assertContext.getText("Expression projection top parameter index assertion error: "), ((ParameterMarkerRowNumberValueSegment) actual.getTop()).getParameterIndex(),
+                    is(expected.getTopValue().getParameterIndex()));
         }
         assertThat(assertContext.getText("Expression projection alias assertion error: "), actual.getAlias(), is(expected.getAlias()));
         SQLSegmentAssert.assertIs(assertContext, actual, expected);
+    }
+    
+    private static void assertSubqueryProjection(final SQLCaseAssertContext assertContext, final SubqueryProjectionSegment actual, final ExpectedSubqueryProjection expected) {
+        assertThat(assertContext.getText("Subquery projection alias assertion error: "), actual.getAliasName().orElse(null), is(expected.getAlias()));
+        String expectedText = SQLCaseType.LITERAL == assertContext.getCaseType() && null != expected.getLiteralText() ? expected.getLiteralText() : expected.getText();
+        assertThat(assertContext.getText("Subquery projection text assertion error: "), actual.getText(), is(expectedText));
+        SelectStatementAssert.assertIs(assertContext, actual.getSubquery().getSelect(), expected.getSubquery().getSelectTestCases());
+    }
+    
+    private static void assertLeftParentheses(final SQLCaseAssertContext assertContext, final ColumnProjectionSegment actual, final ExpectedColumnProjection expected) {
+        if (null == expected.getLeftParentheses()) {
+            assertFalse(actual.getColumn().getLeftParentheses().isPresent(), assertContext.getText("Actual left parentheses should not exist."));
+        } else {
+            assertTrue(actual.getColumn().getLeftParentheses().isPresent(), assertContext.getText("Actual left parentheses should exist."));
+            ParenthesesAssert.assertIs(assertContext, actual.getColumn().getLeftParentheses().get(), expected.getLeftParentheses());
+        }
+    }
+    
+    private static void assertRightParentheses(final SQLCaseAssertContext assertContext, final ColumnProjectionSegment actual, final ExpectedColumnProjection expected) {
+        if (null == expected.getRightParentheses()) {
+            assertFalse(actual.getColumn().getRightParentheses().isPresent(), assertContext.getText("Actual right parentheses should not exist."));
+        } else {
+            assertTrue(actual.getColumn().getRightParentheses().isPresent(), assertContext.getText("Actual right parentheses should exist."));
+            ParenthesesAssert.assertIs(assertContext, actual.getColumn().getRightParentheses().get(), expected.getRightParentheses());
+        }
     }
 }

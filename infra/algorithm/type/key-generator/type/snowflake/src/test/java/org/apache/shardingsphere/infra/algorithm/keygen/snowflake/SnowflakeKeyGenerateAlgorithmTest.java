@@ -65,8 +65,6 @@ class SnowflakeKeyGenerateAlgorithmTest {
     
     @Test
     void assertEpochShouldBeTimezoneIndependent() {
-        // The EPOCH is supposed to represent 2016-11-01 00:00:00 UTC.
-        // It MUST equal the UTC-based value regardless of system timezone.
         long expectedUtcEpoch = LocalDateTime.of(2016, 11, 1, 0, 0, 0).toInstant(ZoneOffset.UTC).toEpochMilli();
         assertThat(SnowflakeKeyGenerateAlgorithm.EPOCH, is(expectedUtcEpoch));
     }
@@ -100,7 +98,7 @@ class SnowflakeKeyGenerateAlgorithmTest {
     
     @Test
     void assertGenerateKeyWithSingleThread() {
-        SnowflakeKeyGenerateAlgorithm.setTimeService(new FixedTimeService(1));
+        SnowflakeKeyGenerateAlgorithm.setTimeService(mockTimeService(1));
         KeyGenerateAlgorithm algorithm = TypedSPILoader.getService(KeyGenerateAlgorithm.class, "SNOWFLAKE");
         if (algorithm instanceof ComputeNodeInstanceContextAware) {
             ((ComputeNodeInstanceContextAware) algorithm).setComputeNodeInstanceContext(INSTANCE);
@@ -111,9 +109,15 @@ class SnowflakeKeyGenerateAlgorithmTest {
         assertThat(actual, is(expected));
     }
     
+    private TimeService mockTimeService(final int expectedInvokedTimes) {
+        TimeService result = mock(TimeService.class);
+        when(result.getCurrentMillis()).thenAnswer(new FixedTimeService(expectedInvokedTimes));
+        return result;
+    }
+    
     @Test
     void assertLastDigitalOfGenerateKeySameMillisecond() {
-        SnowflakeKeyGenerateAlgorithm.setTimeService(new FixedTimeService(5));
+        SnowflakeKeyGenerateAlgorithm.setTimeService(mockTimeService(5));
         KeyGenerateAlgorithm algorithm = TypedSPILoader.getService(KeyGenerateAlgorithm.class, "SNOWFLAKE", PropertiesBuilder.build(new Property("max-vibration-offset", "3")));
         if (algorithm instanceof ComputeNodeInstanceContextAware) {
             ((ComputeNodeInstanceContextAware) algorithm).setComputeNodeInstanceContext(INSTANCE);
@@ -153,7 +157,7 @@ class SnowflakeKeyGenerateAlgorithmTest {
     
     @Test
     void assertGenerateKeyWithClockCallBack() {
-        TimeService timeService = new FixedTimeService(1);
+        TimeService timeService = mockTimeService(1);
         SnowflakeKeyGenerateAlgorithm.setTimeService(timeService);
         KeyGenerateAlgorithm algorithm = TypedSPILoader.getService(KeyGenerateAlgorithm.class, "SNOWFLAKE");
         if (algorithm instanceof ComputeNodeInstanceContextAware) {
@@ -168,7 +172,7 @@ class SnowflakeKeyGenerateAlgorithmTest {
     
     @Test
     void assertGenerateKeyWithClockCallBackBeyondTolerateTime() {
-        TimeService timeService = new FixedTimeService(1);
+        TimeService timeService = mockTimeService(1);
         SnowflakeKeyGenerateAlgorithm.setTimeService(timeService);
         KeyGenerateAlgorithm algorithm = TypedSPILoader.getService(KeyGenerateAlgorithm.class, "SNOWFLAKE", PropertiesBuilder.build(new Property("max-tolerate-time-difference-milliseconds", "0")));
         if (algorithm instanceof ComputeNodeInstanceContextAware) {
@@ -184,7 +188,7 @@ class SnowflakeKeyGenerateAlgorithmTest {
     
     @Test
     void assertGenerateKeyBeyondMaxSequencePerMilliSecond() {
-        TimeService timeService = new FixedTimeService(2);
+        TimeService timeService = mockTimeService(2);
         SnowflakeKeyGenerateAlgorithm.setTimeService(timeService);
         KeyGenerateAlgorithm algorithm = TypedSPILoader.getService(KeyGenerateAlgorithm.class, "SNOWFLAKE");
         if (algorithm instanceof ComputeNodeInstanceContextAware) {

@@ -23,7 +23,6 @@ import org.apache.shardingsphere.database.connector.core.type.DatabaseType;
 import org.apache.shardingsphere.infra.metadata.database.schema.model.ShardingSphereSchema;
 import org.apache.shardingsphere.infra.metadata.database.schema.model.ShardingSphereTable;
 import org.apache.shardingsphere.infra.metadata.identifier.DatabaseIdentifierContext;
-import org.apache.shardingsphere.infra.spi.type.typed.TypedSPILoader;
 import org.apache.shardingsphere.mcp.feature.encrypt.TestWorkflowSessionContext;
 import org.apache.shardingsphere.mcp.feature.encrypt.tool.model.EncryptWorkflowRequest;
 import org.apache.shardingsphere.mcp.support.database.metadata.TransactionCapability;
@@ -41,12 +40,9 @@ import org.apache.shardingsphere.mcp.support.workflow.model.WorkflowIssue;
 import org.apache.shardingsphere.mcp.support.workflow.model.WorkflowIssueCode;
 import org.apache.shardingsphere.mcp.support.workflow.model.WorkflowLifecycle;
 import org.apache.shardingsphere.mcp.support.workflow.service.WorkflowPlanPayloadBuilder;
-import org.junit.jupiter.api.AfterEach;
-import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.AdditionalAnswers;
 import org.mockito.MockedConstruction;
-import org.mockito.MockedStatic;
 
 import java.sql.Types;
 import java.util.List;
@@ -60,33 +56,18 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
-import static org.mockito.Mockito.CALLS_REAL_METHODS;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockConstruction;
-import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.when;
 import static org.mockito.Mockito.withSettings;
 
 class EncryptWorkflowPlanningServiceTest {
     
-    private MockedStatic<TypedSPILoader> typedSPILoader;
-    
-    @BeforeEach
-    void setUp() {
-        typedSPILoader = mockStatic(TypedSPILoader.class, CALLS_REAL_METHODS);
-    }
-    
-    @AfterEach
-    void tearDown() {
-        typedSPILoader.close();
-    }
-    
     @Test
     void assertPlanRejectsMissingPlanningContext() {
         EncryptWorkflowPlanningService service = createService(mock(EncryptRuleInspectionService.class), mock(EncryptAlgorithmRecommendationService.class),
                 mock(EncryptAlgorithmPropertyTemplateService.class), mock(EncryptRuleDistSQLPlanningService.class));
-        WorkflowContextSnapshot actual = service.plan(new TestWorkflowSessionContext(), mock(MCPMetadataQueryFacade.class), createQueryFacade(),
-                new EncryptWorkflowRequest());
+        WorkflowContextSnapshot actual = service.plan(new TestWorkflowSessionContext(), mock(MCPMetadataQueryFacade.class), createQueryFacade(), new EncryptWorkflowRequest());
         assertThat(actual.getStatus(), is("clarifying"));
         assertThat(actual.getIssues().getFirst().getCode(), is(WorkflowIssueCode.DATABASE_REQUIRED));
     }
@@ -122,8 +103,8 @@ class EncryptWorkflowPlanningServiceTest {
     void assertPlanRejectsLifecycleMismatchForCreate() {
         EncryptRuleInspectionService ruleInspectionService = mock(EncryptRuleInspectionService.class);
         when(ruleInspectionService.queryEncryptRules(any(), any(), any())).thenReturn(List.of(Map.of("logic_column", "phone")));
-        EncryptWorkflowPlanningService service = createService(ruleInspectionService, mock(EncryptAlgorithmRecommendationService.class),
-                mock(EncryptAlgorithmPropertyTemplateService.class), mock(EncryptRuleDistSQLPlanningService.class));
+        EncryptWorkflowPlanningService service = createService(ruleInspectionService, mock(EncryptAlgorithmRecommendationService.class), mock(EncryptAlgorithmPropertyTemplateService.class),
+                mock(EncryptRuleDistSQLPlanningService.class));
         EncryptWorkflowRequest request = createRequest("create");
         WorkflowContextSnapshot actual = service.plan(new TestWorkflowSessionContext(), createMetadataQueryFacade(), createQueryFacade(), request);
         assertThat(actual.getStatus(), is("failed"));
@@ -136,9 +117,8 @@ class EncryptWorkflowPlanningServiceTest {
         when(ruleInspectionService.queryEncryptRules(any(), any(), any())).thenReturn(List.of(Map.of("logic_column", "phone")));
         EncryptRuleDistSQLPlanningService ruleDistSQLPlanningService = mock(EncryptRuleDistSQLPlanningService.class);
         when(ruleDistSQLPlanningService.planEncryptDropRule(any())).thenReturn(List.of(new RuleArtifact("drop", "DROP ENCRYPT RULE `orders`")));
-        WorkflowContextSnapshot actual = createService(ruleInspectionService, mock(EncryptAlgorithmRecommendationService.class),
-                mock(EncryptAlgorithmPropertyTemplateService.class), ruleDistSQLPlanningService)
-                .plan(new TestWorkflowSessionContext(), createMetadataQueryFacade(), createQueryFacade(), createRequest("drop"));
+        WorkflowContextSnapshot actual = createService(ruleInspectionService, mock(EncryptAlgorithmRecommendationService.class), mock(EncryptAlgorithmPropertyTemplateService.class),
+                ruleDistSQLPlanningService).plan(new TestWorkflowSessionContext(), createMetadataQueryFacade(), createQueryFacade(), createRequest("drop"));
         assertThat(actual.getStatus(), is("planned"));
         assertThat(actual.getRuleArtifacts().size(), is(1));
         assertThat(actual.getIssues().getFirst().getCode(), is(WorkflowIssueCode.ENCRYPT_DROP_SCOPE_LIMITED));
@@ -150,9 +130,8 @@ class EncryptWorkflowPlanningServiceTest {
         EncryptWorkflowRequest request = createRequestWithoutProperties();
         request.setOperationType("");
         request.setNaturalLanguageIntent("opaque request text");
-        WorkflowContextSnapshot actual = createService(mock(EncryptRuleInspectionService.class), mock(EncryptAlgorithmRecommendationService.class),
-                mock(EncryptAlgorithmPropertyTemplateService.class), mock(EncryptRuleDistSQLPlanningService.class))
-                .plan(new TestWorkflowSessionContext(), mock(MCPMetadataQueryFacade.class), mock(MCPFeatureQueryFacade.class), request);
+        WorkflowContextSnapshot actual = createService(mock(EncryptRuleInspectionService.class), mock(EncryptAlgorithmRecommendationService.class), mock(EncryptAlgorithmPropertyTemplateService.class),
+                mock(EncryptRuleDistSQLPlanningService.class)).plan(new TestWorkflowSessionContext(), mock(MCPMetadataQueryFacade.class), mock(MCPFeatureQueryFacade.class), request);
         assertThat(actual.getStatus(), is("clarifying"));
         assertThat(actual.getClarifiedIntent().getOperationType(), is(""));
         assertThat(actual.getClarifiedIntent().getUnresolvedFields(), is(List.of(WorkflowFieldNames.OPERATION_TYPE)));
@@ -169,8 +148,7 @@ class EncryptWorkflowPlanningServiceTest {
         assertThat(actual.getStatus(), is(WorkflowLifecycle.STATUS_CLARIFYING));
         assertThat(actual.getClarifiedIntent().getUnresolvedFields(),
                 is(List.of(WorkflowFieldNames.REQUIRES_DECRYPT, WorkflowFieldNames.REQUIRES_EQUALITY_FILTER, WorkflowFieldNames.REQUIRES_LIKE_QUERY)));
-        assertThat(actual.getClarifiedIntent().getClarificationMessages(),
-                is(List.of("Do you need reversible decryption?", "Do you need equality query?", "Do you need LIKE query?")));
+        assertThat(actual.getClarifiedIntent().getClarificationMessages(), is(List.of("Do you need reversible decryption?", "Do you need equality query?", "Do you need LIKE query?")));
         assertTrue(actual.getRuleArtifacts().isEmpty());
     }
     
@@ -186,8 +164,7 @@ class EncryptWorkflowPlanningServiceTest {
             return List.of();
         });
         WorkflowContextSnapshot actual = createService(ruleInspectionService, algorithmRecommendationService, mock(EncryptAlgorithmPropertyTemplateService.class),
-                mock(EncryptRuleDistSQLPlanningService.class)).plan(new TestWorkflowSessionContext(), createMetadataQueryFacade(), createQueryFacade(),
-                        createRequest("create"));
+                mock(EncryptRuleDistSQLPlanningService.class)).plan(new TestWorkflowSessionContext(), createMetadataQueryFacade(), createQueryFacade(), createRequest("create"));
         assertThat(actual.getStatus(), is("clarifying"));
         assertThat(actual.getClarifiedIntent().getClarificationMessages().getFirst(), is("Please use an encrypt algorithm that is visible in the current Proxy and satisfies the requirements."));
     }
@@ -218,9 +195,7 @@ class EncryptWorkflowPlanningServiceTest {
     void assertPlanDoesNotApplyLikeQueryCandidateWithoutExplicitInput() {
         EncryptRuleInspectionService ruleInspectionService = mock(EncryptRuleInspectionService.class);
         when(ruleInspectionService.queryEncryptRules(any(), any(), any())).thenReturn(List.of());
-        when(ruleInspectionService.queryEncryptAlgorithms(any())).thenReturn(List.of(
-                Map.of("type", "AES", "supports_like", false),
-                Map.of("type", "FPE", "supports_like", true)));
+        when(ruleInspectionService.queryEncryptAlgorithms(any())).thenReturn(List.of(Map.of("type", "AES", "supports_like", false), Map.of("type", "FPE", "supports_like", true)));
         EncryptAlgorithmPropertyTemplateService propertyTemplateService = mock(EncryptAlgorithmPropertyTemplateService.class);
         when(propertyTemplateService.findRequirements(any(), any(), any())).thenReturn(List.of());
         EncryptWorkflowRequest request = createRequest("create");
@@ -249,8 +224,7 @@ class EncryptWorkflowPlanningServiceTest {
         request.setColumn("name");
         request.getOptions().setCipherColumnName("name_cipher");
         MCPMetadataQueryFacade metadataQueryFacade = createMetadataQueryFacade();
-        when(metadataQueryFacade.querySchemas(any())).thenReturn(List.of(new ShardingSphereSchema(
-                "public", mock(DatabaseType.class), List.of(createTableMetadata("t_user")), List.of())));
+        when(metadataQueryFacade.querySchemas(any())).thenReturn(List.of(new ShardingSphereSchema("public", mock(DatabaseType.class), List.of(createTableMetadata("t_user")), List.of())));
         WorkflowContextSnapshot actual = createService(ruleInspectionService, createPrimaryCandidateRecommendation(), new EncryptAlgorithmPropertyTemplateService(),
                 new EncryptRuleDistSQLPlanningService()).plan(new TestWorkflowSessionContext(), metadataQueryFacade, createQueryFacade(), request);
         String actualSQL = actual.getRuleArtifacts().getFirst().getSql();
@@ -282,9 +256,8 @@ class EncryptWorkflowPlanningServiceTest {
         when(ruleInspectionService.queryEncryptRules(any(), any(), any())).thenReturn(List.of(
                 Map.of("logic_column", "phone", "cipher_column", "phone_cipher"),
                 Map.of("logic_column", "email", "cipher_column", "email_cipher", "encryptor_type", "AES", "encryptor_props", "aes-key-value=old")));
-        WorkflowContextSnapshot actual = createService(ruleInspectionService, mock(EncryptAlgorithmRecommendationService.class),
-                mock(EncryptAlgorithmPropertyTemplateService.class), new EncryptRuleDistSQLPlanningService())
-                .plan(new TestWorkflowSessionContext(), createMetadataQueryFacade(), createQueryFacade(), createRequest("drop"));
+        WorkflowContextSnapshot actual = createService(ruleInspectionService, mock(EncryptAlgorithmRecommendationService.class), mock(EncryptAlgorithmPropertyTemplateService.class),
+                new EncryptRuleDistSQLPlanningService()).plan(new TestWorkflowSessionContext(), createMetadataQueryFacade(), createQueryFacade(), createRequest("drop"));
         assertThat(actual.getStatus(), is("clarifying"));
         assertThat(actual.getIssues().getFirst().getCode(), is(WorkflowIssueCode.ENCRYPT_RULE_REWRITE_LIMITED));
         assertTrue(actual.getRuleArtifacts().isEmpty());
@@ -293,9 +266,8 @@ class EncryptWorkflowPlanningServiceTest {
     @Test
     void assertPlanRejectsUnsupportedOperationType() {
         EncryptWorkflowRequest request = createRequest("replace");
-        WorkflowContextSnapshot actual = createService(mock(EncryptRuleInspectionService.class), mock(EncryptAlgorithmRecommendationService.class),
-                mock(EncryptAlgorithmPropertyTemplateService.class), mock(EncryptRuleDistSQLPlanningService.class))
-                .plan(new TestWorkflowSessionContext(), createMetadataQueryFacade(), createQueryFacade(), request);
+        WorkflowContextSnapshot actual = createService(mock(EncryptRuleInspectionService.class), mock(EncryptAlgorithmRecommendationService.class), mock(EncryptAlgorithmPropertyTemplateService.class),
+                mock(EncryptRuleDistSQLPlanningService.class)).plan(new TestWorkflowSessionContext(), createMetadataQueryFacade(), createQueryFacade(), request);
         assertThat(actual.getStatus(), is("failed"));
         assertThat(actual.getClarifiedIntent().getOperationType(), is(""));
         assertThat(actual.getIssues().getFirst().getCode(), is(WorkflowIssueCode.WORKFLOW_STATUS_INVALID));
@@ -372,8 +344,7 @@ class EncryptWorkflowPlanningServiceTest {
         MCPMetadataQueryFacade result = mock(MCPMetadataQueryFacade.class);
         when(result.queryDatabase(any())).thenReturn(Optional.of(createDatabaseMetadata()));
         when(result.querySchemas(any())).thenReturn(List.of(createSchemaMetadata()));
-        when(result.queryTableColumns(any(), any(), eq("orders"))).thenReturn(List.of(
-                createColumnMetadata("orders", "phone"), createColumnMetadata("orders", "email")));
+        when(result.queryTableColumns(any(), any(), eq("orders"))).thenReturn(List.of(createColumnMetadata("orders", "phone"), createColumnMetadata("orders", "email")));
         when(result.queryTableColumns(any(), any(), eq("t_user"))).thenReturn(List.of(createColumnMetadata("t_user", "name")));
         return result;
     }
@@ -399,19 +370,18 @@ class EncryptWorkflowPlanningServiceTest {
         return new MCPColumnMetadata(tableName, columnName, 1, Types.VARCHAR, "VARCHAR", Nullability.NULLABLE);
     }
     
-    private EncryptWorkflowPlanningService createService(final EncryptRuleInspectionService ruleInspectionService,
-                                                         final EncryptAlgorithmRecommendationService algorithmRecommendationService,
+    private EncryptWorkflowPlanningService createService(final EncryptRuleInspectionService ruleInspectionService, final EncryptAlgorithmRecommendationService algorithmRecommendationService,
                                                          final EncryptAlgorithmPropertyTemplateService algorithmPropertyTemplateService,
                                                          final EncryptRuleDistSQLPlanningService ruleDistSQLPlanningService) {
         try (
-                MockedConstruction<EncryptRuleInspectionService> ignoredInspectionService = mockConstruction(
-                        EncryptRuleInspectionService.class, withSettings().defaultAnswer(AdditionalAnswers.delegatesTo(ruleInspectionService)));
-                MockedConstruction<EncryptAlgorithmRecommendationService> ignoredRecommendationService = mockConstruction(
-                        EncryptAlgorithmRecommendationService.class, withSettings().defaultAnswer(AdditionalAnswers.delegatesTo(algorithmRecommendationService)));
-                MockedConstruction<EncryptAlgorithmPropertyTemplateService> ignoredPropertyTemplateService = mockConstruction(
-                        EncryptAlgorithmPropertyTemplateService.class, withSettings().defaultAnswer(AdditionalAnswers.delegatesTo(algorithmPropertyTemplateService)));
-                MockedConstruction<EncryptRuleDistSQLPlanningService> ignoredDistSQLPlanningService = mockConstruction(
-                        EncryptRuleDistSQLPlanningService.class, withSettings().defaultAnswer(AdditionalAnswers.delegatesTo(ruleDistSQLPlanningService)))) {
+                MockedConstruction<EncryptRuleInspectionService> ignoredInspectionService = mockConstruction(EncryptRuleInspectionService.class,
+                        withSettings().defaultAnswer(AdditionalAnswers.delegatesTo(ruleInspectionService)));
+                MockedConstruction<EncryptAlgorithmRecommendationService> ignoredRecommendationService = mockConstruction(EncryptAlgorithmRecommendationService.class,
+                        withSettings().defaultAnswer(AdditionalAnswers.delegatesTo(algorithmRecommendationService)));
+                MockedConstruction<EncryptAlgorithmPropertyTemplateService> ignoredPropertyTemplateService = mockConstruction(EncryptAlgorithmPropertyTemplateService.class,
+                        withSettings().defaultAnswer(AdditionalAnswers.delegatesTo(algorithmPropertyTemplateService)));
+                MockedConstruction<EncryptRuleDistSQLPlanningService> ignoredDistSQLPlanningService = mockConstruction(EncryptRuleDistSQLPlanningService.class,
+                        withSettings().defaultAnswer(AdditionalAnswers.delegatesTo(ruleDistSQLPlanningService)))) {
             return new EncryptWorkflowPlanningService();
         }
     }

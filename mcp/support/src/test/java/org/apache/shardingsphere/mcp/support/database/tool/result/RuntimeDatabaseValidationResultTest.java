@@ -38,8 +38,7 @@ class RuntimeDatabaseValidationResultTest {
     
     @Test
     void assertFailed() {
-        List<RuntimeDatabaseValidationCheckResult> checks = List.of(
-                RuntimeDatabaseValidationCheckResult.failed("jdbc_connectivity", "connection_failed", "Failed to open a JDBC connection."));
+        List<RuntimeDatabaseValidationCheckResult> checks = List.of(RuntimeDatabaseValidationCheckResult.failed("jdbc_connectivity", "connection_failed", "Failed to open a JDBC connection."));
         RuntimeDatabaseValidationResult actual = RuntimeDatabaseValidationResult.failed("logic_db", checks, "connection_failed");
         assertThat(actual.getStatus(), is("failed"));
         assertThat(actual.getDatabase(), is("logic_db"));

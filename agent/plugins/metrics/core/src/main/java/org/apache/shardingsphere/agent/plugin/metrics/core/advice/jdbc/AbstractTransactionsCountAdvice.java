@@ -32,8 +32,8 @@ import java.util.Collections;
  */
 public abstract class AbstractTransactionsCountAdvice extends AbstractInstanceMethodAdvice {
     
-    private final MetricConfiguration config = new MetricConfiguration("jdbc_transactions_total", MetricCollectorType.COUNTER,
-            "Total transactions of ShardingSphere-JDBC", Collections.singletonList("type"));
+    private final MetricConfiguration config = new MetricConfiguration("jdbc_transactions_total", MetricCollectorType.COUNTER, "Total transactions of ShardingSphere-JDBC",
+            Collections.singletonList("type"));
     
     @Override
     public void afterMethod(final TargetAdviceObject target, final TargetAdviceMethod method, final Object[] args, final Object result, final String pluginType) {

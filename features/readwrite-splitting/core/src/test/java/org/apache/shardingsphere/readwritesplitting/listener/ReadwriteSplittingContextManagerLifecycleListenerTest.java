@@ -56,8 +56,8 @@ class ReadwriteSplittingContextManagerLifecycleListenerTest {
     
     @ParameterizedTest(name = "{0}")
     @MethodSource("onInitializedArguments")
-    void assertOnInitialized(final String name, final Collection<String> databaseNames, final Map<String, DataSourceState> states,
-                             final List<String> expectedQualifiedDataSources, final List<DataSourceState> expectedStates, final int expectedUpdateCount) {
+    void assertOnInitialized(final String name, final Collection<String> databaseNames, final Map<String, DataSourceState> states, final List<String> expectedQualifiedDataSources,
+                             final List<DataSourceState> expectedStates, final int expectedUpdateCount) {
         ContextManager contextManager = mock(ContextManager.class, RETURNS_DEEP_STUBS);
         StaticDataSourceRuleAttribute attribute = mock(StaticDataSourceRuleAttribute.class);
         Map<String, QualifiedDataSourceState> qualifiedDataSourceStates = states.entrySet().stream().collect(Collectors.toMap(Entry::getKey, entry -> new QualifiedDataSourceState(entry.getValue())));

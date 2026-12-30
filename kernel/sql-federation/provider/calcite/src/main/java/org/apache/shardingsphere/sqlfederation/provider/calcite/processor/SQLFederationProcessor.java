@@ -119,7 +119,8 @@ public final class SQLFederationProcessor {
         DialectDatabaseMetaData dialectDatabaseMetaData = new DatabaseTypeRegistry(databaseType).getDialectDatabaseMetaData();
         String originalDatabase = tableSegment.getTableName().getTableBoundInfo().map(optional -> optional.getOriginalDatabase().getValue()).orElse(currentDatabaseName);
         String originalScheme = tableSegment.getTableName().getTableBoundInfo().map(optional -> optional.getOriginalSchema().getValue()).orElse(currentSchemaName);
-        SchemaPlus currentSchemaPlus = dialectDatabaseMetaData.getSchemaOption().getDefaultSchema().isPresent() ? getNestedSchemaPlus(schemaPlus, originalDatabase, originalScheme, sql)
+        SchemaPlus currentSchemaPlus = dialectDatabaseMetaData.getSchemaOption().getDefaultSchema().isPresent()
+                ? getNestedSchemaPlus(schemaPlus, originalDatabase, originalScheme, sql)
                 : getSchemaPlus(schemaPlus, originalDatabase, sql);
         return currentSchemaPlus.tables().get(tableSegment.getTableName().getIdentifier().getValue());
     }
@@ -162,15 +163,14 @@ public final class SQLFederationProcessor {
      * @param schemaPlus SQL federation schema
      * @return resultset
      */
-    public ResultSet executePlan(final SQLFederationExecutionPlan executionPlan,
-                                 final SQLFederationRelConverter converter, final SQLFederationContext federationContext, final SchemaPlus schemaPlus) {
+    public ResultSet executePlan(final SQLFederationExecutionPlan executionPlan, final SQLFederationRelConverter converter, final SQLFederationContext federationContext, final SchemaPlus schemaPlus) {
         Bindable<Object> executablePlan = SQLFederationExecutionPlan.toBindable(executionPlan.getPhysicalPlan(), Collections.emptyMap(), null, Prefer.ARRAY);
         SelectStatementContext selectStatementContext = (SelectStatementContext) federationContext.getQueryContext().getSqlStatementContext();
         Map<String, Object> params = createParameters(selectStatementContext, federationContext.getQueryContext().getParameters());
         Enumerator<Object> enumerator = executablePlan.bind(new ExecutorBindContext(converter, params)).enumerator();
         List<Projection> expandProjections = selectStatementContext.getProjectionsContext().getExpandProjections();
-        SQLFederationResultSet result = new SQLFederationResultSet(enumerator, schemaPlus, expandProjections,
-                selectStatementContext.getSqlStatement().getDatabaseType(), executionPlan.getResultColumnType(), federationContext.getProcessId());
+        SQLFederationResultSet result = new SQLFederationResultSet(enumerator, schemaPlus, expandProjections, selectStatementContext.getSqlStatement().getDatabaseType(),
+                executionPlan.getResultColumnType(), federationContext.getProcessId());
         if (federationContext.isPreview()) {
             federationContext.getPreviewExecutionUnits().addAll(executorContext.getPreviewExecutionUnits());
         }
@@ -197,9 +197,9 @@ public final class SQLFederationProcessor {
         return result;
     }
     
-    private void collectPaginationParameterIndexes(final Collection<Integer> result, final PaginationContext paginationContext) {
-        paginationContext.getOffsetParameterIndex().ifPresent(result::add);
-        paginationContext.getRowCountParameterIndex().ifPresent(result::add);
+    private void collectPaginationParameterIndexes(final Collection<Integer> paramIndexes, final PaginationContext paginationContext) {
+        paginationContext.getOffsetParameterIndex().ifPresent(paramIndexes::add);
+        paginationContext.getRowCountParameterIndex().ifPresent(paramIndexes::add);
     }
     
     private Object convertPaginationParameter(final Object value) {

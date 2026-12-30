@@ -20,6 +20,7 @@ package org.apache.shardingsphere.mcp.support.workflow.model;
 import lombok.Getter;
 import lombok.Setter;
 
+import javax.annotation.Nullable;
 import java.time.Instant;
 import java.util.Collection;
 import java.util.LinkedHashMap;
@@ -102,6 +103,7 @@ public final class WorkflowContextSnapshot {
         return result;
     }
     
+    @Nullable
     private static ClarifiedIntent copyClarifiedIntent(final ClarifiedIntent original) {
         if (null == original) {
             return null;
@@ -114,6 +116,7 @@ public final class WorkflowContextSnapshot {
         return result;
     }
     
+    @Nullable
     private static InteractionPlan copyInteractionPlan(final InteractionPlan original) {
         if (null == original) {
             return null;
@@ -130,10 +133,11 @@ public final class WorkflowContextSnapshot {
     }
     
     private static WorkflowIssue copyWorkflowIssue(final WorkflowIssue original) {
-        return new WorkflowIssue(original.getCode(), original.getSeverity(), original.getStage(), original.getMessage(),
-                original.getUserAction(), original.isRetryable(), copyMap(original.getDetails()));
+        return new WorkflowIssue(original.getCode(), original.getSeverity(), original.getStage(), original.getMessage(), original.getUserAction(), original.isRetryable(),
+                copyMap(original.getDetails()));
     }
     
+    @Nullable
     private static ValidationReport copyValidationReport(final ValidationReport original) {
         if (null == original) {
             return null;
@@ -147,6 +151,7 @@ public final class WorkflowContextSnapshot {
         return result;
     }
     
+    @Nullable
     private static ValidationSection copyValidationSection(final ValidationSection original) {
         if (null == original) {
             return null;

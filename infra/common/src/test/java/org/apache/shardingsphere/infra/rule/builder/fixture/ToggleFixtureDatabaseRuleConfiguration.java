@@ -25,6 +25,9 @@ import org.apache.shardingsphere.infra.config.rule.scope.DatabaseRuleConfigurati
 
 import javax.validation.constraints.NotBlank;
 
+/**
+ * Toggle fixture database rule configuration.
+ */
 @RequiredArgsConstructor
 public final class ToggleFixtureDatabaseRuleConfiguration implements DatabaseRuleConfiguration, EnhancedRuleConfiguration {
     

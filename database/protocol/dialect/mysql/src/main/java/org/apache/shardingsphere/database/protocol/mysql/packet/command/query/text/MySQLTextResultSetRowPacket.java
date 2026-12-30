@@ -19,6 +19,7 @@ package org.apache.shardingsphere.database.protocol.mysql.packet.command.query.t
 
 import com.google.common.io.ByteStreams;
 import com.google.common.io.CharStreams;
+import io.netty.buffer.ByteBuf;
 import lombok.Getter;
 import lombok.RequiredArgsConstructor;
 import org.apache.shardingsphere.database.protocol.mysql.packet.MySQLPacket;
@@ -58,6 +59,12 @@ public final class MySQLTextResultSetRowPacket extends MySQLPacket {
     public MySQLTextResultSetRowPacket(final MySQLPacketPayload payload, final int columnCount) {
         data = new ArrayList<>(columnCount);
         for (int i = 0; i < columnCount; i++) {
+            ByteBuf byteBuf = payload.getByteBuf();
+            if (NULL == byteBuf.getUnsignedByte(byteBuf.readerIndex())) {
+                payload.readInt1();
+                data.add(null);
+                continue;
+            }
             data.add(payload.readStringLenenc());
         }
     }
@@ -94,22 +101,6 @@ public final class MySQLTextResultSetRowPacket extends MySQLPacket {
             payload.writeStringLenenc(readClob((Clob) data));
         } else {
             payload.writeStringLenenc(data.toString());
-        }
-    }
-    
-    private byte[] readBlob(final Blob value) {
-        try (InputStream inputStream = value.getBinaryStream()) {
-            return ByteStreams.toByteArray(inputStream);
-        } catch (final IOException | SQLException ex) {
-            throw new UnknownSQLException(ex);
-        }
-    }
-    
-    private String readClob(final Clob value) {
-        try (Reader reader = value.getCharacterStream()) {
-            return CharStreams.toString(reader);
-        } catch (final IOException | SQLException ex) {
-            throw new UnknownSQLException(ex);
         }
     }
     
@@ -194,5 +185,21 @@ public final class MySQLTextResultSetRowPacket extends MySQLPacket {
             endIndex--;
         }
         return result.append(millisecondsText, 0, endIndex).toString();
+    }
+    
+    private byte[] readBlob(final Blob value) {
+        try (InputStream inputStream = value.getBinaryStream()) {
+            return ByteStreams.toByteArray(inputStream);
+        } catch (final IOException | SQLException ex) {
+            throw new UnknownSQLException(ex);
+        }
+    }
+    
+    private String readClob(final Clob value) {
+        try (Reader reader = value.getCharacterStream()) {
+            return CharStreams.toString(reader);
+        } catch (final IOException | SQLException ex) {
+            throw new UnknownSQLException(ex);
+        }
     }
 }

@@ -50,9 +50,7 @@ import static org.hamcrest.Matchers.is;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-@PipelineE2ESettings(database = {
-        @PipelineE2EDatabaseSettings(type = "PostgreSQL"),
-        @PipelineE2EDatabaseSettings(type = "openGauss")})
+@PipelineE2ESettings(database = {@PipelineE2EDatabaseSettings(type = "PostgreSQL"), @PipelineE2EDatabaseSettings(type = "openGauss")})
 @Slf4j
 class PostgreSQLMigrationGeneralE2EIT extends AbstractMigrationE2EIT {
     
@@ -68,8 +66,8 @@ class PostgreSQLMigrationGeneralE2EIT extends AbstractMigrationE2EIT {
             PipelineE2EDistSQLFacade distSQLFacade = new PipelineE2EDistSQLFacade(containerComposer, new MigrationJobType());
             distSQLFacade.alterPipelineRule();
             createSourceSchema(containerComposer, PipelineContainerComposer.SCHEMA_NAME);
-            IntPkLargeOrderDAO orderDAO = new IntPkLargeOrderDAO(containerComposer.getSourceDataSource(),
-                    containerComposer.getDatabaseType(), containerComposer.createQualifiedTableWithSchema(SOURCE_TABLE_NAME).format());
+            IntPkLargeOrderDAO orderDAO = new IntPkLargeOrderDAO(containerComposer.getSourceDataSource(), containerComposer.getDatabaseType(),
+                    containerComposer.createQualifiedTableWithSchema(SOURCE_TABLE_NAME).format());
             orderDAO.createTable();
             IntPkLargeOrderDAO publicOrderDAO = new IntPkLargeOrderDAO(containerComposer.getSourceDataSource(), containerComposer.getDatabaseType(), "public." + SOURCE_TABLE_NAME);
             publicOrderDAO.createTable();
@@ -109,8 +107,20 @@ class PostgreSQLMigrationGeneralE2EIT extends AbstractMigrationE2EIT {
             }
             assertTrue(distSQLFacade.listJobIds().isEmpty());
             containerComposer.assertGreaterThanOrderTableInitRows(jdbcDataSource, PipelineContainerComposer.TABLE_INIT_ROW_COUNT + 1, PipelineContainerComposer.SCHEMA_NAME);
-            assertThat("Replication slots count doesn't match, it might be not cleaned, run `SELECT * FROM pg_replication_slots;` in PostgreSQL to verify",
-                    getReplicationSlotsCount(containerComposer), is(replicationSlotsCount));
+            assertThat("Replication slots count doesn't match, it might be not cleaned, run `SELECT * FROM pg_replication_slots;` in PostgreSQL to verify", getReplicationSlotsCount(containerComposer),
+                    is(replicationSlotsCount));
+        }
+    }
+    
+    private int getReplicationSlotsCount(final PipelineContainerComposer containerComposer) throws SQLException {
+        try (
+                Connection connection = containerComposer.getSourceDataSource().getConnection();
+                Statement statement = connection.createStatement();
+                ResultSet resultSet = statement.executeQuery("SELECT COUNT(1) FROM pg_replication_slots")) {
+            if (!resultSet.next()) {
+                return 0;
+            }
+            return resultSet.getInt(1);
         }
     }
     
@@ -134,18 +144,6 @@ class PostgreSQLMigrationGeneralE2EIT extends AbstractMigrationE2EIT {
         String jobId = distSQLFacade.getJobIdByTableName("ds_0.test.t_order_item");
         distSQLFacade.waitJobIncrementalStageStarted(jobId);
         distSQLFacade.startCheckAndVerify(jobId, "DATA_MATCH");
-    }
-    
-    private int getReplicationSlotsCount(final PipelineContainerComposer containerComposer) throws SQLException {
-        try (
-                Connection connection = containerComposer.getSourceDataSource().getConnection();
-                Statement statement = connection.createStatement();
-                ResultSet resultSet = statement.executeQuery("SELECT COUNT(1) FROM pg_replication_slots")) {
-            if (!resultSet.next()) {
-                return 0;
-            }
-            return resultSet.getInt(1);
-        }
     }
     
     private static boolean isEnabled(final ExtensionContext context) {

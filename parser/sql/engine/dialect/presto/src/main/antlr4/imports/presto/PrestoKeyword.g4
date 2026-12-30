@@ -758,7 +758,7 @@ EXPORT
     ;
 
 EXTENDED
-    :  E X T E N D E D
+    : E X T E N D E D
     ;
 
 EXTENT_SIZE
@@ -3093,6 +3093,7 @@ JSON_CONTAINS
 JSON_CONTAINS_PATH
     : J S O N UL_ C O N T A I N S UL_ P A T H
     ;
+
 JSON_DEPTH
     : J S O N UL_ D E P T H
     ;

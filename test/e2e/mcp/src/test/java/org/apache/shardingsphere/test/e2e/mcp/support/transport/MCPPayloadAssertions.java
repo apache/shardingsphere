@@ -54,6 +54,10 @@ public final class MCPPayloadAssertions {
         assertThat(getItemValues(payload, key), is(expectedValues));
     }
     
+    private static List<String> getItemValues(final Map<String, Object> payload, final String key) {
+        return getItems(payload).stream().map(each -> String.valueOf(each.get(key))).toList();
+    }
+    
     /**
      * Get single item.
      *
@@ -76,10 +80,6 @@ public final class MCPPayloadAssertions {
      */
     public static Map<String, Object> findItem(final Map<String, Object> payload, final String key, final String expectedValue) {
         return getItems(payload).stream().filter(each -> expectedValue.equals(each.get(key))).findFirst().orElseThrow();
-    }
-    
-    private static List<String> getItemValues(final Map<String, Object> payload, final String key) {
-        return getItems(payload).stream().map(each -> String.valueOf(each.get(key))).toList();
     }
     
     private static List<Map<String, Object>> getItems(final Map<String, Object> payload) {

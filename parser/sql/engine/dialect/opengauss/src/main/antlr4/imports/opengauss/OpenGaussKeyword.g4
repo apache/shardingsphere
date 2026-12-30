@@ -1022,9 +1022,11 @@ DELIMITER
 CURSOR
     : C U R S O R
     ;
+
 EACH
     : E A C H
     ;
+
 EVENT
     : E V E N T
     ;

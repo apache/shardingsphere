@@ -41,12 +41,12 @@ public final class ShadowSelectStatementDataSourceMappingsRetriever extends Shad
     
     private final SelectStatementContext sqlStatementContext;
     
-    private final List<Object> parameters;
+    private final List<Object> params;
     
     public ShadowSelectStatementDataSourceMappingsRetriever(final SelectStatementContext sqlStatementContext, final List<Object> parameters) {
         super(ShadowOperationType.SELECT);
         this.sqlStatementContext = sqlStatementContext;
-        this.parameters = parameters;
+        params = parameters;
     }
     
     @Override
@@ -57,8 +57,8 @@ public final class ShadowSelectStatementDataSourceMappingsRetriever extends Shad
             if (1 != columns.size()) {
                 continue;
             }
-            ShadowExtractor.extractValues(each, parameters).map(values -> new ShadowColumnCondition(
-                    columns.iterator().next().getColumnBoundInfo().getOriginalTable().getValue(), shadowColumnName, values)).ifPresent(result::add);
+            ShadowExtractor.extractValues(each, params).map(optional -> new ShadowColumnCondition(columns.iterator().next().getColumnBoundInfo().getOriginalTable().getValue(), shadowColumnName,
+                    optional)).ifPresent(result::add);
         }
         return result;
     }

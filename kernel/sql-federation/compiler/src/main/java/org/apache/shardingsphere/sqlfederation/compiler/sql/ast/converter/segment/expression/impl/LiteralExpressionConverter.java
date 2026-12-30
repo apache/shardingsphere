@@ -128,8 +128,8 @@ public final class LiteralExpressionConverter {
             Timestamp timestamp = (Timestamp) segment.getLiterals();
             LocalDateTime dateTime = timestamp.toLocalDateTime();
             String fraction = literalValue.contains(".") ? literalValue.substring(literalValue.lastIndexOf('.') + 1) : "";
-            TimestampWithTimeZoneString timestampWithTimeZone = TimestampWithTimeZoneString.fromCalendarFields(toCalendar(dateTime.getYear(), dateTime.getMonthValue(),
-                    dateTime.getDayOfMonth(), dateTime.getHour(), dateTime.getMinute(), dateTime.getSecond())).withFraction(fraction).withTimeZone(TimeZone.getDefault());
+            TimestampWithTimeZoneString timestampWithTimeZone = TimestampWithTimeZoneString.fromCalendarFields(toCalendar(dateTime.getYear(), dateTime.getMonthValue(), dateTime.getDayOfMonth(),
+                    dateTime.getHour(), dateTime.getMinute(), dateTime.getSecond())).withFraction(fraction).withTimeZone(TimeZone.getDefault());
             return SqlLiteral.createTimestamp(timestampWithTimeZone, getTimeScale(literalValue, dataType), SqlParserPos.ZERO);
         }
         if (segment.getLiterals() instanceof Time) {

@@ -39,8 +39,8 @@ class DefaultAuthorityRuleConfigurationBuilderTest {
     @SuppressWarnings("rawtypes")
     @Test
     void assertBuild() {
-        Map<GlobalRuleBuilder, DefaultGlobalRuleConfigurationBuilder> builders = OrderedSPILoader.getServices(
-                DefaultGlobalRuleConfigurationBuilder.class, Collections.singleton(new AuthorityRuleBuilder()));
+        Map<GlobalRuleBuilder, DefaultGlobalRuleConfigurationBuilder> builders = OrderedSPILoader.getServices(DefaultGlobalRuleConfigurationBuilder.class,
+                Collections.singleton(new AuthorityRuleBuilder()));
         AuthorityRuleConfiguration actual = (AuthorityRuleConfiguration) builders.values().iterator().next().build();
         Collection<UserConfiguration> users = actual.getUsers();
         assertThat(users.size(), is(1));

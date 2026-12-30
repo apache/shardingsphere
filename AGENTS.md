@@ -76,7 +76,11 @@ Match local abstraction and detail.
 
 1. An active task is one independent, verifiable objective including its corrections and follow-ups. Start a new baseline only after completion and an explicit independent objective; when ambiguous, stay read-only and confirm. At each turn's start and before renewed analysis, planning, or decisions, check the original request and task record; stop goal or scope drift.
 2. Derive acceptance criteria only from requested outcomes, proven direct prerequisites, and focused regression protection. Do not add cleanup, generalization, consistency work, adjacent fixes, or optional improvements.
-3. Before a file-changing tool, record original status and relevant diffs, infer the smallest owning paths, and freeze `file -> allowed intent -> unmet criterion`. A named module or path is the maximum boundary, and an allowed file does not authorize unrelated hunks. Check each write against its recorded file, intent, and criterion.
+3. Before editing, record initial status and relevant diffs, infer minimal owning paths and freeze `file -> allowed intent -> unmet criterion`.
+   Check each write against this record.
+   Stay within named paths or modules and reject unrelated hunks.
+   Never assume allowed edits are required.
+   Harmless edits need authorization.
 4. Keep the baseline, boundary, and record across follow-ups, reviews, failures, verification, and compaction.
    On resuming, recover open criteria and check recorded evidence.
    Recover missing or conflicting records read-only.

@@ -52,7 +52,7 @@ public final class OpenGaussQueryHeaderBuilder implements QueryHeaderBuilder {
         for (QueryHeader each : queryHeaders) {
             if (Types.STRUCT == each.getColumnType()) {
                 columnTypeOIDResolver.findTypeOID(resultSet.getStatement().getConnection(), each.getColumnTypeName())
-                        .ifPresent(typeOID -> each.getProtocolAttributes().put(PostgreSQLQueryHeaderBuilder.TYPE_OID, typeOID));
+                        .ifPresent(optional -> each.getProtocolAttributes().put(PostgreSQLQueryHeaderBuilder.TYPE_OID, optional));
             }
         }
     }

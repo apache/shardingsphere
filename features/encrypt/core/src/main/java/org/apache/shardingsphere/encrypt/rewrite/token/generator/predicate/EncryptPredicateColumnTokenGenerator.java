@@ -112,8 +112,8 @@ public final class EncryptPredicateColumnTokenGenerator implements CollectionSQL
         return result;
     }
     
-    private Collection<SQLToken> buildSubstitutableColumnNameTokens(final EncryptColumn encryptColumn, final ColumnSegment columnSegment,
-                                                                    final ExpressionSegment expression, final DatabaseType databaseType, final String tableName) {
+    private Collection<SQLToken> buildSubstitutableColumnNameTokens(final EncryptColumn encryptColumn, final ColumnSegment columnSegment, final ExpressionSegment expression,
+                                                                    final DatabaseType databaseType, final String tableName) {
         int startIndex = columnSegment.getOwner().isPresent() ? columnSegment.getOwner().get().getStopIndex() + 2 : columnSegment.getStartIndex();
         int stopIndex = columnSegment.getStopIndex();
         if (isIncludeLike(expression)) {
@@ -125,16 +125,16 @@ public final class EncryptPredicateColumnTokenGenerator implements CollectionSQL
         return Collections.singleton(new SubstitutableColumnNameToken(startIndex, stopIndex, columnProjections, databaseType));
     }
     
-    private Collection<SQLToken> generateEncryptLikeTokens(final EncryptColumn encryptColumn, final ColumnSegment columnSegment, final DatabaseType databaseType,
-                                                           final String tableName, final int startIndex, final int stopIndex) {
+    private boolean isIncludeLike(final ExpressionSegment expression) {
+        return expression instanceof BinaryOperationExpression && EncryptConstants.LIKE_OPERATORS.contains(((BinaryOperationExpression) expression).getOperator());
+    }
+    
+    private Collection<SQLToken> generateEncryptLikeTokens(final EncryptColumn encryptColumn, final ColumnSegment columnSegment, final DatabaseType databaseType, final String tableName,
+                                                           final int startIndex, final int stopIndex) {
         ShardingSpherePreconditions.checkState(encryptColumn.getLikeQuery().isPresent() || encryptColumn.getCipher().getEncryptor().getMetaData().isSupportLike(),
                 () -> new MissingMatchedEncryptQueryAlgorithmException(tableName, columnSegment.getIdentifier().getValue(), "LIKE"));
         return Collections.singleton(new SubstitutableColumnNameToken(startIndex, stopIndex, createColumnProjections(encryptColumn.getLikeQuery().map(LikeQueryColumnItem::getName)
                 .orElseGet(() -> encryptColumn.getCipher().getName()), columnSegment, EncryptDerivedColumnSuffix.LIKE_QUERY, databaseType), databaseType));
-    }
-    
-    private boolean isIncludeLike(final ExpressionSegment expression) {
-        return expression instanceof BinaryOperationExpression && EncryptConstants.LIKE_OPERATORS.contains(((BinaryOperationExpression) expression).getOperator());
     }
     
     private Collection<Projection> createColumnProjections(final String actualColumnName, final ColumnSegment columnSegment, final EncryptDerivedColumnSuffix derivedColumnSuffix,

@@ -42,8 +42,8 @@ class ColumnShadowAlgorithmDeterminerTest {
     @ParameterizedTest(name = "{0}")
     @MethodSource("isShadowCases")
     @SuppressWarnings("unchecked")
-    void assertIsShadow(final String name, final String tableName, final String columnConditionTable, final Collection<Comparable<?>> values,
-                        final boolean algorithmShadowResult, final int expectedAlgorithmCallCount, final boolean expected) {
+    void assertIsShadow(final String name, final String tableName, final String columnConditionTable, final Collection<Comparable<?>> values, final boolean algorithmShadowResult,
+                        final int expectedAlgorithmCallCount, final boolean expected) {
         ColumnShadowAlgorithm<Comparable<?>> shadowAlgorithm = mock(ColumnShadowAlgorithm.class);
         when(shadowAlgorithm.isShadow(any())).thenReturn(algorithmShadowResult);
         assertThat(ColumnShadowAlgorithmDeterminer.isShadow(shadowAlgorithm,

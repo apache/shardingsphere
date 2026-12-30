@@ -183,8 +183,54 @@ public final class ShardingTableRuleStatementChecker {
                 && isBindingTableSuffixValid(checkedConfig.getBindingTableGroups(), shardingTables);
     }
     
-    private static Collection<String> getDataSourceNames(final Collection<ShardingTableRuleConfiguration> tableRuleConfigs,
-                                                         final Collection<ShardingAutoTableRuleConfiguration> autoTableRuleConfigs, final Collection<String> dataSourceNames) {
+    private static void checkTables(final String databaseName, final Collection<AbstractTableRuleSegment> rules, final ShardingRuleConfiguration currentRuleConfig, final boolean isCreate,
+                                    final boolean ifNotExists) {
+        Collection<String> requiredTables = rules.stream().map(AbstractTableRuleSegment::getLogicTable).collect(Collectors.toList());
+        Collection<String> duplicatedRuleNames = getDuplicatedRuleNames(requiredTables);
+        ShardingSpherePreconditions.checkMustEmpty(duplicatedRuleNames, () -> new DuplicateRuleException("sharding", databaseName, duplicatedRuleNames));
+        Collection<String> currentShardingTables = null == currentRuleConfig ? Collections.emptyList() : getCurrentShardingTables(currentRuleConfig);
+        if (isCreate) {
+            if (!ifNotExists) {
+                duplicatedRuleNames.addAll(getDuplicatedRuleNames(requiredTables, currentShardingTables));
+                ShardingSpherePreconditions.checkMustEmpty(duplicatedRuleNames, () -> new DuplicateRuleException("sharding", databaseName, duplicatedRuleNames));
+            }
+        } else {
+            Collection<String> notExistedRules = getNotExistedRules(requiredTables, currentShardingTables);
+            ShardingSpherePreconditions.checkMustEmpty(notExistedRules, () -> new MissingRequiredRuleException("sharding", databaseName, notExistedRules));
+        }
+    }
+    
+    private static Collection<String> getDuplicatedRuleNames(final Collection<String> collection) {
+        Collection<String> duplicatedNames = collection.stream().collect(Collectors.groupingBy(String::toLowerCase, Collectors.counting())).entrySet().stream()
+                .filter(each -> each.getValue() > 1L).map(Entry::getKey).collect(Collectors.toCollection(CaseInsensitiveSet::new));
+        return collection.stream().filter(duplicatedNames::contains).collect(Collectors.toSet());
+    }
+    
+    private static Collection<String> getDuplicatedRuleNames(final Collection<String> requiredRuleNames, final Collection<String> currentRuleNames) {
+        return requiredRuleNames.stream().filter(currentRuleNames::contains).collect(Collectors.toSet());
+    }
+    
+    private static Collection<String> getCurrentShardingTables(final ShardingRuleConfiguration currentRuleConfig) {
+        Collection<String> result = new CaseInsensitiveSet<>();
+        result.addAll(currentRuleConfig.getTables().stream().map(ShardingTableRuleConfiguration::getLogicTable).collect(Collectors.toSet()));
+        result.addAll(currentRuleConfig.getAutoTables().stream().map(ShardingAutoTableRuleConfiguration::getLogicTable).collect(Collectors.toSet()));
+        return result;
+    }
+    
+    private static Set<String> getNotExistedRules(final Collection<String> requiredRuleNames, final Collection<String> currentRuleNames) {
+        return requiredRuleNames.stream().filter(each -> !currentRuleNames.contains(each)).collect(Collectors.toSet());
+    }
+    
+    private static void checkDataSources(final String databaseName, final Collection<AbstractTableRuleSegment> rules, final ShardingSphereDatabase database) {
+        Collection<String> requiredDataSource = getRequiredDataSources(rules);
+        Collection<String> notExistedDataSources = database.getResourceMetaData().getNotExistedDataSources(requiredDataSource);
+        Collection<String> logicDataSources = getLogicDataSources(database);
+        notExistedDataSources.removeIf(logicDataSources::contains);
+        ShardingSpherePreconditions.checkMustEmpty(notExistedDataSources, () -> new MissingRequiredStorageUnitsException(databaseName, notExistedDataSources));
+    }
+    
+    private static Collection<String> getDataSourceNames(final Collection<ShardingTableRuleConfiguration> tableRuleConfigs, final Collection<ShardingAutoTableRuleConfiguration> autoTableRuleConfigs,
+                                                         final Collection<String> dataSourceNames) {
         if (tableRuleConfigs.isEmpty() && autoTableRuleConfigs.isEmpty()) {
             return dataSourceNames;
         }
@@ -246,25 +292,33 @@ public final class ShardingTableRuleStatementChecker {
     private static KeyGenerateStrategyConfiguration getKeyGenerateStrategyConfiguration(final ShardingRuleConfiguration ruleConfig, final String logicTable) {
         return ruleConfig.getKeyGenerateStrategies().values().stream().filter(ColumnKeyGenerateStrategiesRuleConfiguration.class::isInstance)
                 .map(ColumnKeyGenerateStrategiesRuleConfiguration.class::cast).filter(each -> logicTable.equalsIgnoreCase(each.getLogicTable())).findFirst()
-                .map(each -> new KeyGenerateStrategyConfiguration(each.getKeyGenerateColumn(), each.getKeyGeneratorName())).orElse(null);
+                .map(optional -> new KeyGenerateStrategyConfiguration(optional.getKeyGenerateColumn(), optional.getKeyGeneratorName())).orElse(null);
     }
     
     private static boolean isValidBindingTableConfiguration(final Map<String, ShardingTable> shardingTables, final BindingTableCheckedConfiguration checkedConfig) {
         for (ShardingTableReferenceRuleConfiguration each : checkedConfig.getBindingTableGroups()) {
-            Collection<String> bindingTables = Splitter.on(",").trimResults().splitToList(each.getReference().toLowerCase());
-            if (bindingTables.size() <= 1) {
+            if (!isValidBindingTableGroup(shardingTables, checkedConfig, each)) {
                 return false;
             }
-            Iterator<String> iterator = bindingTables.iterator();
-            ShardingTable sampleShardingTable = getShardingTable(iterator.next(), shardingTables);
-            while (iterator.hasNext()) {
-                ShardingTable shardingTable = getShardingTable(iterator.next(), shardingTables);
-                if (!isValidActualDataSourceName(sampleShardingTable, shardingTable) || !isValidActualTableName(sampleShardingTable, shardingTable)) {
-                    return false;
-                }
-                if (isInvalidShardingAlgorithm(sampleShardingTable, shardingTable, true, checkedConfig) || isInvalidShardingAlgorithm(sampleShardingTable, shardingTable, false, checkedConfig)) {
-                    return false;
-                }
+        }
+        return true;
+    }
+    
+    private static boolean isValidBindingTableGroup(final Map<String, ShardingTable> shardingTables, final BindingTableCheckedConfiguration checkedConfig,
+                                                    final ShardingTableReferenceRuleConfiguration group) {
+        Collection<String> bindingTables = Splitter.on(",").trimResults().splitToList(group.getReference().toLowerCase());
+        if (bindingTables.size() <= 1) {
+            return false;
+        }
+        Iterator<String> iterator = bindingTables.iterator();
+        ShardingTable sampleShardingTable = getShardingTable(iterator.next(), shardingTables);
+        while (iterator.hasNext()) {
+            ShardingTable shardingTable = getShardingTable(iterator.next(), shardingTables);
+            if (!isValidActualDataSourceName(sampleShardingTable, shardingTable) || !isValidActualTableName(sampleShardingTable, shardingTable)) {
+                return false;
+            }
+            if (isInvalidShardingAlgorithm(sampleShardingTable, shardingTable, true, checkedConfig) || isInvalidShardingAlgorithm(sampleShardingTable, shardingTable, false, checkedConfig)) {
+                return false;
             }
         }
         return true;
@@ -288,7 +342,7 @@ public final class ShardingTableRuleStatementChecker {
                     sampleShardingTable.getActualTableNames(each).stream().map(actualTableName -> actualTableName.replace(sampleShardingTable.getTableDataNode().getPrefix(), ""))
                             .collect(Collectors.toSet());
             Collection<String> actualTableNames =
-                    shardingTable.getActualTableNames(each).stream().map(optional -> optional.replace(shardingTable.getTableDataNode().getPrefix(), "")).collect(Collectors.toSet());
+                    shardingTable.getActualTableNames(each).stream().map(tableName -> tableName.replace(shardingTable.getTableDataNode().getPrefix(), "")).collect(Collectors.toSet());
             if (!sampleActualTableNames.equals(actualTableNames)) {
                 return false;
             }
@@ -335,12 +389,12 @@ public final class ShardingTableRuleStatementChecker {
                 .allMatch(ShardingRuleChecker::hasValidNumericSuffix);
     }
     
-    private static void checkDataSources(final String databaseName, final Collection<AbstractTableRuleSegment> rules, final ShardingSphereDatabase database) {
-        Collection<String> requiredDataSource = getRequiredDataSources(rules);
-        Collection<String> notExistedDataSources = database.getResourceMetaData().getNotExistedDataSources(requiredDataSource);
-        Collection<String> logicDataSources = getLogicDataSources(database);
-        notExistedDataSources.removeIf(logicDataSources::contains);
-        ShardingSpherePreconditions.checkMustEmpty(notExistedDataSources, () -> new MissingRequiredStorageUnitsException(databaseName, notExistedDataSources));
+    private static Collection<String> getLogicDataSources(final ShardingSphereDatabase database) {
+        Collection<String> result = new LinkedHashSet<>();
+        for (DataSourceMapperRuleAttribute each : database.getRuleMetaData().getAttributes(DataSourceMapperRuleAttribute.class)) {
+            result.addAll(each.getDataSourceMapper().keySet());
+        }
+        return result;
     }
     
     private static Collection<String> getRequiredDataSources(final ShardingRuleConfiguration config) {
@@ -359,52 +413,6 @@ public final class ShardingTableRuleStatementChecker {
     
     private static Collection<String> parseDateSource(final String dateSource) {
         return InlineExpressionParserFactory.newInstance(dateSource).splitAndEvaluate();
-    }
-    
-    private static Collection<String> getLogicDataSources(final ShardingSphereDatabase database) {
-        Collection<String> result = new LinkedHashSet<>();
-        for (DataSourceMapperRuleAttribute each : database.getRuleMetaData().getAttributes(DataSourceMapperRuleAttribute.class)) {
-            result.addAll(each.getDataSourceMapper().keySet());
-        }
-        return result;
-    }
-    
-    private static void checkTables(final String databaseName, final Collection<AbstractTableRuleSegment> rules, final ShardingRuleConfiguration currentRuleConfig, final boolean isCreate,
-                                    final boolean ifNotExists) {
-        Collection<String> requiredTables = rules.stream().map(AbstractTableRuleSegment::getLogicTable).collect(Collectors.toList());
-        Collection<String> duplicatedRuleNames = getDuplicatedRuleNames(requiredTables);
-        ShardingSpherePreconditions.checkMustEmpty(duplicatedRuleNames, () -> new DuplicateRuleException("sharding", databaseName, duplicatedRuleNames));
-        Collection<String> currentShardingTables = null == currentRuleConfig ? Collections.emptyList() : getCurrentShardingTables(currentRuleConfig);
-        if (isCreate) {
-            if (!ifNotExists) {
-                duplicatedRuleNames.addAll(getDuplicatedRuleNames(requiredTables, currentShardingTables));
-                ShardingSpherePreconditions.checkMustEmpty(duplicatedRuleNames, () -> new DuplicateRuleException("sharding", databaseName, duplicatedRuleNames));
-            }
-        } else {
-            Collection<String> notExistedRules = getNotExistedRules(requiredTables, currentShardingTables);
-            ShardingSpherePreconditions.checkMustEmpty(notExistedRules, () -> new MissingRequiredRuleException("sharding", databaseName, notExistedRules));
-        }
-    }
-    
-    private static Collection<String> getDuplicatedRuleNames(final Collection<String> collection) {
-        Collection<String> duplicatedNames = collection.stream().collect(Collectors.groupingBy(String::toLowerCase, Collectors.counting())).entrySet().stream()
-                .filter(each -> each.getValue() > 1L).map(Entry::getKey).collect(Collectors.toCollection(CaseInsensitiveSet::new));
-        return collection.stream().filter(duplicatedNames::contains).collect(Collectors.toSet());
-    }
-    
-    private static Collection<String> getDuplicatedRuleNames(final Collection<String> requiredRuleNames, final Collection<String> currentRuleNames) {
-        return requiredRuleNames.stream().filter(currentRuleNames::contains).collect(Collectors.toSet());
-    }
-    
-    private static Set<String> getNotExistedRules(final Collection<String> requiredRuleNames, final Collection<String> currentRuleNames) {
-        return requiredRuleNames.stream().filter(each -> !currentRuleNames.contains(each)).collect(Collectors.toSet());
-    }
-    
-    private static Collection<String> getCurrentShardingTables(final ShardingRuleConfiguration currentRuleConfig) {
-        Collection<String> result = new CaseInsensitiveSet<>();
-        result.addAll(currentRuleConfig.getTables().stream().map(ShardingTableRuleConfiguration::getLogicTable).collect(Collectors.toSet()));
-        result.addAll(currentRuleConfig.getAutoTables().stream().map(ShardingAutoTableRuleConfiguration::getLogicTable).collect(Collectors.toSet()));
-        return result;
     }
     
     private static void checkKeyGenerators(final String databaseName, final Collection<AbstractTableRuleSegment> rules, final ShardingRuleConfiguration currentRuleConfig) {
@@ -465,8 +473,7 @@ public final class ShardingTableRuleStatementChecker {
             if (tableStrategySegment.isPresent()) {
                 if ("none".equalsIgnoreCase(tableStrategySegment.get().getType())) {
                     Collection<String> requiredTables = getRequiredTables(rules);
-                    ShardingSpherePreconditions.checkState(1 == requiredTables.size(),
-                            () -> new InvalidShardingStrategyConfigurationException("table", tableStrategySegment.get().getType()));
+                    ShardingSpherePreconditions.checkState(1 == requiredTables.size(), () -> new InvalidShardingStrategyConfigurationException("table", tableStrategySegment.get().getType()));
                 } else {
                     checkTableShardingAlgorithm(each, tableStrategySegment.get());
                 }
@@ -489,6 +496,25 @@ public final class ShardingTableRuleStatementChecker {
                 () -> new InvalidAlgorithmDefinitionException("sharding", null == databaseShardingAlgorithm ? null : databaseShardingAlgorithm.getName()));
     }
     
+    private static DataNodeInfo createDataSourceDataNode(final Collection<DataNode> actualDataNodes) {
+        String prefix = ShardingTableConstants.DATA_NODE_SUFFIX_PATTERN.matcher(actualDataNodes.iterator().next().getDataSourceName()).replaceAll("");
+        int suffixMinLength = actualDataNodes.stream().map(each -> each.getDataSourceName().length() - prefix.length()).min(Comparator.comparing(Integer::intValue)).orElse(1);
+        return new DataNodeInfo(prefix, suffixMinLength, ShardingTableConstants.DEFAULT_PADDING_CHAR);
+    }
+    
+    private static Collection<String> getRequiredTables(final Collection<TableRuleSegment> rules) {
+        return rules.stream().map(TableRuleSegment::getDataSourceNodes).flatMap(Collection::stream)
+                .map(ShardingTableRuleStatementChecker::parseDateSource).map(ShardingTableRuleStatementChecker::getTableNames).flatMap(Collection::stream).collect(Collectors.toList());
+    }
+    
+    private static Collection<String> getTableNames(final Collection<String> actualDataNodes) {
+        Collection<String> result = new HashSet<>(actualDataNodes.size(), 1F);
+        for (String each : actualDataNodes) {
+            result.add(isValidDataNode(each) ? new DataNode(each).getTableName() : each);
+        }
+        return result;
+    }
+    
     private static void checkTableShardingAlgorithm(final TableRuleSegment tableRuleSegment, final ShardingStrategySegment tableStrategySegment) {
         AlgorithmSegment tableShardingAlgorithm = tableStrategySegment.getShardingAlgorithm();
         if (null != tableShardingAlgorithm) {
@@ -504,21 +530,21 @@ public final class ShardingTableRuleStatementChecker {
                 () -> new InvalidAlgorithmDefinitionException("sharding", null == tableShardingAlgorithm ? null : tableShardingAlgorithm.getName()));
     }
     
+    private static DataNodeInfo createTableDataNode(final String logicTable, final Collection<DataNode> actualDataNodes) {
+        String tableName = actualDataNodes.iterator().next().getTableName();
+        String prefix = getTableDataNodePrefix(logicTable, tableName);
+        int suffixMinLength = actualDataNodes.stream().map(each -> each.getTableName().length() - prefix.length()).min(Comparator.comparing(Integer::intValue)).orElse(1);
+        return new DataNodeInfo(prefix, suffixMinLength, ShardingTableConstants.DEFAULT_PADDING_CHAR);
+    }
+    
+    private static String getTableDataNodePrefix(final String logicTable, final String tableName) {
+        return tableName.startsWith(logicTable)
+                ? logicTable + ShardingTableConstants.TABLE_SUFFIX_PATTERN.matcher(tableName.substring(logicTable.length())).replaceAll("")
+                : ShardingTableConstants.DATA_NODE_SUFFIX_PATTERN.matcher(tableName).replaceAll("");
+    }
+    
     private static boolean isValidStrategy(final ShardingStrategySegment shardingStrategySegment) {
         return ShardingStrategyType.getValueOf(shardingStrategySegment.getType()).isValid(shardingStrategySegment.getShardingColumn()) && null != shardingStrategySegment.getShardingAlgorithm();
-    }
-    
-    private static Collection<String> getRequiredTables(final Collection<TableRuleSegment> rules) {
-        return rules.stream().map(TableRuleSegment::getDataSourceNodes).flatMap(Collection::stream)
-                .map(ShardingTableRuleStatementChecker::parseDateSource).map(ShardingTableRuleStatementChecker::getTableNames).flatMap(Collection::stream).collect(Collectors.toList());
-    }
-    
-    private static Collection<String> getTableNames(final Collection<String> actualDataNodes) {
-        Collection<String> result = new HashSet<>(actualDataNodes.size(), 1F);
-        for (String each : actualDataNodes) {
-            result.add(isValidDataNode(each) ? new DataNode(each).getTableName() : each);
-        }
-        return result;
     }
     
     private static void checkDataNodeSchemas(final Collection<TableRuleSegment> tableRules) {
@@ -603,25 +629,6 @@ public final class ShardingTableRuleStatementChecker {
                     () -> new DuplicateShardingActualDataNodeException(key, sampleActualDataNode.getDataSourceName(), sampleActualDataNode.getTableName()));
             uniqueActualDataNodes.add(sampleActualDataNode);
         });
-    }
-    
-    private static DataNodeInfo createDataSourceDataNode(final Collection<DataNode> actualDataNodes) {
-        String prefix = ShardingTableConstants.DATA_NODE_SUFFIX_PATTERN.matcher(actualDataNodes.iterator().next().getDataSourceName()).replaceAll("");
-        int suffixMinLength = actualDataNodes.stream().map(each -> each.getDataSourceName().length() - prefix.length()).min(Comparator.comparing(Integer::intValue)).orElse(1);
-        return new DataNodeInfo(prefix, suffixMinLength, ShardingTableConstants.DEFAULT_PADDING_CHAR);
-    }
-    
-    private static DataNodeInfo createTableDataNode(final String logicTable, final Collection<DataNode> actualDataNodes) {
-        String tableName = actualDataNodes.iterator().next().getTableName();
-        String prefix = getTableDataNodePrefix(logicTable, tableName);
-        int suffixMinLength = actualDataNodes.stream().map(each -> each.getTableName().length() - prefix.length()).min(Comparator.comparing(Integer::intValue)).orElse(1);
-        return new DataNodeInfo(prefix, suffixMinLength, ShardingTableConstants.DEFAULT_PADDING_CHAR);
-    }
-    
-    private static String getTableDataNodePrefix(final String logicTable, final String tableName) {
-        return tableName.startsWith(logicTable)
-                ? logicTable + ShardingTableConstants.TABLE_SUFFIX_PATTERN.matcher(tableName.substring(logicTable.length())).replaceAll("")
-                : ShardingTableConstants.DATA_NODE_SUFFIX_PATTERN.matcher(tableName).replaceAll("");
     }
     
     /**

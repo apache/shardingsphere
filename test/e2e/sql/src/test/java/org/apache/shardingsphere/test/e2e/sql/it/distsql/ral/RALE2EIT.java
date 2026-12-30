@@ -181,8 +181,7 @@ class RALE2EIT implements SQLE2EIT {
         int index = 1;
         for (DataSetColumn each : expected) {
             if ("jdbc".equals(testParam.getAdapter()) && "show_tables.xml".equals(context.getAssertion().getExpectedDataFile())) {
-                Collection<String> columnLabels = getDataSourceConfigurations(testParam).values().stream()
-                        .map(dataSource -> URI.create(dataSource.get("url").toString().substring("jdbc:".length())))
+                Collection<String> columnLabels = getDataSourceConfigurations(testParam).values().stream().map(dataSource -> URI.create(dataSource.get("url").toString().substring("jdbc:".length())))
                         .map(uri -> "tables_in_" + uri.getPath().substring(1).toLowerCase()).collect(Collectors.toList());
                 assertThat(columnLabels, hasItem(actual.getColumnLabel(index++).toLowerCase()));
             } else {
@@ -236,27 +235,8 @@ class RALE2EIT implements SQLE2EIT {
     }
     
     private Map<String, Map<String, Object>> getDataSourceConfigurations(final AssertionTestParameter testParam) throws IOException {
-        File configurationFile = new File(new ScenarioCommonPath(testParam.getScenario()).getRuleConfigurationFile(testParam.getDatabaseType()));
-        return YamlEngine.unmarshal(configurationFile, YamlRootConfiguration.class).getDataSources();
-    }
-    
-    private ObjectNode getExpectedStorageUnitAttributes(final String attributes, final Map<String, Object> dataSource) {
-        ObjectNode result = JsonEngine.unmarshal(attributes, ObjectNode.class);
-        ObjectNode queryProperties = result.putObject("queryProperties");
-        URI uri = URI.create(dataSource.get("url").toString().substring("jdbc:".length()));
-        for (String each : Splitter.on('&').split(uri.getQuery())) {
-            List<String> property = Splitter.on('=').limit(2).splitToList(each);
-            queryProperties.put(property.get(0), property.get(1));
-        }
-        return result;
-    }
-    
-    private Collection<String> getIgnoreAssertColumns(final SQLE2EITContext context) {
-        Collection<String> result = new LinkedList<>();
-        for (DataSetMetaData each : context.getDataSet().getMetaDataList()) {
-            result.addAll(each.getColumns().stream().filter(DataSetColumn::isIgnoreAssertData).map(DataSetColumn::getName).collect(Collectors.toList()));
-        }
-        return result;
+        File configFile = new File(new ScenarioCommonPath(testParam.getScenario()).getRuleConfigurationFile(testParam.getDatabaseType()));
+        return YamlEngine.unmarshal(configFile, YamlRootConfiguration.class).getDataSources();
     }
     
     private void assertRows(final ResultSet actual, final Collection<String> notAssertionColumns, final List<DataSetRow> expected) throws SQLException {
@@ -284,6 +264,25 @@ class RALE2EIT implements SQLE2EIT {
     private void assertObjectValue(final ResultSet actual, final int columnIndex, final String columnLabel, final String expected) throws SQLException {
         assertThat(String.valueOf(actual.getObject(columnIndex)).trim(), is(expected));
         assertThat(String.valueOf(actual.getObject(columnLabel)).trim(), is(expected));
+    }
+    
+    private Collection<String> getIgnoreAssertColumns(final SQLE2EITContext context) {
+        Collection<String> result = new LinkedList<>();
+        for (DataSetMetaData each : context.getDataSet().getMetaDataList()) {
+            result.addAll(each.getColumns().stream().filter(DataSetColumn::isIgnoreAssertData).map(DataSetColumn::getName).collect(Collectors.toList()));
+        }
+        return result;
+    }
+    
+    private ObjectNode getExpectedStorageUnitAttributes(final String attributes, final Map<String, Object> dataSource) {
+        ObjectNode result = JsonEngine.unmarshal(attributes, ObjectNode.class);
+        ObjectNode queryProps = result.putObject("queryProperties");
+        URI uri = URI.create(dataSource.get("url").toString().substring("jdbc:".length()));
+        for (String each : Splitter.on('&').split(uri.getQuery())) {
+            List<String> property = Splitter.on('=').limit(2).splitToList(each);
+            queryProps.put(property.get(0), property.get(1));
+        }
+        return result;
     }
     
     private static boolean isEnabled() {

@@ -35,8 +35,8 @@ public final class CreateDefaultShardingStrategyStatement extends CreateRuleStat
     
     private final AlgorithmSegment algorithmSegment;
     
-    public CreateDefaultShardingStrategyStatement(final boolean ifNotExists, final String defaultType, final String strategyType,
-                                                  final String shardingColumn, final AlgorithmSegment algorithmSegment) {
+    public CreateDefaultShardingStrategyStatement(final boolean ifNotExists, final String defaultType, final String strategyType, final String shardingColumn,
+                                                  final AlgorithmSegment algorithmSegment) {
         super(ifNotExists);
         this.defaultType = defaultType;
         this.strategyType = strategyType;

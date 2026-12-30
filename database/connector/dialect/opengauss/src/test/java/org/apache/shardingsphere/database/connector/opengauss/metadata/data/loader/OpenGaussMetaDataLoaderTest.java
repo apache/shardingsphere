@@ -84,9 +84,9 @@ class OpenGaussMetaDataLoaderTest {
     @SuppressWarnings({"JDBCResourceOpenedButNotSafelyClosed", "resource"})
     @ParameterizedTest(name = "{0}")
     @MethodSource("loadArguments")
-    void assertLoad(final String name, final Collection<String> actualTableNames, final String tableMetaDataSQL,
-                    final Callable<ResultSet> tableMetaDataResultSetFactory, final Callable<ResultSet> advanceIndexMetaDataResultSetFactory,
-                    final String viewMetaDataSQL, final boolean hasView, final TableType expectedTableType, final boolean expectedNameColumnCaseSensitive) throws Exception {
+    void assertLoad(final String name, final Collection<String> actualTableNames, final String tableMetaDataSQL, final Callable<ResultSet> tableMetaDataResultSetFactory,
+                    final Callable<ResultSet> advanceIndexMetaDataResultSetFactory, final String viewMetaDataSQL, final boolean hasView, final TableType expectedTableType,
+                    final boolean expectedNameColumnCaseSensitive) throws Exception {
         DataSource dataSource = mockDataSource();
         ResultSet schemaResultSet = mockSchemaMetaDataResultSet();
         when(dataSource.getConnection().getMetaData().getSchemas()).thenReturn(schemaResultSet);
@@ -105,13 +105,6 @@ class OpenGaussMetaDataLoaderTest {
         assertTableMetaDataMap(schemaMetaData, expectedTableType, expectedNameColumnCaseSensitive);
     }
     
-    private ResultSet mockSchemaMetaDataResultSet() throws SQLException {
-        ResultSet result = mock(ResultSet.class);
-        when(result.next()).thenReturn(true, false);
-        when(result.getString("TABLE_SCHEM")).thenReturn("public");
-        return result;
-    }
-    
     @SuppressWarnings("JDBCResourceOpenedButNotSafelyClosed")
     private DataSource mockDataSource() throws SQLException {
         DataSource result = mock(DataSource.class, RETURNS_DEEP_STUBS);
@@ -125,6 +118,13 @@ class OpenGaussMetaDataLoaderTest {
         when(result.next()).thenReturn(true, true, false);
         when(result.getString("TYPE_NAME")).thenReturn("int4", "varchar");
         when(result.getInt("DATA_TYPE")).thenReturn(Types.INTEGER, Types.VARCHAR);
+        return result;
+    }
+    
+    private ResultSet mockSchemaMetaDataResultSet() throws SQLException {
+        ResultSet result = mock(ResultSet.class);
+        when(result.next()).thenReturn(true, false);
+        when(result.getString("TABLE_SCHEM")).thenReturn("public");
         return result;
     }
     
@@ -143,28 +143,6 @@ class OpenGaussMetaDataLoaderTest {
         when(result.getString("tablename")).thenReturn("tbl");
         when(result.getString("indexname")).thenReturn("id");
         when(result.getString("schemaname")).thenReturn("public");
-        return result;
-    }
-    
-    private static ResultSet mockAdvanceIndexMetaDataResultSet() throws SQLException {
-        ResultSet result = mock(ResultSet.class);
-        when(result.next()).thenReturn(true, true, false);
-        when(result.getString("table_name")).thenReturn("tbl", "tbl");
-        when(result.getString("column_name")).thenReturn("name", "id");
-        when(result.getString("index_name")).thenReturn("id", "id");
-        when(result.getString("index_schema")).thenReturn("public", "public");
-        when(result.getBoolean("is_unique")).thenReturn(true, true);
-        return result;
-    }
-    
-    private static ResultSet mockAdvanceIndexMetaDataResultSetWithUnmatchedRows() throws SQLException {
-        ResultSet result = mock(ResultSet.class);
-        when(result.next()).thenReturn(true, true, true, true, false);
-        when(result.getString("table_name")).thenReturn("tbl", "tbl", "tbl", "tbl");
-        when(result.getString("column_name")).thenReturn("id", "id", "name", "id");
-        when(result.getString("index_name")).thenReturn("missing_index", "not_matched", "id", "id");
-        when(result.getString("index_schema")).thenReturn("ignored_schema", "public", "public", "public");
-        when(result.getBoolean("is_unique")).thenReturn(false, true, true, true);
         return result;
     }
     
@@ -209,32 +187,25 @@ class OpenGaussMetaDataLoaderTest {
     }
     
     private static Stream<Arguments> loadArguments() {
-        Stream<Arguments> officialCaseInsensitiveCollationArguments = Stream.of(
-                "utf8mb4_general_ci", "utf8mb4_unicode_ci", "utf8_general_ci", "utf8_unicode_ci", "gbk_chinese_ci", "gb18030_chinese_ci")
+        Stream<Arguments> officialCaseInsensitiveCollationArgs = Stream.of("utf8mb4_general_ci", "utf8mb4_unicode_ci", "utf8_general_ci", "utf8_unicode_ci", "gbk_chinese_ci", "gb18030_chinese_ci")
                 .map(each -> Arguments.of("with official case-insensitive collation " + each, Collections.singletonList("tbl"), TABLE_META_DATA_SQL_WITH_TABLES,
-                        (Callable<ResultSet>) () -> mockTableMetaDataResultSet("", "pg_catalog", each),
-                        (Callable<ResultSet>) OpenGaussMetaDataLoaderTest::mockAdvanceIndexMetaDataResultSet,
+                        (Callable<ResultSet>) () -> mockTableMetaDataResultSet("", "pg_catalog", each), (Callable<ResultSet>) OpenGaussMetaDataLoaderTest::mockAdvanceIndexMetaDataResultSet,
                         VIEW_META_DATA_SQL_WITH_TABLES, false, TableType.TABLE, false));
-        return Stream.concat(officialCaseInsensitiveCollationArguments, Stream.of(
+        return Stream.concat(officialCaseInsensitiveCollationArgs, Stream.of(
                 Arguments.of("without tables and binary collation", Collections.emptyList(), TABLE_META_DATA_SQL_WITHOUT_TABLES,
-                        (Callable<ResultSet>) () -> mockTableMetaDataResultSet("", "pg_catalog", "utf8mb4_bin"),
-                        (Callable<ResultSet>) OpenGaussMetaDataLoaderTest::mockAdvanceIndexMetaDataResultSet,
+                        (Callable<ResultSet>) () -> mockTableMetaDataResultSet("", "pg_catalog", "utf8mb4_bin"), (Callable<ResultSet>) OpenGaussMetaDataLoaderTest::mockAdvanceIndexMetaDataResultSet,
                         VIEW_META_DATA_SQL_WITHOUT_TABLES, true, TableType.VIEW, true),
                 Arguments.of("with view table", Collections.singletonList("tbl"), TABLE_META_DATA_SQL_WITH_TABLES,
-                        (Callable<ResultSet>) () -> mockTableMetaDataResultSet("", "pg_catalog", "utf8mb4_bin"),
-                        (Callable<ResultSet>) OpenGaussMetaDataLoaderTest::mockAdvanceIndexMetaDataResultSet,
+                        (Callable<ResultSet>) () -> mockTableMetaDataResultSet("", "pg_catalog", "utf8mb4_bin"), (Callable<ResultSet>) OpenGaussMetaDataLoaderTest::mockAdvanceIndexMetaDataResultSet,
                         VIEW_META_DATA_SQL_WITH_TABLES, true, TableType.VIEW, true),
                 Arguments.of("with unknown case-insensitive collation", Collections.singletonList("tbl"), TABLE_META_DATA_SQL_WITH_TABLES,
-                        (Callable<ResultSet>) () -> mockTableMetaDataResultSet("", "pg_catalog", "custom_ci"),
-                        (Callable<ResultSet>) OpenGaussMetaDataLoaderTest::mockAdvanceIndexMetaDataResultSet,
+                        (Callable<ResultSet>) () -> mockTableMetaDataResultSet("", "pg_catalog", "custom_ci"), (Callable<ResultSet>) OpenGaussMetaDataLoaderTest::mockAdvanceIndexMetaDataResultSet,
                         VIEW_META_DATA_SQL_WITH_TABLES, false, TableType.TABLE, true),
                 Arguments.of("with user-defined collation", Collections.singletonList("tbl"), TABLE_META_DATA_SQL_WITH_TABLES,
                         (Callable<ResultSet>) () -> mockTableMetaDataResultSet("", "foo_schema", "utf8mb4_general_ci"),
-                        (Callable<ResultSet>) OpenGaussMetaDataLoaderTest::mockAdvanceIndexMetaDataResultSet,
-                        VIEW_META_DATA_SQL_WITH_TABLES, false, TableType.TABLE, true),
+                        (Callable<ResultSet>) OpenGaussMetaDataLoaderTest::mockAdvanceIndexMetaDataResultSet, VIEW_META_DATA_SQL_WITH_TABLES, false, TableType.TABLE, true),
                 Arguments.of("with unmatched advance index rows and null default", Collections.singletonList("tbl"), TABLE_META_DATA_SQL_WITH_TABLES,
-                        (Callable<ResultSet>) () -> mockTableMetaDataResultSet(null, null, null),
-                        (Callable<ResultSet>) OpenGaussMetaDataLoaderTest::mockAdvanceIndexMetaDataResultSetWithUnmatchedRows,
+                        (Callable<ResultSet>) () -> mockTableMetaDataResultSet(null, null, null), (Callable<ResultSet>) OpenGaussMetaDataLoaderTest::mockAdvanceIndexMetaDataResultSetWithUnmatchedRows,
                         VIEW_META_DATA_SQL_WITH_TABLES, false, TableType.TABLE, true)));
     }
     
@@ -251,6 +222,28 @@ class OpenGaussMetaDataLoaderTest {
         when(result.getString("is_nullable")).thenReturn("NO", "YES");
         when(result.getString("collation_schema")).thenReturn(null, nameColumnCollationSchema);
         when(result.getString("collation_name")).thenReturn(nameColumnCollationName);
+        return result;
+    }
+    
+    private static ResultSet mockAdvanceIndexMetaDataResultSet() throws SQLException {
+        ResultSet result = mock(ResultSet.class);
+        when(result.next()).thenReturn(true, true, false);
+        when(result.getString("table_name")).thenReturn("tbl", "tbl");
+        when(result.getString("column_name")).thenReturn("name", "id");
+        when(result.getString("index_name")).thenReturn("id", "id");
+        when(result.getString("index_schema")).thenReturn("public", "public");
+        when(result.getBoolean("is_unique")).thenReturn(true, true);
+        return result;
+    }
+    
+    private static ResultSet mockAdvanceIndexMetaDataResultSetWithUnmatchedRows() throws SQLException {
+        ResultSet result = mock(ResultSet.class);
+        when(result.next()).thenReturn(true, true, true, true, false);
+        when(result.getString("table_name")).thenReturn("tbl", "tbl", "tbl", "tbl");
+        when(result.getString("column_name")).thenReturn("id", "id", "name", "id");
+        when(result.getString("index_name")).thenReturn("missing_index", "not_matched", "id", "id");
+        when(result.getString("index_schema")).thenReturn("ignored_schema", "public", "public", "public");
+        when(result.getBoolean("is_unique")).thenReturn(false, true, true, true);
         return result;
     }
 }

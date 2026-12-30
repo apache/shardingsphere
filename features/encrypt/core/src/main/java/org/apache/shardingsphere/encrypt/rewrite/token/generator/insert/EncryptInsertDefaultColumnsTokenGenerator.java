@@ -108,8 +108,8 @@ public final class EncryptInsertDefaultColumnsTokenGenerator implements Optional
             InsertSelectColumnsEncryptorChecker.checkIsSame(derivedInsertColumns, projections, rule);
         }
         QuoteCharacter quoteCharacter = new DatabaseTypeRegistry(insertStatementContext.getSqlStatement().getDatabaseType()).getDialectDatabaseMetaData().getQuoteCharacter();
-        return new UseDefaultInsertColumnsToken(
-                insertColumnsSegment.get().getStopIndex(), getColumnNames(insertStatementContext, encryptTable, insertStatementContext.getColumnNames()), quoteCharacter);
+        return new UseDefaultInsertColumnsToken(insertColumnsSegment.get().getStopIndex(), getColumnNames(insertStatementContext, encryptTable, insertStatementContext.getColumnNames()),
+                quoteCharacter);
     }
     
     private List<String> getColumnNames(final InsertStatementContext sqlStatementContext, final EncryptTable encryptTable, final List<String> currentColumnNames) {

@@ -20,6 +20,9 @@ package org.apache.shardingsphere.mask.algorithm.parameterized.execute;
 import lombok.Getter;
 import lombok.RequiredArgsConstructor;
 
+/**
+ * Assertions for mask algorithm execution.
+ */
 @RequiredArgsConstructor
 @Getter
 public final class MaskAlgorithmExecuteCaseAssert {

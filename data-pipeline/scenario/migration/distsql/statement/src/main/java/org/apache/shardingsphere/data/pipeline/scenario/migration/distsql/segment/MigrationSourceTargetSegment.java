@@ -46,8 +46,8 @@ public final class MigrationSourceTargetSegment implements DistSQLSegment {
      * @param targetTableName target table name
      */
     public MigrationSourceTargetSegment(final String sourceDatabaseName, final String sourceSchemaName, final String sourceTableName, final String targetTableName) {
-        this(new IdentifierValue(sourceDatabaseName), null == sourceSchemaName ? null : new IdentifierValue(sourceSchemaName),
-                new IdentifierValue(sourceTableName), new IdentifierValue(targetTableName));
+        this(new IdentifierValue(sourceDatabaseName), null == sourceSchemaName ? null : new IdentifierValue(sourceSchemaName), new IdentifierValue(sourceTableName),
+                new IdentifierValue(targetTableName));
     }
     
     /**

@@ -150,16 +150,16 @@ public final class SQL92DMLStatementVisitor extends SQL92StatementVisitor implem
     
     @Override
     public ASTNode visitUpdate(final UpdateContext ctx) {
-        UpdateStatement.UpdateStatementBuilder result = UpdateStatement.builder()
+        UpdateStatement.UpdateStatementBuilder builder = UpdateStatement.builder()
                 .databaseType(getDatabaseType())
                 .table((TableSegment) visit(ctx.tableReferences()))
                 .setAssignment((SetAssignmentSegment) visit(ctx.setAssignmentsClause()));
         if (null != ctx.whereClause()) {
-            result.where((WhereSegment) visit(ctx.whereClause()));
+            builder.where((WhereSegment) visit(ctx.whereClause()));
         }
-        UpdateStatement updateStatement = result.build();
-        updateStatement.addParameterMarkers(getParameterMarkerSegments());
-        return updateStatement;
+        UpdateStatement result = builder.build();
+        result.addParameterMarkers(getParameterMarkerSegments());
+        return result;
     }
     
     @Override
@@ -202,13 +202,13 @@ public final class SQL92DMLStatementVisitor extends SQL92StatementVisitor implem
     
     @Override
     public ASTNode visitDelete(final DeleteContext ctx) {
-        DeleteStatement.DeleteStatementBuilder result = DeleteStatement.builder().databaseType(getDatabaseType()).table((TableSegment) visit(ctx.singleTableClause()));
+        DeleteStatement.DeleteStatementBuilder builder = DeleteStatement.builder().databaseType(getDatabaseType()).table((TableSegment) visit(ctx.singleTableClause()));
         if (null != ctx.whereClause()) {
-            result.where((WhereSegment) visit(ctx.whereClause()));
+            builder.where((WhereSegment) visit(ctx.whereClause()));
         }
-        DeleteStatement deleteStatement = result.build();
-        deleteStatement.addParameterMarkers(getParameterMarkerSegments());
-        return deleteStatement;
+        DeleteStatement result = builder.build();
+        result.addParameterMarkers(getParameterMarkerSegments());
+        return result;
     }
     
     @Override
@@ -266,6 +266,10 @@ public final class SQL92DMLStatementVisitor extends SQL92StatementVisitor implem
         return SelectStatement.builder().databaseType(getDatabaseType()).projections(projections).from(from).where(where).groupBy(groupBy).orderBy(orderBy).having(having).build();
     }
     
+    private boolean isDistinct(final SelectSpecificationContext ctx) {
+        return ((BooleanLiteralValue) visit(ctx.duplicateSpecification())).getValue();
+    }
+    
     private void collectLimitParameterMarkers(final LimitClauseContext ctx) {
         ParameterMarkerContext rowCount = ctx.limitRowCount().parameterMarker();
         ParameterMarkerContext offset = null == ctx.limitOffset() ? null : ctx.limitOffset().parameterMarker();
@@ -289,10 +293,6 @@ public final class SQL92DMLStatementVisitor extends SQL92StatementVisitor implem
     public ASTNode visitHavingClause(final HavingClauseContext ctx) {
         ExpressionSegment expr = (ExpressionSegment) visit(ctx.expr());
         return new HavingSegment(ctx.getStart().getStartIndex(), ctx.getStop().getStopIndex(), expr);
-    }
-    
-    private boolean isDistinct(final SelectSpecificationContext ctx) {
-        return ((BooleanLiteralValue) visit(ctx.duplicateSpecification())).getValue();
     }
     
     @Override
@@ -334,22 +334,17 @@ public final class SQL92DMLStatementVisitor extends SQL92StatementVisitor implem
         return createProjection(ctx, alias);
     }
     
-    @Override
-    public ASTNode visitAlias(final AliasContext ctx) {
-        return null == ctx.identifier()
-                ? new AliasSegment(ctx.start.getStartIndex(), ctx.stop.getStopIndex(), new IdentifierValue(ctx.STRING_().getText()))
-                : new AliasSegment(ctx.start.getStartIndex(), ctx.stop.getStopIndex(), (IdentifierValue) visit(ctx.identifier()));
-    }
-    
     private ASTNode createProjection(final ProjectionContext ctx, final AliasSegment alias) {
         ASTNode projection = visit(ctx.expr());
         if (projection instanceof AggregationProjectionSegment) {
-            ((AggregationProjectionSegment) projection).setAlias(alias);
-            return projection;
+            AggregationProjectionSegment result = (AggregationProjectionSegment) projection;
+            result.setAlias(alias);
+            return result;
         }
         if (projection instanceof ExpressionProjectionSegment) {
-            ((ExpressionProjectionSegment) projection).setAlias(alias);
-            return projection;
+            ExpressionProjectionSegment result = (ExpressionProjectionSegment) projection;
+            result.setAlias(alias);
+            return result;
         }
         if (projection instanceof FunctionSegment) {
             FunctionSegment segment = (FunctionSegment) projection;
@@ -387,13 +382,21 @@ public final class SQL92DMLStatementVisitor extends SQL92StatementVisitor implem
         if (projection instanceof ParameterMarkerExpressionSegment) {
             ParameterMarkerExpressionSegment result = (ParameterMarkerExpressionSegment) projection;
             result.setAlias(alias);
-            return projection;
+            return result;
         }
         ExpressionSegment column = (ExpressionSegment) projection;
-        ExpressionProjectionSegment result = null == alias ? new ExpressionProjectionSegment(column.getStartIndex(), column.getStopIndex(), String.valueOf(column.getText()), column)
+        ExpressionProjectionSegment result = null == alias
+                ? new ExpressionProjectionSegment(column.getStartIndex(), column.getStopIndex(), String.valueOf(column.getText()), column)
                 : new ExpressionProjectionSegment(column.getStartIndex(), ctx.alias().stop.getStopIndex(), String.valueOf(column.getText()), column);
         result.setAlias(alias);
         return result;
+    }
+    
+    @Override
+    public ASTNode visitAlias(final AliasContext ctx) {
+        return null == ctx.identifier()
+                ? new AliasSegment(ctx.start.getStartIndex(), ctx.stop.getStopIndex(), new IdentifierValue(ctx.STRING_().getText()))
+                : new AliasSegment(ctx.start.getStartIndex(), ctx.stop.getStopIndex(), (IdentifierValue) visit(ctx.identifier()));
     }
     
     @Override
@@ -441,27 +444,6 @@ public final class SQL92DMLStatementVisitor extends SQL92StatementVisitor implem
         return result;
     }
     
-    @Override
-    public ASTNode visitTableFactor(final TableFactorContext ctx) {
-        if (null != ctx.subquery()) {
-            SelectStatement subquery = (SelectStatement) visit(ctx.subquery());
-            SubquerySegment subquerySegment = new SubquerySegment(ctx.subquery().start.getStartIndex(), ctx.subquery().stop.getStopIndex(), subquery, getOriginalText(ctx.subquery()));
-            SubqueryTableSegment result = new SubqueryTableSegment(ctx.start.getStartIndex(), ctx.stop.getStopIndex(), subquerySegment);
-            if (null != ctx.alias()) {
-                result.setAlias((AliasSegment) visit(ctx.alias()));
-            }
-            return result;
-        }
-        if (null != ctx.tableName()) {
-            SimpleTableSegment result = (SimpleTableSegment) visit(ctx.tableName());
-            if (null != ctx.alias()) {
-                result.setAlias((AliasSegment) visit(ctx.alias()));
-            }
-            return result;
-        }
-        return visit(ctx.tableReferences());
-    }
-    
     private JoinTableSegment visitJoinedTable(final JoinedTableContext ctx, final TableSegment tableSegment) {
         JoinTableSegment result = new JoinTableSegment();
         result.setLeft(tableSegment);
@@ -497,6 +479,27 @@ public final class SQL92DMLStatementVisitor extends SQL92StatementVisitor implem
         if (null != ctx.USING()) {
             joinTableSource.setUsing(ctx.columnNames().columnName().stream().map(each -> (ColumnSegment) visit(each)).collect(Collectors.toList()));
         }
+    }
+    
+    @Override
+    public ASTNode visitTableFactor(final TableFactorContext ctx) {
+        if (null != ctx.subquery()) {
+            SelectStatement subquery = (SelectStatement) visit(ctx.subquery());
+            SubquerySegment subquerySegment = new SubquerySegment(ctx.subquery().start.getStartIndex(), ctx.subquery().stop.getStopIndex(), subquery, getOriginalText(ctx.subquery()));
+            SubqueryTableSegment result = new SubqueryTableSegment(ctx.start.getStartIndex(), ctx.stop.getStopIndex(), subquerySegment);
+            if (null != ctx.alias()) {
+                result.setAlias((AliasSegment) visit(ctx.alias()));
+            }
+            return result;
+        }
+        if (null != ctx.tableName()) {
+            SimpleTableSegment result = (SimpleTableSegment) visit(ctx.tableName());
+            if (null != ctx.alias()) {
+                result.setAlias((AliasSegment) visit(ctx.alias()));
+            }
+            return result;
+        }
+        return visit(ctx.tableReferences());
     }
     
     @Override

@@ -56,6 +56,7 @@ jobs:
     runs-on: ${{ matrix.os }}
     timeout-minutes: 90
     strategy:
+      max-parallel: 15
       fail-fast: false
       matrix:
         # TODO After the issue at https://github.com/apache/shardingsphere/issues/38857 is resolved, add `windows-latest`
@@ -72,7 +73,7 @@ jobs:
         with:
           distribution: 'graalvm-community'
       # TODO Remove this workaround after. The graalvm native image built with windows server is missing some GRMs for testcontainers
-      - name: Run test with GraalVM CE
+      - name: Run Test with GraalVM CE
         if: matrix.os == 'windows-latest'
         run: ./mvnw -PgenerateMetadata -T1C clean verify
       - name: Run Native Tests with GraalVM CE

@@ -75,6 +75,21 @@ class YamlCDCJobConfigurationSwapperTest {
         assertTrue(actual.isDecodeWithTX());
     }
     
+    private YamlCDCJobConfiguration createYamlCDCJobConfigurationWithDataNodes() {
+        YamlCDCJobConfiguration result = createYamlCDCJobConfiguration();
+        result.setDataSourceConfiguration(createYamlPipelineDataSourceConfiguration());
+        result.setTablesFirstDataNodes(new JobDataNodeLine(Collections.singletonList(new JobDataNodeEntry("foo_tbl", Collections.singletonList(new DataNode("foo_ds.foo_tbl"))))).marshal());
+        List<JobDataNodeLine> jobShardingDataNodes = Collections.singletonList(
+                new JobDataNodeLine(Collections.singletonList(new JobDataNodeEntry("bar_tbl", Collections.singletonList(new DataNode("bar_ds.bar_tbl"))))));
+        result.setJobShardingDataNodes(Collections.singletonList(jobShardingDataNodes.get(0).marshal()));
+        result.setDecodeWithTX(true);
+        Properties sinkProps = PropertiesBuilder.build(new Property("foo_key", "foo_value"));
+        result.getSinkConfig().setProps(sinkProps);
+        result.setConcurrency(2);
+        result.setRetryTimes(3);
+        return result;
+    }
+    
     private YamlCDCJobConfiguration createYamlCDCJobConfiguration() {
         YamlCDCJobConfiguration result = new YamlCDCJobConfiguration();
         result.setJobId("j0302p00007a8bf46da145dc155ba25c710b550220");
@@ -85,22 +100,6 @@ class YamlCDCJobConfigurationSwapperTest {
         YamlSinkConfiguration sinkConfig = new YamlSinkConfiguration();
         sinkConfig.setSinkType(CDCSinkType.SOCKET.name());
         result.setSinkConfig(sinkConfig);
-        return result;
-    }
-    
-    private YamlCDCJobConfiguration createYamlCDCJobConfigurationWithDataNodes() {
-        YamlCDCJobConfiguration result = createYamlCDCJobConfiguration();
-        result.setDataSourceConfiguration(createYamlPipelineDataSourceConfiguration());
-        result.setTablesFirstDataNodes(new JobDataNodeLine(Collections.singletonList(new JobDataNodeEntry("foo_tbl", Collections.singletonList(new DataNode("foo_ds.foo_tbl"))))).marshal());
-        List<JobDataNodeLine> jobShardingDataNodes = Collections.singletonList(
-                new JobDataNodeLine(Collections.singletonList(new JobDataNodeEntry("bar_tbl", Collections.singletonList(new DataNode("bar_ds.bar_tbl"))))));
-        result.setJobShardingDataNodes(Collections.singletonList(jobShardingDataNodes.get(0).marshal()));
-        result.setDecodeWithTX(true);
-        Properties sinkProps = new Properties();
-        sinkProps.setProperty("foo_key", "foo_value");
-        result.getSinkConfig().setProps(sinkProps);
-        result.setConcurrency(2);
-        result.setRetryTimes(3);
         return result;
     }
     
@@ -125,8 +124,8 @@ class YamlCDCJobConfigurationSwapperTest {
     
     @Test
     void assertSwapToYamlConfiguration() {
-        CDCJobConfiguration jobConfig = new CDCJobConfiguration("j0302p00007a8bf46da145dc155ba25c710b550220", "test_db", Arrays.asList("t_order", "t_order_item"), true, databaseType,
-                null, null, null, true, new SinkConfiguration(CDCSinkType.SOCKET, new Properties()), 1, 1);
+        CDCJobConfiguration jobConfig = new CDCJobConfiguration("j0302p00007a8bf46da145dc155ba25c710b550220", "test_db", Arrays.asList("t_order", "t_order_item"), true, databaseType, null, null, null,
+                true, new SinkConfiguration(CDCSinkType.SOCKET, new Properties()), 1, 1);
         YamlCDCJobConfiguration actual = swapper.swapToYamlConfiguration(jobConfig);
         assertThat(actual.getJobId(), is("j0302p00007a8bf46da145dc155ba25c710b550220"));
         assertThat(actual.getDatabaseName(), is("test_db"));
@@ -141,10 +140,10 @@ class YamlCDCJobConfigurationSwapperTest {
     
     @Test
     void assertSwapToYamlConfigurationWithDataNodes() {
-        CDCJobConfiguration jobConfig = new CDCJobConfiguration("j0302p00007a8bf46da145dc155ba25c710b550220", "test_db", Arrays.asList("t_order", "t_order_item"),
-                true, databaseType, null, new JobDataNodeLine(Collections.singletonList(new JobDataNodeEntry("foo_tbl", Collections.singletonList(new DataNode("foo_ds.foo_tbl"))))),
-                Collections.singletonList(new JobDataNodeLine(Collections.singletonList(new JobDataNodeEntry("bar_tbl", Collections.singletonList(new DataNode("bar_ds.bar_tbl")))))),
-                false, new SinkConfiguration(CDCSinkType.SOCKET, PropertiesBuilder.build(new Property("foo_key", "foo_value"))), 2, 4);
+        CDCJobConfiguration jobConfig = new CDCJobConfiguration("j0302p00007a8bf46da145dc155ba25c710b550220", "test_db", Arrays.asList("t_order", "t_order_item"), true, databaseType, null,
+                new JobDataNodeLine(Collections.singletonList(new JobDataNodeEntry("foo_tbl", Collections.singletonList(new DataNode("foo_ds.foo_tbl"))))),
+                Collections.singletonList(new JobDataNodeLine(Collections.singletonList(new JobDataNodeEntry("bar_tbl", Collections.singletonList(new DataNode("bar_ds.bar_tbl")))))), false,
+                new SinkConfiguration(CDCSinkType.SOCKET, PropertiesBuilder.build(new Property("foo_key", "foo_value"))), 2, 4);
         YamlCDCJobConfiguration actual = swapper.swapToYamlConfiguration(jobConfig);
         assertThat(actual.getTablesFirstDataNodes(), is("foo_tbl:foo_ds.foo_tbl"));
         assertThat(actual.getJobShardingDataNodes(), is(Collections.singletonList("bar_tbl:bar_ds.bar_tbl")));

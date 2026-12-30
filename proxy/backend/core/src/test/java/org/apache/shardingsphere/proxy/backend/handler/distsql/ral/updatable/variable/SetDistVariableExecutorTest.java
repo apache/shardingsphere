@@ -93,11 +93,11 @@ class SetDistVariableExecutorTest {
     }
     
     private ContextManager mockContextManager() {
-        ComputeNodeInstanceContext computeNodeInstanceContext = new ComputeNodeInstanceContext(
-                new ComputeNodeInstance(mock(InstanceMetaData.class)), new ModeConfiguration("Standalone", null), new EventBusContext());
+        ComputeNodeInstanceContext computeNodeInstanceContext = new ComputeNodeInstanceContext(new ComputeNodeInstance(mock(InstanceMetaData.class)), new ModeConfiguration("Standalone", null),
+                new EventBusContext());
         computeNodeInstanceContext.init(mock(WorkerIdGenerator.class));
-        return new ContextManager(new MetaDataContexts(
-                new ShardingSphereMetaData(Collections.emptyList(), mock(), mock(), new ConfigurationProperties(new Properties())), new ShardingSphereStatistics()),
+        return new ContextManager(new MetaDataContexts(new ShardingSphereMetaData(Collections.emptyList(), mock(), mock(), new ConfigurationProperties(new Properties())),
+                new ShardingSphereStatistics()),
                 computeNodeInstanceContext, mock(), mock());
     }
     

@@ -50,10 +50,6 @@ class ExecutorServiceManagerTest {
         assertTimeout(Duration.ofSeconds(2L), () -> assertFinished(finished));
     }
     
-    private void assertFinished(final AtomicBoolean finished) {
-        Awaitility.await().atMost(1L, TimeUnit.SECONDS).pollInterval(100L, TimeUnit.MILLISECONDS).until(finished::get);
-    }
-    
     private void assertValueChangedInConcurrencyThread() {
         try {
             assertThat(TRANSMITTABLE_THREAD_LOCAL.get(), is("bar"));
@@ -61,5 +57,9 @@ class ExecutorServiceManagerTest {
             ex.printStackTrace();
             throw ex;
         }
+    }
+    
+    private void assertFinished(final AtomicBoolean finished) {
+        Awaitility.await().atMost(1L, TimeUnit.SECONDS).pollInterval(100L, TimeUnit.MILLISECONDS).until(finished::get);
     }
 }

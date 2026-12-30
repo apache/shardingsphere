@@ -170,8 +170,7 @@ class StreamableHttpMCPServerIT {
         String subjectHeader = "X-Test-Subject";
         String sourceHeader = "X-Test-Source";
         String attributeHeaderPrefix = "X-Test-Attr-";
-        startServer(new HttpTransportConfiguration("127.0.0.1", 0, "/mcp",
-                new SessionAttributionSourceConfiguration(subjectHeader, sourceHeader, attributeHeaderPrefix)));
+        startServer(new HttpTransportConfiguration("127.0.0.1", 0, "/mcp", new SessionAttributionSourceConfiguration(subjectHeader, sourceHeader, attributeHeaderPrefix)));
         Map<String, String> attributionHeaders = Map.of(subjectHeader, "subject", sourceHeader, "gateway", attributeHeaderPrefix + "Region", "ap-south");
         String sessionId = initializeSession(attributionHeaders);
         Map<String, String> changedHeaders = new LinkedHashMap<>(attributionHeaders);
@@ -185,12 +184,11 @@ class StreamableHttpMCPServerIT {
         startServer(new HttpTransportConfiguration("127.0.0.1", 0, "/mcp"));
     }
     
-    private void startServer(final HttpTransportConfiguration configuration) throws IOException {
-        MCPRuntimeContext runtimeContext = new MCPRuntimeContext(new MCPSessionManager(Collections.emptyMap()), new MCPDatabaseCapabilityProvider(Collections.emptyMap()),
-                MCPTransportType.HTTP);
-        server = new StreamableHttpMCPServer(configuration, runtimeContext);
+    private void startServer(final HttpTransportConfiguration config) throws IOException {
+        MCPRuntimeContext runtimeContext = new MCPRuntimeContext(new MCPSessionManager(Collections.emptyMap()), new MCPDatabaseCapabilityProvider(Collections.emptyMap()), MCPTransportType.HTTP);
+        server = new StreamableHttpMCPServer(config, runtimeContext);
         server.start();
-        endpoint = URI.create("http://127.0.0.1:" + server.getLocalPort() + configuration.getEndpointPath());
+        endpoint = URI.create("http://127.0.0.1:" + server.getLocalPort() + config.getEndpointPath());
     }
     
     private String initializeSession(final Map<String, String> attributionHeaders) throws IOException, InterruptedException {
@@ -211,8 +209,7 @@ class StreamableHttpMCPServerIT {
         return sendPost(createCapabilitiesPayload(), createSessionHeaders(sessionId));
     }
     
-    private HttpResponse<String> sendRequest(final String sessionId, final String requestId, final String method,
-                                             final Map<String, Object> params) throws IOException, InterruptedException {
+    private HttpResponse<String> sendRequest(final String sessionId, final String requestId, final String method, final Map<String, Object> params) throws IOException, InterruptedException {
         return sendPost(Map.of("jsonrpc", "2.0", "id", requestId, "method", method, "params", params), createSessionHeaders(sessionId));
     }
     
@@ -295,9 +292,9 @@ class StreamableHttpMCPServerIT {
         assertThat(actual.get("jsonrpc"), is("2.0"));
         assertThat(actual.get("id"), is(requestId));
         assertFalse(actual.containsKey("result"));
-        Map<?, ?> error = (Map<?, ?>) actual.get("error");
-        assertTrue(error.get("code") instanceof Number);
-        return error;
+        Map<?, ?> result = (Map<?, ?>) actual.get("error");
+        assertTrue(result.get("code") instanceof Number);
+        return result;
     }
     
     private String getRecoveryCategory(final HttpResponse<String> response) {

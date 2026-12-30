@@ -28,7 +28,7 @@ import static org.junit.jupiter.api.Assertions.assertNotNull;
 class InstanceMetaDataFactoryTest {
     
     @Test
-    void assertCreateJDBCInstanceMetaDataWithInstanceId() {
+    void assertCreateJdbcInstanceMetaDataWithInstanceId() {
         InstanceMetaData actual = InstanceMetaDataFactory.create("foo_id", InstanceType.JDBC, new ComputeNodeData("foo_db", "127.0.0.1", "foo_version"));
         assertThat(actual.getId(), is("foo_id"));
         assertNotNull(actual.getIp());

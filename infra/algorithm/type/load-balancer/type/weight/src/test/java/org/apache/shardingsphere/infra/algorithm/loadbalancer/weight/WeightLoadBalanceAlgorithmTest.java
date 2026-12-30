@@ -60,8 +60,8 @@ class WeightLoadBalanceAlgorithmTest {
     
     @Test
     void assertGetMultipleAvailableTargets() {
-        LoadBalanceAlgorithm loadBalanceAlgorithm = TypedSPILoader.getService(LoadBalanceAlgorithm.class,
-                "WEIGHT", PropertiesBuilder.build(new Property("test_read_ds_1", "5"), new Property("test_read_ds_2", "5")));
+        LoadBalanceAlgorithm loadBalanceAlgorithm = TypedSPILoader.getService(LoadBalanceAlgorithm.class, "WEIGHT",
+                PropertiesBuilder.build(new Property("test_read_ds_1", "5"), new Property("test_read_ds_2", "5")));
         String availableTargetName1 = "test_read_ds_1";
         String availableTargetName2 = "test_read_ds_2";
         List<String> availableTargetNames = Arrays.asList(availableTargetName1, availableTargetName2);
@@ -76,16 +76,16 @@ class WeightLoadBalanceAlgorithmTest {
     
     @Test
     void assertGetAvailableTargetNameWhenTargetChanged() {
-        LoadBalanceAlgorithm loadBalanceAlgorithm = TypedSPILoader.getService(LoadBalanceAlgorithm.class,
-                "WEIGHT", PropertiesBuilder.build(new Property("test_read_ds_1", "5"), new Property("test_read_ds_2", "5")));
+        LoadBalanceAlgorithm loadBalanceAlgorithm = TypedSPILoader.getService(LoadBalanceAlgorithm.class, "WEIGHT",
+                PropertiesBuilder.build(new Property("test_read_ds_1", "5"), new Property("test_read_ds_2", "5")));
         loadBalanceAlgorithm.getTargetName("ds", Arrays.asList("test_read_ds_1", "test_read_ds_1"));
         assertThat(loadBalanceAlgorithm.getTargetName("ds", Collections.singletonList("test_read_ds_1")), is("test_read_ds_1"));
     }
     
     @Test
     void assertGetAvailableTargetNameWhenSameSizeTargetChanged() {
-        LoadBalanceAlgorithm loadBalanceAlgorithm = TypedSPILoader.getService(LoadBalanceAlgorithm.class,
-                "WEIGHT", PropertiesBuilder.build(new Property("test_read_ds_0", "1"), new Property("test_read_ds_1", "1E-300"), new Property("test_read_ds_2", "1E300")));
+        LoadBalanceAlgorithm loadBalanceAlgorithm = TypedSPILoader.getService(LoadBalanceAlgorithm.class, "WEIGHT",
+                PropertiesBuilder.build(new Property("test_read_ds_0", "1"), new Property("test_read_ds_1", "1E-300"), new Property("test_read_ds_2", "1E300")));
         loadBalanceAlgorithm.getTargetName("ds", Arrays.asList("test_read_ds_0", "test_read_ds_2"));
         assertThat(loadBalanceAlgorithm.getTargetName("ds", Arrays.asList("test_read_ds_0", "test_read_ds_1")), is("test_read_ds_0"));
     }

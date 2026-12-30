@@ -49,8 +49,7 @@ public final class InventoryDataSparsenessCalculator {
         BigInteger lowerBound = uniqueKeyValuesRange.getLowerBound();
         BigInteger upperBound = uniqueKeyValuesRange.getUpperBound();
         if (tableRecordsCount >= EXACT_SPLITTING_RECORDS_COUNT_THRESHOLD && null != lowerBound && null != upperBound) {
-            BigDecimal multiple = new BigDecimal(upperBound).subtract(new BigDecimal(lowerBound)).add(BigDecimal.ONE)
-                    .divide(BigDecimal.valueOf(tableRecordsCount), 2, RoundingMode.HALF_UP);
+            BigDecimal multiple = new BigDecimal(upperBound).subtract(new BigDecimal(lowerBound)).add(BigDecimal.ONE).divide(BigDecimal.valueOf(tableRecordsCount), 2, RoundingMode.HALF_UP);
             if (multiple.compareTo(MULTIPLE_THRESHOLD) >= 0) {
                 log.info("Table is sparse for integer unique key, table records count: {}, unique key values range: {}, multiple: {}", tableRecordsCount, uniqueKeyValuesRange, multiple);
                 result = true;

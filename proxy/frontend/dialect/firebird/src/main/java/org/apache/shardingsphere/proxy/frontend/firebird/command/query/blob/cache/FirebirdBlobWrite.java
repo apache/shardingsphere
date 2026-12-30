@@ -22,6 +22,9 @@ import lombok.RequiredArgsConstructor;
 
 import java.io.ByteArrayOutputStream;
 
+/**
+ * State of a Firebird BLOB write.
+ */
 @RequiredArgsConstructor
 public final class FirebirdBlobWrite {
     
@@ -51,10 +54,20 @@ public final class FirebirdBlobWrite {
         buffer.write(segment, 0, segment.length);
     }
     
+    /**
+     * Get the number of buffered bytes.
+     *
+     * @return number of buffered bytes
+     */
     public int getSize() {
         return buffer.size();
     }
     
+    /**
+     * Get the copy of the buffered BLOB data.
+     *
+     * @return copy of the buffered BLOB data
+     */
     public byte[] getBytes() {
         return buffer.toByteArray();
     }

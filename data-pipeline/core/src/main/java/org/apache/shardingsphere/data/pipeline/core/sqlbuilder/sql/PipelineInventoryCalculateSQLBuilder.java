@@ -57,8 +57,8 @@ public final class PipelineInventoryCalculateSQLBuilder {
      * @param shardingColumnsNames sharding columns names
      * @return built SQL
      */
-    public String buildRangeQueryOrderingSQL(final QualifiedTable qualifiedTable, final Collection<String> columnNames, final List<String> uniqueKeys, final Range<?> range,
-                                             final boolean pageQuery, final List<String> shardingColumnsNames) {
+    public String buildRangeQueryOrderingSQL(final QualifiedTable qualifiedTable, final Collection<String> columnNames, final List<String> uniqueKeys, final Range<?> range, final boolean pageQuery,
+                                             final List<String> shardingColumnsNames) {
         String result = buildRangeQueryOrderingSQL0(qualifiedTable, columnNames, uniqueKeys, range, shardingColumnsNames);
         return pageQuery ? dialectSQLBuilder.wrapWithPageQuery(result) : result;
     }
@@ -75,12 +75,10 @@ public final class PipelineInventoryCalculateSQLBuilder {
                     buildRangeQueryUpperCondition(firstUniqueKey), orderByColumns);
         }
         if (null != range.getLowerBound()) {
-            return String.format("SELECT %s FROM %s WHERE %s ORDER BY %s", queryColumns, qualifiedTableName,
-                    buildRangeQueryLowerCondition(range.isLowerInclusive(), firstUniqueKey), orderByColumns);
+            return String.format("SELECT %s FROM %s WHERE %s ORDER BY %s", queryColumns, qualifiedTableName, buildRangeQueryLowerCondition(range.isLowerInclusive(), firstUniqueKey), orderByColumns);
         }
         if (null != range.getUpperBound()) {
-            return String.format("SELECT %s FROM %s WHERE %s ORDER BY %s", queryColumns, qualifiedTableName,
-                    buildRangeQueryUpperCondition(firstUniqueKey), orderByColumns);
+            return String.format("SELECT %s FROM %s WHERE %s ORDER BY %s", queryColumns, qualifiedTableName, buildRangeQueryUpperCondition(firstUniqueKey), orderByColumns);
         }
         return String.format("SELECT %s FROM %s ORDER BY %s", queryColumns, qualifiedTableName, orderByColumns);
     }

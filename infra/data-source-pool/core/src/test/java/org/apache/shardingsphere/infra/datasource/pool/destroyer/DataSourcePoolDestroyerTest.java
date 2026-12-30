@@ -57,9 +57,7 @@ class DataSourcePoolDestroyerTest {
         DataSource dataSource = mock(DataSource.class, withSettings().extraInterfaces(AutoCloseable.class));
         AutoCloseable closeable = (AutoCloseable) dataSource;
         ExecutorService executor = mockSynchronousExecutor();
-        try (
-                MockedStatic<Executors> mockedExecutors = mockStatic(Executors.class);
-                MockedStatic<TypedSPILoader> typedSPILoader = mockStatic(TypedSPILoader.class)) {
+        try (MockedStatic<Executors> mockedExecutors = mockStatic(Executors.class); MockedStatic<TypedSPILoader> typedSPILoader = mockStatic(TypedSPILoader.class)) {
             mockedExecutors.when(Executors::newSingleThreadExecutor).thenReturn(executor);
             typedSPILoader.when(() -> TypedSPILoader.findService(DataSourcePoolActiveDetector.class, dataSource.getClass().getName())).thenReturn(Optional.empty());
             new DataSourcePoolDestroyer(dataSource).asyncDestroy();
@@ -85,9 +83,7 @@ class DataSourcePoolDestroyerTest {
             if (interruptedBeforeDestroy) {
                 Thread.currentThread().interrupt();
             }
-            try (
-                    MockedStatic<Executors> mockedExecutors = mockStatic(Executors.class);
-                    MockedStatic<TypedSPILoader> typedSPILoader = mockStatic(TypedSPILoader.class)) {
+            try (MockedStatic<Executors> mockedExecutors = mockStatic(Executors.class); MockedStatic<TypedSPILoader> typedSPILoader = mockStatic(TypedSPILoader.class)) {
                 mockedExecutors.when(Executors::newSingleThreadExecutor).thenReturn(executor);
                 typedSPILoader.when(() -> TypedSPILoader.findService(DataSourcePoolActiveDetector.class, dataSource.getClass().getName())).thenReturn(Optional.of(activeDetector));
                 new DataSourcePoolDestroyer(dataSource).asyncDestroy();

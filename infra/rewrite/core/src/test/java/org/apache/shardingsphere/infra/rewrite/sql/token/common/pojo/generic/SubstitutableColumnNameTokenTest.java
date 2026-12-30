@@ -58,8 +58,8 @@ class SubstitutableColumnNameTokenTest {
     
     @Test
     void assertToStringWithQuote() {
-        Collection<Projection> projections = Collections.singletonList(new ColumnProjection(null,
-                new IdentifierValue("id", QuoteCharacter.BACK_QUOTE), new IdentifierValue("id", QuoteCharacter.BACK_QUOTE), databaseType));
+        Collection<Projection> projections = Collections.singletonList(new ColumnProjection(null, new IdentifierValue("id", QuoteCharacter.BACK_QUOTE),
+                new IdentifierValue("id", QuoteCharacter.BACK_QUOTE), databaseType));
         assertThat(new SubstitutableColumnNameToken(0, 1, projections, databaseType).toString(mock(RouteUnit.class)), is("id AS id"));
     }
     
@@ -75,10 +75,11 @@ class SubstitutableColumnNameTokenTest {
     
     @Test
     void assertToStringWithSubqueryProjection() {
-        Collection<Projection> projections = Arrays.asList(new ColumnProjection(new IdentifierValue("temp", QuoteCharacter.BACK_QUOTE),
-                new IdentifierValue("id", QuoteCharacter.BACK_QUOTE), new IdentifierValue("id", QuoteCharacter.BACK_QUOTE), databaseType),
-                new SubqueryProjection(new SubqueryProjectionSegment(null, "(SELECT name FROM t_order)"),
-                        new ColumnProjection(null, "name", null, databaseType), new IdentifierValue("name"), databaseType));
+        Collection<Projection> projections = Arrays.asList(
+                new ColumnProjection(new IdentifierValue("temp", QuoteCharacter.BACK_QUOTE), new IdentifierValue("id", QuoteCharacter.BACK_QUOTE), new IdentifierValue("id", QuoteCharacter.BACK_QUOTE),
+                        databaseType),
+                new SubqueryProjection(new SubqueryProjectionSegment(null, "(SELECT name FROM t_order)"), new ColumnProjection(null, "name", null, databaseType), new IdentifierValue("name"),
+                        databaseType));
         assertThat(new SubstitutableColumnNameToken(0, 1, projections, databaseType).toString(mock(RouteUnit.class)), is("temp.id AS id, name AS name"));
     }
     

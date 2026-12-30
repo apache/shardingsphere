@@ -92,6 +92,17 @@ class PrepareStatementBinderTest {
         assertFalse(actual.getMerge().isPresent());
     }
     
+    private SelectStatement createSelectStatement() {
+        SimpleTableSegment tableSegment = new SimpleTableSegment(new TableNameSegment(10, 15, new IdentifierValue("t_order")));
+        return SelectStatement.builder().databaseType(databaseType).projections(createProjectionsSegment()).from(tableSegment).build();
+    }
+    
+    private ProjectionsSegment createProjectionsSegment() {
+        ProjectionsSegment result = new ProjectionsSegment(7, 7);
+        result.getProjections().add(new ShorthandProjectionSegment(7, 7));
+        return result;
+    }
+    
     @Test
     void assertBindWithoutInnerStatements() {
         HintValueContext hintValueContext = new HintValueContext();
@@ -124,16 +135,5 @@ class PrepareStatementBinderTest {
         assertFalse(actual.getInsert().isPresent());
         assertFalse(actual.getUpdate().isPresent());
         assertFalse(actual.getDelete().isPresent());
-    }
-    
-    private SelectStatement createSelectStatement() {
-        SimpleTableSegment tableSegment = new SimpleTableSegment(new TableNameSegment(10, 15, new IdentifierValue("t_order")));
-        return SelectStatement.builder().databaseType(databaseType).projections(createProjectionsSegment()).from(tableSegment).build();
-    }
-    
-    private ProjectionsSegment createProjectionsSegment() {
-        ProjectionsSegment result = new ProjectionsSegment(7, 7);
-        result.getProjections().add(new ShorthandProjectionSegment(7, 7));
-        return result;
     }
 }

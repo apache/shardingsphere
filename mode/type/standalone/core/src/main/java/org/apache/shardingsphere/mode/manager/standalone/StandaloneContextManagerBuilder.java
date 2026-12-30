@@ -46,8 +46,8 @@ public final class StandaloneContextManagerBuilder implements ContextManagerBuil
         PersistRepositoryConfiguration repositoryConfig = param.getModeConfiguration().getRepository();
         ComputeNodeInstanceContext computeNodeInstanceContext = new ComputeNodeInstanceContext(new ComputeNodeInstance(param.getInstanceMetaData()), param.getModeConfiguration(), eventBusContext);
         computeNodeInstanceContext.init(new StandaloneWorkerIdGenerator());
-        StandalonePersistRepository repository = TypedSPILoader.getService(
-                StandalonePersistRepository.class, null == repositoryConfig ? null : repositoryConfig.getType(), null == repositoryConfig ? new Properties() : repositoryConfig.getProps());
+        StandalonePersistRepository repository = TypedSPILoader.getService(StandalonePersistRepository.class, null == repositoryConfig ? null : repositoryConfig.getType(),
+                null == repositoryConfig ? new Properties() : repositoryConfig.getProps());
         ExclusiveOperatorEngine exclusiveOperatorEngine = new ExclusiveOperatorEngine(new StandaloneExclusiveOperatorContext());
         MetaDataContexts metaDataContexts = new MetaDataContextsFactory(new MetaDataPersistFacade(repository), computeNodeInstanceContext).create(param);
         return new ContextManager(metaDataContexts, computeNodeInstanceContext, exclusiveOperatorEngine, repository);

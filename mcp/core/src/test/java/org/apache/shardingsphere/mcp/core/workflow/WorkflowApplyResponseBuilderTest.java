@@ -55,8 +55,8 @@ class WorkflowApplyResponseBuilderTest {
     
     @Test
     void assertBuildCompletedResponse() {
-        Map<String, Object> actual = new WorkflowApplyResponseBuilder().build(createSnapshot("encrypt.rule"), WorkflowLifecycle.STATUS_COMPLETED, "review-then-execute",
-                List.of(), List.of(Map.of("artifact_type", "rule_distsql", "status", WorkflowLifecycle.STATUS_PASSED, "sql", "CREATE ENCRYPT RULE orders")), Map.of());
+        Map<String, Object> actual = new WorkflowApplyResponseBuilder().build(createSnapshot("encrypt.rule"), WorkflowLifecycle.STATUS_COMPLETED, "review-then-execute", List.of(),
+                List.of(Map.of("artifact_type", "rule_distsql", "status", WorkflowLifecycle.STATUS_PASSED, "sql", "CREATE ENCRYPT RULE orders")), Map.of());
         assertThat(actual.get("response_mode"), is("executed"));
         assertThat(actual.get("summary"), is("Workflow apply completed for plan `plan-1` with 1 applied artifact(s)."));
         assertThat(((Map<?, ?>) ((List<?>) actual.get("step_results")).getFirst()).get("sql"), is("CREATE ENCRYPT RULE orders"));
@@ -65,10 +65,9 @@ class WorkflowApplyResponseBuilderTest {
     
     @Test
     void assertBuildManualResponse() {
-        Map<String, Object> manualArtifactPackage = Map.of(
-                WorkflowArtifactPayloadUtils.PAYLOAD_KEY_DISTSQL_ARTIFACTS, List.of(Map.of("sql", "CREATE ENCRYPT RULE orders")));
-        Map<String, Object> actual = new WorkflowApplyResponseBuilder().build(createSnapshot("encrypt.rule"), WorkflowLifecycle.STATUS_AWAITING_MANUAL_EXECUTION, "manual-only",
-                List.of(), List.of(), manualArtifactPackage);
+        Map<String, Object> manualArtifactPackage = Map.of(WorkflowArtifactPayloadUtils.PAYLOAD_KEY_DISTSQL_ARTIFACTS, List.of(Map.of("sql", "CREATE ENCRYPT RULE orders")));
+        Map<String, Object> actual = new WorkflowApplyResponseBuilder().build(createSnapshot("encrypt.rule"), WorkflowLifecycle.STATUS_AWAITING_MANUAL_EXECUTION, "manual-only", List.of(), List.of(),
+                manualArtifactPackage);
         assertThat(actual.get("response_mode"), is("manual_only"));
         assertThat(actual.get("summary"), is("Workflow apply exported manual artifacts for plan `plan-1`; external execution is required before validation."));
         assertThat(actual.get(WorkflowArtifactPayloadUtils.PAYLOAD_KEY_MANUAL_ARTIFACT_PACKAGE), is(manualArtifactPackage));

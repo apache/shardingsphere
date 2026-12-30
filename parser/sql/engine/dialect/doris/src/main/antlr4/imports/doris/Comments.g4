@@ -19,5 +19,12 @@ lexer grammar Comments;
 
 import Symbol;
 
-BLOCK_COMMENT:  '/*' .*? '*/' -> channel(HIDDEN);
-INLINE_COMMENT: (('-- ' | '#') ~[\r\n]* ('\r'? '\n' | EOF) | '--' ('\r'? '\n' | EOF)) -> channel(HIDDEN);
+// DORIS CHANGED BEGIN
+BLOCK_COMMENT
+    : '/*' .*? '*/' -> channel(HIDDEN)
+    ;
+// DORIS CHANGED END
+
+INLINE_COMMENT
+    : (('-- ' | '#') ~[\r\n]* ('\r'? '\n' | EOF) | '--' ('\r'? '\n' | EOF)) -> channel(HIDDEN)
+    ;

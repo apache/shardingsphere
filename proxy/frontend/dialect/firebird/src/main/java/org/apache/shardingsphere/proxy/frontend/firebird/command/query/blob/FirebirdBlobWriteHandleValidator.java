@@ -21,6 +21,7 @@ import lombok.AccessLevel;
 import lombok.NoArgsConstructor;
 import org.apache.shardingsphere.database.exception.firebird.exception.protocol.CannotUpdateOldBlobException;
 import org.apache.shardingsphere.database.exception.firebird.exception.protocol.InvalidSegstrHandleException;
+import org.apache.shardingsphere.infra.exception.ShardingSpherePreconditions;
 import org.apache.shardingsphere.proxy.frontend.firebird.command.query.blob.cache.FirebirdBlobWriteCache;
 import org.apache.shardingsphere.proxy.frontend.firebird.command.query.blob.generator.FirebirdBlobHandleGenerator;
 
@@ -45,9 +46,7 @@ final class FirebirdBlobWriteHandleValidator {
         if (FirebirdBlobWriteCache.getInstance().getBlobId(connectionId, blobHandle).isPresent()) {
             return;
         }
-        if (FirebirdBlobHandleGenerator.getInstance().isAllocated(connectionId, blobHandle)) {
-            throw new CannotUpdateOldBlobException(blobHandle);
-        }
+        ShardingSpherePreconditions.checkState(!FirebirdBlobHandleGenerator.getInstance().isAllocated(connectionId, blobHandle), () -> new CannotUpdateOldBlobException(blobHandle));
         throw new InvalidSegstrHandleException(blobHandle);
     }
 }

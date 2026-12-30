@@ -50,10 +50,10 @@ class SQLFederationExecutionPlanTest {
     void assertToBindable() {
         EnumerableRel physicalPlan = mock(EnumerableRel.class);
         Bindable<Object> expected = mock(Bindable.class);
-        Map<String, Object> internalParameters = Collections.emptyMap();
+        Map<String, Object> internalParams = Collections.emptyMap();
         try (MockedStatic<EnumerableInterpretable> mockedInterpretable = mockStatic(EnumerableInterpretable.class)) {
-            mockedInterpretable.when(() -> EnumerableInterpretable.toBindable(internalParameters, null, physicalPlan, Prefer.ARRAY)).thenReturn(expected);
-            assertThat(SQLFederationExecutionPlan.toBindable(physicalPlan, internalParameters, null, Prefer.ARRAY), is(expected));
+            mockedInterpretable.when(() -> EnumerableInterpretable.toBindable(internalParams, null, physicalPlan, Prefer.ARRAY)).thenReturn(expected);
+            assertThat(SQLFederationExecutionPlan.toBindable(physicalPlan, internalParams, null, Prefer.ARRAY), is(expected));
         }
     }
 }

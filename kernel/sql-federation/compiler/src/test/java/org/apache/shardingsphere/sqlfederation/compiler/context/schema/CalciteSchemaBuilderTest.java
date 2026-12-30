@@ -55,8 +55,8 @@ class CalciteSchemaBuilderTest {
     @Test
     void assertBuildWithoutSchemas() {
         DatabaseType databaseType = TypedSPILoader.getService(DatabaseType.class, "MySQL");
-        ShardingSphereDatabase databaseWithoutSchemas = new ShardingSphereDatabase(
-                "empty_db", databaseType, mock(ResourceMetaData.class), new RuleMetaData(Collections.emptyList()), Collections.emptyList(), new ConfigurationProperties(new Properties()));
+        ShardingSphereDatabase databaseWithoutSchemas = new ShardingSphereDatabase("empty_db", databaseType, mock(ResourceMetaData.class), new RuleMetaData(Collections.emptyList()),
+                Collections.emptyList(), new ConfigurationProperties(new Properties()));
         CalciteSchemaBuilder.build(Collections.emptyList());
         CalciteSchema actual = CalciteSchemaBuilder.build(Collections.singleton(databaseWithoutSchemas));
         assertFalse(actual.getSubSchemaMap().containsKey("empty_db"));
@@ -65,8 +65,7 @@ class CalciteSchemaBuilderTest {
     @Test
     void assertBuildWithDefaultSchemaRegistersNestedFunctions() {
         DatabaseType databaseType = TypedSPILoader.getService(DatabaseType.class, "PostgreSQL");
-        Collection<ShardingSphereSchema> schemas = Arrays.asList(new ShardingSphereSchema("public", mock(DatabaseType.class)),
-                new ShardingSphereSchema("other", mock(DatabaseType.class)));
+        Collection<ShardingSphereSchema> schemas = Arrays.asList(new ShardingSphereSchema("public", mock(DatabaseType.class)), new ShardingSphereSchema("other", mock(DatabaseType.class)));
         ShardingSphereDatabase database =
                 new ShardingSphereDatabase("pg_db", databaseType, mock(ResourceMetaData.class), new RuleMetaData(Collections.emptyList()), schemas, new ConfigurationProperties(new Properties()));
         DialectSQLFederationFunctionRegister functionRegister = mock(DialectSQLFederationFunctionRegister.class);
@@ -87,8 +86,8 @@ class CalciteSchemaBuilderTest {
     @Test
     void assertBuildWithoutDefaultSchemaRegistersFunctions() {
         DatabaseType databaseType = TypedSPILoader.getService(DatabaseType.class, "MySQL");
-        ShardingSphereDatabase database = new ShardingSphereDatabase("mysql_db", databaseType, mock(ResourceMetaData.class),
-                new RuleMetaData(Collections.emptyList()), Collections.singletonList(new ShardingSphereSchema("foo_schema", mock(DatabaseType.class))), new ConfigurationProperties(new Properties()));
+        ShardingSphereDatabase database = new ShardingSphereDatabase("mysql_db", databaseType, mock(ResourceMetaData.class), new RuleMetaData(Collections.emptyList()),
+                Collections.singletonList(new ShardingSphereSchema("foo_schema", mock(DatabaseType.class))), new ConfigurationProperties(new Properties()));
         try (MockedStatic<DatabaseTypedSPILoader> databaseTypedSPILoader = mockStatic(DatabaseTypedSPILoader.class, CALLS_REAL_METHODS)) {
             DialectSQLFederationFunctionRegister functionRegister = mock(DialectSQLFederationFunctionRegister.class);
             databaseTypedSPILoader.when(() -> DatabaseTypedSPILoader.findService(DialectSQLFederationFunctionRegister.class, databaseType))

@@ -54,8 +54,8 @@ class ShardingUnicastRouteEngineTest {
     void setUp() {
         ShardingRuleConfiguration shardingRuleConfig = new ShardingRuleConfiguration();
         shardingRuleConfig.getTables().add(new ShardingTableRuleConfiguration("t_order", "ds_${0..1}.t_order_${0..2}"));
-        rule = new ShardingRule(shardingRuleConfig,
-                ImmutableMap.of("ds_0", new MockedDataSource(), "ds_1", new MockedDataSource(), "ds_2", new MockedDataSource()), mock(ComputeNodeInstanceContext.class), Collections.emptyList());
+        rule = new ShardingRule(shardingRuleConfig, ImmutableMap.of("ds_0", new MockedDataSource(), "ds_1", new MockedDataSource(), "ds_2", new MockedDataSource()),
+                mock(ComputeNodeInstanceContext.class), Collections.emptyList());
     }
     
     @Test
@@ -67,8 +67,7 @@ class ShardingUnicastRouteEngineTest {
     
     @Test
     void assertRoutingForBroadcastTable() {
-        RouteContext actual = new ShardingUnicastRouteEngine(
-                mock(SQLStatement.class, RETURNS_DEEP_STUBS), Collections.singleton("t_config"), new ConnectionContext(Collections::emptySet)).route(rule);
+        RouteContext actual = new ShardingUnicastRouteEngine(mock(SQLStatement.class, RETURNS_DEEP_STUBS), Collections.singleton("t_config"), new ConnectionContext(Collections::emptySet)).route(rule);
         assertThat(actual.getRouteUnits().size(), is(1));
     }
     
@@ -80,8 +79,8 @@ class ShardingUnicastRouteEngineTest {
     
     @Test
     void assertRouteForWithNoIntersection() {
-        assertThrows(ShardingTableRuleNotFoundException.class, () -> new ShardingUnicastRouteEngine(
-                mock(SQLStatement.class, RETURNS_DEEP_STUBS), Arrays.asList("t_order", "t_config", "t_product"), new ConnectionContext(Collections::emptySet)).route(rule));
+        assertThrows(ShardingTableRuleNotFoundException.class, () -> new ShardingUnicastRouteEngine(mock(SQLStatement.class, RETURNS_DEEP_STUBS), Arrays.asList("t_order", "t_config", "t_product"),
+                new ConnectionContext(Collections::emptySet)).route(rule));
     }
     
     @Test

@@ -45,7 +45,7 @@ public final class ShardingAlterIndexSupportedChecker implements SupportedSQLChe
     public void check(final ShardingRule rule, final ShardingSphereDatabase database, final ShardingSphereSchema currentSchema, final CommonSQLStatementContext sqlStatementContext) {
         AlterIndexStatement alterIndexStatement = (AlterIndexStatement) sqlStatementContext.getSqlStatement();
         Optional<IndexSegment> index = alterIndexStatement.getIndex();
-        ShardingSphereSchema schema = index.flatMap(optional -> optional.getOwner().map(owner -> database.getSchema(owner.getIdentifier().getValue()))).orElse(currentSchema);
+        ShardingSphereSchema schema = index.flatMap(indexSegment -> indexSegment.getOwner().map(optional -> database.getSchema(optional.getIdentifier().getValue()))).orElse(currentSchema);
         if (index.isPresent() && !ShardingSupportedCheckUtils.isSchemaContainsIndex(schema, index.get())) {
             throw new IndexNotFoundException(index.get().getIndexName().getIdentifier().getValue());
         }

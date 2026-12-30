@@ -26,6 +26,9 @@ import org.apache.shardingsphere.sql.parser.statement.core.statement.SQLStatemen
 import java.util.Arrays;
 import java.util.List;
 
+/**
+ * openGauss statement parsing example.
+ */
 public final class OpenGaussParserStatementExample {
     
     private static final String DML_SELECT_SQL = "SELECT t.id, t.name, t.age FROM table1 AS t ORDER BY t.id DESC;";
@@ -49,6 +52,11 @@ public final class OpenGaussParserStatementExample {
     }
     
     // CHECKSTYLE:OFF
+    /**
+     * Parse sample openGauss statements.
+     *
+     * @param args command line arguments
+     */
     public static void main(final String[] args) {
         // CHECKSTYLE:ON
         OPEN_GAUSS_PARSER_STATEMENT_LIST.forEach(sql -> {

@@ -63,8 +63,8 @@ class MySQLSystemSchemaQueryExecutorFactoryTest {
     @SuppressWarnings("unchecked")
     @SneakyThrows(ReflectiveOperationException.class)
     private Collection<MySQLSpecialTableQueryExecutorFactory> getSpecialTableExecutorFactories() {
-        return (Collection<MySQLSpecialTableQueryExecutorFactory>) Plugins.getMemberAccessor().get(
-                MySQLSystemSchemaQueryExecutorFactory.class.getDeclaredField("SPECIAL_TABLE_EXECUTOR_FACTORIES"), null);
+        return (Collection<MySQLSpecialTableQueryExecutorFactory>) Plugins.getMemberAccessor().get(MySQLSystemSchemaQueryExecutorFactory.class.getDeclaredField("SPECIAL_TABLE_EXECUTOR_FACTORIES"),
+                null);
     }
     
     @Test

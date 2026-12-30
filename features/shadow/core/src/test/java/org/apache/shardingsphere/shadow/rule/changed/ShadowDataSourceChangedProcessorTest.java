@@ -42,16 +42,16 @@ import static org.mockito.Mockito.when;
 class ShadowDataSourceChangedProcessorTest {
     
     @SuppressWarnings("unchecked")
-    private final RuleItemConfigurationChangedProcessor<ShadowRuleConfiguration, ShadowDataSourceConfiguration> processor = TypedSPILoader.getService(
-            RuleItemConfigurationChangedProcessor.class, new RuleChangedItemType("shadow", "data_sources"));
+    private final RuleItemConfigurationChangedProcessor<ShadowRuleConfiguration, ShadowDataSourceConfiguration> processor = TypedSPILoader.getService(RuleItemConfigurationChangedProcessor.class,
+            new RuleChangedItemType("shadow", "data_sources"));
     
     @Test
     void assertSwapRuleItemConfiguration() {
-        ShadowDataSourceConfiguration actual = processor.swapRuleItemConfiguration("foo_ds", createYAMLContent());
+        ShadowDataSourceConfiguration actual = processor.swapRuleItemConfiguration("foo_ds", createYamlContent());
         assertThat(actual, deepEqual(new ShadowDataSourceConfiguration("foo_ds", "prod_ds", "shadow_ds")));
     }
     
-    private String createYAMLContent() {
+    private String createYamlContent() {
         YamlShadowDataSourceConfiguration yamlConfig = new YamlShadowDataSourceConfiguration();
         yamlConfig.setProductionDataSourceName("prod_ds");
         yamlConfig.setShadowDataSourceName("shadow_ds");

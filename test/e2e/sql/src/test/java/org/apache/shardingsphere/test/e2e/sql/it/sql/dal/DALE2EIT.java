@@ -78,6 +78,43 @@ class DALE2EIT implements SQLE2EIT {
         }
     }
     
+    private void assertExecuteResult(final SQLE2EITContext context, final Statement statement) throws SQLException {
+        try (ResultSet resultSet = statement.getResultSet()) {
+            if (null == context.getAssertion().getAssertionSQL()) {
+                assertResultSet(context, resultSet);
+            } else {
+                statement.execute(context.getAssertion().getAssertionSQL().getSql());
+                try (ResultSet assertionSQLResultSet = statement.getResultSet()) {
+                    assertResultSet(context, assertionSQLResultSet);
+                }
+            }
+        }
+    }
+    
+    private void assertResultSet(final SQLE2EITContext context, final ResultSet resultSet) throws SQLException {
+        // TODO fix wrong column label when execuete SHOW TABLES with jdbc adapter
+        if (!"SHOW TABLES".equalsIgnoreCase(context.getSQL())) {
+            assertMetaData(resultSet.getMetaData(), getExpectedColumns(context));
+        }
+        assertRows(resultSet, context.getDataSet().getRows());
+    }
+    
+    private void assertMetaData(final ResultSetMetaData actual, final Collection<DataSetColumn> expected) throws SQLException {
+        assertThat(actual.getColumnCount(), is(expected.size()));
+        int index = 1;
+        for (DataSetColumn each : expected) {
+            assertThat(actual.getColumnLabel(index++).toLowerCase(), is(each.getName().toLowerCase()));
+        }
+    }
+    
+    private Collection<DataSetColumn> getExpectedColumns(final SQLE2EITContext context) {
+        Collection<DataSetColumn> result = new LinkedList<>();
+        for (DataSetMetaData each : context.getDataSet().getMetaDataList()) {
+            result.addAll(each.getColumns());
+        }
+        return result;
+    }
+    
     private void tearDown(final SQLE2EITContext context) throws SQLException {
         if (null != context.getAssertion().getDestroySQL()) {
             try (Connection connection = environmentEngine.getTargetDataSource().getConnection()) {
@@ -100,43 +137,6 @@ class DALE2EIT implements SQLE2EIT {
     
     private void waitCompleted() {
         Awaitility.await().pollDelay(1500L, TimeUnit.MILLISECONDS).until(() -> true);
-    }
-    
-    private void assertExecuteResult(final SQLE2EITContext context, final Statement statement) throws SQLException {
-        try (ResultSet resultSet = statement.getResultSet()) {
-            if (null == context.getAssertion().getAssertionSQL()) {
-                assertResultSet(context, resultSet);
-            } else {
-                statement.execute(context.getAssertion().getAssertionSQL().getSql());
-                try (ResultSet assertionSQLResultSet = statement.getResultSet()) {
-                    assertResultSet(context, assertionSQLResultSet);
-                }
-            }
-        }
-    }
-    
-    private void assertResultSet(final SQLE2EITContext context, final ResultSet resultSet) throws SQLException {
-        // TODO fix wrong column label when execuete SHOW TABLES with jdbc adapter
-        if (!"SHOW TABLES".equalsIgnoreCase(context.getSQL())) {
-            assertMetaData(resultSet.getMetaData(), getExpectedColumns(context));
-        }
-        assertRows(resultSet, context.getDataSet().getRows());
-    }
-    
-    private Collection<DataSetColumn> getExpectedColumns(final SQLE2EITContext context) {
-        Collection<DataSetColumn> result = new LinkedList<>();
-        for (DataSetMetaData each : context.getDataSet().getMetaDataList()) {
-            result.addAll(each.getColumns());
-        }
-        return result;
-    }
-    
-    private void assertMetaData(final ResultSetMetaData actual, final Collection<DataSetColumn> expected) throws SQLException {
-        assertThat(actual.getColumnCount(), is(expected.size()));
-        int index = 1;
-        for (DataSetColumn each : expected) {
-            assertThat(actual.getColumnLabel(index++).toLowerCase(), is(each.getName().toLowerCase()));
-        }
     }
     
     private void assertRows(final ResultSet actual, final List<DataSetRow> expected) throws SQLException {

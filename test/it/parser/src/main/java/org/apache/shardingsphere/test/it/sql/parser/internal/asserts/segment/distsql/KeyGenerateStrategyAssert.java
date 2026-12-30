@@ -44,8 +44,8 @@ public final class KeyGenerateStrategyAssert {
      * @param expectedKeyGeneratorName expected key generator name
      * @param expectedAlgorithm expected key generate algorithm
      */
-    public static void assertIs(final SQLCaseAssertContext assertContext, final KeyGenerateStrategySegment actual, final String expectedColumn,
-                                final String expectedKeyGeneratorName, final ExpectedAlgorithm expectedAlgorithm) {
+    public static void assertIs(final SQLCaseAssertContext assertContext, final KeyGenerateStrategySegment actual, final String expectedColumn, final String expectedKeyGeneratorName,
+                                final ExpectedAlgorithm expectedAlgorithm) {
         if (null == expectedColumn) {
             assertNull(actual, assertContext.getText("Actual key generate strategy should not exist."));
             return;

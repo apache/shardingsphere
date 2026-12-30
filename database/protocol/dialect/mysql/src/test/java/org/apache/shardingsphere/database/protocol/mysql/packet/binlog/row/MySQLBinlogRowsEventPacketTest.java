@@ -38,6 +38,7 @@ import static org.hamcrest.MatcherAssert.assertThat;
 import static org.hamcrest.Matchers.is;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
@@ -91,7 +92,7 @@ class MySQLBinlogRowsEventPacketTest {
         MySQLBinlogRowsEventPacket actual = new MySQLBinlogRowsEventPacket(binlogEventHeader, payload);
         actual.readRows(tableMapEventPacket, payload);
         assertThat(actual.getRows().size(), is(1));
-        assertThat(actual.getRows2().size(), is(0));
+        assertTrue(actual.getRows2().isEmpty());
         assertThat(actual.getRows().get(0)[0], is((Object) 10L));
     }
     

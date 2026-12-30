@@ -35,7 +35,6 @@ import java.util.Arrays;
 import java.util.Collection;
 import java.util.Collections;
 import java.util.LinkedHashSet;
-import java.util.List;
 import java.util.Properties;
 import java.util.stream.Collectors;
 
@@ -54,11 +53,11 @@ class MemoryTableStatisticsBuilderTest {
         DialectDriverQuerySystemCatalogOption option = mock(DialectDriverQuerySystemCatalogOption.class);
         when(option.isDatabaseDataTable("pg_database")).thenReturn(true);
         when(option.getDatCompatibility()).thenReturn("PG");
-        ShardingSphereMetaData metaData = createMetaData(
-                Arrays.asList(mockDatabase("foo_db", Collections.emptyList()), mockDatabase("bar_db", Collections.emptyList())), new RuleMetaData(Collections.emptyList()));
+        ShardingSphereMetaData metaData = createMetaData(Arrays.asList(mockDatabase("foo_db", Collections.emptyList()), mockDatabase("bar_db", Collections.emptyList())),
+                new RuleMetaData(Collections.emptyList()));
         TableStatistics actual = MemoryTableStatisticsBuilder.buildTableStatistics(mockTable("pg_database"), metaData, option);
         assertThat(actual.getRows().size(), is(2));
-        List<Object[]> rows = actual.getRows().stream().map(each -> each.getRows().toArray(new Object[0])).collect(Collectors.toList());
+        Collection<Object[]> rows = actual.getRows().stream().map(each -> each.getRows().toArray(new Object[0])).collect(Collectors.toList());
         Collection<Object> databaseNames = rows.stream().map(each -> each[0]).collect(Collectors.toList());
         assertThat(databaseNames, containsInAnyOrder("foo_db", "bar_db"));
         rows.forEach(each -> assertThat(each[11], is("PG")));
@@ -74,7 +73,7 @@ class MemoryTableStatisticsBuilderTest {
         ShardingSphereMetaData metaData = createMetaData(Collections.singleton(database), new RuleMetaData(Collections.emptyList()));
         TableStatistics actual = MemoryTableStatisticsBuilder.buildTableStatistics(mockTable("pg_tables"), metaData, option);
         assertThat(actual.getRows().size(), is(2));
-        List<Object[]> rows = actual.getRows().stream().map(each -> each.getRows().toArray(new Object[0])).collect(Collectors.toList());
+        Collection<Object[]> rows = actual.getRows().stream().map(each -> each.getRows().toArray(new Object[0])).collect(Collectors.toList());
         Collection<String> schemaNames = rows.stream().map(each -> (String) each[0]).collect(Collectors.toList());
         Collection<String> tableNames = rows.stream().map(each -> (String) each[1]).collect(Collectors.toList());
         assertThat(schemaNames, containsInAnyOrder("public", "logic"));
@@ -90,7 +89,7 @@ class MemoryTableStatisticsBuilderTest {
         ShardingSphereMetaData metaData = createMetaData(Collections.emptyList(), new RuleMetaData(Collections.singleton(authorityRule)));
         TableStatistics actual = MemoryTableStatisticsBuilder.buildTableStatistics(mockTable("pg_roles"), metaData, option);
         assertThat(actual.getRows().size(), is(2));
-        List<Object[]> rows = actual.getRows().stream().map(each -> each.getRows().toArray(new Object[0])).collect(Collectors.toList());
+        Collection<Object[]> rows = actual.getRows().stream().map(each -> each.getRows().toArray(new Object[0])).collect(Collectors.toList());
         Collection<String> usernames = rows.stream().map(each -> (String) each[0]).collect(Collectors.toList());
         assertThat(usernames, containsInAnyOrder("alice", "bob"));
     }

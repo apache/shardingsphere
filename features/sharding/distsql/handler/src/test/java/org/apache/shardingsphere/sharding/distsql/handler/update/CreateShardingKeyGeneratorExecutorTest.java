@@ -17,10 +17,12 @@
 
 package org.apache.shardingsphere.sharding.distsql.handler.update;
 
+import org.apache.shardingsphere.distsql.handler.executor.spi.update.rule.database.DatabaseRuleDefinitionExecutor;
 import org.apache.shardingsphere.distsql.segment.AlgorithmSegment;
 import org.apache.shardingsphere.infra.algorithm.core.config.AlgorithmConfiguration;
 import org.apache.shardingsphere.infra.exception.kernel.metadata.rule.DuplicateRuleException;
 import org.apache.shardingsphere.infra.metadata.database.ShardingSphereDatabase;
+import org.apache.shardingsphere.infra.spi.type.typed.TypedSPILoader;
 import org.apache.shardingsphere.sharding.api.config.ShardingRuleConfiguration;
 import org.apache.shardingsphere.sharding.distsql.statement.CreateShardingKeyGeneratorStatement;
 import org.apache.shardingsphere.sharding.rule.ShardingRule;
@@ -39,7 +41,8 @@ import static org.mockito.Mockito.when;
 
 class CreateShardingKeyGeneratorExecutorTest {
     
-    private final CreateShardingKeyGeneratorExecutor executor = new CreateShardingKeyGeneratorExecutor();
+    private final CreateShardingKeyGeneratorExecutor executor =
+            (CreateShardingKeyGeneratorExecutor) TypedSPILoader.getService(DatabaseRuleDefinitionExecutor.class, CreateShardingKeyGeneratorStatement.class);
     
     @BeforeEach
     void setUp() {

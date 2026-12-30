@@ -168,8 +168,8 @@ class FirebirdAuthenticationEngineTest {
     
     @ParameterizedTest(name = "{0}")
     @MethodSource("connectArguments")
-    void assertAuthenticateConnect(final String name, final String rulePluginType, final FirebirdAuthenticationMethod connectPlugin,
-                                   final FirebirdAuthenticationMethod expectedPlugin, final boolean expectAcceptData, final boolean mockAuthData) {
+    void assertAuthenticateConnect(final String name, final String rulePluginType, final FirebirdAuthenticationMethod connectPlugin, final FirebirdAuthenticationMethod expectedPlugin,
+                                   final boolean expectAcceptData, final boolean mockAuthData) {
         AuthorityRule rule = mock(AuthorityRule.class);
         ShardingSphereUser user = new ShardingSphereUser("root", "pwd", "");
         when(rule.findUser(any(Grantee.class))).thenReturn(Optional.of(user));
@@ -258,9 +258,8 @@ class FirebirdAuthenticationEngineTest {
     @SneakyThrows(ReflectiveOperationException.class)
     @ParameterizedTest(name = "{0}")
     @MethodSource("attachArguments")
-    void assertAuthenticateAttach(final String name, final boolean containsDatabase, final ShardingSphereUser user, final String currentUsername,
-                                  final String currentDatabase, final String encoding, final boolean expectException, final boolean expectAuthenticateCall,
-                                  final boolean expectFinished, final String expectedDatabase, final String expectedUsername,
+    void assertAuthenticateAttach(final String name, final boolean containsDatabase, final ShardingSphereUser user, final String currentUsername, final String currentDatabase, final String encoding,
+                                  final boolean expectException, final boolean expectAuthenticateCall, final boolean expectFinished, final String expectedDatabase, final String expectedUsername,
                                   final String encryptedPassword, final String attachAuthData) {
         AuthorityRule rule = mock(AuthorityRule.class);
         lenient().when(rule.findUser(any(Grantee.class))).thenReturn(Optional.ofNullable(user));

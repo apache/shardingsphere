@@ -50,6 +50,10 @@ public final class SQLTranslatorDistSQLStatementVisitor extends SQLTranslatorDis
                 isUseOriginalSQLWhenTranslatingFailed(ctx.sqlTranslatorRuleDefinition().useOriginalSQLDefinition()));
     }
     
+    private Boolean isUseOriginalSQLWhenTranslatingFailed(final UseOriginalSQLDefinitionContext ctx) {
+        return null == ctx ? null : Boolean.valueOf(IdentifierValueUtils.getValue(ctx.useOriginalSQL()));
+    }
+    
     @Override
     public ASTNode visitAlgorithmDefinition(final AlgorithmDefinitionContext ctx) {
         return new AlgorithmSegment(IdentifierValueUtils.getValue(ctx.algorithmTypeName()), getProperties(ctx.propertiesDefinition()));
@@ -64,9 +68,5 @@ public final class SQLTranslatorDistSQLStatementVisitor extends SQLTranslatorDis
             result.setProperty(QuoteCharacter.unwrapText(each.key.getText()), QuoteCharacter.unwrapText(each.value.getText()));
         }
         return result;
-    }
-    
-    private Boolean isUseOriginalSQLWhenTranslatingFailed(final UseOriginalSQLDefinitionContext ctx) {
-        return null == ctx ? null : Boolean.valueOf(IdentifierValueUtils.getValue(ctx.useOriginalSQL()));
     }
 }

@@ -36,9 +36,7 @@ class EtcdPropertiesTest {
     }
     
     private Properties createProperties() {
-        return PropertiesBuilder.build(
-                new Property(EtcdPropertyKey.TIME_TO_LIVE_SECONDS.getKey(), "50"),
-                new Property(EtcdPropertyKey.CONNECTION_TIMEOUT_SECONDS.getKey(), "60"));
+        return PropertiesBuilder.build(new Property(EtcdPropertyKey.TIME_TO_LIVE_SECONDS.getKey(), "50"), new Property(EtcdPropertyKey.CONNECTION_TIMEOUT_SECONDS.getKey(), "60"));
     }
     
     @Test

@@ -60,10 +60,10 @@ class GeneratedKeyContextEngineTest {
     
     @BeforeEach
     void setUp() {
-        ShardingSphereTable fooTable = new ShardingSphereTable(
-                "foo_tbl", Collections.singletonList(new ShardingSphereColumn("id", Types.INTEGER, true, true, false, true, false, false)), Collections.emptyList(), Collections.emptyList());
-        ShardingSphereTable barTable = new ShardingSphereTable(
-                "bar_tbl", Collections.singletonList(new ShardingSphereColumn("ID", Types.INTEGER, true, true, false, true, false, false)), Collections.emptyList(), Collections.emptyList());
+        ShardingSphereTable fooTable = new ShardingSphereTable("foo_tbl", Collections.singletonList(new ShardingSphereColumn("id", Types.INTEGER, true, true, false, true, false, false)),
+                Collections.emptyList(), Collections.emptyList());
+        ShardingSphereTable barTable = new ShardingSphereTable("bar_tbl", Collections.singletonList(new ShardingSphereColumn("ID", Types.INTEGER, true, true, false, true, false, false)),
+                Collections.emptyList(), Collections.emptyList());
         schema = new ShardingSphereSchema("foo_db", databaseType, Arrays.asList(fooTable, barTable), Collections.emptyList());
     }
     
@@ -71,8 +71,7 @@ class GeneratedKeyContextEngineTest {
     void assertCreateGenerateKeyContextWithoutGenerateKeyColumnConfiguration() {
         InsertStatement insertStatement = InsertStatement.builder().databaseType(databaseType).table(new SimpleTableSegment(new TableNameSegment(0, 0, new IdentifierValue("tbl1"))))
                 .insertColumns(new InsertColumnsSegment(0, 0, Collections.singletonList(new ColumnSegment(0, 0, new IdentifierValue("id"))))).build();
-        assertFalse(new GeneratedKeyContextEngine(insertStatement, schema).createGenerateKeyContext(Collections.emptyMap(),
-                Collections.emptyList(), Collections.singletonList(1)).isPresent());
+        assertFalse(new GeneratedKeyContextEngine(insertStatement, schema).createGenerateKeyContext(Collections.emptyMap(), Collections.emptyList(), Collections.singletonList(1)).isPresent());
     }
     
     @Test

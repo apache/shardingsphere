@@ -35,8 +35,8 @@ public final class CustomDataSourcePoolProperties {
     
     private final Map<String, Object> properties;
     
-    public CustomDataSourcePoolProperties(final Map<String, Object> props,
-                                          final Collection<String> standardPropertyKeys, final Collection<String> transientFieldNames, final Map<String, String> propertySynonyms) {
+    public CustomDataSourcePoolProperties(final Map<String, Object> props, final Collection<String> standardPropertyKeys, final Collection<String> transientFieldNames,
+                                          final Map<String, String> propertySynonyms) {
         properties = getProperties(props);
         standardPropertyKeys.forEach(properties::remove);
         transientFieldNames.forEach(properties::remove);

@@ -62,12 +62,10 @@ public final class TransactionDockerContainerComposer extends TransactionBaseCon
         DatabaseType databaseType = testParam.getDatabaseType();
         GovernanceContainer governanceContainer = getContainers().registerContainer(new GovernanceContainer(TypedSPILoader.getService(GovernanceContainerOption.class, "ZooKeeper")));
         Type type = E2ETestEnvironment.getInstance().getRunEnvironment().getType();
-        if (Type.DOCKER == type) {
-            storageContainer = getContainers().registerContainer(
-                    new DockerStorageContainer(testParam.getDatabaseContainerImage(), DatabaseTypedSPILoader.getService(StorageContainerOption.class, databaseType), testParam.getScenario()));
-        } else {
-            storageContainer = getContainers().registerContainer(new NativeStorageContainer(databaseType, testParam.getScenario()));
-        }
+        storageContainer = Type.DOCKER == type
+                ? getContainers().registerContainer(
+                        new DockerStorageContainer(testParam.getDatabaseContainerImage(), DatabaseTypedSPILoader.getService(StorageContainerOption.class, databaseType), testParam.getScenario()))
+                : getContainers().registerContainer(new NativeStorageContainer(databaseType, testParam.getScenario()));
         if (Adapter.PROXY.getValue().equalsIgnoreCase(testParam.getAdapter())) {
             jdbcContainer = null;
             AdaptorContainerConfiguration containerConfig = TransactionProxyContainerConfigurationFactory.newInstance(testParam.getScenario(), databaseType, testParam.getPortBindings());
@@ -81,8 +79,7 @@ public final class TransactionDockerContainerComposer extends TransactionBaseCon
             getContainers().registerContainer(proxyContainer);
         } else {
             proxyContainer = null;
-            ShardingSphereJdbcEmbeddedContainer jdbcContainer = new ShardingSphereJdbcEmbeddedContainer(
-                    storageContainer, Objects.requireNonNull(getShardingSphereConfigResource(testParam)).getFile());
+            ShardingSphereJdbcEmbeddedContainer jdbcContainer = new ShardingSphereJdbcEmbeddedContainer(storageContainer, Objects.requireNonNull(getShardingSphereConfigResource(testParam)).getFile());
             this.jdbcContainer = getContainers().registerContainer(jdbcContainer);
         }
     }
@@ -97,15 +94,15 @@ public final class TransactionDockerContainerComposer extends TransactionBaseCon
         return result;
     }
     
-    private String getDefaultResource(final TransactionTestParameter testParam) {
-        return String.format("env/%s/%s/database-sharding-%s%s.yaml", testParam.getAdapter().toLowerCase(),
-                testParam.getDatabaseType().getType().toLowerCase(), testParam.getTransactionTypes().get(0).toString().toLowerCase(),
-                getTransactionProvider(testParam.getProviders().get(0)));
-    }
-    
     private String getScenarioResource(final TransactionTestParameter testParam) {
         return String.format("env/scenario/%s/%s/conf/%s/database-%s-%s%s.yaml", testParam.getScenario(), testParam.getAdapter().toLowerCase(),
                 testParam.getDatabaseType().getType().toLowerCase(), testParam.getScenario(), testParam.getTransactionTypes().get(0).toString().toLowerCase(),
+                getTransactionProvider(testParam.getProviders().get(0)));
+    }
+    
+    private String getDefaultResource(final TransactionTestParameter testParam) {
+        return String.format("env/%s/%s/database-sharding-%s%s.yaml", testParam.getAdapter().toLowerCase(),
+                testParam.getDatabaseType().getType().toLowerCase(), testParam.getTransactionTypes().get(0).toString().toLowerCase(),
                 getTransactionProvider(testParam.getProviders().get(0)));
     }
     

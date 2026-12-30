@@ -53,6 +53,7 @@ public final class MySQLPacketPayload implements PacketPayload {
      *
      * @param value 1 byte fixed length integer
      */
+    @HighFrequencyInvocation
     public void writeInt1(final int value) {
         byteBuf.writeByte(value);
     }
@@ -71,6 +72,7 @@ public final class MySQLPacketPayload implements PacketPayload {
      *
      * @param value 2 byte fixed length integer
      */
+    @HighFrequencyInvocation
     public void writeInt2(final int value) {
         byteBuf.writeShortLE(value);
     }
@@ -107,6 +109,7 @@ public final class MySQLPacketPayload implements PacketPayload {
      *
      * @param value 4 byte fixed length integer
      */
+    @HighFrequencyInvocation
     public void writeInt4(final int value) {
         byteBuf.writeIntLE(value);
     }
@@ -158,17 +161,17 @@ public final class MySQLPacketPayload implements PacketPayload {
      * @return lenenc integer
      */
     public long readIntLenenc() {
-        int firstByte = readInt1();
-        if (firstByte < 0xfb) {
-            return firstByte;
+        int result = readInt1();
+        if (result < 0xfb) {
+            return result;
         }
-        if (0xfb == firstByte) {
+        if (0xfb == result) {
             return 0L;
         }
-        if (0xfc == firstByte) {
+        if (0xfc == result) {
             return readInt2();
         }
-        if (0xfd == firstByte) {
+        if (0xfd == result) {
             return readInt3();
         }
         return byteBuf.readLongLE();

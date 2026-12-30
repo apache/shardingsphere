@@ -69,8 +69,7 @@ class ConditionValueCompareOperatorGeneratorTest {
     @Test
     void assertGenerateConditionValueWithBinaryOperatorPrefix() {
         int value = 100;
-        BinaryOperationExpression predicate = new BinaryOperationExpression(0, 0,
-                new UnaryOperationExpression(0, 0, mock(ColumnSegment.class), "BINARY", "BINARY id"),
+        BinaryOperationExpression predicate = new BinaryOperationExpression(0, 0, new UnaryOperationExpression(0, 0, mock(ColumnSegment.class), "BINARY", "BINARY id"),
                 new LiteralExpressionSegment(0, 0, value), "=", null);
         Optional<ShardingConditionValue> shardingConditionValue = generator.generate(predicate, column, new LinkedList<>(), mock(TimestampServiceRule.class));
         assertTrue(shardingConditionValue.isPresent());
@@ -81,8 +80,7 @@ class ConditionValueCompareOperatorGeneratorTest {
     @Test
     void assertGenerateConditionValueWithBinaryOperatorValue() {
         int value = 100;
-        BinaryOperationExpression predicate = new BinaryOperationExpression(0, 0,
-                mock(ColumnSegment.class),
+        BinaryOperationExpression predicate = new BinaryOperationExpression(0, 0, mock(ColumnSegment.class),
                 new UnaryOperationExpression(0, 0, new LiteralExpressionSegment(0, 0, value), "BINARY", "BINARY 100"), "=", null);
         Optional<ShardingConditionValue> shardingConditionValue = generator.generate(predicate, column, new LinkedList<>(), mock(TimestampServiceRule.class));
         assertTrue(shardingConditionValue.isPresent());
@@ -99,8 +97,7 @@ class ConditionValueCompareOperatorGeneratorTest {
     
     @Test
     void assertGenerateEmptyConditionValueWithBinaryOperatorValueAndGreaterThanOperator() {
-        BinaryOperationExpression predicate = new BinaryOperationExpression(0, 0,
-                mock(ColumnSegment.class),
+        BinaryOperationExpression predicate = new BinaryOperationExpression(0, 0, mock(ColumnSegment.class),
                 new UnaryOperationExpression(0, 0, new LiteralExpressionSegment(0, 0, "100"), "BINARY", "BINARY '100'"), ">", null);
         assertFalse(generator.generate(predicate, column, new LinkedList<>(), mock(TimestampServiceRule.class)).isPresent());
     }

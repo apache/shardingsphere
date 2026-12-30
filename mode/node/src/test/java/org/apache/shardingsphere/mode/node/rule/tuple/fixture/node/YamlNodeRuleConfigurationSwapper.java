@@ -19,6 +19,9 @@ package org.apache.shardingsphere.mode.node.rule.tuple.fixture.node;
 
 import org.apache.shardingsphere.infra.yaml.config.swapper.rule.YamlRuleConfigurationSwapper;
 
+/**
+ * YAML node rule configuration swapper.
+ */
 public final class YamlNodeRuleConfigurationSwapper implements YamlRuleConfigurationSwapper<YamlNodeRuleConfiguration, NodeRuleConfiguration> {
     
     @Override

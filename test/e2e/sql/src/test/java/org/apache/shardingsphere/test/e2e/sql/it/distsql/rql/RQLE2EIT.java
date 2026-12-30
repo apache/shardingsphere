@@ -76,9 +76,7 @@ class RQLE2EIT implements SQLE2EIT {
     }
     
     private void assertExecute(final SQLE2EITContext context, final AssertionTestParameter testParam) throws SQLException, IOException {
-        try (
-                Connection connection = environmentEngine.getTargetDataSource().getConnection();
-                Statement statement = connection.createStatement()) {
+        try (Connection connection = environmentEngine.getTargetDataSource().getConnection(); Statement statement = connection.createStatement()) {
             statement.execute(context.getSQL());
             try (ResultSet resultSet = statement.getResultSet()) {
                 assertResultSet(context, resultSet, testParam);
@@ -132,8 +130,8 @@ class RQLE2EIT implements SQLE2EIT {
     }
     
     private Collection<List<Object>> getExpectedJdbcRows(final SQLE2EITContext context, final AssertionTestParameter testParam) throws IOException {
-        Map<String, Map<String, Object>> dataSources = YamlEngine.unmarshal(
-                new File(new ScenarioCommonPath(testParam.getScenario()).getRuleConfigurationFile(testParam.getDatabaseType())), YamlRootConfiguration.class).getDataSources();
+        Map<String, Map<String, Object>> dataSources = YamlEngine.unmarshal(new File(new ScenarioCommonPath(testParam.getScenario()).getRuleConfigurationFile(testParam.getDatabaseType())),
+                YamlRootConfiguration.class).getDataSources();
         Collection<List<Object>> result = new ArrayList<>(context.getDataSet().getRows().size());
         URI uri = URI.create(((HikariDataSource) environmentEngine.getActualDataSourceMap().values().iterator().next()).getJdbcUrl().substring("jdbc:".length()));
         for (DataSetRow each : context.getDataSet().getRows()) {
@@ -155,10 +153,10 @@ class RQLE2EIT implements SQLE2EIT {
     
     private JsonNode getExpectedAttributes(final String value, final String jdbcUrl) {
         ObjectNode result = (ObjectNode) JsonEngine.unmarshal(value, JsonNode.class);
-        ObjectNode queryProperties = result.putObject("queryProperties");
+        ObjectNode queryProps = result.putObject("queryProperties");
         for (String each : Splitter.on("&").split(URI.create(jdbcUrl.substring("jdbc:".length())).getQuery())) {
             String[] property = each.split("=", 2);
-            queryProperties.put(property[0], property[1]);
+            queryProps.put(property[0], property[1]);
         }
         return result;
     }

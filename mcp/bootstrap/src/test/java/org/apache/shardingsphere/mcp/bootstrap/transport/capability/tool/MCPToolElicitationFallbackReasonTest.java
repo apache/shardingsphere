@@ -81,8 +81,7 @@ class MCPToolElicitationFallbackReasonTest {
     }
     
     private McpSchema.ClientCapabilities createFormAndUrlClientCapabilities() {
-        return new McpSchema.ClientCapabilities(
-                Collections.emptyMap(), null, null,
+        return new McpSchema.ClientCapabilities(Collections.emptyMap(), null, null,
                 new McpSchema.ClientCapabilities.Elicitation(new McpSchema.ClientCapabilities.Elicitation.Form(), new McpSchema.ClientCapabilities.Elicitation.Url()));
     }
 }

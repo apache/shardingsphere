@@ -421,6 +421,9 @@
     <sql-case id="select_postgresql_xml_table_columns" value="SELECT * FROM XMLTABLE('/foo' PASSING ? COLUMNS foo_id int PATH '@id' DEFAULT ? NOT NULL, foo_ord FOR ORDINALITY) AS foo" db-types="PostgreSQL" case-types="placeholder" />
     <sql-case id="select_postgresql_xml_table_namespaces" value="SELECT * FROM XMLTABLE(XMLNAMESPACES('urn:foo' AS foo_namespace), '/foo:root' PASSING BY VALUE ? BY REF COLUMNS foo_value text PATH '.') AS foo" db-types="PostgreSQL" case-types="placeholder" />
     <sql-case id="select_postgresql_rows_from_functions" value="SELECT * FROM ROWS FROM (foo_values(?), generate_series(1, ?) AS (foo_number int)) WITH ORDINALITY AS foo" db-types="PostgreSQL" case-types="placeholder" />
+    <sql-case id="select_regexp_split_to_table" value="SELECT regexp_split_to_table('hello world', '\s+')" db-types="PostgreSQL,openGauss" />
+    <sql-case id="select_from_regexp_split_to_table" value="SELECT foo FROM regexp_split_to_table('the quick brown fox', '\s+') AS foo" db-types="PostgreSQL,openGauss" />
+    <sql-case id="select_regexp_split_to_table_with_column" value="SELECT order_id, regexp_split_to_table(status, ',') AS status FROM t_order" db-types="PostgreSQL,openGauss" />
 
     <sql-case id="select_postgresql_json_value_returning_typmod" value="SELECT JSON_VALUE(?, '$' RETURNING numeric(10,2))" db-types="PostgreSQL" case-types="placeholder" />
     <sql-case id="select_postgresql_json_table_typmod_nested" value="SELECT * FROM JSON_TABLE(?, '$' COLUMNS (NESTED '$.items' COLUMNS (foo_value numeric(10,2) PATH '$'))) AS foo" db-types="PostgreSQL" case-types="placeholder" />

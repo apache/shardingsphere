@@ -34,7 +34,7 @@ import org.apache.shardingsphere.mode.spi.repository.PersistRepository;
  * Meta data context manager.
  */
 @Getter
-public class MetaDataContextManager {
+public final class MetaDataContextManager {
     
     private final MetaDataContexts metaDataContexts;
     

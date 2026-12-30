@@ -94,8 +94,7 @@ class OracleMetaDataLoaderTest {
     @SuppressWarnings({"JDBCResourceOpenedButNotSafelyClosed", "resource"})
     @ParameterizedTest(name = "{0}")
     @MethodSource("assertLoadArguments")
-    void assertLoad(final String name, final int majorVersion, final int minorVersion,
-                    final boolean withPrimaryKey, final String collation, final boolean expectedCaseSensitive) throws SQLException {
+    void assertLoad(final String name, final int majorVersion, final int minorVersion, final boolean withPrimaryKey, final String collation, final boolean expectedCaseSensitive) throws SQLException {
         DataSource dataSource = mockDataSource();
         ResultSet tableMetaDataResultSet = mockTableMetaDataResultSet(collation);
         ResultSet indexMetaDataResultSet = mockIndexMetaDataResultSet();
@@ -114,6 +113,41 @@ class OracleMetaDataLoaderTest {
         assertColumnMetaData(columnMetaDataList.get(0), getExpectedFirstColumnMetaData(majorVersion, minorVersion, withPrimaryKey));
         assertColumnMetaData(columnMetaDataList.get(1), new ColumnMetaData("name", Types.VARCHAR, false, false, expectedCaseSensitive, false, false, true));
         assertColumnMetaData(columnMetaDataList.get(2), new ColumnMetaData("creation_time", Types.TIMESTAMP, false, false, false, true, false, true));
+    }
+    
+    private ResultSet mockIndexMetaDataResultSet() throws SQLException {
+        ResultSet result = mock(ResultSet.class);
+        when(result.next()).thenReturn(true, false);
+        when(result.getString("INDEX_NAME")).thenReturn("id");
+        when(result.getString("TABLE_NAME")).thenReturn("tbl");
+        when(result.getString("UNIQUENESS")).thenReturn("UNIQUE");
+        return result;
+    }
+    
+    private String getTableMetaDataSQL(final int majorVersion, final int minorVersion) {
+        if (majorVersion > 12 || 12 == majorVersion && minorVersion >= 2) {
+            return ALL_TAB_COLUMNS_SQL_WITH_IDENTITY_AND_COLLATION;
+        }
+        if (12 == majorVersion && 1 == minorVersion) {
+            return ALL_TAB_COLUMNS_SQL_WITH_IDENTITY;
+        }
+        return ALL_TAB_COLUMNS_SQL_WITHOUT_IDENTITY_AND_COLLATION;
+    }
+    
+    private void assertColumnMetaData(final ColumnMetaData actual, final ColumnMetaData expected) {
+        assertThat(actual.getName(), is(expected.getName()));
+        assertThat(actual.getDataType(), is(expected.getDataType()));
+        assertThat(actual.isPrimaryKey(), is(expected.isPrimaryKey()));
+        assertThat(actual.isGenerated(), is(expected.isGenerated()));
+        assertThat(actual.isCaseSensitive(), is(expected.isCaseSensitive()));
+        assertThat(actual.isVisible(), is(expected.isVisible()));
+        assertThat(actual.isUnsigned(), is(expected.isUnsigned()));
+        assertThat(actual.isNullable(), is(expected.isNullable()));
+    }
+    
+    private ColumnMetaData getExpectedFirstColumnMetaData(final int majorVersion, final int minorVersion, final boolean withPrimaryKey) {
+        boolean generated = majorVersion > 12 || 12 == majorVersion && minorVersion >= 1;
+        return new ColumnMetaData("id", Types.NUMERIC, withPrimaryKey, generated, false, true, false, false);
     }
     
     @SuppressWarnings("JDBCResourceOpenedButNotSafelyClosed")
@@ -143,6 +177,81 @@ class OracleMetaDataLoaderTest {
         int parameterIndex = 2;
         for (String each : constraintNames) {
             verify(primaryKeyColumnsStatement).setString(parameterIndex++, each);
+        }
+    }
+    
+    private ResultSet mockMultipleTableMetaDataResultSet(final Collection<String> tableNames) throws SQLException {
+        ResultSet result = mock(ResultSet.class);
+        Collection<String> tables = new LinkedList<>();
+        Collection<String> columns = new LinkedList<>();
+        for (String each : tableNames) {
+            tables.addAll(Arrays.asList(each, each, each));
+            columns.addAll(Arrays.asList("id", "tenant_id", "name"));
+        }
+        List<String> tableNamesByRow = new ArrayList<>(tables);
+        List<String> columnNamesByRow = new ArrayList<>(columns);
+        AtomicInteger rowIndex = new AtomicInteger(-1);
+        when(result.next()).thenAnswer(ignored -> rowIndex.incrementAndGet() < columnNamesByRow.size());
+        when(result.getString("TABLE_NAME")).thenAnswer(ignored -> tableNamesByRow.get(rowIndex.get()));
+        when(result.getString("COLUMN_NAME")).thenAnswer(ignored -> columnNamesByRow.get(rowIndex.get()));
+        when(result.getString("DATA_TYPE")).thenReturn("int");
+        when(result.getString("HIDDEN_COLUMN")).thenReturn("NO");
+        when(result.getString("IDENTITY_COLUMN")).thenReturn("NO");
+        when(result.getString("COLLATION")).thenReturn("BINARY");
+        when(result.getString("NULLABLE")).thenReturn("Y");
+        return result;
+    }
+    
+    private ResultSet mockPrimaryKeyConstraintRows(final Collection<String> constraintNames) throws SQLException {
+        ResultSet result = mock(ResultSet.class);
+        List<String> constraints = new ArrayList<>(constraintNames);
+        AtomicInteger rowIndex = new AtomicInteger(-1);
+        when(result.next()).thenAnswer(ignored -> rowIndex.incrementAndGet() < constraints.size());
+        when(result.getString("CONSTRAINT_NAME")).thenAnswer(ignored -> constraints.get(rowIndex.get()));
+        return result;
+    }
+    
+    private ResultSet mockPrimaryKeyColumnRows(final Collection<String> tableNames, final Collection<String> columnNames) throws SQLException {
+        ResultSet result = mock(ResultSet.class);
+        List<String> tables = new ArrayList<>(tableNames);
+        List<String> columns = new ArrayList<>(columnNames);
+        AtomicInteger rowIndex = new AtomicInteger(-1);
+        when(result.next()).thenAnswer(ignored -> rowIndex.incrementAndGet() < columns.size());
+        when(result.getString("TABLE_NAME")).thenAnswer(ignored -> tables.get(rowIndex.get()));
+        when(result.getString("COLUMN_NAME")).thenAnswer(ignored -> columns.get(rowIndex.get()));
+        return result;
+    }
+    
+    private String getMultipleTableMetaDataSQL(final Collection<String> tableNames) {
+        return "SELECT OWNER AS TABLE_SCHEMA, TABLE_NAME, COLUMN_NAME, NULLABLE, DATA_TYPE, COLUMN_ID, HIDDEN_COLUMN , IDENTITY_COLUMN, COLLATION"
+                + " FROM ALL_TAB_COLS WHERE OWNER = ? AND TABLE_NAME IN (" + quote(tableNames) + ") ORDER BY COLUMN_ID";
+    }
+    
+    private String getPrimaryKeyConstraintsSQL(final Collection<String> tableNames) {
+        return "SELECT OWNER AS TABLE_SCHEMA, TABLE_NAME, CONSTRAINT_NAME FROM ALL_CONSTRAINTS WHERE CONSTRAINT_TYPE = 'P' AND OWNER = ? AND TABLE_NAME IN (" + quote(tableNames) + ")";
+    }
+    
+    private String getPrimaryKeyColumnsSQL(final Collection<String> tableNames, final Collection<String> constraintNames) {
+        return "SELECT OWNER AS TABLE_SCHEMA, TABLE_NAME, COLUMN_NAME FROM ALL_CONS_COLUMNS WHERE OWNER = ? AND TABLE_NAME IN (" + quote(tableNames)
+                + ") AND CONSTRAINT_NAME IN (" + String.join(",", Collections.nCopies(constraintNames.size(), "?")) + ")";
+    }
+    
+    private void assertPrimaryKeys(final Collection<TableMetaData> actualTables, final Collection<String> primaryKeyTableNames, final Collection<String> primaryKeyColumnNames) {
+        List<String> tables = new ArrayList<>(primaryKeyTableNames);
+        List<String> columns = new ArrayList<>(primaryKeyColumnNames);
+        Collection<String> expectedPrimaryKeys = new LinkedList<>();
+        for (int i = 0; i < columns.size(); i++) {
+            expectedPrimaryKeys.add(tables.get(i) + "." + columns.get(i));
+        }
+        for (TableMetaData each : actualTables) {
+            assertTablePrimaryKeys(each, expectedPrimaryKeys);
+        }
+    }
+    
+    private void assertTablePrimaryKeys(final TableMetaData table, final Collection<String> expectedPrimaryKeys) {
+        for (ColumnMetaData each : table.getColumns()) {
+            boolean expectedPrimaryKey = expectedPrimaryKeys.contains(table.getName() + "." + each.getName());
+            assertThat(each.isPrimaryKey(), is(expectedPrimaryKey));
         }
     }
     
@@ -235,15 +344,6 @@ class OracleMetaDataLoaderTest {
         return result;
     }
     
-    private ResultSet mockIndexMetaDataResultSet() throws SQLException {
-        ResultSet result = mock(ResultSet.class);
-        when(result.next()).thenReturn(true, false);
-        when(result.getString("INDEX_NAME")).thenReturn("id");
-        when(result.getString("TABLE_NAME")).thenReturn("tbl");
-        when(result.getString("UNIQUENESS")).thenReturn("UNIQUE");
-        return result;
-    }
-    
     private ResultSet mockIndexMetaDataResultSetWithMultipleIndexes() throws SQLException {
         ResultSet result = mock(ResultSet.class);
         when(result.next()).thenReturn(true, true, false);
@@ -283,80 +383,8 @@ class OracleMetaDataLoaderTest {
         return result;
     }
     
-    private ResultSet mockPrimaryKeyConstraintRows(final Collection<String> constraintNames) throws SQLException {
-        ResultSet result = mock(ResultSet.class);
-        List<String> constraints = new ArrayList<>(constraintNames);
-        AtomicInteger rowIndex = new AtomicInteger(-1);
-        when(result.next()).thenAnswer(ignored -> rowIndex.incrementAndGet() < constraints.size());
-        when(result.getString("CONSTRAINT_NAME")).thenAnswer(ignored -> constraints.get(rowIndex.get()));
-        return result;
-    }
-    
-    private ResultSet mockPrimaryKeyColumnRows(final Collection<String> tableNames, final Collection<String> columnNames) throws SQLException {
-        ResultSet result = mock(ResultSet.class);
-        List<String> tables = new ArrayList<>(tableNames);
-        List<String> columns = new ArrayList<>(columnNames);
-        AtomicInteger rowIndex = new AtomicInteger(-1);
-        when(result.next()).thenAnswer(ignored -> rowIndex.incrementAndGet() < columns.size());
-        when(result.getString("TABLE_NAME")).thenAnswer(ignored -> tables.get(rowIndex.get()));
-        when(result.getString("COLUMN_NAME")).thenAnswer(ignored -> columns.get(rowIndex.get()));
-        return result;
-    }
-    
-    private ResultSet mockMultipleTableMetaDataResultSet(final Collection<String> tableNames) throws SQLException {
-        ResultSet result = mock(ResultSet.class);
-        Collection<String> tables = new LinkedList<>();
-        Collection<String> columns = new LinkedList<>();
-        for (String each : tableNames) {
-            tables.addAll(Arrays.asList(each, each, each));
-            columns.addAll(Arrays.asList("id", "tenant_id", "name"));
-        }
-        List<String> tableNamesByRow = new ArrayList<>(tables);
-        List<String> columnNamesByRow = new ArrayList<>(columns);
-        AtomicInteger rowIndex = new AtomicInteger(-1);
-        when(result.next()).thenAnswer(ignored -> rowIndex.incrementAndGet() < columnNamesByRow.size());
-        when(result.getString("TABLE_NAME")).thenAnswer(ignored -> tableNamesByRow.get(rowIndex.get()));
-        when(result.getString("COLUMN_NAME")).thenAnswer(ignored -> columnNamesByRow.get(rowIndex.get()));
-        when(result.getString("DATA_TYPE")).thenReturn("int");
-        when(result.getString("HIDDEN_COLUMN")).thenReturn("NO");
-        when(result.getString("IDENTITY_COLUMN")).thenReturn("NO");
-        when(result.getString("COLLATION")).thenReturn("BINARY");
-        when(result.getString("NULLABLE")).thenReturn("Y");
-        return result;
-    }
-    
-    private String getMultipleTableMetaDataSQL(final Collection<String> tableNames) {
-        return "SELECT OWNER AS TABLE_SCHEMA, TABLE_NAME, COLUMN_NAME, NULLABLE, DATA_TYPE, COLUMN_ID, HIDDEN_COLUMN , IDENTITY_COLUMN, COLLATION"
-                + " FROM ALL_TAB_COLS WHERE OWNER = ? AND TABLE_NAME IN (" + quote(tableNames) + ") ORDER BY COLUMN_ID";
-    }
-    
-    private String getPrimaryKeyConstraintsSQL(final Collection<String> tableNames) {
-        return "SELECT OWNER AS TABLE_SCHEMA, TABLE_NAME, CONSTRAINT_NAME FROM ALL_CONSTRAINTS WHERE CONSTRAINT_TYPE = 'P' AND OWNER = ? AND TABLE_NAME IN ("
-                + quote(tableNames) + ")";
-    }
-    
-    private String getPrimaryKeyColumnsSQL(final Collection<String> tableNames, final Collection<String> constraintNames) {
-        return "SELECT OWNER AS TABLE_SCHEMA, TABLE_NAME, COLUMN_NAME FROM ALL_CONS_COLUMNS WHERE OWNER = ? AND TABLE_NAME IN (" + quote(tableNames)
-                + ") AND CONSTRAINT_NAME IN (" + String.join(",", Collections.nCopies(constraintNames.size(), "?")) + ")";
-    }
-    
     private String quote(final Collection<String> values) {
         return values.stream().map(each -> String.format("'%s'", each)).collect(Collectors.joining(","));
-    }
-    
-    private String getTableMetaDataSQL(final int majorVersion, final int minorVersion) {
-        if (majorVersion > 12 || majorVersion == 12 && minorVersion >= 2) {
-            return ALL_TAB_COLUMNS_SQL_WITH_IDENTITY_AND_COLLATION;
-        }
-        if (majorVersion == 12 && minorVersion == 1) {
-            return ALL_TAB_COLUMNS_SQL_WITH_IDENTITY;
-        }
-        return ALL_TAB_COLUMNS_SQL_WITHOUT_IDENTITY_AND_COLLATION;
-    }
-    
-    private ColumnMetaData getExpectedFirstColumnMetaData(final int majorVersion, final int minorVersion, final boolean withPrimaryKey) {
-        boolean generated = majorVersion > 12 || majorVersion == 12 && minorVersion >= 1;
-        return new ColumnMetaData("id", Types.NUMERIC, withPrimaryKey, generated, false, true, false, false);
     }
     
     private Collection<SchemaMetaData> loadMetaData(final DataSource dataSource) throws SQLException {
@@ -375,39 +403,12 @@ class OracleMetaDataLoaderTest {
         return actualSchemaMetaData.getTables().iterator().next();
     }
     
-    private void assertColumnMetaData(final ColumnMetaData actual, final ColumnMetaData expected) {
-        assertThat(actual.getName(), is(expected.getName()));
-        assertThat(actual.getDataType(), is(expected.getDataType()));
-        assertThat(actual.isPrimaryKey(), is(expected.isPrimaryKey()));
-        assertThat(actual.isGenerated(), is(expected.isGenerated()));
-        assertThat(actual.isCaseSensitive(), is(expected.isCaseSensitive()));
-        assertThat(actual.isVisible(), is(expected.isVisible()));
-        assertThat(actual.isUnsigned(), is(expected.isUnsigned()));
-        assertThat(actual.isNullable(), is(expected.isNullable()));
-    }
-    
     private void assertIndexMetaData(final IndexMetaData actual, final IndexMetaData expected, final boolean expectedUnique, final Collection<String> expectedColumns) {
         expected.setUnique(expectedUnique);
         expected.setColumns(expectedColumns);
         assertThat(actual.getName(), is(expected.getName()));
         assertThat(actual.getColumns(), is(expected.getColumns()));
         assertThat(actual.isUnique(), is(expected.isUnique()));
-    }
-    
-    private void assertPrimaryKeys(final Collection<TableMetaData> actualTables, final Collection<String> primaryKeyTableNames,
-                                   final Collection<String> primaryKeyColumnNames) {
-        List<String> tables = new ArrayList<>(primaryKeyTableNames);
-        List<String> columns = new ArrayList<>(primaryKeyColumnNames);
-        Collection<String> expectedPrimaryKeys = new LinkedList<>();
-        for (int i = 0; i < columns.size(); i++) {
-            expectedPrimaryKeys.add(tables.get(i) + "." + columns.get(i));
-        }
-        for (TableMetaData each : actualTables) {
-            for (ColumnMetaData column : each.getColumns()) {
-                boolean expectedPrimaryKey = expectedPrimaryKeys.contains(each.getName() + "." + column.getName());
-                assertThat(column.isPrimaryKey(), is(expectedPrimaryKey));
-            }
-        }
     }
     
     private static Stream<Arguments> assertLoadArguments() {

@@ -55,8 +55,7 @@ class EncryptAssignmentParameterRewriterTest {
         when(database.getName()).thenReturn("foo_db");
         when(database.getDefaultSchemaName()).thenReturn("foo_default_schema");
         CipherColumnItem cipherColumnItem = mock(CipherColumnItem.class);
-        when(cipherColumnItem.encrypt("foo_db", "foo_default_schema", "foo_table", "foo_column", Collections.singletonList("foo_value")))
-                .thenReturn(Collections.singletonList("foo_cipher_value"));
+        when(cipherColumnItem.encrypt("foo_db", "foo_default_schema", "foo_table", "foo_column", Collections.singletonList("foo_value"))).thenReturn(Collections.singletonList("foo_cipher_value"));
         EncryptRule rule = mockEncryptRule(cipherColumnItem);
         StandardParameterBuilder paramBuilder = new StandardParameterBuilder(Collections.singletonList("foo_value"));
         new EncryptAssignmentParameterRewriter(rule, database).rewrite(paramBuilder, createSQLStatementContext(), Collections.singletonList("foo_value"));
@@ -76,8 +75,8 @@ class EncryptAssignmentParameterRewriterTest {
     
     private UpdateStatementContext createSQLStatementContext() {
         ColumnSegment columnSegment = new ColumnSegment(0, 0, new IdentifierValue("foo_column"));
-        columnSegment.setColumnBoundInfo(new ColumnSegmentBoundInfo(new TableSegmentBoundInfo(new IdentifierValue("foo_db"), new IdentifierValue("")),
-                new IdentifierValue("foo_table"), new IdentifierValue("foo_column"), TableSourceType.PHYSICAL_TABLE));
+        columnSegment.setColumnBoundInfo(new ColumnSegmentBoundInfo(new TableSegmentBoundInfo(new IdentifierValue("foo_db"), new IdentifierValue("")), new IdentifierValue("foo_table"),
+                new IdentifierValue("foo_column"), TableSourceType.PHYSICAL_TABLE));
         ColumnAssignmentSegment assignmentSegment = new ColumnAssignmentSegment(0, 0, Collections.singletonList(columnSegment), new ParameterMarkerExpressionSegment(0, 0, 0));
         DatabaseType databaseType = TypedSPILoader.getService(DatabaseType.class, "FIXTURE");
         UpdateStatement updateStatement = UpdateStatement.builder().databaseType(databaseType)

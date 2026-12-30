@@ -22,6 +22,9 @@ import org.apache.shardingsphere.test.infra.fixture.jdbc.MockedDataSource;
 
 import javax.sql.DataSource;
 
+/**
+ * Pipeline data source creator fixture.
+ */
 public final class FixturePipelineDataSourceCreator implements PipelineDataSourceCreator {
     
     @Override

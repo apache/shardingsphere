@@ -73,8 +73,7 @@ class MCPRuntimeProtectionPolicyTest {
     @ParameterizedTest(name = "{0}")
     @MethodSource("assertGetMaxCompletionRequestsPerMinuteWithInvalidValueCases")
     void assertGetMaxCompletionRequestsPerMinuteWithInvalidValue(final String name, final String configuredValue) {
-        assertInvalidProperty(MCPRuntimeProtectionPolicy.MAX_COMPLETION_REQUESTS_PER_MINUTE_PROPERTY, configuredValue,
-                MCPRuntimeProtectionPolicy::getMaxCompletionRequestsPerMinute);
+        assertInvalidProperty(MCPRuntimeProtectionPolicy.MAX_COMPLETION_REQUESTS_PER_MINUTE_PROPERTY, configuredValue, MCPRuntimeProtectionPolicy::getMaxCompletionRequestsPerMinute);
     }
     
     @Test
@@ -121,21 +120,23 @@ class MCPRuntimeProtectionPolicyTest {
     private static Stream<Arguments> assertGetMaxToolCallsPerSessionCases() {
         return Stream.of(
                 Arguments.of("configured value", "8", 8),
-                Arguments.of("missing value falls back to default", null, MCPRuntimeProtectionPolicy.DEFAULT_MAX_TOOL_CALLS_PER_SESSION));
+                Arguments.of("missing value falls back to default", null, MCPRuntimeProtectionPolicy.DEFAULT_MAX_TOOL_CALLS_PER_SESSION),
+                Arguments.of("minimum positive value", "1", 1));
     }
     
     private static Stream<Arguments> assertGetMaxToolCallsPerSessionWithInvalidValueCases() {
-        return Stream.of(Arguments.of("malformed value", "foo"), Arguments.of("non-positive value", "0"));
+        return Stream.of(Arguments.of("malformed value", "foo"), Arguments.of("zero", "0"), Arguments.of("negative value", "-1"));
     }
     
     private static Stream<Arguments> assertGetMaxCompletionRequestsPerMinuteCases() {
         return Stream.of(
                 Arguments.of("configured value", "120", 120),
-                Arguments.of("missing value falls back to default", null, MCPRuntimeProtectionPolicy.DEFAULT_MAX_COMPLETION_REQUESTS_PER_MINUTE));
+                Arguments.of("missing value falls back to default", null, MCPRuntimeProtectionPolicy.DEFAULT_MAX_COMPLETION_REQUESTS_PER_MINUTE),
+                Arguments.of("minimum positive value", "1", 1));
     }
     
     private static Stream<Arguments> assertGetMaxCompletionRequestsPerMinuteWithInvalidValueCases() {
-        return Stream.of(Arguments.of("malformed value", "foo"), Arguments.of("non-positive value", "0"));
+        return Stream.of(Arguments.of("malformed value", "foo"), Arguments.of("zero", "0"), Arguments.of("negative value", "-1"));
     }
     
     private void assertInvalidProperty(final String propertyName, final String configuredValue, final IntSupplier action) {

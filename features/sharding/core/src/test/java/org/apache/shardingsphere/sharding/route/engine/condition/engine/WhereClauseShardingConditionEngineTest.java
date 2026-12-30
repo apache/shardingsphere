@@ -189,7 +189,7 @@ class WhereClauseShardingConditionEngineTest {
         BinaryOperationExpression expression = new BinaryOperationExpression(0, 0, binaryColumn, new LiteralExpressionSegment(0, 0, "100"), ">", null);
         when(whereSegment.getExpr()).thenReturn(expression);
         when(rule.findShardingColumn("foo_sharding_col", "")).thenReturn(Optional.of("foo_sharding_col"));
-        List<ShardingCondition> actual = shardingConditionEngine.createShardingConditions(sqlStatementContext, Collections.emptyList());
+        Collection<ShardingCondition> actual = shardingConditionEngine.createShardingConditions(sqlStatementContext, Collections.emptyList());
         assertTrue(actual.isEmpty());
     }
     

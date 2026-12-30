@@ -61,8 +61,8 @@ public final class ClickHouseDDLStatementVisitor extends ClickHouseStatementVisi
     @Override
     public ASTNode visitColumnDefinition(final ClickHouseStatementParser.ColumnDefinitionContext ctx) {
         boolean notNull = null != ctx.NOT() || null == ctx.NULL() && !"Nullable".equalsIgnoreCase(ctx.dataType().dataTypeName().getText());
-        return new ColumnDefinitionSegment(ctx.start.getStartIndex(), ctx.stop.getStopIndex(), (ColumnSegment) visit(ctx.columnName()),
-                (DataTypeSegment) visit(ctx.dataType()), false, notNull, getOriginalText(ctx));
+        return new ColumnDefinitionSegment(ctx.start.getStartIndex(), ctx.stop.getStopIndex(), (ColumnSegment) visit(ctx.columnName()), (DataTypeSegment) visit(ctx.dataType()), false, notNull,
+                getOriginalText(ctx));
     }
     
     @Override

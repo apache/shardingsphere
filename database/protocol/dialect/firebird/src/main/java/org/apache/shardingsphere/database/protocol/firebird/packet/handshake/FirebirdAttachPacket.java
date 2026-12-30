@@ -41,18 +41,38 @@ public final class FirebirdAttachPacket extends FirebirdPacket {
         dpb.parseBuffer(payload.readBuffer());
     }
     
+    /**
+     * Get the connection character set.
+     *
+     * @return connection character set, or {@code null} if absent
+     */
     public String getEncoding() {
         return dpb.getValue(FirebirdDatabaseParameterBufferType.LC_CTYPE);
     }
     
+    /**
+     * Get the authentication data.
+     *
+     * @return authentication data, or {@code null} if absent
+     */
     public String getAuthData() {
         return dpb.getValue(FirebirdDatabaseParameterBufferType.SPECIFIC_AUTH_DATA);
     }
     
+    /**
+     * Get the database username.
+     *
+     * @return database username, or {@code null} if absent
+     */
     public String getUsername() {
         return dpb.getValue(FirebirdDatabaseParameterBufferType.USER_NAME);
     }
     
+    /**
+     * Get the encrypted password.
+     *
+     * @return encrypted password, or {@code null} if absent
+     */
     public String getEncPassword() {
         return dpb.getValue(FirebirdDatabaseParameterBufferType.PASSWORD_ENC);
     }

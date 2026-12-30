@@ -40,12 +40,12 @@ public final class ShadowUpdateStatementDataSourceMappingsRetriever extends Shad
     
     private final UpdateStatementContext sqlStatementContext;
     
-    private final List<Object> parameters;
+    private final List<Object> params;
     
     public ShadowUpdateStatementDataSourceMappingsRetriever(final UpdateStatementContext sqlStatementContext, final List<Object> parameters) {
         super(ShadowOperationType.UPDATE);
         this.sqlStatementContext = sqlStatementContext;
-        this.parameters = parameters;
+        params = parameters;
     }
     
     @Override
@@ -56,7 +56,7 @@ public final class ShadowUpdateStatementDataSourceMappingsRetriever extends Shad
                 continue;
             }
             String tableName = sqlStatementContext.getTablesContext().getTableNames().iterator().next();
-            ShadowExtractor.extractValues(each, parameters).map(values -> new ShadowColumnCondition(tableName, shadowColumnName, values)).ifPresent(result::add);
+            ShadowExtractor.extractValues(each, params).map(optional -> new ShadowColumnCondition(tableName, shadowColumnName, optional)).ifPresent(result::add);
         }
         return result;
     }

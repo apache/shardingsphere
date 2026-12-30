@@ -64,8 +64,7 @@ class MaskRuleConfigurationTest {
         MaskTableRuleConfiguration tableConfig = new MaskTableRuleConfiguration("foo_tbl", Collections.singleton(columnConfig));
         return Stream.of(
                 Arguments.of("Empty configuration", new MaskRuleConfiguration(Collections.emptyList(), Collections.emptyMap())),
-                Arguments.of("Table without columns", new MaskRuleConfiguration(
-                        Collections.singleton(new MaskTableRuleConfiguration("foo_tbl", Collections.emptyList())), Collections.emptyMap())),
+                Arguments.of("Table without columns", new MaskRuleConfiguration(Collections.singleton(new MaskTableRuleConfiguration("foo_tbl", Collections.emptyList())), Collections.emptyMap())),
                 Arguments.of("Table names remain case sensitive", new MaskRuleConfiguration(Arrays.asList(
                         new MaskTableRuleConfiguration("foo_tbl", Collections.emptyList()), new MaskTableRuleConfiguration("FOO_TBL", Collections.emptyList())), Collections.emptyMap())),
                 Arguments.of("Complete configuration", new MaskRuleConfiguration(Collections.singleton(tableConfig),
@@ -133,12 +132,9 @@ class MaskRuleConfigurationTest {
                 Arguments.of("Null mask algorithm", new MaskRuleConfiguration(Collections.emptyList(), Collections.singletonMap("foo_mask", null))),
                 Arguments.of("Missing mask algorithm type", new MaskRuleConfiguration(Collections.emptyList(),
                         Collections.singletonMap("foo_mask", new AlgorithmConfiguration("MISSING", new Properties())))),
-                Arguments.of("Blank table name", new MaskRuleConfiguration(
-                        Collections.singleton(new MaskTableRuleConfiguration("", Collections.emptyList())), Collections.emptyMap())),
-                Arguments.of("Null columns", new MaskRuleConfiguration(
-                        Collections.singleton(new MaskTableRuleConfiguration("foo_tbl", null)), Collections.emptyMap())),
-                Arguments.of("Null column", new MaskRuleConfiguration(
-                        Collections.singleton(new MaskTableRuleConfiguration("foo_tbl", Collections.singleton(null))), Collections.emptyMap())),
+                Arguments.of("Blank table name", new MaskRuleConfiguration(Collections.singleton(new MaskTableRuleConfiguration("", Collections.emptyList())), Collections.emptyMap())),
+                Arguments.of("Null columns", new MaskRuleConfiguration(Collections.singleton(new MaskTableRuleConfiguration("foo_tbl", null)), Collections.emptyMap())),
+                Arguments.of("Null column", new MaskRuleConfiguration(Collections.singleton(new MaskTableRuleConfiguration("foo_tbl", Collections.singleton(null))), Collections.emptyMap())),
                 Arguments.of("Blank logic column", createRuleConfiguration(new MaskColumnRuleConfiguration("", "foo_mask"))),
                 Arguments.of("Blank column mask algorithm", createRuleConfiguration(new MaskColumnRuleConfiguration("foo_col", ""))),
                 Arguments.of("Unconfigured column mask algorithm", createRuleConfiguration(new MaskColumnRuleConfiguration("foo_col", "foo_mask"))));

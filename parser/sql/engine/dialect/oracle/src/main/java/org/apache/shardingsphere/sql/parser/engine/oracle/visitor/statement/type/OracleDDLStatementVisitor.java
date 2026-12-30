@@ -17,6 +17,8 @@
 
 package org.apache.shardingsphere.sql.parser.engine.oracle.visitor.statement.type;
 
+import lombok.AccessLevel;
+import lombok.Getter;
 import org.antlr.v4.runtime.ParserRuleContext;
 import org.antlr.v4.runtime.misc.Interval;
 import org.antlr.v4.runtime.tree.ParseTree;
@@ -417,6 +419,7 @@ import org.apache.shardingsphere.sql.parser.statement.oracle.ddl.view.OracleDrop
 import org.apache.shardingsphere.sql.parser.statement.oracle.ddl.zone.OracleAlterMaterializedZoneMapStatement;
 import org.apache.shardingsphere.sql.parser.statement.oracle.ddl.zone.OracleDropMaterializedZoneMapStatement;
 
+import javax.annotation.Nullable;
 import java.util.ArrayDeque;
 import java.util.Arrays;
 import java.util.Collection;
@@ -504,6 +507,7 @@ public final class OracleDDLStatementVisitor extends OracleStatementVisitor impl
         return result;
     }
     
+    @Nullable
     private SelectStatement getCreateTableSelectStatement(final CreateDefinitionClauseContext ctx) {
         if (null == ctx) {
             return null;
@@ -519,6 +523,7 @@ public final class OracleDDLStatementVisitor extends OracleStatementVisitor impl
         return result;
     }
     
+    @Nullable
     private SelectSubqueryContext findCreateTableSelectSubquery(final ParserRuleContext ctx) {
         if (ctx instanceof SelectSubqueryContext) {
             return (SelectSubqueryContext) ctx;
@@ -536,8 +541,7 @@ public final class OracleDDLStatementVisitor extends OracleStatementVisitor impl
     }
     
     private boolean isCreateTableAsSelectWithColumnNames(final Collection<CreateDefinitionSegment> createDefinitions) {
-        return !createDefinitions.isEmpty()
-                && createDefinitions.stream().allMatch(each -> each instanceof ColumnDefinitionSegment && isColumnName((ColumnDefinitionSegment) each));
+        return !createDefinitions.isEmpty() && createDefinitions.stream().allMatch(each -> each instanceof ColumnDefinitionSegment && isColumnName((ColumnDefinitionSegment) each));
     }
     
     private boolean isColumnName(final ColumnDefinitionSegment columnDefinition) {
@@ -552,10 +556,8 @@ public final class OracleDDLStatementVisitor extends OracleStatementVisitor impl
         TypeSegment typeSegment = (TypeSegment) visit(ctx.plsqlTypeSource().typeName());
         if (null != ctx.plsqlTypeSource().objectSubTypeDef()) {
             ObjectSubTypeDefContext objectSubTypeDefContext = ctx.plsqlTypeSource().objectSubTypeDef();
-            return new OracleCreateSubTypeStatement(getDatabaseType(), isReplace, isEditionable,
-                    null == objectSubTypeDefContext.finalClause() || null == objectSubTypeDefContext.finalClause().NOT(),
-                    null == objectSubTypeDefContext.instantiableClause() || null == objectSubTypeDefContext.instantiableClause().NOT(),
-                    typeSegment,
+            return new OracleCreateSubTypeStatement(getDatabaseType(), isReplace, isEditionable, null == objectSubTypeDefContext.finalClause() || null == objectSubTypeDefContext.finalClause().NOT(),
+                    null == objectSubTypeDefContext.instantiableClause() || null == objectSubTypeDefContext.instantiableClause().NOT(), typeSegment,
                     objectSubTypeDefContext.dataTypeDefinition().stream().map(definition -> (TypeDefinitionSegment) visit(definition)).collect(Collectors.toList()));
         } else {
             return visitCreateTypeObjectBaseTypeDef(ctx.plsqlTypeSource().objectBaseTypeDef(), isReplace, isEditionable, typeSegment);
@@ -567,22 +569,18 @@ public final class OracleDDLStatementVisitor extends OracleStatementVisitor impl
             ObjectTypeDefContext objectTypeDefContext = ctx.objectTypeDef();
             return new OracleCreateObjectTypeStatement(getDatabaseType(), isReplace, isEditionable, null == objectTypeDefContext.finalClause() || null == objectTypeDefContext.finalClause().NOT(),
                     null == objectTypeDefContext.instantiableClause() || null == objectTypeDefContext.instantiableClause().NOT(),
-                    null == objectTypeDefContext.persistableClause() || null == objectTypeDefContext.persistableClause().NOT(),
-                    typeSegment, objectTypeDefContext.dataTypeDefinition().stream().map(definition -> (TypeDefinitionSegment) visit(definition)).collect(Collectors.toList()));
+                    null == objectTypeDefContext.persistableClause() || null == objectTypeDefContext.persistableClause().NOT(), typeSegment,
+                    objectTypeDefContext.dataTypeDefinition().stream().map(definition -> (TypeDefinitionSegment) visit(definition)).collect(Collectors.toList()));
         } else if (null != ctx.varrayTypeSpec()) {
             VarrayTypeSpecContext varrayTypeSpecContext = ctx.varrayTypeSpec();
             return new OracleCreateVarrayTypeStatement(getDatabaseType(), isReplace, isEditionable,
-                    null == varrayTypeSpecContext.INTEGER_() ? -1 : Integer.parseInt(varrayTypeSpecContext.INTEGER_().getText().trim()),
-                    null != varrayTypeSpecContext.typeSpec().NULL(),
-                    null == varrayTypeSpecContext.typeSpec().persistableClause() || null == varrayTypeSpecContext.typeSpec().persistableClause().NOT(),
-                    typeSegment,
+                    null == varrayTypeSpecContext.INTEGER_() ? -1 : Integer.parseInt(varrayTypeSpecContext.INTEGER_().getText().trim()), null != varrayTypeSpecContext.typeSpec().NULL(),
+                    null == varrayTypeSpecContext.typeSpec().persistableClause() || null == varrayTypeSpecContext.typeSpec().persistableClause().NOT(), typeSegment,
                     (DataTypeSegment) visit(varrayTypeSpecContext.typeSpec().dataType()));
         } else {
             NestedTableTypeSpecContext nestedTableTypeSpecContext = ctx.nestedTableTypeSpec();
-            return new OracleCreateNestedTableTypeStatement(getDatabaseType(), isReplace, isEditionable,
-                    null != nestedTableTypeSpecContext.typeSpec().NULL(),
-                    null == nestedTableTypeSpecContext.typeSpec().persistableClause() || null == nestedTableTypeSpecContext.typeSpec().persistableClause().NOT(),
-                    typeSegment,
+            return new OracleCreateNestedTableTypeStatement(getDatabaseType(), isReplace, isEditionable, null != nestedTableTypeSpecContext.typeSpec().NULL(),
+                    null == nestedTableTypeSpecContext.typeSpec().persistableClause() || null == nestedTableTypeSpecContext.typeSpec().persistableClause().NOT(), typeSegment,
                     (DataTypeSegment) visit(nestedTableTypeSpecContext.typeSpec().dataType()));
         }
     }
@@ -722,12 +720,13 @@ public final class OracleDDLStatementVisitor extends OracleStatementVisitor impl
     @Override
     public ASTNode visitAlterTablespace(final AlterTablespaceContext ctx) {
         return new AlterTablespaceStatement(getDatabaseType(),
-                null == ctx.tablespaceName() ? null
-                        : new TablespaceSegment(
-                                ctx.tablespaceName().getStart().getStartIndex(), ctx.tablespaceName().getStop().getStopIndex(), (IdentifierValue) visit(ctx.tablespaceName())),
-                null == ctx.newTablespaceName() ? null
-                        : new TablespaceSegment(
-                                ctx.newTablespaceName().getStart().getStartIndex(), ctx.newTablespaceName().getStop().getStopIndex(), (IdentifierValue) visit(ctx.newTablespaceName())));
+                null == ctx.tablespaceName()
+                        ? null
+                        : new TablespaceSegment(ctx.tablespaceName().getStart().getStartIndex(), ctx.tablespaceName().getStop().getStopIndex(), (IdentifierValue) visit(ctx.tablespaceName())),
+                null == ctx.newTablespaceName()
+                        ? null
+                        : new TablespaceSegment(ctx.newTablespaceName().getStart().getStartIndex(), ctx.newTablespaceName().getStop().getStopIndex(),
+                                (IdentifierValue) visit(ctx.newTablespaceName())));
     }
     
     @SuppressWarnings("unchecked")
@@ -811,8 +810,7 @@ public final class OracleDDLStatementVisitor extends OracleStatementVisitor impl
         CollectionValue<AddColumnDefinitionSegment> result = new CollectionValue<>();
         for (ColumnOrVirtualDefinitionContext each : ctx.columnOrVirtualDefinitions().columnOrVirtualDefinition()) {
             if (null != each.columnDefinition()) {
-                AddColumnDefinitionSegment addColumnDefinition = new AddColumnDefinitionSegment(
-                        each.columnDefinition().getStart().getStartIndex(), each.columnDefinition().getStop().getStopIndex(),
+                AddColumnDefinitionSegment addColumnDefinition = new AddColumnDefinitionSegment(each.columnDefinition().getStart().getStartIndex(), each.columnDefinition().getStop().getStopIndex(),
                         Collections.singletonList((ColumnDefinitionSegment) visit(each.columnDefinition())));
                 result.getValue().add(addColumnDefinition);
             }
@@ -882,12 +880,10 @@ public final class OracleDDLStatementVisitor extends OracleStatementVisitor impl
     
     @Override
     public ASTNode visitModifyConstraintClause(final ModifyConstraintClauseContext ctx) {
-        if (null != ctx.constraintOption().constraintWithName()) {
-            return new ModifyConstraintDefinitionSegment(ctx.getStart().getStartIndex(), ctx.getStop().getStopIndex(),
-                    (ConstraintSegment) visit(ctx.constraintOption().constraintWithName().constraintName()));
-        } else {
-            return new ModifyConstraintDefinitionSegment(ctx.getStart().getStartIndex(), ctx.getStop().getStopIndex(), null);
-        }
+        return null == ctx.constraintOption().constraintWithName()
+                ? new ModifyConstraintDefinitionSegment(ctx.getStart().getStartIndex(), ctx.getStop().getStopIndex(), null)
+                : new ModifyConstraintDefinitionSegment(ctx.getStart().getStartIndex(), ctx.getStop().getStopIndex(),
+                        (ConstraintSegment) visit(ctx.constraintOption().constraintWithName().constraintName()));
     }
     
     @Override
@@ -975,10 +971,9 @@ public final class OracleDDLStatementVisitor extends OracleStatementVisitor impl
         if (null != body) {
             typeAttributeSegments.addAll(extractTypeAttributeSegments(body.declareItem()));
         }
-        OracleCreatePackageStatement result = new OracleCreatePackageStatement(
-                getDatabaseType(), packageName, packageEndName, null != body, null != ctx.REPLACE(),
-                null == specification ? null != body.packageIfNotExists() : null != specification.packageIfNotExists(),
-                getEdition(ctx), getAuthorization(specification), initialization, typeAttributeSegments.getTables());
+        OracleCreatePackageStatement result = new OracleCreatePackageStatement(getDatabaseType(), packageName, packageEndName, null != body, null != ctx.REPLACE(),
+                null == specification ? null != body.packageIfNotExists() : null != specification.packageIfNotExists(), getEdition(ctx), getAuthorization(specification), initialization,
+                typeAttributeSegments.getTables());
         result.getColumns().addAll(typeAttributeSegments.getColumns());
         result.getAttributes().getAttribute(PackageTypeNamesSQLStatementAttribute.class).getPackageTypeNames().addAll(typeAttributeSegments.getPackageTypeNames());
         result.getSqlStatements().addAll(getSqlStatementsInPlsql());
@@ -987,6 +982,58 @@ public final class OracleDDLStatementVisitor extends OracleStatementVisitor impl
         result.getDynamicSqlStatementExpressions().addAll(getDynamicSqlStatementExpressions());
         result.getCursorForLoopStatements().addAll(getCursorForLoopStatementSegments());
         return result;
+    }
+    
+    private PackageSegment createPackageNameSegment(final SchemaNameContext schemaName, final PackageNameContext packageName) {
+        PackageSegment result = (PackageSegment) visit(packageName);
+        if (null != schemaName) {
+            result.setOwner(new OwnerSegment(schemaName.start.getStartIndex(), schemaName.stop.getStopIndex(), (IdentifierValue) visit(schemaName.identifier())));
+        }
+        return result;
+    }
+    
+    private PackageSegment createPackageNameSegment(final PackageNameContext packageName) {
+        PackageSegment result = (PackageSegment) visit(packageName);
+        if (null != packageName.owner()) {
+            result.setOwner(new OwnerSegment(packageName.owner().start.getStartIndex(), packageName.owner().stop.getStopIndex(), (IdentifierValue) visit(packageName.owner().identifier())));
+        }
+        return result;
+    }
+    
+    private PackageSegment createPackageEndNameSegment(final List<PackageNameContext> packageNames) {
+        return packageNames.size() < 2 ? null : (PackageSegment) visit(packageNames.get(packageNames.size() - 1));
+    }
+    
+    private TypeAttributeSegments extractTypeAttributeSegments(final Collection<? extends ParseTree> contexts) {
+        TypeAttributeExtractor extractor = new TypeAttributeExtractor();
+        for (ParseTree each : contexts) {
+            extractor.visit(each);
+        }
+        return extractor.getResult();
+    }
+    
+    private TypeAttributeSegments extractTypeAttributeSegments(final ParseTree ctx) {
+        if (null == ctx) {
+            return new TypeAttributeSegments();
+        }
+        TypeAttributeExtractor extractor = new TypeAttributeExtractor();
+        extractor.visit(ctx);
+        return extractor.getResult();
+    }
+    
+    private Edition getEdition(final CreatePackageContext ctx) {
+        if (null != ctx.EDITIONABLE()) {
+            return Edition.EDITIONABLE;
+        }
+        return null == ctx.NONEDITIONABLE() ? null : Edition.NONEDITIONABLE;
+    }
+    
+    @Nullable
+    private Authorization getAuthorization(final PlsqlPackageSourceContext ctx) {
+        if (null == ctx || ctx.invokerRightsClause().isEmpty()) {
+            return null;
+        }
+        return null == ctx.invokerRightsClause(0).CURRENT_USER() ? Authorization.DEFINER : Authorization.CURRENT_USER;
     }
     
     private Collection<FunctionNameSegment> extractPackageRoutineNames(final PlsqlPackageSourceContext specification, final PlsqlPackageBodySourceContext body) {
@@ -1014,12 +1061,6 @@ public final class OracleDDLStatementVisitor extends OracleStatementVisitor impl
         }
     }
     
-    private void addPackageRoutineName(final Collection<FunctionNameSegment> routineNames, final ProcedureDeclarationContext declaration) {
-        if (null != declaration) {
-            routineNames.add(createProcedureNameSegment(null, declaration.procedureHeading().procedureName()));
-        }
-    }
-    
     private void addPackageRoutineName(final Collection<FunctionNameSegment> routineNames, final FunctionDefinitionContext definition) {
         if (null != definition) {
             routineNames.add(createFunctionNameSegment(definition.functionHeading().functionName()));
@@ -1032,47 +1073,15 @@ public final class OracleDDLStatementVisitor extends OracleStatementVisitor impl
         }
     }
     
+    private void addPackageRoutineName(final Collection<FunctionNameSegment> routineNames, final ProcedureDeclarationContext declaration) {
+        if (null != declaration) {
+            routineNames.add(createProcedureNameSegment(null, declaration.procedureHeading().procedureName()));
+        }
+    }
+    
     @Override
     public ASTNode visitCreateTypeBody(final CreateTypeBodyContext ctx) {
         return new OracleCreateTypeBodyStatement(getDatabaseType(), ctx.plsqlTypeBodySource().typeName(0).getText());
-    }
-    
-    private PackageSegment createPackageEndNameSegment(final List<PackageNameContext> packageNames) {
-        return packageNames.size() < 2 ? null : (PackageSegment) visit(packageNames.get(packageNames.size() - 1));
-    }
-    
-    private PackageSegment createPackageNameSegment(final SchemaNameContext schemaName, final PackageNameContext packageName) {
-        PackageSegment result = (PackageSegment) visit(packageName);
-        if (null != schemaName) {
-            result.setOwner(new OwnerSegment(schemaName.start.getStartIndex(), schemaName.stop.getStopIndex(), (IdentifierValue) visit(schemaName.identifier())));
-        }
-        return result;
-    }
-    
-    private PackageSegment createPackageNameSegment(final PackageNameContext packageName) {
-        PackageSegment result = (PackageSegment) visit(packageName);
-        if (null != packageName.owner()) {
-            result.setOwner(new OwnerSegment(packageName.owner().start.getStartIndex(), packageName.owner().stop.getStopIndex(),
-                    (IdentifierValue) visit(packageName.owner().identifier())));
-        }
-        return result;
-    }
-    
-    private TypeAttributeSegments extractTypeAttributeSegments(final ParseTree ctx) {
-        if (null == ctx) {
-            return new TypeAttributeSegments();
-        }
-        TypeAttributeExtractor extractor = new TypeAttributeExtractor();
-        extractor.visit(ctx);
-        return extractor.getResult();
-    }
-    
-    private TypeAttributeSegments extractTypeAttributeSegments(final Collection<? extends ParseTree> contexts) {
-        TypeAttributeExtractor extractor = new TypeAttributeExtractor();
-        for (ParseTree each : contexts) {
-            extractor.visit(each);
-        }
-        return extractor.getResult();
     }
     
     private SimpleTableSegment createTypeAttributeTable(final TypeNameContext ctx) {
@@ -1108,20 +1117,6 @@ public final class OracleDDLStatementVisitor extends OracleStatementVisitor impl
     
     private OwnerSegment createOwner(final OwnerContext ctx) {
         return new OwnerSegment(ctx.start.getStartIndex(), ctx.stop.getStopIndex(), (IdentifierValue) visit(ctx.identifier()));
-    }
-    
-    private Edition getEdition(final CreatePackageContext ctx) {
-        if (null != ctx.EDITIONABLE()) {
-            return Edition.EDITIONABLE;
-        }
-        return null == ctx.NONEDITIONABLE() ? null : Edition.NONEDITIONABLE;
-    }
-    
-    private Authorization getAuthorization(final PlsqlPackageSourceContext ctx) {
-        if (null == ctx || ctx.invokerRightsClause().isEmpty()) {
-            return null;
-        }
-        return null == ctx.invokerRightsClause(0).CURRENT_USER() ? Authorization.DEFINER : Authorization.CURRENT_USER;
     }
     
     @Override
@@ -1195,6 +1190,47 @@ public final class OracleDDLStatementVisitor extends OracleStatementVisitor impl
         return result;
     }
     
+    private void addTriggerBodyEndName(final PlsqlTriggerSourceContext ctx) {
+        if (null != ctx.compoundDmlTrigger()) {
+            TriggerNameContext triggerName = ctx.compoundDmlTrigger().compoundTriggerBlock().triggerName();
+            if (null != triggerName) {
+                getProcedureBodyEndNameSegments().add(new ProcedureBodyEndNameSegment(triggerName.name().start.getStartIndex(), triggerName.name().stop.getStopIndex(),
+                        new IdentifierValue(triggerName.name().getText())));
+            }
+            return;
+        }
+        TriggerBodyContext triggerBody = null == ctx.simpleDmlTrigger() ? ctx.systemTrigger().triggerBody() : ctx.simpleDmlTrigger().triggerBody();
+        if (null == triggerBody.plsqlBlock()) {
+            return;
+        }
+        BodyContext body = triggerBody.plsqlBlock().body();
+        if (null != body.identifier()) {
+            getProcedureBodyEndNameSegments().add(new ProcedureBodyEndNameSegment(body.identifier().getStart().getStartIndex(), body.identifier().getStop().getStopIndex(),
+                    new IdentifierValue(body.identifier().getText())));
+        }
+    }
+    
+    private FunctionNameSegment visitTriggerName(final PlsqlTriggerSourceContext ctx) {
+        TriggerNameContext triggerNameContext = ctx.triggerName();
+        IdentifierValue triggerName = (IdentifierValue) visit(triggerNameContext.name().identifier());
+        OwnerSegment owner = getTriggerOwner(ctx, triggerNameContext);
+        if (null == owner) {
+            return new FunctionNameSegment(triggerNameContext.start.getStartIndex(), triggerNameContext.stop.getStopIndex(), triggerName);
+        }
+        FunctionNameSegment result = new FunctionNameSegment(owner.getStartIndex(), triggerNameContext.stop.getStopIndex(), triggerName);
+        result.setOwner(owner);
+        return result;
+    }
+    
+    private OwnerSegment getTriggerOwner(final PlsqlTriggerSourceContext ctx, final TriggerNameContext triggerNameContext) {
+        if (null != ctx.schemaName()) {
+            return new OwnerSegment(ctx.schemaName().start.getStartIndex(), ctx.schemaName().stop.getStopIndex(), (IdentifierValue) visit(ctx.schemaName().identifier()));
+        }
+        return null == triggerNameContext.owner()
+                ? null
+                : new OwnerSegment(triggerNameContext.owner().start.getStartIndex(), triggerNameContext.owner().stop.getStopIndex(), (IdentifierValue) visit(triggerNameContext.owner().identifier()));
+    }
+    
     private void setTriggerTarget(final CreateTriggerStatement statement, final PlsqlTriggerSourceContext ctx) {
         if (null != ctx.systemTrigger()) {
             if (null != ctx.systemTrigger().tableName()) {
@@ -1237,35 +1273,10 @@ public final class OracleDDLStatementVisitor extends OracleStatementVisitor impl
         return null == triggerWhenClause ? ctx.compoundTriggerBlock().start.getStartIndex() : triggerWhenClause.start.getStartIndex();
     }
     
-    private void addTriggerBodyEndName(final PlsqlTriggerSourceContext ctx) {
-        if (null != ctx.compoundDmlTrigger()) {
-            TriggerNameContext triggerName = ctx.compoundDmlTrigger().compoundTriggerBlock().triggerName();
-            if (null != triggerName) {
-                getProcedureBodyEndNameSegments().add(new ProcedureBodyEndNameSegment(triggerName.name().start.getStartIndex(), triggerName.name().stop.getStopIndex(),
-                        new IdentifierValue(triggerName.name().getText())));
-            }
-            return;
-        }
-        TriggerBodyContext triggerBody = null == ctx.simpleDmlTrigger() ? ctx.systemTrigger().triggerBody() : ctx.simpleDmlTrigger().triggerBody();
-        if (null == triggerBody.plsqlBlock()) {
-            return;
-        }
-        BodyContext body = triggerBody.plsqlBlock().body();
-        if (null != body.identifier()) {
-            getProcedureBodyEndNameSegments().add(new ProcedureBodyEndNameSegment(body.identifier().getStart().getStartIndex(), body.identifier().getStop().getStopIndex(),
-                    new IdentifierValue(body.identifier().getText())));
-        }
-    }
-    
-    private FunctionNameSegment visitTriggerName(final PlsqlTriggerSourceContext ctx) {
-        TriggerNameContext triggerNameContext = ctx.triggerName();
-        IdentifierValue triggerName = (IdentifierValue) visit(triggerNameContext.name().identifier());
-        OwnerSegment owner = getTriggerOwner(ctx, triggerNameContext);
-        if (null == owner) {
-            return new FunctionNameSegment(triggerNameContext.start.getStartIndex(), triggerNameContext.stop.getStopIndex(), triggerName);
-        }
-        FunctionNameSegment result = new FunctionNameSegment(owner.getStartIndex(), triggerNameContext.stop.getStopIndex(), triggerName);
-        result.setOwner(owner);
+    @Override
+    public ASTNode visitAlterTrigger(final AlterTriggerContext ctx) {
+        AlterTriggerStatement result = new AlterTriggerStatement(getDatabaseType());
+        result.setTriggerName(createTriggerNameSegment(ctx.triggerName()));
         return result;
     }
     
@@ -1277,23 +1288,6 @@ public final class OracleDDLStatementVisitor extends OracleStatementVisitor impl
         OwnerSegment owner = new OwnerSegment(ctx.owner().start.getStartIndex(), ctx.owner().stop.getStopIndex(), (IdentifierValue) visit(ctx.owner().identifier()));
         FunctionNameSegment result = new FunctionNameSegment(ctx.owner().start.getStartIndex(), ctx.name().stop.getStopIndex(), triggerName);
         result.setOwner(owner);
-        return result;
-    }
-    
-    private OwnerSegment getTriggerOwner(final PlsqlTriggerSourceContext ctx, final TriggerNameContext triggerNameContext) {
-        if (null != ctx.schemaName()) {
-            return new OwnerSegment(ctx.schemaName().start.getStartIndex(), ctx.schemaName().stop.getStopIndex(), (IdentifierValue) visit(ctx.schemaName().identifier()));
-        }
-        return null == triggerNameContext.owner()
-                ? null
-                : new OwnerSegment(triggerNameContext.owner().start.getStartIndex(), triggerNameContext.owner().stop.getStopIndex(),
-                        (IdentifierValue) visit(triggerNameContext.owner().identifier()));
-    }
-    
-    @Override
-    public ASTNode visitAlterTrigger(final AlterTriggerContext ctx) {
-        AlterTriggerStatement result = new AlterTriggerStatement(getDatabaseType());
-        result.setTriggerName(createTriggerNameSegment(ctx.triggerName()));
         return result;
     }
     
@@ -1311,8 +1305,7 @@ public final class OracleDDLStatementVisitor extends OracleStatementVisitor impl
         if (null != ctx.createIndexDefinitionClause().tableIndexClause()) {
             table = (SimpleTableSegment) visit(ctx.createIndexDefinitionClause().tableIndexClause().tableName());
             columns = ((CollectionValue) visit(ctx.createIndexDefinitionClause().tableIndexClause().indexExpressions())).getValue();
-            if (null != ctx.createIndexDefinitionClause().tableIndexClause().indexProperties()
-                    && null != ctx.createIndexDefinitionClause().tableIndexClause().indexProperties().domainIndexClause()) {
+            if (null != ctx.createIndexDefinitionClause().tableIndexClause().indexProperties() && null != ctx.createIndexDefinitionClause().tableIndexClause().indexProperties().domainIndexClause()) {
                 indexType = ctx.createIndexDefinitionClause().tableIndexClause().indexProperties().domainIndexClause().indexTypeName().getText();
             }
         }
@@ -1354,10 +1347,7 @@ public final class OracleDDLStatementVisitor extends OracleStatementVisitor impl
     
     @Override
     public ASTNode visitDropIndex(final DropIndexContext ctx) {
-        return DropIndexStatement.builder()
-                .databaseType(getDatabaseType())
-                .indexes(Collections.singleton((IndexSegment) visit(ctx.indexName())))
-                .build();
+        return DropIndexStatement.builder().databaseType(getDatabaseType()).indexes(Collections.singleton((IndexSegment) visit(ctx.indexName()))).build();
     }
     
     @Override
@@ -1566,9 +1556,8 @@ public final class OracleDDLStatementVisitor extends OracleStatementVisitor impl
         getDynamicSqlStatementExpressions().sort(Comparator.comparingInt(ExpressionSegment::getStartIndex));
         getSqlStatementsInPlsql().forEach(each -> each.getSqlStatement().getVariableNames().addAll(getVariableNames()));
         TypeAttributeSegments typeAttributeSegments = extractTypeAttributeSegments(ctx.plsqlFunctionSource());
-        OracleCreateFunctionStatement result = new OracleCreateFunctionStatement(
-                getDatabaseType(), getSqlStatementsInPlsql(), getProcedureCallNames(), getProcedureBodyEndNameSegments(), visitFunctionName(ctx.plsqlFunctionSource()),
-                typeAttributeSegments.getTables(), getDynamicSqlStatementExpressions());
+        OracleCreateFunctionStatement result = new OracleCreateFunctionStatement(getDatabaseType(), getSqlStatementsInPlsql(), getProcedureCallNames(), getProcedureBodyEndNameSegments(),
+                visitFunctionName(ctx.plsqlFunctionSource()), typeAttributeSegments.getTables(), getDynamicSqlStatementExpressions());
         result.getColumns().addAll(typeAttributeSegments.getColumns());
         result.getAttributes().getAttribute(PackageTypeNamesSQLStatementAttribute.class).getPackageTypeNames().addAll(typeAttributeSegments.getPackageTypeNames());
         result.getCursorForLoopStatements().addAll(getCursorForLoopStatementSegments());
@@ -1608,9 +1597,9 @@ public final class OracleDDLStatementVisitor extends OracleStatementVisitor impl
             return result;
         }
         OwnerSegment owner = new OwnerSegment(schemaName.start.getStartIndex(), schemaName.stop.getStopIndex(), (IdentifierValue) visit(schemaName.identifier()));
-        FunctionNameSegment schemaQualifiedResult = new FunctionNameSegment(owner.getStartIndex(), result.getStopIndex(), result.getIdentifier());
-        schemaQualifiedResult.setOwner(owner);
-        return schemaQualifiedResult;
+        result = new FunctionNameSegment(owner.getStartIndex(), result.getStopIndex(), result.getIdentifier());
+        result.setOwner(owner);
+        return result;
     }
     
     @Override
@@ -1882,6 +1871,22 @@ public final class OracleDDLStatementVisitor extends OracleStatementVisitor impl
         return result;
     }
     
+    private FunctionNameSegment visitProcedureName(final PlsqlProcedureSourceContext ctx) {
+        return createProcedureNameSegment(ctx.schemaName(), ctx.procedureName());
+    }
+    
+    private FunctionNameSegment createProcedureNameSegment(final SchemaNameContext schemaName, final ProcedureNameContext procedureNameContext) {
+        IdentifierValue procedureName = (IdentifierValue) visit(procedureNameContext.identifier());
+        if (null == schemaName) {
+            return new FunctionNameSegment(procedureNameContext.start.getStartIndex(), procedureNameContext.stop.getStopIndex(), procedureName);
+        }
+        OwnerSegment owner = new OwnerSegment(schemaName.start.getStartIndex(), schemaName.stop.getStopIndex(), (IdentifierValue) visit(schemaName.identifier()));
+        FunctionNameSegment result = new FunctionNameSegment(schemaName.start.getStartIndex(), procedureNameContext.stop.getStopIndex(), procedureName);
+        result.setOwner(owner);
+        return result;
+    }
+    
+    @Nullable
     private RoutineBodySegment createRoutineBodySegment(final BodyContext body, final Collection<SQLStatementSegment> sqlStatements) {
         if (null == body) {
             return null;
@@ -1960,21 +1965,6 @@ public final class OracleDDLStatementVisitor extends OracleStatementVisitor impl
         return result;
     }
     
-    private FunctionNameSegment visitProcedureName(final PlsqlProcedureSourceContext ctx) {
-        return createProcedureNameSegment(ctx.schemaName(), ctx.procedureName());
-    }
-    
-    private FunctionNameSegment createProcedureNameSegment(final SchemaNameContext schemaName, final ProcedureNameContext procedureNameContext) {
-        IdentifierValue procedureName = (IdentifierValue) visit(procedureNameContext.identifier());
-        if (null == schemaName) {
-            return new FunctionNameSegment(procedureNameContext.start.getStartIndex(), procedureNameContext.stop.getStopIndex(), procedureName);
-        }
-        OwnerSegment owner = new OwnerSegment(schemaName.start.getStartIndex(), schemaName.stop.getStopIndex(), (IdentifierValue) visit(schemaName.identifier()));
-        FunctionNameSegment result = new FunctionNameSegment(schemaName.start.getStartIndex(), procedureNameContext.stop.getStopIndex(), procedureName);
-        result.setOwner(owner);
-        return result;
-    }
-    
     @Override
     public ASTNode visitCursorDefinition(final CursorDefinitionContext ctx) {
         for (CursorParameterDecContext each : ctx.cursorParameterDec()) {
@@ -1996,8 +1986,8 @@ public final class OracleDDLStatementVisitor extends OracleStatementVisitor impl
     @Override
     public ASTNode visitBody(final BodyContext ctx) {
         visitPlsqlStatementList(ctx.plsqlStatements());
-        for (ExceptionHandlerContext eachExceptionHandler : ctx.exceptionHandler()) {
-            visitPlsqlStatementList(eachExceptionHandler.plsqlStatements());
+        for (ExceptionHandlerContext each : ctx.exceptionHandler()) {
+            visitPlsqlStatementList(each.plsqlStatements());
         }
         if (null != ctx.identifier()) {
             getProcedureBodyEndNameSegments().add(
@@ -2042,9 +2032,7 @@ public final class OracleDDLStatementVisitor extends OracleStatementVisitor impl
         if (null != ctx.select()) {
             relatedCursorStatement = visitSelect0(ctx.select());
         } else {
-            cursorName = null == ctx.cursor().variableName().identifier()
-                    ? new StringLiteralValue(ctx.cursor().getText()).getValue()
-                    : new IdentifierValue(ctx.cursor().getText()).getValue();
+            cursorName = null == ctx.cursor().variableName().identifier() ? new StringLiteralValue(ctx.cursor().getText()).getValue() : new IdentifierValue(ctx.cursor().getText()).getValue();
             relatedCursorStatement = getCursorStatements().get(cursorName);
         }
         String recordName = new IdentifierValue(ctx.record().getText()).getValue();
@@ -2052,8 +2040,8 @@ public final class OracleDDLStatementVisitor extends OracleStatementVisitor impl
         increaseCursorForLoopLevel();
         visitPlsqlStatementList(ctx.plsqlStatements());
         Set<SQLStatement> sqlStatements = getTempCursorForLoopStatements().remove(getCursorForLoopLevel());
-        CursorForLoopStatementSegment cursorForLoopStatementSegment = new CursorForLoopStatementSegment(ctx.getStart().getStartIndex(), ctx.getStop().getStopIndex(),
-                recordName, cursorName, relatedCursorStatement, null == sqlStatements ? Collections.emptyList() : sqlStatements);
+        CursorForLoopStatementSegment cursorForLoopStatementSegment = new CursorForLoopStatementSegment(ctx.getStart().getStartIndex(), ctx.getStop().getStopIndex(), recordName, cursorName,
+                relatedCursorStatement, null == sqlStatements ? Collections.emptyList() : sqlStatements);
         getCursorForLoopStatementSegments().add(cursorForLoopStatementSegment);
         decreaseCursorForLoopLevel();
         return defaultResult();
@@ -2388,6 +2376,7 @@ public final class OracleDDLStatementVisitor extends OracleStatementVisitor impl
     
     private final class TypeAttributeExtractor extends OracleStatementBaseVisitor<Void> {
         
+        @Getter(AccessLevel.PRIVATE)
         private final TypeAttributeSegments result = new TypeAttributeSegments();
         
         private final Deque<Collection<List<String>>> variableScopes = new ArrayDeque<>();
@@ -2448,7 +2437,8 @@ public final class OracleDDLStatementVisitor extends OracleStatementVisitor impl
         }
         
         private void registerQualifiedVariable(final RuleNode scope, final String scopeName, final String variableName) {
-            ParseTree schemaName = scope instanceof PlsqlFunctionSourceContext ? ((PlsqlFunctionSourceContext) scope).function().owner()
+            ParseTree schemaName = scope instanceof PlsqlFunctionSourceContext
+                    ? ((PlsqlFunctionSourceContext) scope).function().owner()
                     : ((ParserRuleContext) scope).getRuleContext(SchemaNameContext.class, 0);
             if (null != schemaName) {
                 registerVariable(Arrays.asList(normalizeVariableName(schemaName.getText()), scopeName, variableName));
@@ -2561,7 +2551,8 @@ public final class OracleDDLStatementVisitor extends OracleStatementVisitor impl
         }
         
         private boolean isLocalRowtypeAttribute(final ObjectNameContext ctx) {
-            return null == ctx.owner() ? variableNames.containsKey(Collections.singletonList(normalizeVariableName(ctx.name().getText())))
+            return null == ctx.owner()
+                    ? variableNames.containsKey(Collections.singletonList(normalizeVariableName(ctx.name().getText())))
                     : variableNames.containsKey(Arrays.asList(normalizeVariableName(ctx.owner().getText()), normalizeVariableName(ctx.name().getText())));
         }
         
@@ -2624,7 +2615,8 @@ public final class OracleDDLStatementVisitor extends OracleStatementVisitor impl
         }
         
         private boolean isLocalTypeAttribute(final TypeNameContext ctx) {
-            return isLocalVariable(ctx) || (null == ctx.schemaName() ? isLocalTypeAttribute(ctx.owner().getText(), ctx.name().getText())
+            return isLocalVariable(ctx) || (null == ctx.schemaName()
+                    ? isLocalTypeAttribute(ctx.owner().getText(), ctx.name().getText())
                     : isLocalTypeAttribute(ctx.schemaName().getText(), ctx.owner().getText()));
         }
         
@@ -2671,14 +2663,11 @@ public final class OracleDDLStatementVisitor extends OracleStatementVisitor impl
             }
             return null;
         }
-        
-        private TypeAttributeSegments getResult() {
-            return result;
-        }
     }
     
     private final class TriggerPseudoColumnExtractor extends OracleStatementBaseVisitor<Void> {
         
+        @Getter(AccessLevel.PRIVATE)
         private final Collection<ColumnSegment> result = new LinkedList<>();
         
         @Override
@@ -2708,36 +2697,23 @@ public final class OracleDDLStatementVisitor extends OracleStatementVisitor impl
             IdentifierValue hostVariable = new IdentifierValue(ctx.hostVariable.getText());
             return "NEW".equalsIgnoreCase(hostVariable.getValue()) || "OLD".equalsIgnoreCase(hostVariable.getValue());
         }
-        
-        private Collection<ColumnSegment> getResult() {
-            return result;
-        }
     }
     
     private static final class TypeAttributeSegments {
         
+        @Getter(AccessLevel.PRIVATE)
         private final Collection<SimpleTableSegment> tables = new LinkedList<>();
         
+        @Getter(AccessLevel.PRIVATE)
         private final Collection<ColumnSegment> columns = new LinkedList<>();
         
+        @Getter(AccessLevel.PRIVATE)
         private final Collection<PackageSegment> packageTypeNames = new LinkedList<>();
         
         private void addAll(final TypeAttributeSegments segments) {
             tables.addAll(segments.tables);
             columns.addAll(segments.columns);
             packageTypeNames.addAll(segments.packageTypeNames);
-        }
-        
-        private Collection<SimpleTableSegment> getTables() {
-            return tables;
-        }
-        
-        private Collection<ColumnSegment> getColumns() {
-            return columns;
-        }
-        
-        private Collection<PackageSegment> getPackageTypeNames() {
-            return packageTypeNames;
         }
     }
 }

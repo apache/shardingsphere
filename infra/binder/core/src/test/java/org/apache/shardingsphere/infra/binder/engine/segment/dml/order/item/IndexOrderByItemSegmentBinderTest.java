@@ -45,8 +45,8 @@ class IndexOrderByItemSegmentBinderTest {
     @Test
     void assertBind() {
         ColumnSegment columnSegment = new ColumnSegment(0, 0, new IdentifierValue("user_name"));
-        columnSegment.setColumnBoundInfo(new ColumnSegmentBoundInfo(new TableSegmentBoundInfo(new IdentifierValue("foo_db"), new IdentifierValue("")),
-                new IdentifierValue("t_user"), new IdentifierValue("user_name"), TableSourceType.PHYSICAL_TABLE));
+        columnSegment.setColumnBoundInfo(new ColumnSegmentBoundInfo(new TableSegmentBoundInfo(new IdentifierValue("foo_db"), new IdentifierValue("")), new IdentifierValue("t_user"),
+                new IdentifierValue("user_name"), TableSourceType.PHYSICAL_TABLE));
         Multimap<CaseInsensitiveString, TableSegmentBinderContext> tableBinderContexts = LinkedHashMultimap.create();
         tableBinderContexts.put(CaseInsensitiveString.of(""), new SimpleTableSegmentBinderContext(Collections.singleton(new ColumnProjectionSegment(columnSegment)), TableSourceType.MIXED_TABLE));
         IndexOrderByItemSegment actual = IndexOrderByItemSegmentBinder.bind(new IndexOrderByItemSegment(6, 6, 1, OrderDirection.ASC, NullsOrderType.FIRST), tableBinderContexts);

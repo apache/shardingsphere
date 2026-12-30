@@ -19,5 +19,8 @@ package org.apache.shardingsphere.infra.spi.type.ordered.fixture.impl;
 
 import org.apache.shardingsphere.infra.spi.type.ordered.fixture.OrderedInterfaceFixture;
 
+/**
+ * Parent ordered interface fixture.
+ */
 public class ParentOrderedInterfaceFixtureImpl implements OrderedInterfaceFixture {
 }

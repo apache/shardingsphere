@@ -117,8 +117,8 @@ class PipelineDataSourceConfigurationUtilsTest {
         mockDatabaseTypeFactory();
         StandardPipelineDataSourceConfiguration pipelineDataSourceConfig = new StandardPipelineDataSourceConfiguration(createStandardDataSourceProperties(2, 3));
         StorageUnit storageUnit = mockStorageUnit(10, 20);
-        StandardPipelineDataSourceConfiguration actual = (StandardPipelineDataSourceConfiguration) PipelineDataSourceConfigurationUtils.transformPipelineDataSourceConfiguration(
-                "foo_job", "ds_0", pipelineDataSourceConfig, Collections.singletonMap("ds_0", storageUnit));
+        StandardPipelineDataSourceConfiguration actual = (StandardPipelineDataSourceConfiguration) PipelineDataSourceConfigurationUtils.transformPipelineDataSourceConfiguration("foo_job", "ds_0",
+                pipelineDataSourceConfig, Collections.singletonMap("ds_0", storageUnit));
         DataSourcePoolProperties actualProps = (DataSourcePoolProperties) actual.getDataSourceConfiguration();
         assertThat(actualProps.getPoolPropertySynonyms().getStandardProperties().get("maxPoolSize"), is(10));
     }
@@ -127,8 +127,8 @@ class PipelineDataSourceConfigurationUtilsTest {
     void assertTransformPipelineDataSourceConfigurationWithCurrentStandardDataSource() {
         mockDatabaseTypeFactory();
         StandardPipelineDataSourceConfiguration pipelineDataSourceConfig = new StandardPipelineDataSourceConfiguration(createStandardDataSourceProperties(2, 3));
-        StandardPipelineDataSourceConfiguration actual = (StandardPipelineDataSourceConfiguration) PipelineDataSourceConfigurationUtils.transformPipelineDataSourceConfiguration(
-                "foo_job", "ds_0", pipelineDataSourceConfig, new DataSourcePoolProperties("com.zaxxer.hikari.HikariDataSource", createStandardDataSourceProperties(10, 20)));
+        StandardPipelineDataSourceConfiguration actual = (StandardPipelineDataSourceConfiguration) PipelineDataSourceConfigurationUtils.transformPipelineDataSourceConfiguration("foo_job", "ds_0",
+                pipelineDataSourceConfig, new DataSourcePoolProperties("com.zaxxer.hikari.HikariDataSource", createStandardDataSourceProperties(10, 20)));
         DataSourcePoolProperties actualProps = (DataSourcePoolProperties) actual.getDataSourceConfiguration();
         assertThat(actualProps.getPoolPropertySynonyms().getStandardProperties().get("maxPoolSize"), is(10));
     }
@@ -179,8 +179,8 @@ class PipelineDataSourceConfigurationUtilsTest {
     void assertTransformPipelineDataSourceConfigurationWithSameStandardDataSource() {
         mockDatabaseTypeFactory();
         StandardPipelineDataSourceConfiguration pipelineDataSourceConfig = new StandardPipelineDataSourceConfiguration(createStandardDataSourceProperties(10, 20));
-        assertThat(PipelineDataSourceConfigurationUtils.transformPipelineDataSourceConfiguration(
-                "foo_job", "ds_0", pipelineDataSourceConfig, new DataSourcePoolProperties("com.zaxxer.hikari.HikariDataSource", createStandardDataSourceProperties(10, 20))),
+        assertThat(PipelineDataSourceConfigurationUtils.transformPipelineDataSourceConfiguration("foo_job", "ds_0", pipelineDataSourceConfig,
+                new DataSourcePoolProperties("com.zaxxer.hikari.HikariDataSource", createStandardDataSourceProperties(10, 20))),
                 sameInstance(pipelineDataSourceConfig));
     }
     
@@ -208,8 +208,7 @@ class PipelineDataSourceConfigurationUtilsTest {
     
     private StorageUnit mockStorageUnit(final int maxPoolSize, final int maximumPoolSize) {
         StorageUnit result = mock(StorageUnit.class);
-        when(result.getDataSourcePoolProperties())
-                .thenReturn(new DataSourcePoolProperties("com.zaxxer.hikari.HikariDataSource", createStandardDataSourceProperties(maxPoolSize, maximumPoolSize)));
+        when(result.getDataSourcePoolProperties()).thenReturn(new DataSourcePoolProperties("com.zaxxer.hikari.HikariDataSource", createStandardDataSourceProperties(maxPoolSize, maximumPoolSize)));
         return result;
     }
 }

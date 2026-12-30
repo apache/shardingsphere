@@ -24,6 +24,9 @@ import java.util.Collection;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.stream.IntStream;
 
+/**
+ * Auto-increment key generate algorithm.
+ */
 public final class AutoIncrementKeyGenerateAlgorithm implements KeyGenerateAlgorithm {
     
     private final AtomicInteger idGen = new AtomicInteger(1);

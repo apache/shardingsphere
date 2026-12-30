@@ -44,8 +44,7 @@ public final class DorisAdminSetPartitionVersionStatementAssert {
      * @param actual actual admin set table partition version statement
      * @param expected expected admin set table partition version statement test case
      */
-    public static void assertIs(final SQLCaseAssertContext assertContext, final DorisAdminSetPartitionVersionStatement actual,
-                                final DorisAdminSetPartitionVersionStatementTestCase expected) {
+    public static void assertIs(final SQLCaseAssertContext assertContext, final DorisAdminSetPartitionVersionStatement actual, final DorisAdminSetPartitionVersionStatementTestCase expected) {
         assertNotNull(actual.getTable(), assertContext.getText("Table should not be null"));
         TableAssert.assertIs(assertContext, actual.getTable(), expected.getTable());
         assertNotNull(actual.getProperties(), assertContext.getText("Properties should not be null"));

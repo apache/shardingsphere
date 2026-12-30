@@ -54,8 +54,8 @@ class TextPrimaryKeyMigrationE2EIT extends AbstractMigrationE2EIT {
     @ArgumentsSource(PipelineE2ETestCaseArgumentsProvider.class)
     void assertTextPrimaryMigrationSuccess(final PipelineTestParameter testParam) throws SQLException {
         try (PipelineContainerComposer containerComposer = new PipelineContainerComposer(testParam)) {
-            StringPkSmallOrderDAO orderDAO = new StringPkSmallOrderDAO(containerComposer.getSourceDataSource(),
-                    containerComposer.getDatabaseType(), new QualifiedTable(null, getSourceTableName(containerComposer)));
+            StringPkSmallOrderDAO orderDAO = new StringPkSmallOrderDAO(containerComposer.getSourceDataSource(), containerComposer.getDatabaseType(),
+                    new QualifiedTable(null, getSourceTableName(containerComposer)));
             orderDAO.createTable();
             orderDAO.batchInsert(PipelineContainerComposer.TABLE_INIT_ROW_COUNT);
             if (containerComposer.getDatabaseType() instanceof MySQLDatabaseType || containerComposer.getDatabaseType() instanceof PostgreSQLDatabaseType) {

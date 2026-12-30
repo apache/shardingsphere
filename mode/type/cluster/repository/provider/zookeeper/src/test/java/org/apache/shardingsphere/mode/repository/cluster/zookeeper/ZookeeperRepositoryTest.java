@@ -26,6 +26,8 @@ import org.apache.curator.framework.api.GetChildrenBuilder;
 import org.apache.curator.framework.api.GetDataBuilder;
 import org.apache.curator.framework.api.ProtectACLCreateModeStatPathAndBytesable;
 import org.apache.curator.framework.api.SetDataBuilder;
+import org.apache.shardingsphere.infra.spi.type.typed.TypedSPILoader;
+import org.apache.shardingsphere.mode.repository.cluster.ClusterPersistRepository;
 import org.apache.shardingsphere.mode.repository.cluster.exception.ClusterRepositoryPersistException;
 import org.apache.zookeeper.CreateMode;
 import org.apache.zookeeper.KeeperException.ConnectionLossException;
@@ -39,12 +41,14 @@ import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
 import org.mockito.internal.configuration.plugins.Plugins;
 
+import javax.annotation.Nullable;
 import java.lang.reflect.InvocationHandler;
 import java.lang.reflect.Method;
 import java.lang.reflect.Proxy;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Collection;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -63,7 +67,7 @@ class ZookeeperRepositoryTest {
     
     @BeforeEach
     void setUp() throws Exception {
-        repository = new ZookeeperRepository();
+        repository = (ZookeeperRepository) TypedSPILoader.getService(ClusterPersistRepository.class, "ZooKeeper");
         fixture = new RepositoryClientFixture();
         Plugins.getMemberAccessor().set(ZookeeperRepository.class.getDeclaredField("client"), repository, fixture.createClient());
     }
@@ -162,37 +166,7 @@ class ZookeeperRepositoryTest {
             return (CuratorFramework) Proxy.newProxyInstance(CuratorFramework.class.getClassLoader(), new Class[]{CuratorFramework.class}, this::handleClientInvocation);
         }
         
-        private static Object getDefaultValue(final Class<?> returnType) {
-            if (!returnType.isPrimitive()) {
-                return null;
-            }
-            if (boolean.class == returnType) {
-                return false;
-            }
-            if (byte.class == returnType) {
-                return (byte) 0;
-            }
-            if (short.class == returnType) {
-                return (short) 0;
-            }
-            if (int.class == returnType) {
-                return 0;
-            }
-            if (long.class == returnType) {
-                return 0L;
-            }
-            if (float.class == returnType) {
-                return 0F;
-            }
-            if (double.class == returnType) {
-                return 0D;
-            }
-            if (char.class == returnType) {
-                return '\0';
-            }
-            return null;
-        }
-        
+        @Nullable
         private Object handleClientInvocation(final Object proxy, final Method method, final Object[] args) {
             switch (method.getName()) {
                 case "checkExists":
@@ -248,6 +222,17 @@ class ZookeeperRepositoryTest {
                     });
         }
         
+        private Stat handleSetDataForPath(final Object[] args) {
+            String key = (String) args[0];
+            byte[] value = (byte[]) args[1];
+            if (persistentData.containsKey(key)) {
+                persistentData.put(key, value);
+            } else if (ephemeralData.containsKey(key)) {
+                ephemeralData.put(key, value);
+            }
+            return new Stat();
+        }
+        
         private DeleteBuilder createDeleteBuilder() {
             BackgroundVersionable backgroundVersionable = (BackgroundVersionable) Proxy.newProxyInstance(
                     BackgroundVersionable.class.getClassLoader(), new Class[]{BackgroundVersionable.class}, (proxy, method, args) -> {
@@ -265,6 +250,20 @@ class ZookeeperRepositoryTest {
             });
         }
         
+        private void deleteRecursively(final String key) {
+            deleteEntries(persistentData, key);
+            deleteEntries(ephemeralData, key);
+        }
+        
+        private void deleteEntries(final Map<String, byte[]> data, final String key) {
+            Collection<String> keys = new ArrayList<>(data.keySet());
+            for (String each : keys) {
+                if (key.equals(each) || each.startsWith(key + "/")) {
+                    data.remove(each);
+                }
+            }
+        }
+        
         private GetChildrenBuilder createGetChildrenBuilder() {
             return (GetChildrenBuilder) Proxy.newProxyInstance(GetChildrenBuilder.class.getClassLoader(), new Class[]{GetChildrenBuilder.class}, (proxy, method, args) -> {
                 if ("forPath".equals(method.getName())) {
@@ -277,6 +276,25 @@ class ZookeeperRepositoryTest {
             });
         }
         
+        private List<String> getChildren(final String key) {
+            List<String> result = new ArrayList<>();
+            collectChildren(result, persistentData, key);
+            collectChildren(result, ephemeralData, key);
+            return result;
+        }
+        
+        private void collectChildren(final Collection<String> children, final Map<String, byte[]> data, final String key) {
+            String prefix = key + "/";
+            for (String each : data.keySet()) {
+                if (each.startsWith(prefix)) {
+                    String child = each.substring(prefix.length());
+                    if (!child.contains("/")) {
+                        children.add(child);
+                    }
+                }
+            }
+        }
+        
         private GetDataBuilder createGetDataBuilder() {
             return (GetDataBuilder) Proxy.newProxyInstance(GetDataBuilder.class.getClassLoader(), new Class[]{GetDataBuilder.class},
                     (proxy, method, args) -> {
@@ -285,41 +303,6 @@ class ZookeeperRepositoryTest {
                         }
                         return getDefaultValue(method.getReturnType());
                     });
-        }
-        
-        private List<String> getChildren(final String key) {
-            List<String> result = new ArrayList<>();
-            collectChildren(result, persistentData, key);
-            collectChildren(result, ephemeralData, key);
-            return result;
-        }
-        
-        private void collectChildren(final List<String> result, final Map<String, byte[]> data, final String key) {
-            String prefix = key + "/";
-            for (String each : data.keySet()) {
-                if (each.startsWith(prefix)) {
-                    String child = each.substring(prefix.length());
-                    if (!child.contains("/")) {
-                        result.add(child);
-                    }
-                }
-            }
-        }
-        
-        private void deleteRecursively(final String key) {
-            deleteEntries(persistentData, key);
-            deleteEntries(ephemeralData, key);
-        }
-        
-        private Stat handleSetDataForPath(final Object[] args) {
-            String key = (String) args[0];
-            byte[] value = (byte[]) args[1];
-            if (persistentData.containsKey(key)) {
-                persistentData.put(key, value);
-            } else if (ephemeralData.containsKey(key)) {
-                ephemeralData.put(key, value);
-            }
-            return new Stat();
         }
         
         private byte[] handleGetDataForPath(final Object[] args) throws NoNodeException {
@@ -333,13 +316,36 @@ class ZookeeperRepositoryTest {
             return result;
         }
         
-        private void deleteEntries(final Map<String, byte[]> data, final String key) {
-            List<String> keys = new ArrayList<>(data.keySet());
-            for (String each : keys) {
-                if (key.equals(each) || each.startsWith(key + "/")) {
-                    data.remove(each);
-                }
+        @Nullable
+        private static Object getDefaultValue(final Class<?> returnType) {
+            if (!returnType.isPrimitive()) {
+                return null;
             }
+            if (boolean.class == returnType) {
+                return false;
+            }
+            if (byte.class == returnType) {
+                return (byte) 0;
+            }
+            if (short.class == returnType) {
+                return (short) 0;
+            }
+            if (int.class == returnType) {
+                return 0;
+            }
+            if (long.class == returnType) {
+                return 0L;
+            }
+            if (float.class == returnType) {
+                return 0F;
+            }
+            if (double.class == returnType) {
+                return 0D;
+            }
+            if (char.class == returnType) {
+                return '\0';
+            }
+            return null;
         }
         
         private final class CreateInvocationHandler implements InvocationHandler {

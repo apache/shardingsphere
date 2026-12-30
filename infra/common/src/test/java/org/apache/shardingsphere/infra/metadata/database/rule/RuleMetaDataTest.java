@@ -95,8 +95,8 @@ class RuleMetaDataTest {
     
     @ParameterizedTest(name = "{0}")
     @MethodSource("getSingleRuleArguments")
-    void assertGetSingleRule(final String name, final boolean cached,
-                             final Class<? extends ShardingSphereRule> ruleClass, final Class<?> expectedType, final Class<? extends Throwable> expectedExceptionClass) {
+    void assertGetSingleRule(final String name, final boolean cached, final Class<? extends ShardingSphereRule> ruleClass, final Class<?> expectedType,
+                             final Class<? extends Throwable> expectedExceptionClass) {
         if (cached) {
             assertTrue(ruleMetaData.findSingleRule(RuleMetaDataShardingSphereRuleFixture.class).isPresent());
         }

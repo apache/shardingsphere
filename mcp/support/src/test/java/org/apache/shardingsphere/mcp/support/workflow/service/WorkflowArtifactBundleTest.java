@@ -50,21 +50,20 @@ class WorkflowArtifactBundleTest {
         assertThat(actual.getFirst().displaySql(), is("CREATE ENCRYPT RULE t (PROPERTIES('aes-key-value'='******'))"));
     }
     
-    @Test
-    void assertToRuleExecutableArtifactsKeepsSecretReferenceSqlSeparateFromDisplaySql() {
-        WorkflowContextSnapshot snapshot = new WorkflowContextSnapshot();
-        snapshot.getRuleArtifacts().add(new RuleArtifact("create", "CREATE ENCRYPT RULE t (PROPERTIES('aes-key-value'='secret_reference:primary.aes-key-value'))"));
-        List<WorkflowArtifactBundle.ExecutableWorkflowArtifact> actual = WorkflowArtifactBundle.from(snapshot)
-                .toExecutableArtifacts(createSecretReferenceRequest(), List.of());
-        assertThat(actual.size(), is(1));
-        assertThat(actual.getFirst().sql(), is("CREATE ENCRYPT RULE t (PROPERTIES('aes-key-value'='secret_reference:primary.aes-key-value'))"));
-        assertThat(actual.getFirst().displaySql(), is("CREATE ENCRYPT RULE t (PROPERTIES('aes-key-value'='<SECRET_VALUE_PRIMARY_AES_KEY_VALUE>'))"));
-    }
-    
     private WorkflowRequest createRequest() {
         WorkflowRequest result = new WorkflowRequest();
         result.getPrimaryAlgorithmProperties().put("aes-key-value", "primary-secret");
         return result;
+    }
+    
+    @Test
+    void assertToRuleExecutableArtifactsKeepsSecretReferenceSqlSeparateFromDisplaySql() {
+        WorkflowContextSnapshot snapshot = new WorkflowContextSnapshot();
+        snapshot.getRuleArtifacts().add(new RuleArtifact("create", "CREATE ENCRYPT RULE t (PROPERTIES('aes-key-value'='secret_reference:primary.aes-key-value'))"));
+        List<WorkflowArtifactBundle.ExecutableWorkflowArtifact> actual = WorkflowArtifactBundle.from(snapshot).toExecutableArtifacts(createSecretReferenceRequest(), List.of());
+        assertThat(actual.size(), is(1));
+        assertThat(actual.getFirst().sql(), is("CREATE ENCRYPT RULE t (PROPERTIES('aes-key-value'='secret_reference:primary.aes-key-value'))"));
+        assertThat(actual.getFirst().displaySql(), is("CREATE ENCRYPT RULE t (PROPERTIES('aes-key-value'='<SECRET_VALUE_PRIMARY_AES_KEY_VALUE>'))"));
     }
     
     private WorkflowRequest createSecretReferenceRequest() {

@@ -38,9 +38,7 @@ class ShardingStatementTest extends AbstractShardingDriverTest {
     @Test
     void assertGetGeneratedKeys() throws SQLException {
         String sql = "INSERT INTO t_order_item(order_id, user_id, status) VALUES (%d, %d, '%s')";
-        try (
-                Connection connection = getShardingSphereDataSource().getConnection();
-                Statement statement = connection.createStatement()) {
+        try (Connection connection = getShardingSphereDataSource().getConnection(); Statement statement = connection.createStatement()) {
             assertFalse(statement.execute(String.format(sql, 1, 1, "init")));
             assertFalse(statement.execute(String.format(sql, 1, 1, "init"), Statement.NO_GENERATED_KEYS));
             assertFalse(statement.execute(String.format(sql, 1, 1, "init"), Statement.RETURN_GENERATED_KEYS));
@@ -129,9 +127,7 @@ class ShardingStatementTest extends AbstractShardingDriverTest {
     
     @Test
     void assertExecuteBatch() throws SQLException {
-        try (
-                Connection connection = getShardingSphereDataSource().getConnection();
-                Statement statement = connection.createStatement()) {
+        try (Connection connection = getShardingSphereDataSource().getConnection(); Statement statement = connection.createStatement()) {
             statement.addBatch("UPDATE t_order SET status = 'closed' WHERE order_id = 1001");
             statement.addBatch("UPDATE t_order SET status = 'closed' WHERE order_id = 1100 OR order_id = 1101");
             statement.addBatch("DELETE FROM t_order WHERE order_id = 1000");

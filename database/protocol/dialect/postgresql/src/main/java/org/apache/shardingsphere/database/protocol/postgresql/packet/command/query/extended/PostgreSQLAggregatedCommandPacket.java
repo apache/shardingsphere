@@ -27,6 +27,9 @@ import org.apache.shardingsphere.database.protocol.postgresql.payload.PostgreSQL
 
 import java.util.List;
 
+/**
+ * Aggregated PostgreSQL command packet.
+ */
 @Getter
 public final class PostgreSQLAggregatedCommandPacket extends PostgreSQLCommandPacket {
     

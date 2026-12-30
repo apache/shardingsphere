@@ -34,9 +34,22 @@ import java.util.Set;
 public final class MCPModelFacingPayloadContract {
     
     private static final Collection<String> REMOVED_MODEL_FACING_FIELDS = Set.of(
-            "target_tool", "target_resource", "required_arguments", "action_kind", "suggested_next_tool", "suggested_next_tools", "recommended_next_tool",
-            "recommended_recovery", "suggested_next_action", "approved_by_user", "requires_user_approval", "approval_required", "user_overrides",
-            "structured_intent_evidence", "field_semantics", "reasoning_notes");
+            "target_tool",
+            "target_resource",
+            "required_arguments",
+            "action_kind",
+            "suggested_next_tool",
+            "suggested_next_tools",
+            "recommended_next_tool",
+            "recommended_recovery",
+            "suggested_next_action",
+            "approved_by_user",
+            "requires_user_approval",
+            "approval_required",
+            "user_overrides",
+            "structured_intent_evidence",
+            "field_semantics",
+            "reasoning_notes");
     
     private static final Map<String, Collection<String>> NEXT_ACTION_REQUIRED_FIELDS = Map.of(
             "resource_read", List.of("order", "type", "title", "resource_uri"),
@@ -55,9 +68,19 @@ public final class MCPModelFacingPayloadContract {
     private static final Collection<String> NEXT_ACTION_SCHEMA_ALLOWED_FIELDS = createNextActionSchemaAllowedFields();
     
     private static final Collection<String> MODEL_CRITICAL_FIELD_NAMES = List.of(
-            MCPPayloadFieldNames.SUMMARY, MCPPayloadFieldNames.NEXT_ACTIONS, MCPPayloadFieldNames.RESOURCES_TO_READ, MCPPayloadFieldNames.RESOURCE,
-            MCPPayloadFieldNames.SELF_RESOURCE, MCPPayloadFieldNames.PARENT_RESOURCE, MCPPayloadFieldNames.NEXT_RESOURCES, "manual_artifact_summary",
-            "empty_state", "ambiguity_state", MCPPayloadFieldNames.RECOVERY, "recovery_guidance", "remediation");
+            MCPPayloadFieldNames.SUMMARY,
+            MCPPayloadFieldNames.NEXT_ACTIONS,
+            MCPPayloadFieldNames.RESOURCES_TO_READ,
+            MCPPayloadFieldNames.RESOURCE,
+            MCPPayloadFieldNames.SELF_RESOURCE,
+            MCPPayloadFieldNames.PARENT_RESOURCE,
+            MCPPayloadFieldNames.NEXT_RESOURCES,
+            "manual_artifact_summary",
+            "empty_state",
+            "ambiguity_state",
+            MCPPayloadFieldNames.RECOVERY,
+            "recovery_guidance",
+            "remediation");
     
     private static Collection<String> createNextActionSchemaAllowedFields() {
         Set<String> result = new LinkedHashSet<>();

@@ -86,8 +86,7 @@ class SQLServerMetaDataLoaderTest {
             + " FROM sys.objects obj INNER JOIN sys.columns col ON obj.object_id = col.object_id LEFT JOIN sys.types t ON t.user_type_id = col.user_type_id"
             + " WHERE obj.schema_id = SCHEMA_ID() AND obj.name IN ('tbl','tbl_view') ORDER BY col.column_id";
     
-    private static final String LOAD_VIEW_META_DATA =
-            "SELECT obj.name AS TABLE_NAME FROM sys.objects obj WHERE obj.type = 'V' AND obj.schema_id = SCHEMA_ID() AND obj.name IN ('tbl_view','tbl')";
+    private static final String LOAD_VIEW_META_DATA = "SELECT obj.name AS TABLE_NAME FROM sys.objects obj WHERE obj.type = 'V' AND obj.schema_id = SCHEMA_ID() AND obj.name IN ('tbl_view','tbl')";
     
     private final DatabaseType databaseType = TypedSPILoader.getService(DatabaseType.class, "SQLServer");
     
@@ -98,7 +97,6 @@ class SQLServerMetaDataLoaderTest {
     void assertLoadWithEmptyColumnMetaData() throws SQLException {
         DataSource dataSource = mockDataSource();
         ResultSet tableMetaDataResultSet = mock(ResultSet.class);
-        when(tableMetaDataResultSet.next()).thenReturn(false);
         when(dataSource.getConnection().prepareStatement(LOAD_COLUMN_META_DATA_WITH_TABLES_LOW_VERSION).executeQuery()).thenReturn(tableMetaDataResultSet);
         when(dataSource.getConnection().getMetaData().getDatabaseMajorVersion()).thenReturn(14);
         DataTypeRegistry.load(dataSource, "SQLServer");
@@ -119,46 +117,8 @@ class SQLServerMetaDataLoaderTest {
         when(dataSource.getConnection().prepareStatement(LOAD_INDEX_META_DATA).executeQuery()).thenReturn(indexMetaDataResultSet);
         when(dataSource.getConnection().getMetaData().getDatabaseMajorVersion()).thenReturn(majorVersion);
         DataTypeRegistry.load(dataSource, "SQLServer");
-        Collection<SchemaMetaData> actual = dialectMetaDataLoader.load(
-                new MetaDataLoaderMaterial(Collections.singletonList("tbl"), "foo_ds", dataSource, databaseType, "sharding_db"));
+        Collection<SchemaMetaData> actual = dialectMetaDataLoader.load(new MetaDataLoaderMaterial(Collections.singletonList("tbl"), "foo_ds", dataSource, databaseType, "sharding_db"));
         assertTableMetaData(actual, expectedSecondColumnVisible, expectedIndexColumns);
-    }
-    
-    @SuppressWarnings({"JDBCResourceOpenedButNotSafelyClosed", "resource"})
-    @Test
-    void assertLoadWithView() throws SQLException {
-        DataSource dataSource = mockDataSource();
-        ResultSet tableMetaDataResultSet = mockTableAndViewMetaDataResultSet();
-        when(dataSource.getConnection().prepareStatement(LOAD_COLUMN_META_DATA_WITH_VIEW).executeQuery()).thenReturn(tableMetaDataResultSet);
-        ResultSet viewMetaDataResultSet = mockViewMetaDataResultSet();
-        when(dataSource.getConnection().prepareStatement(LOAD_VIEW_META_DATA).executeQuery()).thenReturn(viewMetaDataResultSet);
-        when(dataSource.getConnection().getMetaData().getDatabaseMajorVersion()).thenReturn(14);
-        DataTypeRegistry.load(dataSource, "SQLServer");
-        Collection<SchemaMetaData> schemaMetaDataList = dialectMetaDataLoader.load(
-                new MetaDataLoaderMaterial(Arrays.asList("tbl", "tbl_view"), "foo_ds", dataSource, databaseType, "sharding_db"));
-        assertThat(schemaMetaDataList.size(), is(1));
-        Map<String, TableType> actualTableTypes = new HashMap<>();
-        for (TableMetaData each : schemaMetaDataList.iterator().next().getTables()) {
-            actualTableTypes.put(each.getName(), each.getType());
-        }
-        assertThat(actualTableTypes.get("tbl"), is(TableType.TABLE));
-        assertThat(actualTableTypes.get("tbl_view"), is(TableType.VIEW));
-    }
-    
-    @SuppressWarnings("JDBCResourceOpenedButNotSafelyClosed")
-    private DataSource mockDataSource() throws SQLException {
-        DataSource result = mock(DataSource.class, RETURNS_DEEP_STUBS);
-        ResultSet typeInfoResultSet = mockTypeInfoResultSet();
-        when(result.getConnection().getMetaData().getTypeInfo()).thenReturn(typeInfoResultSet);
-        return result;
-    }
-    
-    private ResultSet mockTypeInfoResultSet() throws SQLException {
-        ResultSet result = mock(ResultSet.class);
-        when(result.next()).thenReturn(true, true, false);
-        when(result.getString("TYPE_NAME")).thenReturn("int", "varchar");
-        when(result.getInt("DATA_TYPE")).thenReturn(Types.INTEGER, Types.VARCHAR);
-        return result;
     }
     
     private ResultSet mockTableMetaDataResultSet(final String secondColumnCollationName) throws SQLException {
@@ -175,19 +135,13 @@ class SQLServerMetaDataLoaderTest {
         return result;
     }
     
-    private ResultSet mockTableAndViewMetaDataResultSet() throws SQLException {
+    private ResultSet mockCompositeIndexMetaDataResultSet() throws SQLException {
         ResultSet result = mock(ResultSet.class);
         when(result.next()).thenReturn(true, true, false);
-        when(result.getString("TABLE_NAME")).thenReturn("tbl", "tbl_view");
-        when(result.getString("COLUMN_NAME")).thenReturn("id", "id");
-        when(result.getString("DATA_TYPE")).thenReturn("int", "int");
-        return result;
-    }
-    
-    private ResultSet mockViewMetaDataResultSet() throws SQLException {
-        ResultSet result = mock(ResultSet.class);
-        when(result.next()).thenReturn(true, false);
-        when(result.getString("TABLE_NAME")).thenReturn("tbl_view");
+        when(result.getString("INDEX_NAME")).thenReturn("id", "id");
+        when(result.getString("TABLE_NAME")).thenReturn("tbl", "tbl");
+        when(result.getString("COLUMN_NAME")).thenReturn("id", "name");
+        when(result.getString("IS_UNIQUE")).thenReturn("1", "1");
         return result;
     }
     
@@ -198,16 +152,6 @@ class SQLServerMetaDataLoaderTest {
         when(result.getString("TABLE_NAME")).thenReturn("tbl");
         when(result.getString("COLUMN_NAME")).thenReturn("id");
         when(result.getString("IS_UNIQUE")).thenReturn("1");
-        return result;
-    }
-    
-    private ResultSet mockCompositeIndexMetaDataResultSet() throws SQLException {
-        ResultSet result = mock(ResultSet.class);
-        when(result.next()).thenReturn(true, true, false);
-        when(result.getString("INDEX_NAME")).thenReturn("id", "id");
-        when(result.getString("TABLE_NAME")).thenReturn("tbl", "tbl");
-        when(result.getString("COLUMN_NAME")).thenReturn("id", "name");
-        when(result.getString("IS_UNIQUE")).thenReturn("1", "1");
         return result;
     }
     
@@ -243,6 +187,58 @@ class SQLServerMetaDataLoaderTest {
         assertThat(actual.getName(), is(expected.getName()));
         assertThat(actual.getColumns(), is(expected.getColumns()));
         assertThat(actual.isUnique(), is(expected.isUnique()));
+    }
+    
+    @SuppressWarnings({"JDBCResourceOpenedButNotSafelyClosed", "resource"})
+    @Test
+    void assertLoadWithView() throws SQLException {
+        DataSource dataSource = mockDataSource();
+        ResultSet tableMetaDataResultSet = mockTableAndViewMetaDataResultSet();
+        when(dataSource.getConnection().prepareStatement(LOAD_COLUMN_META_DATA_WITH_VIEW).executeQuery()).thenReturn(tableMetaDataResultSet);
+        ResultSet viewMetaDataResultSet = mockViewMetaDataResultSet();
+        when(dataSource.getConnection().prepareStatement(LOAD_VIEW_META_DATA).executeQuery()).thenReturn(viewMetaDataResultSet);
+        when(dataSource.getConnection().getMetaData().getDatabaseMajorVersion()).thenReturn(14);
+        DataTypeRegistry.load(dataSource, "SQLServer");
+        Collection<SchemaMetaData> schemaMetaDataList = dialectMetaDataLoader.load(new MetaDataLoaderMaterial(Arrays.asList("tbl", "tbl_view"), "foo_ds", dataSource, databaseType, "sharding_db"));
+        assertThat(schemaMetaDataList.size(), is(1));
+        Map<String, TableType> actualTableTypes = new HashMap<>();
+        for (TableMetaData each : schemaMetaDataList.iterator().next().getTables()) {
+            actualTableTypes.put(each.getName(), each.getType());
+        }
+        assertThat(actualTableTypes.get("tbl"), is(TableType.TABLE));
+        assertThat(actualTableTypes.get("tbl_view"), is(TableType.VIEW));
+    }
+    
+    @SuppressWarnings("JDBCResourceOpenedButNotSafelyClosed")
+    private DataSource mockDataSource() throws SQLException {
+        DataSource result = mock(DataSource.class, RETURNS_DEEP_STUBS);
+        ResultSet typeInfoResultSet = mockTypeInfoResultSet();
+        when(result.getConnection().getMetaData().getTypeInfo()).thenReturn(typeInfoResultSet);
+        return result;
+    }
+    
+    private ResultSet mockTypeInfoResultSet() throws SQLException {
+        ResultSet result = mock(ResultSet.class);
+        when(result.next()).thenReturn(true, true, false);
+        when(result.getString("TYPE_NAME")).thenReturn("int", "varchar");
+        when(result.getInt("DATA_TYPE")).thenReturn(Types.INTEGER, Types.VARCHAR);
+        return result;
+    }
+    
+    private ResultSet mockTableAndViewMetaDataResultSet() throws SQLException {
+        ResultSet result = mock(ResultSet.class);
+        when(result.next()).thenReturn(true, true, false);
+        when(result.getString("TABLE_NAME")).thenReturn("tbl", "tbl_view");
+        when(result.getString("COLUMN_NAME")).thenReturn("id", "id");
+        when(result.getString("DATA_TYPE")).thenReturn("int", "int");
+        return result;
+    }
+    
+    private ResultSet mockViewMetaDataResultSet() throws SQLException {
+        ResultSet result = mock(ResultSet.class);
+        when(result.next()).thenReturn(true, false);
+        when(result.getString("TABLE_NAME")).thenReturn("tbl_view");
+        return result;
     }
     
     private static Stream<Arguments> loadArguments() {

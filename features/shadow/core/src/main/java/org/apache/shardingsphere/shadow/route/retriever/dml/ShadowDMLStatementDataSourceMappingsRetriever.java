@@ -33,6 +33,7 @@ import org.apache.shardingsphere.shadow.route.retriever.dml.table.hint.ShadowTab
 import org.apache.shardingsphere.shadow.rule.ShadowRule;
 import org.apache.shardingsphere.shadow.spi.ShadowOperationType;
 
+import javax.annotation.Nullable;
 import java.util.Collection;
 import java.util.Map;
 
@@ -54,6 +55,7 @@ public final class ShadowDMLStatementDataSourceMappingsRetriever implements Shad
         shadowColumnDataSourceMappingsRetriever = createShadowDataSourceMappingsRetriever(queryContext);
     }
     
+    @Nullable
     private ShadowColumnDataSourceMappingsRetriever createShadowDataSourceMappingsRetriever(final QueryContext queryContext) {
         if (queryContext.getSqlStatementContext() instanceof InsertStatementContext) {
             return new ShadowInsertStatementDataSourceMappingsRetriever((InsertStatementContext) queryContext.getSqlStatementContext());

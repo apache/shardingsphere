@@ -126,8 +126,8 @@ public final class StatisticsChangedHandler implements GlobalDataChangedEventHan
         }
     }
     
-    private void handleRowDataChanged(final StatisticsManager statisticsManager, final Type type, final String eventValue,
-                                      final String databaseName, final String schemaName, final String tableName, final String uniqueKey) {
+    private void handleRowDataChanged(final StatisticsManager statisticsManager, final Type type, final String eventValue, final String databaseName, final String schemaName, final String tableName,
+                                      final String uniqueKey) {
         if ((Type.ADDED == type || Type.UPDATED == type) && !Strings.isNullOrEmpty(eventValue)) {
             statisticsManager.alterRowStatistics(databaseName, schemaName, tableName, YamlEngine.unmarshal(eventValue, YamlRowStatistics.class));
         } else if (Type.DELETED == type) {

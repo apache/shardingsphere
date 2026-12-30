@@ -111,10 +111,10 @@ public final class QueryContext {
     public ShardingSphereDatabase getUsedDatabase() {
         ShardingSpherePreconditions.checkState(usedDatabaseNames.size() <= 1,
                 () -> new UnsupportedSQLOperationException(String.format("Can not support multiple logic databases [%s]", Joiner.on(", ").join(usedDatabaseNames))));
-        ShardingSpherePreconditions.checkState(usedDatabaseNames.size() == 1, NoDatabaseSelectedException::new);
+        ShardingSpherePreconditions.checkState(1 == usedDatabaseNames.size(), NoDatabaseSelectedException::new);
         String databaseName = usedDatabaseNames.iterator().next();
         ShardingSphereDatabase result = metaData.getDatabase(databaseName);
-        ShardingSpherePreconditions.checkState(null != result, () -> new UnknownDatabaseException(databaseName));
+        ShardingSpherePreconditions.checkNotNull(result, () -> new UnknownDatabaseException(databaseName));
         return result;
     }
     
@@ -134,7 +134,7 @@ public final class QueryContext {
     private ShardingSphereDatabase getDatabase(final String databaseName) {
         ShardingSpherePreconditions.checkNotNull(databaseName, NoDatabaseSelectedException::new);
         ShardingSphereDatabase result = metaData.getDatabase(databaseName);
-        ShardingSpherePreconditions.checkState(null != result, () -> new UnknownDatabaseException(databaseName));
+        ShardingSpherePreconditions.checkNotNull(result, () -> new UnknownDatabaseException(databaseName));
         return result;
     }
 }

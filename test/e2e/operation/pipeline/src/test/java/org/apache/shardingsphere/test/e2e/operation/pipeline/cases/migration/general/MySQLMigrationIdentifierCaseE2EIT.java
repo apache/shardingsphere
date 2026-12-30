@@ -64,8 +64,7 @@ class MySQLMigrationIdentifierCaseE2EIT extends AbstractMigrationE2EIT {
             assertCaseSensitiveTableNames(containerComposer);
             PipelineE2EDistSQLFacade distSQLFacade = new PipelineE2EDistSQLFacade(containerComposer, new MigrationJobType());
             distSQLFacade.alterPipelineRule();
-            containerComposer.sourceExecuteWithLog(String.format(
-                    "CREATE TABLE %s (order_id BIGINT PRIMARY KEY, user_id INT NOT NULL, status VARCHAR(32) NOT NULL)", SOURCE_TABLE_NAME));
+            containerComposer.sourceExecuteWithLog(String.format("CREATE TABLE %s (order_id BIGINT PRIMARY KEY, user_id INT NOT NULL, status VARCHAR(32) NOT NULL)", SOURCE_TABLE_NAME));
             addMigrationSourceResource(containerComposer);
             addMigrationTargetResource(containerComposer);
             createTargetTableRule(containerComposer);
@@ -100,8 +99,7 @@ class MySQLMigrationIdentifierCaseE2EIT extends AbstractMigrationE2EIT {
     private void createTargetTableRule(final PipelineContainerComposer containerComposer) throws SQLException {
         containerComposer.proxyExecuteWithLog(String.format("CREATE SHARDING TABLE RULE %s(STORAGE_UNITS(ds_2,ds_3,ds_4),SHARDING_COLUMN=user_id,"
                 + "TYPE(NAME='hash_mod',PROPERTIES('sharding-count'='6')))", TARGET_TABLE_NAME), 0);
-        Awaitility.waitAtMost(10L, TimeUnit.SECONDS).pollInterval(1L, TimeUnit.SECONDS)
-                .until(() -> !containerComposer.queryForListWithLog("SHOW SHARDING TABLE RULE " + TARGET_TABLE_NAME).isEmpty());
+        Awaitility.waitAtMost(10L, TimeUnit.SECONDS).pollInterval(1L, TimeUnit.SECONDS).until(() -> !containerComposer.queryForListWithLog("SHOW SHARDING TABLE RULE " + TARGET_TABLE_NAME).isEmpty());
     }
     
     private void insertSourceRecord(final PipelineContainerComposer containerComposer, final long orderId) throws SQLException {

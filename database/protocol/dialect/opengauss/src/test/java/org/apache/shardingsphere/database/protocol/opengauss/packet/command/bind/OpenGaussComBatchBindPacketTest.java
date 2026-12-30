@@ -74,8 +74,8 @@ class OpenGaussComBatchBindPacketTest {
     
     @ParameterizedTest(name = "{0}")
     @MethodSource("readParameterSetsCases")
-    void assertReadParameterSets(final String name, final OpenGaussComBatchBindPacket packet, final PostgreSQLPacketPayload payload,
-                                 final List<PostgreSQLBinaryColumnType> parameterTypes, final List<List<Object>> expectedParameterSets, final int expectedSkipReservedBytes) {
+    void assertReadParameterSets(final String name, final OpenGaussComBatchBindPacket packet, final PostgreSQLPacketPayload payload, final List<PostgreSQLBinaryColumnType> parameterTypes,
+                                 final List<List<Object>> expectedParameterSets, final int expectedSkipReservedBytes) {
         List<List<Object>> actualParameterSets = packet.readParameterSets(parameterTypes);
         assertThat(actualParameterSets, is(expectedParameterSets));
         verify(payload).skipReserved(expectedSkipReservedBytes);

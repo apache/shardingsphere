@@ -32,6 +32,7 @@ import org.apache.shardingsphere.agent.api.advice.type.StaticMethodAdvice;
 import org.apache.shardingsphere.agent.api.plugin.AgentPluginEnable;
 import org.apache.shardingsphere.agent.core.advisor.executor.AdviceExecutor;
 
+import javax.annotation.Nullable;
 import java.lang.reflect.Method;
 import java.util.Collection;
 import java.util.Map;
@@ -80,11 +81,7 @@ public final class StaticMethodAdviceExecutor implements AdviceExecutor {
     private void adviceBefore(final Class<?> klass, final Method method, final Object[] args) {
         try {
             for (Entry<String, Collection<StaticMethodAdvice>> entry : advices.entrySet()) {
-                for (StaticMethodAdvice each : entry.getValue()) {
-                    if (isPluginEnabled(each)) {
-                        each.beforeMethod(klass, new TargetAdviceMethod(method.getName()), args, entry.getKey());
-                    }
-                }
+                invokeBeforeAdvice(klass, method, args, entry.getKey(), entry.getValue());
             }
             // CHECKSTYLE:OFF
         } catch (final Throwable ex) {
@@ -93,14 +90,18 @@ public final class StaticMethodAdviceExecutor implements AdviceExecutor {
         }
     }
     
+    private void invokeBeforeAdvice(final Class<?> klass, final Method method, final Object[] args, final String pluginName, final Collection<StaticMethodAdvice> pluginAdvices) {
+        for (StaticMethodAdvice each : pluginAdvices) {
+            if (isPluginEnabled(each)) {
+                each.beforeMethod(klass, new TargetAdviceMethod(method.getName()), args, pluginName);
+            }
+        }
+    }
+    
     private void adviceThrow(final Class<?> klass, final Method method, final Object[] args, final Throwable ex) {
         try {
             for (Entry<String, Collection<StaticMethodAdvice>> entry : advices.entrySet()) {
-                for (StaticMethodAdvice each : entry.getValue()) {
-                    if (isPluginEnabled(each)) {
-                        each.onThrowing(klass, new TargetAdviceMethod(method.getName()), args, ex, entry.getKey());
-                    }
-                }
+                invokeThrowingAdvice(klass, method, args, ex, entry.getKey(), entry.getValue());
             }
             // CHECKSTYLE:OFF
         } catch (final Throwable ignored) {
@@ -109,19 +110,32 @@ public final class StaticMethodAdviceExecutor implements AdviceExecutor {
         }
     }
     
-    private void adviceAfter(final Class<?> klass, final Method method, final Object[] args, final Object result) {
+    private void invokeThrowingAdvice(final Class<?> klass, final Method method, final Object[] args, final Throwable ex, final String pluginName, final Collection<StaticMethodAdvice> pluginAdvices) {
+        for (StaticMethodAdvice each : pluginAdvices) {
+            if (isPluginEnabled(each)) {
+                each.onThrowing(klass, new TargetAdviceMethod(method.getName()), args, ex, pluginName);
+            }
+        }
+    }
+    
+    private void adviceAfter(final Class<?> klass, final Method method, final Object[] args, @Nullable final Object returnValue) {
         try {
             for (Entry<String, Collection<StaticMethodAdvice>> entry : advices.entrySet()) {
-                for (StaticMethodAdvice each : entry.getValue()) {
-                    if (isPluginEnabled(each)) {
-                        each.afterMethod(klass, new TargetAdviceMethod(method.getName()), args, result, entry.getKey());
-                    }
-                }
+                invokeAfterAdvice(klass, method, args, returnValue, entry.getKey(), entry.getValue());
             }
             // CHECKSTYLE:OFF
         } catch (final Throwable ex) {
             // CHECKSTYLE:ON
             LOGGER.log(Level.SEVERE, "Failed to execute the post-method of method `{0}` in class `{1}` {2}.", new String[]{method.getName(), klass.getName(), ex.getMessage()});
+        }
+    }
+    
+    private void invokeAfterAdvice(final Class<?> klass, final Method method, final Object[] args, @Nullable final Object returnValue, final String pluginName,
+                                   final Collection<StaticMethodAdvice> pluginAdvices) {
+        for (StaticMethodAdvice each : pluginAdvices) {
+            if (isPluginEnabled(each)) {
+                each.afterMethod(klass, new TargetAdviceMethod(method.getName()), args, returnValue, pluginName);
+            }
         }
     }
     

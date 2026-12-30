@@ -107,10 +107,6 @@ public final class SelectInformationSchemataExecutor extends DatabaseMetaDataExe
                 .collect(Collectors.toMap(each -> each, each -> "", (oldValue, currentValue) -> oldValue, LinkedHashMap::new));
     }
     
-    private List<ColumnProjectionSegment> filterColumnProjections(final Collection<ProjectionSegment> projections) {
-        return projections.stream().filter(each -> each.getClass().isAssignableFrom(ColumnProjectionSegment.class)).map(ColumnProjectionSegment.class::cast).collect(Collectors.toList());
-    }
-    
     private Map<String, String> getDefaultRowsFromColumnProjections(final Collection<ColumnProjectionSegment> projections) {
         Map<String, String> result = new LinkedHashMap<>(projections.size(), 1F);
         for (ColumnProjectionSegment each : projections) {
@@ -125,6 +121,10 @@ public final class SelectInformationSchemataExecutor extends DatabaseMetaDataExe
             result.put(each.getColumn().getIdentifier().getValue().toUpperCase(), "");
         }
         return result;
+    }
+    
+    private List<ColumnProjectionSegment> filterColumnProjections(final Collection<ProjectionSegment> projections) {
+        return projections.stream().filter(each -> each.getClass().isAssignableFrom(ColumnProjectionSegment.class)).map(ColumnProjectionSegment.class::cast).collect(Collectors.toList());
     }
     
     @Override

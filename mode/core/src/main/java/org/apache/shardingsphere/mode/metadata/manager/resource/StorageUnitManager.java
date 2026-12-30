@@ -121,8 +121,8 @@ public final class StorageUnitManager {
     }
     
     private ShardingSphereDatabase buildDatabase(final ShardingSphereDatabase originalDatabase, final ConfigurationProperties props) {
-        return new ShardingSphereDatabase(
-                originalDatabase.getName(), originalDatabase.getProtocolType(), originalDatabase.getResourceMetaData(), originalDatabase.getRuleMetaData(), buildSchemas(originalDatabase), props);
+        return new ShardingSphereDatabase(originalDatabase.getName(), originalDatabase.getProtocolType(), originalDatabase.getResourceMetaData(), originalDatabase.getRuleMetaData(),
+                buildSchemas(originalDatabase), props);
     }
     
     private Collection<ShardingSphereSchema> buildSchemas(final ShardingSphereDatabase originalDatabase) {
@@ -130,8 +130,8 @@ public final class StorageUnitManager {
     }
     
     private ShardingSphereSchema buildSchema(final ShardingSphereDatabase originalDatabase, final ShardingSphereSchema schema) {
-        return new ShardingSphereSchema(
-                schema.getName(), schema.getProtocolType(), schema.getAllTables(), metaDataPersistFacade.getDatabaseMetaDataFacade().getView().load(originalDatabase.getName(), schema.getName()));
+        return new ShardingSphereSchema(schema.getName(), schema.getProtocolType(), schema.getAllTables(),
+                metaDataPersistFacade.getDatabaseMetaDataFacade().getView().load(originalDatabase.getName(), schema.getName()));
     }
     
     @SneakyThrows(Exception.class)

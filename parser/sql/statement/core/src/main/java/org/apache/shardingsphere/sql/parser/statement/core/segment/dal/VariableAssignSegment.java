@@ -21,6 +21,9 @@ import lombok.Getter;
 import lombok.RequiredArgsConstructor;
 import org.apache.shardingsphere.sql.parser.statement.core.segment.SQLSegment;
 
+/**
+ * Variable assignment segment.
+ */
 @RequiredArgsConstructor
 @Getter
 public final class VariableAssignSegment implements SQLSegment {

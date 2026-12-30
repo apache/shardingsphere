@@ -37,8 +37,8 @@ class YamlProxyDataSourceConfigurationSwapperTest {
     
     @Test
     void assertSwap() throws IOException {
-        YamlProxyDatabaseConfiguration yamlConfig = YamlEngine.unmarshal(
-                new File(getClass().getResource("/conf/swap/database-readwrite-splitting.yaml").getFile()), YamlProxyDatabaseConfiguration.class);
+        YamlProxyDatabaseConfiguration yamlConfig = YamlEngine.unmarshal(new File(getClass().getResource("/conf/swap/database-readwrite-splitting.yaml").getFile()),
+                YamlProxyDatabaseConfiguration.class);
         YamlProxyDataSourceConfiguration yamlProxyDataSourceConfig = yamlConfig.getDataSources().get("foo_db");
         DataSourceConfiguration actualDataSourceConfig = new YamlProxyDataSourceConfigurationSwapper().swap(yamlProxyDataSourceConfig);
         assertConnectionConfig(actualDataSourceConfig);
