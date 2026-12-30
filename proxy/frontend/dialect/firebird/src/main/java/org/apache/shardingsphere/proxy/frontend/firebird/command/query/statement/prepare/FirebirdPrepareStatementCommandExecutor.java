@@ -354,7 +354,7 @@ public final class FirebirdPrepareStatementCommandExecutor implements CommandExe
             return projection.getActualColumns();
         }
         Collection<Projection> result = new LinkedList<>();
-        for (String each : getShorthandTableNames(sqlStatementContext, projection.getOwner())) {
+        for (String each : getShorthandTableNames(sqlStatementContext, projection)) {
             ShardingSphereTable table = getTable(each, database, schema);
             table.getAllColumns().forEach(column -> {
                 ColumnSegmentBoundInfo info = new ColumnSegmentBoundInfo(null, new IdentifierValue(table.getName()), new IdentifierValue(column.getName()), TableSourceType.PHYSICAL_TABLE);
@@ -364,7 +364,8 @@ public final class FirebirdPrepareStatementCommandExecutor implements CommandExe
         return result;
     }
     
-    private Collection<String> getShorthandTableNames(final SQLStatementContext sqlStatementContext, final Optional<IdentifierValue> owner) {
+    private Collection<String> getShorthandTableNames(final SQLStatementContext sqlStatementContext, final ShorthandProjection projection) {
+        Optional<IdentifierValue> owner = projection.getOwner();
         if (sqlStatementContext instanceof SelectStatementContext && ((SelectStatementContext) sqlStatementContext).isContainsCombine()) {
             SelectStatement first = getFirstSelect(((SelectStatementContext) sqlStatementContext).getSqlStatement());
             TableSegment table = UnionTypeResolver.findTable(first.getFrom().orElse(null), owner.map(UnionTypeResolver::normalize).orElse(""));
@@ -798,7 +799,7 @@ public final class FirebirdPrepareStatementCommandExecutor implements CommandExe
         private void expandShorthand(final ShorthandProjectionSegment shorthand, final Collection<UnionColumn> projections) {
             String owner = shorthand.getOwner().map(optional -> normalize(optional.getIdentifier())).orElse("");
             TableSegment table = findTable(scopes.peek(), owner);
-            if (!derivedTables.containsKey(table) && !shorthand.getActualProjectionSegments().isEmpty()) {
+            if (!shorthand.getActualProjectionSegments().isEmpty() && !hasDerivedTable(table)) {
                 for (ProjectionSegment each : shorthand.getActualProjectionSegments()) {
                     projections.add(new UnionColumn(getColumnName(each), getProjectionType(each)));
                 }
@@ -1013,7 +1014,7 @@ public final class FirebirdPrepareStatementCommandExecutor implements CommandExe
                 return false;
             }
             SelectStatement first = getFirstSelect(statement);
-            if (columns.isEmpty() || !first.getFrom().filter(derivedTables::containsKey).isPresent()) {
+            if (columns.isEmpty() || !first.getFrom().filter(this::hasDerivedTable).isPresent()) {
                 return false;
             }
             for (UnionColumn each : columns) {
@@ -1022,6 +1023,14 @@ public final class FirebirdPrepareStatementCommandExecutor implements CommandExe
                 }
             }
             return true;
+        }
+        
+        private boolean hasDerivedTable(@Nullable final TableSegment table) {
+            if (table instanceof JoinTableSegment) {
+                JoinTableSegment join = (JoinTableSegment) table;
+                return hasDerivedTable(join.getLeft()) || hasDerivedTable(join.getRight());
+            }
+            return derivedTables.containsKey(table);
         }
     }
     
