@@ -216,10 +216,10 @@ public final class ExpressionExtractor {
                 extractParameterMarkerExpressions(segments, ((SubqueryExpressionSegment) each).getSubquery());
             }
             if (each instanceof ExistsSubqueryExpression) {
-                extractParameterMarkerExpressions(segments, Collections.singleton(((ExistsSubqueryExpression) each).getSubquery()));
+                extractParameterMarkerExpressions(segments, ((ExistsSubqueryExpression) each).getSubquery());
             }
             if (each instanceof QuantifySubqueryExpression) {
-                extractParameterMarkerExpressions(segments, Collections.singleton(((QuantifySubqueryExpression) each).getSubquery()));
+                extractParameterMarkerExpressions(segments, ((QuantifySubqueryExpression) each).getSubquery());
             }
             if (each instanceof SubquerySegment) {
                 extractParameterMarkerExpressions(segments, (SubquerySegment) each);
@@ -229,10 +229,14 @@ public final class ExpressionExtractor {
     
     private static void extractParameterMarkerExpressions(final List<ParameterMarkerExpressionSegment> segments, final SubquerySegment subquerySegment) {
         for (ParameterMarkerSegment each : subquerySegment.getSelect().getParameterMarkers()) {
-            if (each instanceof ParameterMarkerExpressionSegment) {
+            if (each instanceof ParameterMarkerExpressionSegment && isParameterMarkerWithinSubquery(subquerySegment, (ParameterMarkerExpressionSegment) each)) {
                 segments.add((ParameterMarkerExpressionSegment) each);
             }
         }
+    }
+    
+    private static boolean isParameterMarkerWithinSubquery(final SubquerySegment subquerySegment, final ParameterMarkerExpressionSegment marker) {
+        return marker.getStartIndex() >= subquerySegment.getStartIndex() && marker.getStopIndex() <= subquerySegment.getStopIndex();
     }
     
     private static Collection<ExpressionSegment> getAggregationExpressions(final AggregationProjectionSegment expression) {

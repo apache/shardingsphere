@@ -348,6 +348,52 @@ class ExpressionExtractorTest {
     }
     
     @Test
+    void assertGetParameterMarkerExpressionsFromExistsSubqueryExpressionWithPrecedingAndInnerMarkers() {
+        ParameterMarkerExpressionSegment preceding = new ParameterMarkerExpressionSegment(0, 0, 0, ParameterMarkerType.QUESTION);
+        ParameterMarkerExpressionSegment inner = new ParameterMarkerExpressionSegment(30, 32, 1, ParameterMarkerType.QUESTION);
+        SelectStatement selectStatement = SelectStatement.builder().projections(new ProjectionsSegment(0, 0)).build();
+        selectStatement.addParameterMarkers(Arrays.asList(preceding, inner));
+        ExistsSubqueryExpression expression = new ExistsSubqueryExpression(16, 40, new SubquerySegment(20, 40, selectStatement, "(SELECT ? FROM s WHERE id = ?)"));
+        List<ParameterMarkerExpressionSegment> actual = ExpressionExtractor.getParameterMarkerExpressions(Arrays.asList(preceding, expression));
+        assertThat(actual.size(), is(2));
+        assertThat(actual, contains(preceding, inner));
+    }
+    
+    @Test
+    void assertGetParameterMarkerExpressionsFromExistsSubqueryExpressionWithPrecedingMarker() {
+        ParameterMarkerExpressionSegment preceding = new ParameterMarkerExpressionSegment(0, 0, 0, ParameterMarkerType.QUESTION);
+        SelectStatement selectStatement = SelectStatement.builder().projections(new ProjectionsSegment(0, 0)).build();
+        selectStatement.addParameterMarkers(Collections.singletonList(preceding));
+        ExistsSubqueryExpression expression = new ExistsSubqueryExpression(16, 40, new SubquerySegment(20, 40, selectStatement, "(SELECT 1 FROM s)"));
+        List<ParameterMarkerExpressionSegment> actual = ExpressionExtractor.getParameterMarkerExpressions(Arrays.asList(preceding, expression));
+        assertThat(actual.size(), is(1));
+        assertThat(actual, contains(preceding));
+    }
+    
+    @Test
+    void assertGetParameterMarkerExpressionsFromQuantifySubqueryExpressionWithPrecedingAndInnerMarkers() {
+        ParameterMarkerExpressionSegment preceding = new ParameterMarkerExpressionSegment(0, 0, 0, ParameterMarkerType.QUESTION);
+        ParameterMarkerExpressionSegment inner = new ParameterMarkerExpressionSegment(30, 32, 1, ParameterMarkerType.QUESTION);
+        SelectStatement selectStatement = SelectStatement.builder().projections(new ProjectionsSegment(0, 0)).build();
+        selectStatement.addParameterMarkers(Arrays.asList(preceding, inner));
+        QuantifySubqueryExpression expression = new QuantifySubqueryExpression(16, 40, new SubquerySegment(20, 40, selectStatement, "(SELECT ? FROM s WHERE id = ?)"), "ANY");
+        List<ParameterMarkerExpressionSegment> actual = ExpressionExtractor.getParameterMarkerExpressions(Arrays.asList(preceding, expression));
+        assertThat(actual.size(), is(2));
+        assertThat(actual, contains(preceding, inner));
+    }
+    
+    @Test
+    void assertGetParameterMarkerExpressionsFromQuantifySubqueryExpressionWithPrecedingMarker() {
+        ParameterMarkerExpressionSegment preceding = new ParameterMarkerExpressionSegment(0, 0, 0, ParameterMarkerType.QUESTION);
+        SelectStatement selectStatement = SelectStatement.builder().projections(new ProjectionsSegment(0, 0)).build();
+        selectStatement.addParameterMarkers(Collections.singletonList(preceding));
+        QuantifySubqueryExpression expression = new QuantifySubqueryExpression(16, 40, new SubquerySegment(20, 40, selectStatement, "(SELECT 1 FROM s)"), "ANY");
+        List<ParameterMarkerExpressionSegment> actual = ExpressionExtractor.getParameterMarkerExpressions(Arrays.asList(preceding, expression));
+        assertThat(actual.size(), is(1));
+        assertThat(actual, contains(preceding));
+    }
+    
+    @Test
     void assertExtractJoinConditions() {
         Collection<BinaryOperationExpression> actual = new LinkedList<>();
         BinaryOperationExpression binaryExpression =

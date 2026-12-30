@@ -107,6 +107,14 @@ class MySQLComStmtPrepareParameterMarkerExtractorTest {
         assertThat(actualColumns, is(expectedColumns));
     }
     
+    @ParameterizedTest(name = "{0}")
+    @MethodSource("resolveColumnsForParameterMarkersWithSubqueryArguments")
+    void assertResolveColumnsForParameterMarkersWithSubqueryExpressions(final String name, final String sql, final List<String> expectedColumnNames) {
+        List<ShardingSphereColumn> actualColumns = MySQLComStmtPrepareParameterMarkerExtractor.resolveColumnsForParameterMarkers(createSqlStatementContext(sql), schema);
+        List<ShardingSphereColumn> expectedColumns = createExpectedColumns(schema, expectedColumnNames);
+        assertThat(actualColumns, is(expectedColumns));
+    }
+    
     @Test
     void assertResolveColumnsForParameterMarkersWithNoParameters() {
         assertTrue(MySQLComStmtPrepareParameterMarkerExtractor.resolveColumnsForParameterMarkers(new CommonSQLStatementContext(new SQLStatement(databaseType)), schema).isEmpty());
@@ -255,6 +263,21 @@ class MySQLComStmtPrepareParameterMarkerExtractorTest {
                 Arguments.of("select between expression", "SELECT name FROM user WHERE age BETWEEN ? AND ?", Arrays.asList("age", "age")),
                 Arguments.of("update assignments and where", "UPDATE user SET name = ?, age = ? WHERE id = ?", Arrays.asList("name", "age", "id")),
                 Arguments.of("delete where", "DELETE FROM user WHERE name = ?", Collections.singletonList("name")));
+    }
+    
+    private static Stream<Arguments> resolveColumnsForParameterMarkersWithSubqueryArguments() {
+        return Stream.of(
+                Arguments.of("insert values with exists subquery without inner marker", "INSERT INTO user (id, name) VALUES (?, EXISTS (SELECT 1 FROM account))", Collections.singletonList("id")),
+                Arguments.of("insert values with exists subquery with inner marker", "INSERT INTO user (id, name) VALUES (?, EXISTS (SELECT 1 FROM account WHERE user_id = ?))",
+                        Arrays.asList("id", null)),
+                Arguments.of("insert values with exists subquery with only inner marker", "INSERT INTO user (id, name) VALUES (1, EXISTS (SELECT 1 FROM account WHERE user_id = ?))",
+                        Collections.singletonList(null)),
+                Arguments.of("insert values with quantify subquery without inner marker", "INSERT INTO user (id, name) VALUES (?, ? = ANY (SELECT user_id FROM account))", Arrays.asList("id", "name")),
+                Arguments.of("insert values with quantify subquery with inner marker", "INSERT INTO user (id, name) VALUES (?, ? = ANY (SELECT user_id FROM account WHERE user_id = ?))",
+                        Arrays.asList("id", "name", null)),
+                Arguments.of("insert values with quantify subquery with only inner marker", "INSERT INTO user (id, name) VALUES (1, 2 = ANY (SELECT user_id FROM account WHERE user_id = ?))",
+                        Collections.singletonList(null)),
+                Arguments.of("update set with exists subquery", "UPDATE user SET name = EXISTS (SELECT 1 FROM account WHERE user_id = ?)", Collections.singletonList(null)));
     }
     
     private SQLStatementContext createSqlStatementContext(final String sql) {

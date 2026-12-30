@@ -56,6 +56,7 @@ import org.apache.shardingsphere.sql.parser.statement.core.segment.generic.table
 import org.apache.shardingsphere.sql.parser.statement.core.segment.generic.table.TableSegment;
 import org.apache.shardingsphere.sql.parser.statement.core.statement.type.dml.InsertStatement;
 import org.apache.shardingsphere.sql.parser.statement.core.statement.type.dml.SelectStatement;
+import org.apache.shardingsphere.sql.parser.statement.core.statement.type.dml.UpdateStatement;
 
 import java.util.Collection;
 import java.util.LinkedList;
@@ -122,6 +123,20 @@ public final class SubqueryExtractor {
         insertStatement.getSetAssignment().ifPresent(optional -> extractSubquerySegmentsFromSetAssignment(result, optional.getAssignments(), needRecursive));
         insertStatement.getOnDuplicateKeyColumns().ifPresent(optional -> extractSubquerySegmentsFromSetAssignment(result, optional.getColumns(), needRecursive));
         insertStatement.getReturning().ifPresent(returning -> extractSubquerySegmentsFromProjections(result, returning.getProjections(), needRecursive));
+        return result;
+    }
+    
+    /**
+     * Extract subquery segments from an update statement.
+     *
+     * @param updateStatement update statement
+     * @param needRecursive whether to include nested subqueries
+     * @return subquery segments
+     */
+    public static Collection<SubquerySegment> extractSubquerySegments(final UpdateStatement updateStatement, final boolean needRecursive) {
+        List<SubquerySegment> result = new LinkedList<>();
+        updateStatement.getAssignment().ifPresent(optional -> extractSubquerySegmentsFromSetAssignment(result, optional.getAssignments(), needRecursive));
+        updateStatement.getWhere().ifPresent(optional -> extractSubquerySegmentsFromWhere(result, optional.getExpr(), needRecursive));
         return result;
     }
     

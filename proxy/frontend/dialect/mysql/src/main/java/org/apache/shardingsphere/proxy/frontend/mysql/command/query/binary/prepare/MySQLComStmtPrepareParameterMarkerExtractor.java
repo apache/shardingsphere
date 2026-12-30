@@ -31,6 +31,7 @@ import org.apache.shardingsphere.infra.metadata.database.schema.model.ShardingSp
 import org.apache.shardingsphere.infra.metadata.database.schema.model.ShardingSphereSchema;
 import org.apache.shardingsphere.infra.metadata.database.schema.model.ShardingSphereTable;
 import org.apache.shardingsphere.sql.parser.statement.core.extractor.ExpressionExtractor;
+import org.apache.shardingsphere.sql.parser.statement.core.extractor.SubqueryExtractor;
 import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.assignment.ColumnAssignmentSegment;
 import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.column.ColumnSegment;
 import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.expr.BetweenExpression;
@@ -38,7 +39,11 @@ import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.expr.Bina
 import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.expr.ExpressionSegment;
 import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.expr.InExpression;
 import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.expr.simple.ParameterMarkerExpressionSegment;
+import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.expr.subquery.SubquerySegment;
 import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.predicate.WhereSegment;
+import org.apache.shardingsphere.sql.parser.statement.core.statement.SQLStatement;
+import org.apache.shardingsphere.sql.parser.statement.core.statement.type.dml.InsertStatement;
+import org.apache.shardingsphere.sql.parser.statement.core.statement.type.dml.UpdateStatement;
 
 import java.util.ArrayList;
 import java.util.Collection;
@@ -65,11 +70,12 @@ public final class MySQLComStmtPrepareParameterMarkerExtractor {
             return Collections.emptyList();
         }
         List<ShardingSphereColumn> result = new ArrayList<>(Collections.nCopies(parameterCount, null));
+        Collection<SubquerySegment> subquerySegments = extractSubquerySegments(sqlStatementContext.getSqlStatement());
         if (sqlStatementContext instanceof InsertStatementContext) {
-            collectColumnsForInsert((InsertStatementContext) sqlStatementContext, schema, result);
+            collectColumnsForInsert((InsertStatementContext) sqlStatementContext, schema, subquerySegments, result);
         }
         if (sqlStatementContext instanceof UpdateStatementContext) {
-            collectColumnsForUpdateAssignments((UpdateStatementContext) sqlStatementContext, schema, result);
+            collectColumnsForUpdateAssignments((UpdateStatementContext) sqlStatementContext, schema, subquerySegments, result);
         }
         if (sqlStatementContext instanceof WhereContextAvailable) {
             collectColumnsForWhereSegments(sqlStatementContext, schema, result);
@@ -77,42 +83,55 @@ public final class MySQLComStmtPrepareParameterMarkerExtractor {
         return result;
     }
     
-    private static void collectColumnsForInsert(final InsertStatementContext sqlStatementContext, final ShardingSphereSchema schema, final List<ShardingSphereColumn> columns) {
+    private static Collection<SubquerySegment> extractSubquerySegments(final SQLStatement sqlStatement) {
+        if (sqlStatement instanceof InsertStatement) {
+            return SubqueryExtractor.extractSubquerySegments((InsertStatement) sqlStatement, false);
+        }
+        if (sqlStatement instanceof UpdateStatement) {
+            return SubqueryExtractor.extractSubquerySegments((UpdateStatement) sqlStatement, false);
+        }
+        return Collections.emptyList();
+    }
+    
+    private static void collectColumnsForInsert(final InsertStatementContext sqlStatementContext, final ShardingSphereSchema schema, final Collection<SubquerySegment> subquerySegments,
+                                                final List<ShardingSphereColumn> columns) {
         Optional<String> tableName = sqlStatementContext.getSqlStatement().getTable().map(optional -> optional.getTableName().getIdentifier().getValue());
         if (!tableName.isPresent() || !schema.containsTable(tableName.get())) {
             return;
         }
         ShardingSphereTable table = schema.getTable(tableName.get());
         for (InsertValueContext each : sqlStatementContext.getInsertValueContexts()) {
-            collectColumnsForInsertValue(each, table, sqlStatementContext.getColumnNames(), columns);
+            collectColumnsForInsertValue(each, table, sqlStatementContext.getColumnNames(), subquerySegments, columns);
         }
         OnDuplicateUpdateContext onDuplicateUpdateContext = sqlStatementContext.getOnDuplicateKeyUpdateValueContext();
         if (null != onDuplicateUpdateContext) {
-            collectColumnsForOnDuplicateUpdate(onDuplicateUpdateContext, schema, sqlStatementContext, columns);
+            collectColumnsForOnDuplicateUpdate(onDuplicateUpdateContext, schema, sqlStatementContext, subquerySegments, columns);
         }
     }
     
     private static void collectColumnsForInsertValue(final InsertValueContext insertValueContext, final ShardingSphereTable table,
-                                                     final List<String> insertColumnNames, final List<ShardingSphereColumn> columns) {
+                                                     final List<String> insertColumnNames, final Collection<SubquerySegment> subquerySegments, final List<ShardingSphereColumn> columns) {
         List<ExpressionSegment> valueExpressions = insertValueContext.getValueExpressions();
         for (int index = 0; index < valueExpressions.size(); index++) {
             if (index < insertColumnNames.size()) {
-                setParameterMarkerColumns(columns, valueExpressions.get(index), getColumn(table, insertColumnNames.get(index)));
+                setParameterMarkerColumns(columns, valueExpressions.get(index), getColumn(table, insertColumnNames.get(index)), subquerySegments);
             }
         }
     }
     
     private static void collectColumnsForOnDuplicateUpdate(final OnDuplicateUpdateContext onDuplicateUpdateContext, final ShardingSphereSchema schema,
-                                                           final SQLStatementContext sqlStatementContext, final List<ShardingSphereColumn> columns) {
+                                                           final SQLStatementContext sqlStatementContext, final Collection<SubquerySegment> subquerySegments,
+                                                           final List<ShardingSphereColumn> columns) {
         for (int index = 0; index < onDuplicateUpdateContext.getValueExpressions().size(); index++) {
             setParameterMarkerColumns(columns,
-                    onDuplicateUpdateContext.getValueExpressions().get(index), resolveColumn(schema, sqlStatementContext, onDuplicateUpdateContext.getColumns().get(index)));
+                    onDuplicateUpdateContext.getValueExpressions().get(index), resolveColumn(schema, sqlStatementContext, onDuplicateUpdateContext.getColumns().get(index)), subquerySegments);
         }
     }
     
-    private static void collectColumnsForUpdateAssignments(final UpdateStatementContext sqlStatementContext, final ShardingSphereSchema schema, final List<ShardingSphereColumn> columns) {
+    private static void collectColumnsForUpdateAssignments(final UpdateStatementContext sqlStatementContext, final ShardingSphereSchema schema,
+                                                           final Collection<SubquerySegment> subquerySegments, final List<ShardingSphereColumn> columns) {
         for (ColumnAssignmentSegment each : sqlStatementContext.getSqlStatement().getSetAssignment().getAssignments()) {
-            setParameterMarkerColumns(columns, each.getValue(), resolveColumn(schema, sqlStatementContext, each.getColumns().get(0)));
+            setParameterMarkerColumns(columns, each.getValue(), resolveColumn(schema, sqlStatementContext, each.getColumns().get(0)), subquerySegments);
         }
     }
     
@@ -191,5 +210,29 @@ public final class MySQLComStmtPrepareParameterMarkerExtractor {
                 columns.set(each.getParameterMarkerIndex(), column);
             }
         }
+    }
+    
+    private static void setParameterMarkerColumns(final List<ShardingSphereColumn> columns, final ExpressionSegment expression, final ShardingSphereColumn column,
+                                                  final Collection<SubquerySegment> subquerySegments) {
+        if (null == column) {
+            return;
+        }
+        for (ParameterMarkerExpressionSegment each : ExpressionExtractor.getParameterMarkerExpressions(Collections.singleton(expression))) {
+            if (isParameterMarkerInsideSubquery(each, subquerySegments)) {
+                continue;
+            }
+            if (each.getParameterMarkerIndex() < columns.size()) {
+                columns.set(each.getParameterMarkerIndex(), column);
+            }
+        }
+    }
+    
+    private static boolean isParameterMarkerInsideSubquery(final ParameterMarkerExpressionSegment marker, final Collection<SubquerySegment> subquerySegments) {
+        for (SubquerySegment each : subquerySegments) {
+            if (marker.getStartIndex() >= each.getStartIndex() && marker.getStopIndex() <= each.getStopIndex()) {
+                return true;
+            }
+        }
+        return false;
     }
 }
