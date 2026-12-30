@@ -77,6 +77,7 @@ import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.expr.simp
 import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.item.ProjectionSegment;
 import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.predicate.WhereSegment;
 import org.apache.shardingsphere.sql.parser.statement.core.segment.generic.OwnerSegment;
+import org.apache.shardingsphere.sql.parser.statement.core.segment.generic.ParameterMarkerSegment;
 import org.apache.shardingsphere.sql.parser.statement.core.segment.generic.bound.ColumnSegmentBoundInfo;
 import org.apache.shardingsphere.sql.parser.statement.core.segment.generic.table.SimpleTableSegment;
 import org.apache.shardingsphere.sql.parser.statement.core.segment.generic.table.SubqueryTableSegment;
@@ -390,9 +391,21 @@ public final class FirebirdPrepareStatementCommandExecutor implements CommandExe
     
     private Collection<String> processInsertValueContext(final InsertStatementContext context, final InsertValueContext valueContext) {
         Collection<String> result = new LinkedList<>();
-        for (int i = 0; i < valueContext.getValueExpressions().size(); i++) {
-            if (valueContext.getValueExpressions().get(i) instanceof ParameterMarkerExpressionSegment) {
-                result.add(context.getColumnNames().get(i));
+        List<ExpressionSegment> expressions = valueContext.getValueExpressions();
+        for (int i = 0; i < expressions.size(); i++) {
+            String columnName = context.getColumnNames().get(i);
+            for (int j = 0; j < countNestedParameterMarkers(context.getSqlStatement().getParameterMarkers(), expressions.get(i)); j++) {
+                result.add(columnName);
+            }
+        }
+        return result;
+    }
+    
+    private int countNestedParameterMarkers(final Collection<ParameterMarkerSegment> parameterMarkers, final ExpressionSegment expression) {
+        int result = 0;
+        for (ParameterMarkerSegment each : parameterMarkers) {
+            if (each.getStartIndex() >= expression.getStartIndex() && each.getStopIndex() <= expression.getStopIndex()) {
+                result++;
             }
         }
         return result;
