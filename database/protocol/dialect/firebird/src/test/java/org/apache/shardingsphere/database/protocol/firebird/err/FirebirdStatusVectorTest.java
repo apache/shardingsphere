@@ -132,6 +132,22 @@ class FirebirdStatusVectorTest {
     }
     
     @Test
+    void assertWriteWithUnsupportedSQLDialect() {
+        FirebirdStatusVector actual = new FirebirdStatusVector(new FirebirdSQLException(FirebirdVendorError.UNSUPPORTED_SQL_DIALECT));
+        assertThat(actual.getGdsCode(), is(ISCConstants.isc_wish_list));
+        actual.write((PacketPayload) payload);
+        InOrder inOrder = inOrder(payload);
+        inOrder.verify(payload).writeInt4(ISCConstants.isc_arg_gds);
+        inOrder.verify(payload).writeInt4(ISCConstants.isc_sqlerr);
+        inOrder.verify(payload).writeInt4(ISCConstants.isc_arg_number);
+        inOrder.verify(payload).writeInt4(-901);
+        inOrder.verify(payload).writeInt4(ISCConstants.isc_arg_gds);
+        inOrder.verify(payload).writeInt4(ISCConstants.isc_wish_list);
+        inOrder.verify(payload).writeInt4(ISCConstants.isc_arg_end);
+        verifyNoMoreInteractions(payload);
+    }
+    
+    @Test
     void assertWriteOmitsArgumentWhenMessageIsEmpty() {
         FirebirdStatusVector vector = new FirebirdStatusVector(new SQLException("", "28000", ISCConstants.isc_login));
         vector.write(payload);
