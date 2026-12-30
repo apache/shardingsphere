@@ -138,6 +138,24 @@ class FirebirdCreateBlobCommandExecutorTest {
     }
     
     @Test
+    void assertExecuteWithTransliteration() {
+        byte[] bpb = {1, 1, 1, 1, 2, 1, 1, 4, 1, 52, 5, 1, 4};
+        ByteBuf byteBuf = Unpooled.buffer();
+        byteBuf.writeInt(0);
+        FirebirdPacketPayload payload = new FirebirdPacketPayload(byteBuf, StandardCharsets.UTF_8);
+        payload.writeBuffer(bpb);
+        byteBuf.writeInt(transactionId);
+        byteBuf.writeLong(0L);
+        FirebirdCreateBlobCommandExecutor executor = new FirebirdCreateBlobCommandExecutor(
+                new FirebirdCreateBlobCommandPacket(FirebirdCommandPacketType.CREATE_BLOB2, payload), connectionSession);
+        FirebirdGenericResponsePacket response = (FirebirdGenericResponsePacket) executor.execute().iterator().next();
+        FirebirdBlobWriteCache cache = FirebirdBlobWriteCache.getInstance();
+        cache.appendSegment(CONNECTION_ID, response.getHandle(), new byte[]{(byte) 0xD2, (byte) 0xE5, (byte) 0xEA, (byte) 0xF1, (byte) 0xF2});
+        cache.closeWrite(CONNECTION_ID, response.getHandle());
+        assertThat(new String(cache.getBlobData(CONNECTION_ID, response.getId()).get(), StandardCharsets.UTF_8), is("Текст"));
+    }
+    
+    @Test
     void assertExecuteWithSignExtendedConcreteTransactionHandle() {
         for (int i = transactionId; i < 32768; i++) {
             transactionId = FirebirdTransactionIdGenerator.getInstance().nextTransactionId(CONNECTION_ID);

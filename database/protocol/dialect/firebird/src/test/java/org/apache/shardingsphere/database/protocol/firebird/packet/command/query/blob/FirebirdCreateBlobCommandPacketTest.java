@@ -28,11 +28,15 @@ import org.junit.jupiter.params.provider.MethodSource;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
+import java.nio.charset.Charset;
+import java.nio.charset.StandardCharsets;
 import java.util.stream.Stream;
 
 import static org.hamcrest.MatcherAssert.assertThat;
 import static org.hamcrest.Matchers.is;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
@@ -96,6 +100,40 @@ class FirebirdCreateBlobCommandPacketTest {
                 Arguments.of("segmented type of one byte", new byte[]{1, 3, 1, 0}, false),
                 Arguments.of("type after another item of one byte", new byte[]{1, 1, 1, 7, 3, 1, 1}, true),
                 Arguments.of("buffer without type item", new byte[]{1, 1, 1, 7}, false));
+    }
+    
+    @Test
+    void assertGetTransliteration() {
+        // version=1, source_type=1(text), target_type=1(text), source_interp=52(WIN1251), target_interp=4(UTF8)
+        byte[] bpb = {1, 1, 1, 1, 2, 1, 1, 4, 1, 52, 5, 1, 4};
+        when(payload.readBuffer()).thenReturn(Unpooled.wrappedBuffer(bpb));
+        FirebirdCreateBlobCommandPacket packet = new FirebirdCreateBlobCommandPacket(FirebirdCommandPacketType.CREATE_BLOB2, payload);
+        FirebirdBlobTransliteration actual = packet.getTransliteration();
+        assertNotNull(actual);
+        assertThat(actual.getSourceCharset(), is(Charset.forName("windows-1251")));
+        assertThat(actual.getTargetCharset(), is(StandardCharsets.UTF_8));
+    }
+    
+    @ParameterizedTest(name = "{0}")
+    @MethodSource("transliterationCases")
+    void assertNoTransliteration(final String name, final byte[] blobParameterBuffer) {
+        when(payload.readBuffer()).thenReturn(Unpooled.wrappedBuffer(blobParameterBuffer));
+        FirebirdCreateBlobCommandPacket packet = new FirebirdCreateBlobCommandPacket(FirebirdCommandPacketType.CREATE_BLOB2, payload);
+        assertNull(packet.getTransliteration(), name);
+    }
+    
+    private static Stream<Arguments> transliterationCases() {
+        return Stream.of(
+                Arguments.of("empty buffer", new byte[0]),
+                Arguments.of("only version", new byte[]{1}),
+                Arguments.of("same character set", new byte[]{1, 1, 1, 1, 2, 1, 1, 4, 1, 4, 5, 1, 4}),
+                Arguments.of("source character set NONE", new byte[]{1, 1, 1, 1, 2, 1, 1, 4, 1, 0, 5, 1, 4}),
+                Arguments.of("target character set BINARY", new byte[]{1, 1, 1, 1, 2, 1, 1, 4, 1, 52, 5, 1, 1}),
+                Arguments.of("dynamic character set", new byte[]{1, 1, 1, 1, 2, 1, 1, 4, 1, 127, 5, 1, 4}),
+                Arguments.of("missing source interp", new byte[]{1, 1, 1, 1, 2, 1, 1, 5, 1, 4}),
+                Arguments.of("missing target type", new byte[]{1, 1, 1, 1, 4, 1, 52, 5, 1, 4}),
+                Arguments.of("binary target blob type", new byte[]{1, 1, 1, 1, 2, 1, 0, 4, 1, 52, 5, 1, 4}),
+                Arguments.of("unknown character set", new byte[]{1, 1, 1, 1, 2, 1, 1, 4, 1, 99, 5, 1, 4}));
     }
     
     @Test
