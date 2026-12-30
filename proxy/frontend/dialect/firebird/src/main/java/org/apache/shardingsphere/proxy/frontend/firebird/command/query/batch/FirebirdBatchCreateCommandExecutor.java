@@ -87,10 +87,11 @@ public final class FirebirdBatchCreateCommandExecutor implements CommandExecutor
         FirebirdParseBatchBlr messageFormat = FirebirdParseBatchBlr.parse(batchBlr, batchBlr.readableBytes());
         ShardingSpherePreconditions.checkNotEmpty(messageFormat.getFields(), () -> new BatchParametersRequiredException(statementId));
         validateMessageLength(messageFormat.getMessageLength());
-        BatchParameters batchParams = BatchParameters.parse(packet.getBatchParametersBuffer());
-        FirebirdBatchStatementManager.getInstance().registerBatchStatement(connectionId, statementId, messageFormat.getFields(), batchParams.getBufferSize(), batchParams.isRecordCounts(),
-                batchParams.isMultiError());
-        return Collections.singleton(new FirebirdGenericResponsePacket().setHandle(statementId));
+        BatchParameters batchParameters = BatchParameters.parse(packet.getBatchParametersBuffer());
+        FirebirdBatchStatementManager.getInstance().registerBatchStatement(
+                connectionId, statementId, messageFormat.getFields(), batchParameters.getBufferSize(), batchParameters.isRecordCounts(), batchParameters.isMultiError());
+        // Firebird server returns p_resp_object = 0 for op_batch_create.
+        return Collections.singleton(new FirebirdGenericResponsePacket());
     }
     
     private void validateMessageLength(final int expectedMessageLength) {
