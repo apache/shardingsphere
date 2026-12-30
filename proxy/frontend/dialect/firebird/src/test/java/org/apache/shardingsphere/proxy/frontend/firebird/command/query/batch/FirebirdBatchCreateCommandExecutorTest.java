@@ -140,6 +140,23 @@ class FirebirdBatchCreateCommandExecutorTest {
     }
     
     @Test
+    void assertExecuteWithDec64BatchBLR() {
+        mockPreparedStatement();
+        when(preparedStatement.getSqlStatementContext().getSqlStatement()).thenReturn(mock(InsertStatement.class));
+        when(packet.getBatchBlr()).thenReturn(Unpooled.wrappedBuffer(ByteBufUtil.decodeHexDump("050204000200180700ff4c")));
+        when(packet.getBatchMessageLength()).thenReturn(10L);
+        when(packet.getBatchParametersBuffer()).thenReturn(Unpooled.EMPTY_BUFFER);
+        Collection<DatabasePacket> actual = new FirebirdBatchCreateCommandExecutor(packet, connectionSession).execute();
+        assertThat(actual.size(), is(1));
+        assertThat(actual.iterator().next(), isA(FirebirdGenericResponsePacket.class));
+        FirebirdBatchStatement actualBatchStatement = FirebirdBatchRegistry.getInstance().getBatchStatement(CONNECTION_ID, STATEMENT_ID);
+        assertNotNull(actualBatchStatement);
+        assertThat(actualBatchStatement.getColumnDescriptors().size(), is(1));
+        assertThat(actualBatchStatement.getColumnDescriptors().get(0).getType(), is(FirebirdBinaryColumnType.DEC16));
+        assertThat(actualBatchStatement.getColumnDescriptors().get(0).getLength(), is(Long.BYTES));
+    }
+    
+    @Test
     void assertExecuteWithRecordCounts() {
         mockPreparedStatement();
         when(packet.getBatchBlr()).thenReturn(createBatchBlr());

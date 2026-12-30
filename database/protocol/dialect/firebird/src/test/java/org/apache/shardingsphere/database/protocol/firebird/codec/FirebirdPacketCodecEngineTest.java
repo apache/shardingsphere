@@ -41,6 +41,8 @@ import org.apache.shardingsphere.database.protocol.firebird.packet.command.query
 import org.apache.shardingsphere.database.protocol.firebird.packet.generic.FirebirdGenericResponsePacket;
 import org.apache.shardingsphere.database.protocol.firebird.payload.FirebirdPacketPayload;
 import org.apache.shardingsphere.database.protocol.packet.DatabasePacket;
+import org.firebirdsql.extern.decimal.Decimal128;
+import org.firebirdsql.extern.decimal.Decimal64;
 import org.firebirdsql.gds.BlrConstants;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -58,6 +60,7 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import org.mockito.junit.jupiter.MockitoSettings;
 import org.mockito.quality.Strictness;
 
+import java.math.BigDecimal;
 import java.nio.charset.StandardCharsets;
 import java.util.Collections;
 import java.util.LinkedList;
@@ -512,6 +515,67 @@ class FirebirdPacketCodecEngineTest {
         assertThat(createBatchSendMessagePacket((ByteBuf) secondOut.get(0)).getMessageCount(), is(1L));
         assertNull(getPendingPacketType());
         assertTrue(getPendingMessages().isEmpty());
+    }
+    
+    @Test
+    void assertDecodeCoalescedBatchCreateWithDec64BLRAndNullMessage() {
+        ByteBuf blr = Unpooled.buffer()
+                .writeByte(BlrConstants.blr_version5).writeByte(BlrConstants.blr_begin).writeByte(BlrConstants.blr_message).writeByte(0)
+                .writeShortLE(2).writeByte(BlrConstants.blr_dec64).writeByte(BlrConstants.blr_short).writeByte(0)
+                .writeByte(BlrConstants.blr_end).writeByte(BlrConstants.blr_eoc);
+        ByteBuf nullMessage = Unpooled.buffer().writeInt(FirebirdCommandPacketType.BATCH_MSG.getValue()).writeInt(BATCH_STATEMENT_HANDLE).writeInt(1).writeByte(1).writeZero(3);
+        ByteBuf in = Unpooled.wrappedUnmodifiableBuffer(buildBatchCreate(blr, 10), nullMessage, createCommandPacket(FirebirdCommandPacketType.BATCH_EXEC, 12));
+        List<Object> actualPackets = new LinkedList<>();
+        codecEngine.decode(context, in, actualPackets);
+        verify(context.channel(), never()).writeAndFlush(any());
+        assertThat(actualPackets.size(), is(3));
+        assertThat(((ByteBuf) actualPackets.get(0)).getInt(0), is(FirebirdCommandPacketType.BATCH_CREATE.getValue()));
+        assertThat(((ByteBuf) actualPackets.get(1)).getInt(0), is(FirebirdCommandPacketType.BATCH_MSG.getValue()));
+        assertThat(((ByteBuf) actualPackets.get(1)).readableBytes(), is(16));
+        assertThat(createBatchSendMessagePacket((ByteBuf) actualPackets.get(1)).getMessageCount(), is(1L));
+        assertThat(((ByteBuf) actualPackets.get(2)).getInt(0), is(FirebirdCommandPacketType.BATCH_EXEC.getValue()));
+        assertNull(getPendingPacketType());
+        assertTrue(getPendingMessages().isEmpty());
+    }
+    
+    @Test
+    void assertDecodeCoalescedBatchCreateWithDec64BLRAndNonNullValue() {
+        ByteBuf blr = Unpooled.buffer()
+                .writeByte(BlrConstants.blr_version5).writeByte(BlrConstants.blr_begin).writeByte(BlrConstants.blr_message).writeByte(0)
+                .writeShortLE(2).writeByte(BlrConstants.blr_dec64).writeByte(BlrConstants.blr_short).writeByte(0)
+                .writeByte(BlrConstants.blr_end).writeByte(BlrConstants.blr_eoc);
+        ByteBuf valueMessage = Unpooled.buffer().writeInt(FirebirdCommandPacketType.BATCH_MSG.getValue()).writeInt(BATCH_STATEMENT_HANDLE).writeInt(1).writeByte(0).writeZero(3)
+                .writeBytes(Decimal64.valueOf(new BigDecimal("1.25")).toBytes());
+        ByteBuf in = Unpooled.wrappedUnmodifiableBuffer(buildBatchCreate(blr, 10), valueMessage, createCommandPacket(FirebirdCommandPacketType.BATCH_EXEC, 12));
+        List<Object> actualPackets = new LinkedList<>();
+        codecEngine.decode(context, in, actualPackets);
+        verify(context.channel(), never()).writeAndFlush(any());
+        assertThat(actualPackets.size(), is(3));
+        assertThat(((ByteBuf) actualPackets.get(1)).readableBytes(), is(24));
+        List<List<Object>> actualValues = createBatchSendMessagePacket((ByteBuf) actualPackets.get(1))
+                .readParameterValues(Collections.singletonList(new FirebirdBatchColumnDescriptor(FirebirdBinaryColumnType.DEC16, Long.BYTES, 0, 0)));
+        assertThat(actualValues.get(0).get(0), is(new BigDecimal("1.25")));
+        assertThat(((ByteBuf) actualPackets.get(2)).getInt(0), is(FirebirdCommandPacketType.BATCH_EXEC.getValue()));
+    }
+    
+    @Test
+    void assertDecodeCoalescedBatchCreateWithDec128BLRAndNonNullValue() {
+        ByteBuf blr = Unpooled.buffer()
+                .writeByte(BlrConstants.blr_version5).writeByte(BlrConstants.blr_begin).writeByte(BlrConstants.blr_message).writeByte(0)
+                .writeShortLE(2).writeByte(BlrConstants.blr_dec128).writeByte(BlrConstants.blr_short).writeByte(0)
+                .writeByte(BlrConstants.blr_end).writeByte(BlrConstants.blr_eoc);
+        ByteBuf valueMessage = Unpooled.buffer().writeInt(FirebirdCommandPacketType.BATCH_MSG.getValue()).writeInt(BATCH_STATEMENT_HANDLE).writeInt(1).writeByte(0).writeZero(3)
+                .writeBytes(Decimal128.valueOf(new BigDecimal("123.45")).toBytes());
+        ByteBuf in = Unpooled.wrappedUnmodifiableBuffer(buildBatchCreate(blr, 18), valueMessage, createCommandPacket(FirebirdCommandPacketType.BATCH_EXEC, 12));
+        List<Object> actualPackets = new LinkedList<>();
+        codecEngine.decode(context, in, actualPackets);
+        verify(context.channel(), never()).writeAndFlush(any());
+        assertThat(actualPackets.size(), is(3));
+        assertThat(((ByteBuf) actualPackets.get(1)).readableBytes(), is(32));
+        List<List<Object>> actualValues = createBatchSendMessagePacket((ByteBuf) actualPackets.get(1))
+                .readParameterValues(Collections.singletonList(new FirebirdBatchColumnDescriptor(FirebirdBinaryColumnType.DEC34, Long.BYTES * 2, 0, 0)));
+        assertThat(actualValues.get(0).get(0), is(new BigDecimal("123.45")));
+        assertThat(((ByteBuf) actualPackets.get(2)).getInt(0), is(FirebirdCommandPacketType.BATCH_EXEC.getValue()));
     }
     
     @Test

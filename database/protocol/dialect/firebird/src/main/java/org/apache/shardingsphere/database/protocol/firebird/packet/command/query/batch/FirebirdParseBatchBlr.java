@@ -132,7 +132,8 @@ public final class FirebirdParseBatchBlr {
         if (BlrConstants.blr_varying == blrType || BlrConstants.blr_varying2 == blrType || BlrConstants.blr_short == blrType) {
             return Short.BYTES;
         }
-        if (BlrConstants.blr_int64 == blrType || BlrConstants.blr_double == blrType || BlrConstants.blr_d_float == blrType) {
+        if (BlrConstants.blr_int64 == blrType || BlrConstants.blr_double == blrType || BlrConstants.blr_d_float == blrType || BlrConstants.blr_dec64 == blrType || BlrConstants.blr_dec128 == blrType
+                || BlrConstants.blr_int128 == blrType) {
             return Long.BYTES;
         }
         return Integer.BYTES;
@@ -174,11 +175,11 @@ public final class FirebirdParseBatchBlr {
         if (BlrConstants.blr_long == blrType || BlrConstants.blr_float == blrType || BlrConstants.blr_sql_date == blrType || BlrConstants.blr_sql_time == blrType) {
             return Integer.BYTES;
         }
-        if (BlrConstants.blr_int64 == blrType || BlrConstants.blr_double == blrType || BlrConstants.blr_d_float == blrType
-                || BlrConstants.blr_quad == blrType || BlrConstants.blr_timestamp == blrType) {
+        if (BlrConstants.blr_int64 == blrType || BlrConstants.blr_double == blrType || BlrConstants.blr_d_float == blrType || BlrConstants.blr_quad == blrType
+                || BlrConstants.blr_timestamp == blrType || BlrConstants.blr_dec64 == blrType) {
             return Long.BYTES;
         }
-        if (BlrConstants.blr_int128 == blrType) {
+        if (BlrConstants.blr_int128 == blrType || BlrConstants.blr_dec128 == blrType) {
             return Long.BYTES * 2;
         }
         if (BlrConstants.blr_bool == blrType) {
