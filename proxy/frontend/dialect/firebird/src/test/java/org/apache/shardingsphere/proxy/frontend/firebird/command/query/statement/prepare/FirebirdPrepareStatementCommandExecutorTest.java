@@ -80,6 +80,7 @@ import org.mockito.quality.Strictness;
 import java.nio.charset.StandardCharsets;
 import java.sql.SQLException;
 import java.sql.Types;
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.HashMap;
@@ -87,6 +88,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Properties;
+import java.util.concurrent.atomic.AtomicInteger;
 import java.util.stream.Stream;
 
 import static org.hamcrest.MatcherAssert.assertThat;
@@ -145,7 +147,9 @@ class FirebirdPrepareStatementCommandExecutorTest {
         ShardingSphereColumn column = new ShardingSphereColumn("id", Types.INTEGER, false, false, true, true, false, true);
         ShardingSphereColumn blobColumn = new ShardingSphereColumn("content", Types.BLOB, false, false, true, true, false, true);
         ShardingSphereTable table = new ShardingSphereTable("foo_tbl", Arrays.asList(column, blobColumn), Collections.emptyList(), Collections.emptyList());
-        ShardingSphereSchema schema = new ShardingSphereSchema("foo_db", databaseType, Collections.singleton(table), Collections.emptyList());
+        ShardingSphereColumn nameColumn = new ShardingSphereColumn("name", Types.VARCHAR, false, false, true, true, false, true);
+        ShardingSphereTable concatTable = new ShardingSphereTable("concat_tbl", Collections.singletonList(nameColumn), Collections.emptyList(), Collections.emptyList());
+        ShardingSphereSchema schema = new ShardingSphereSchema("foo_db", databaseType, Arrays.asList(table, concatTable), Collections.emptyList());
         ShardingSphereDatabase database = spy(new ShardingSphereDatabase("foo_db", databaseType, new ResourceMetaData(Collections.emptyMap()), new RuleMetaData(Collections.emptyList()),
                 Collections.singleton(schema), new ConfigurationProperties(new Properties())));
         doReturn(Optional.of(schema)).when(database).findDefaultSchema();
@@ -161,6 +165,7 @@ class FirebirdPrepareStatementCommandExecutorTest {
         FirebirdBlobInfoRegistry.refreshTable("foo_db", "foo_tbl", Collections.emptyMap());
         FirebirdBlobInfoRegistry.refreshTable("foo_db", "foo_tbl_0", Collections.emptyMap());
         FirebirdNonFixedLengthColumnSizeRegistry.refreshTable("foo_db", "octets_tbl", Collections.emptyMap());
+        FirebirdNonFixedLengthColumnSizeRegistry.refreshTable("foo_db", "concat_tbl", Collections.emptyMap());
     }
     
     @Test
@@ -334,6 +339,78 @@ class FirebirdPrepareStatementCommandExecutorTest {
                 FirebirdSQLInfoPacketType.SUB_TYPE,
                 FirebirdSQLInfoPacketType.DESCRIBE_END,
                 FirebirdSQLInfoPacketType.DESCRIBE_END);
+        FirebirdPrepareStatementReturnPacket actualReturnPacket = executeAndGetReturnPacket();
+        assertThat(actualReturnPacket.getDescribeSelect().size(), is(1));
+        return actualReturnPacket.getDescribeSelect().get(0);
+    }
+    
+    @Test
+    void assertDescribeConcatenationOfLiterals() throws Exception {
+        FirebirdReturnColumnPacket columnPacket = describeSingleColumnWithItems("SELECT 'a' || 'b' FROM RDB$DATABASE",
+                FirebirdSQLInfoPacketType.FIELD, FirebirdSQLInfoPacketType.TYPE, FirebirdSQLInfoPacketType.LENGTH, FirebirdSQLInfoPacketType.DESCRIBE_END);
+        FirebirdPacketPayload payload = mock(FirebirdPacketPayload.class);
+        when(payload.getCharset()).thenReturn(StandardCharsets.UTF_8);
+        columnPacket.write(payload);
+        verify(payload).writeBytes("CONCATENATION".getBytes(StandardCharsets.UTF_8));
+        verify(payload).writeInt4LE(FirebirdBinaryColumnType.VARYING.getValue() + 1);
+        verify(payload).writeInt4LE(2);
+    }
+    
+    @Test
+    void assertDescribeConcatenationWithColumn() throws Exception {
+        FirebirdNonFixedLengthColumnSizeRegistry.refreshTable("foo_db", "concat_tbl", Collections.singletonMap("name", 20));
+        FirebirdReturnColumnPacket columnPacket = describeSingleColumnWithItems("SELECT name || '-x' FROM concat_tbl",
+                FirebirdSQLInfoPacketType.FIELD, FirebirdSQLInfoPacketType.TYPE, FirebirdSQLInfoPacketType.LENGTH, FirebirdSQLInfoPacketType.DESCRIBE_END);
+        FirebirdPacketPayload payload = mock(FirebirdPacketPayload.class);
+        when(payload.getCharset()).thenReturn(StandardCharsets.UTF_8);
+        columnPacket.write(payload);
+        verify(payload).writeBytes("CONCATENATION".getBytes(StandardCharsets.UTF_8));
+        verify(payload).writeInt4LE(FirebirdBinaryColumnType.VARYING.getValue() + 1);
+        verify(payload).writeInt4LE(22);
+    }
+    
+    @Test
+    void assertDescribeCurrentUser() throws Exception {
+        assertDescribeContextVariable("SELECT CURRENT_USER FROM RDB$DATABASE", "USER");
+    }
+    
+    @Test
+    void assertDescribeCurrentRole() throws Exception {
+        assertDescribeContextVariable("SELECT CURRENT_ROLE FROM RDB$DATABASE", "ROLE");
+    }
+    
+    private void assertDescribeContextVariable(final String sql, final String expectedFieldName) throws Exception {
+        FirebirdReturnColumnPacket columnPacket = describeSingleColumnWithItems(sql,
+                FirebirdSQLInfoPacketType.FIELD, FirebirdSQLInfoPacketType.TYPE, FirebirdSQLInfoPacketType.LENGTH, FirebirdSQLInfoPacketType.DESCRIBE_END);
+        FirebirdPacketPayload payload = mock(FirebirdPacketPayload.class);
+        when(payload.getCharset()).thenReturn(StandardCharsets.UTF_8);
+        columnPacket.write(payload);
+        verify(payload).writeBytes(expectedFieldName.getBytes(StandardCharsets.UTF_8));
+        verify(payload).writeInt4LE(FirebirdBinaryColumnType.VARYING.getValue() + 1);
+        verify(payload).writeInt4LE(63);
+    }
+    
+    @Test
+    void assertDescribeVarcharFunctionWithoutKnownLength() throws Exception {
+        FirebirdReturnColumnPacket columnPacket = describeSingleColumnWithItems("SELECT SUBSTRING(name FROM 1 FOR 3) FROM concat_tbl",
+                FirebirdSQLInfoPacketType.TYPE, FirebirdSQLInfoPacketType.LENGTH, FirebirdSQLInfoPacketType.DESCRIBE_END);
+        FirebirdPacketPayload payload = mock(FirebirdPacketPayload.class);
+        columnPacket.write(payload);
+        verify(payload).writeInt4LE(FirebirdBinaryColumnType.VARYING.getValue() + 1);
+        verify(payload).writeInt4LE(255);
+    }
+    
+    private FirebirdReturnColumnPacket describeSingleColumnWithItems(final String sql, final FirebirdSQLInfoPacketType... requestedItems) throws Exception {
+        addSystemSchema(ProxyContext.getInstance().getContextManager().getDatabase("foo_db"));
+        when(packet.getSQL()).thenReturn(sql);
+        List<FirebirdSQLInfoPacketType> infoItems = new ArrayList<>();
+        infoItems.add(FirebirdSQLInfoPacketType.STMT_TYPE);
+        infoItems.add(FirebirdSQLInfoPacketType.SELECT);
+        infoItems.add(FirebirdSQLInfoPacketType.DESCRIBE_VARS);
+        infoItems.addAll(Arrays.asList(requestedItems));
+        AtomicInteger index = new AtomicInteger(-1);
+        when(packet.nextItem()).thenAnswer(invocation -> index.incrementAndGet() < infoItems.size());
+        when(packet.getCurrentItem()).thenAnswer(invocation -> infoItems.get(index.get()));
         FirebirdPrepareStatementReturnPacket actualReturnPacket = executeAndGetReturnPacket();
         assertThat(actualReturnPacket.getDescribeSelect().size(), is(1));
         return actualReturnPacket.getDescribeSelect().get(0);

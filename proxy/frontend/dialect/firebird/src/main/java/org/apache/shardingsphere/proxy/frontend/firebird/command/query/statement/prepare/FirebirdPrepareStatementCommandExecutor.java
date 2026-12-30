@@ -115,6 +115,14 @@ public final class FirebirdPrepareStatementCommandExecutor implements CommandExe
     
     private static final ShardingSphereTable LITERAL_TABLE = new ShardingSphereTable(null, Collections.emptyList(), Collections.emptyList(), Collections.emptyList());
     
+    // Firebird CurrentUserNode and CurrentRoleNode describe USER and ROLE as VARCHAR(USERNAME_LENGTH)
+    private static final int USERNAME_COLUMN_LENGTH = 63;
+    
+    // Firebird DataTypeUtil::makeConcatenate caps UTF8 result at (MAX_STR_SIZE - 2) / 4 characters
+    private static final int MAX_CONCATENATION_LENGTH = 16383;
+    
+    private static final int DEFAULT_VARCHAR_LENGTH = 255;
+    
     private final FirebirdPrepareStatementPacket packet;
     
     private final ConnectionSession connectionSession;
@@ -247,13 +255,13 @@ public final class FirebirdPrepareStatementCommandExecutor implements CommandExe
                 ShardingSphereColumn column = table.getColumn(((ColumnProjection) each).getOriginalColumn().getValue());
                 processColumn(describeColumns, requestedItems, table, column, ((ColumnProjection) each).getOwner().orElse(null), each.getAlias().orElse(null), ++columnCount);
             } else if (each instanceof ExpressionProjection) {
-                processExpressionProjection((ExpressionProjection) each, describeColumns, requestedItems, ++columnCount);
+                processExpressionProjection((ExpressionProjection) each, sqlStatementContext, database, schema, describeColumns, requestedItems, ++columnCount);
             } else if (each instanceof AggregationProjection) {
                 String functionName = ((AggregationProjection) each).getType().name();
-                processCustomColumn(null, functionName, each.getAlias().orElse(null), getFunctionType(functionName), describeColumns, requestedItems, ++columnCount);
+                processCustomColumn(null, functionName, each.getAlias().orElse(null), getFunctionType(functionName), null, describeColumns, requestedItems, ++columnCount);
             } else if (each instanceof SubqueryProjection) {
                 SubqueryProjection subquery = (SubqueryProjection) each;
-                processCustomColumn(null, subquery.getColumnName(), subquery.getAlias().orElse(null), Types.INTEGER, describeColumns, requestedItems, ++columnCount);
+                processCustomColumn(null, subquery.getColumnName(), subquery.getAlias().orElse(null), Types.INTEGER, null, describeColumns, requestedItems, ++columnCount);
             }
         }
     }
@@ -347,12 +355,15 @@ public final class FirebirdPrepareStatementCommandExecutor implements CommandExe
     
     @HighFrequencyInvocation
     private ShardingSphereTable getTable(final String tableName, final Supplier<ShardingSphereDatabase> database, final Supplier<Optional<ShardingSphereSchema>> schema) {
-        ShardingSphereTable result = schema.get().map(optional -> optional.getTable(tableName)).orElse(null);
-        if (null == result) {
-            result = database.get().getSchema("system_tables").getTable(tableName);
-        }
+        ShardingSphereTable result = findTable(tableName, database, schema);
         ShardingSpherePreconditions.checkNotNull(result, () -> new TableNotFoundException(tableName));
         return result;
+    }
+    
+    @Nullable
+    private ShardingSphereTable findTable(final String tableName, final Supplier<ShardingSphereDatabase> database, final Supplier<Optional<ShardingSphereSchema>> schema) {
+        ShardingSphereTable result = schema.get().map(optional -> optional.getTable(tableName)).orElse(null);
+        return null == result ? database.get().getSchema("system_tables").getTable(tableName) : result;
     }
     
     private void processParameters(final SQLStatementContext sqlStatementContext, final Supplier<ShardingSphereDatabase> database, final Supplier<Optional<ShardingSphereSchema>> schema,
@@ -370,7 +381,7 @@ public final class FirebirdPrepareStatementCommandExecutor implements CommandExe
             processColumn(describeColumns, requestedItems, table, column, each.getOwner().map(OwnerSegment::getIdentifier).orElse(null), each.getIdentifier(), ++columnCount);
         }
         for (int i = 0; i < paramsCount - affectedColumns.size(); i++) {
-            processCustomColumn(null, null, null, 12, describeColumns, requestedItems, ++columnCount);
+            processCustomColumn(null, null, null, 12, null, describeColumns, requestedItems, ++columnCount);
         }
     }
     
@@ -466,16 +477,22 @@ public final class FirebirdPrepareStatementCommandExecutor implements CommandExe
         return false;
     }
     
-    private void processExpressionProjection(final ExpressionProjection expr, final Collection<FirebirdReturnColumnPacket> describeColumns, final Collection<FirebirdSQLInfoPacketType> requestedItems,
+    private void processExpressionProjection(final ExpressionProjection expr, final SQLStatementContext sqlStatementContext,
+                                             final Supplier<ShardingSphereDatabase> database, final Supplier<Optional<ShardingSphereSchema>> schema,
+                                             final Collection<FirebirdReturnColumnPacket> describeColumns, final Collection<FirebirdSQLInfoPacketType> requestedItems,
                                              final int columnCount) {
         ExpressionSegment exprSegment = expr.getExpressionSegment().getExpr();
         if (exprSegment instanceof FunctionSegment) {
             String functionName = ((FunctionSegment) exprSegment).getFunctionName();
-            processCustomColumn(null, functionName, expr.getAlias().orElse(null), getFunctionType(functionName), describeColumns, requestedItems, columnCount);
+            int dataType = getFunctionType(functionName);
+            processCustomColumn(null, getFunctionColumnName(functionName), expr.getAlias().orElse(null), dataType,
+                    getFunctionColumnLength(functionName, dataType), describeColumns, requestedItems, columnCount);
         } else if (exprSegment instanceof BinaryOperationExpression) {
-            String operationName = getOperationName(((BinaryOperationExpression) exprSegment).getOperator());
-            int operationType = getOperationType(((BinaryOperationExpression) exprSegment).getOperator());
-            processCustomColumn(null, operationName, expr.getAlias().orElse(null), operationType, describeColumns, requestedItems, columnCount);
+            BinaryOperationExpression binary = (BinaryOperationExpression) exprSegment;
+            String operationName = getOperationName(binary.getOperator());
+            int operationType = getOperationType(binary.getOperator());
+            Integer columnLength = "||".equals(binary.getOperator()) ? getConcatenationLength(binary, sqlStatementContext, database, schema) : null;
+            processCustomColumn(null, operationName, expr.getAlias().orElse(null), operationType, columnLength, describeColumns, requestedItems, columnCount);
         } else if (exprSegment instanceof LiteralExpressionSegment) {
             Object value = ((LiteralExpressionSegment) exprSegment).getLiterals();
             int type = Types.NULL;
@@ -492,12 +509,74 @@ public final class FirebirdPrepareStatementCommandExecutor implements CommandExe
         }
     }
     
+    private String getFunctionColumnName(final String functionName) {
+        String name = functionName.toLowerCase(Locale.ENGLISH);
+        if ("current_user".equals(name) || "user".equals(name)) {
+            return "USER";
+        }
+        return "current_role".equals(name) ? "ROLE" : functionName;
+    }
+    
+    @Nullable
+    private Integer getFunctionColumnLength(final String functionName, final int dataType) {
+        String name = functionName.toLowerCase(Locale.ENGLISH);
+        if ("current_user".equals(name) || "user".equals(name) || "current_role".equals(name)) {
+            return USERNAME_COLUMN_LENGTH;
+        }
+        return Types.VARCHAR == dataType ? DEFAULT_VARCHAR_LENGTH : null;
+    }
+    
+    private int getConcatenationLength(final BinaryOperationExpression expression, final SQLStatementContext sqlStatementContext,
+                                       final Supplier<ShardingSphereDatabase> database, final Supplier<Optional<ShardingSphereSchema>> schema) {
+        int leftLength = resolveTextLength(expression.getLeft(), sqlStatementContext, database, schema);
+        int rightLength = resolveTextLength(expression.getRight(), sqlStatementContext, database, schema);
+        return Math.min(leftLength + rightLength, MAX_CONCATENATION_LENGTH);
+    }
+    
+    private int resolveTextLength(final ExpressionSegment expression, final SQLStatementContext sqlStatementContext,
+                                  final Supplier<ShardingSphereDatabase> database, final Supplier<Optional<ShardingSphereSchema>> schema) {
+        if (expression instanceof LiteralExpressionSegment) {
+            Object value = ((LiteralExpressionSegment) expression).getLiterals();
+            return value instanceof String ? getStringLiteralLength((String) value) : DEFAULT_VARCHAR_LENGTH;
+        }
+        if (expression instanceof ColumnSegment) {
+            return resolveColumnTextLength((ColumnSegment) expression, sqlStatementContext, database, schema);
+        }
+        if (expression instanceof FunctionSegment) {
+            FunctionSegment function = (FunctionSegment) expression;
+            Integer length = getFunctionColumnLength(function.getFunctionName(), getFunctionType(function.getFunctionName()));
+            return null == length ? DEFAULT_VARCHAR_LENGTH : length;
+        }
+        if (expression instanceof BinaryOperationExpression) {
+            BinaryOperationExpression binary = (BinaryOperationExpression) expression;
+            return "||".equals(binary.getOperator()) ? getConcatenationLength(binary, sqlStatementContext, database, schema) : DEFAULT_VARCHAR_LENGTH;
+        }
+        return DEFAULT_VARCHAR_LENGTH;
+    }
+    
+    private int resolveColumnTextLength(final ColumnSegment column, final SQLStatementContext sqlStatementContext,
+                                        final Supplier<ShardingSphereDatabase> database, final Supplier<Optional<ShardingSphereSchema>> schema) {
+        ColumnSegmentBoundInfo boundInfo = column.getColumnBoundInfo();
+        String tableName = null == boundInfo || null == boundInfo.getOriginalTable() || boundInfo.getOriginalTable().getValue().isEmpty()
+                ? getTableNames(sqlStatementContext).stream().findFirst().orElse(null)
+                : boundInfo.getOriginalTable().getValue();
+        if (null == tableName) {
+            return DEFAULT_VARCHAR_LENGTH;
+        }
+        ShardingSphereTable table = findTable(tableName, database, schema);
+        String columnName = null == boundInfo || null == boundInfo.getOriginalColumn() ? column.getIdentifier().getValue() : boundInfo.getOriginalColumn().getValue();
+        ShardingSphereColumn resolved = null == table ? null : table.getColumn(columnName);
+        Integer length = null == table || null == resolved ? null : resolveColumnLength(table, resolved);
+        return null == length ? DEFAULT_VARCHAR_LENGTH : length;
+    }
+    
     private int getFunctionType(final String functionName) {
         // TODO add proper coalesce and other conditional functions return types
         switch (functionName.toLowerCase(Locale.ENGLISH)) {
             case "substring":
             case "current_role":
             case "current_user":
+            case "user":
             case "coalesce":
                 return Types.VARCHAR;
             case "gen_id":
@@ -536,10 +615,13 @@ public final class FirebirdPrepareStatementCommandExecutor implements CommandExe
     }
     
     private void processCustomColumn(final String tableName, final String columnName, final IdentifierValue columnAlias, final int dataType,
-                                     final Collection<FirebirdReturnColumnPacket> describeColumns, final Collection<FirebirdSQLInfoPacketType> requestedItems, final int columnCount) {
+                                     final Integer customColumnLength, final Collection<FirebirdReturnColumnPacket> describeColumns,
+                                     final Collection<FirebirdSQLInfoPacketType> requestedItems, final int columnCount) {
         ShardingSphereTable table = new ShardingSphereTable(tableName, Collections.emptyList(), Collections.emptyList(), Collections.emptyList());
         ShardingSphereColumn column = new ShardingSphereColumn(columnName, dataType, false, false, true, true, false, false);
-        processColumn(describeColumns, requestedItems, table, column, null, columnAlias, columnCount);
+        String columnAliasString = null == columnAlias ? column.getName() : columnAlias.getValue();
+        String owner = connectionSession.getConnectionContext().getGrantee().getUsername();
+        describeColumns.add(new FirebirdReturnColumnPacket(requestedItems, columnCount, table, column, null, columnAliasString, owner, customColumnLength, false, null));
     }
     
     private void processColumn(final Collection<FirebirdReturnColumnPacket> describeColumns, final Collection<FirebirdSQLInfoPacketType> requestedItems, final ShardingSphereTable table,
