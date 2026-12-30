@@ -24,16 +24,20 @@ import org.apache.shardingsphere.database.protocol.payload.PacketPayload;
 import org.firebirdsql.gds.ISCConstants;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.ArgumentCaptor;
 import org.mockito.InOrder;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 import java.sql.SQLException;
+import java.util.Arrays;
 import java.util.Locale;
 
 import static org.hamcrest.MatcherAssert.assertThat;
 import static org.hamcrest.Matchers.is;
+import static org.mockito.Mockito.atLeastOnce;
 import static org.mockito.Mockito.inOrder;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoMoreInteractions;
 
 @ExtendWith(MockitoExtension.class)
@@ -113,6 +117,19 @@ class FirebirdStatusVectorTest {
         inOrder.verify(payload).writeInt4(ISCConstants.isc_arg_number);
         inOrder.verify(payload).writeInt4(1);
         inOrder.verify(payload).writeInt4(ISCConstants.isc_arg_end);
+        verifyNoMoreInteractions(payload);
+    }
+    
+    @Test
+    void assertWriteUnsupportedBLRVersionWithNativeStatusEntries() {
+        FirebirdStatusVector vector = new FirebirdStatusVector(new FirebirdSQLException(FirebirdVendorError.UNSUPPORTED_BLR_VERSION, 4, 5, 3));
+        assertThat(vector.getGdsCode(), is(ISCConstants.isc_wroblrver2));
+        vector.write((PacketPayload) payload);
+        ArgumentCaptor<Integer> actual = ArgumentCaptor.forClass(Integer.class);
+        verify(payload, atLeastOnce()).writeInt4(actual.capture());
+        assertThat(actual.getAllValues(), is(Arrays.asList(ISCConstants.isc_arg_gds, ISCConstants.isc_dsql_error, ISCConstants.isc_arg_gds,
+                ISCConstants.isc_sqlerr, ISCConstants.isc_arg_number, -804, ISCConstants.isc_arg_gds, ISCConstants.isc_wroblrver2,
+                ISCConstants.isc_arg_number, 4, ISCConstants.isc_arg_number, 5, ISCConstants.isc_arg_number, 3, ISCConstants.isc_arg_end)));
         verifyNoMoreInteractions(payload);
     }
     
