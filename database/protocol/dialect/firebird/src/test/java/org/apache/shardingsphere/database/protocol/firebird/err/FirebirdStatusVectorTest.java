@@ -132,6 +132,13 @@ class FirebirdStatusVectorTest {
     }
     
     @Test
+    void assertFeatureNotSupportedKeepsWishListCode() {
+        FirebirdStatusVector actual = new FirebirdStatusVector(new FirebirdSQLException(FirebirdVendorError.FEATURE_NOT_SUPPORTED));
+        assertThat(actual.getGdsCode(), is(ISCConstants.isc_wish_list));
+        assertThat(actual.getErrorMessage(), is("feature is not supported"));
+    }
+    
+    @Test
     void assertWriteOmitsArgumentWhenMessageIsEmpty() {
         FirebirdStatusVector vector = new FirebirdStatusVector(new SQLException("", "28000", ISCConstants.isc_login));
         vector.write(payload);

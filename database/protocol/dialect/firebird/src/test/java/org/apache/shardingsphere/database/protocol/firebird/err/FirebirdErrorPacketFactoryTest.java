@@ -22,6 +22,7 @@ import org.apache.shardingsphere.database.exception.core.exception.syntax.databa
 import org.apache.shardingsphere.database.exception.firebird.exception.protocol.BatchTooBigException;
 import org.apache.shardingsphere.database.exception.firebird.exception.protocol.InvalidBatchHandleException;
 import org.apache.shardingsphere.database.protocol.firebird.packet.generic.FirebirdGenericResponsePacket;
+import org.apache.shardingsphere.infra.exception.generic.UnsupportedSQLOperationException;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
@@ -50,6 +51,7 @@ class FirebirdErrorPacketFactoryTest {
                 Arguments.of("access_denied_exception", new AccessDeniedException("root", "127.0.0.1", true), 335544472, ""),
                 Arguments.of("batch_too_big_exception", new BatchTooBigException(42, 1L, 8L, 8L), 335545198, ""),
                 Arguments.of("invalid_batch_handle_exception", new InvalidBatchHandleException(42), 335545159, ""),
+                Arguments.of("unsupported_sql_operation_exception", new UnsupportedSQLOperationException("unsupported SQL statement `CreateRoleStatement`"), 335544378, "feature is not supported"),
                 Arguments.of("non_firebird_error_code", new SQLException("Invalid error", "HY000", 123), 335544382, "Invalid error"));
     }
 }
