@@ -59,6 +59,7 @@ import org.mockito.junit.jupiter.MockitoSettings;
 import org.mockito.quality.Strictness;
 
 import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
 import java.util.Collections;
 import java.util.LinkedList;
 import java.util.List;
@@ -380,13 +381,14 @@ class FirebirdPacketCodecEngineTest {
     }
     
     @Test
-    void assertDecodeBatchMessageWithoutRegisteredBatchStatementSendsErrorResponse() {
+    void assertDecodeBatchMessageWithoutRegisteredBatchStatementDoesNotCloseConnection() {
         FirebirdBatchRegistry.getInstance().registerConnection(BATCH_CONNECTION_ID);
         ByteBuf in = buildBatchMessage(999, 100);
         List<Object> out = new LinkedList<>();
         codecEngine.decode(context, in, out);
-        assertTrue(out.isEmpty());
-        assertThat(captureErrorResponse().getErrorCode(), is(335545159));
+        assertThat(out.size(), is(1));
+        assertThat(createBatchSendMessagePacket((ByteBuf) out.iterator().next()).getStatementHandle(), is(999));
+        verify(context.channel(), never()).writeAndFlush(any());
     }
     
     @Test
@@ -413,6 +415,66 @@ class FirebirdPacketCodecEngineTest {
         assertTrue(out.isEmpty());
         assertThat(getPendingPacketType(), is(FirebirdCommandPacketType.BATCH_MSG));
         assertThat(getPendingMessages().size(), is(1));
+    }
+    
+    @Test
+    void assertDecodeCoalescedBatchMessageAndSyncAfterBatchRelease() {
+        setUpBatchContext();
+        FirebirdBatchRegistry.getInstance().unregisterBatchStatement(BATCH_CONNECTION_ID, BATCH_STATEMENT_HANDLE);
+        ByteBuf in = Unpooled.wrappedUnmodifiableBuffer(buildBatchMessage(BATCH_STATEMENT_HANDLE, 100),
+                Unpooled.buffer().writeInt(FirebirdCommandPacketType.BATCH_SYNC.getValue()));
+        List<Object> actual = new ArrayList<>(2);
+        try {
+            codecEngine.decode(context, in, actual);
+            verify(context.channel(), never()).writeAndFlush(any());
+            assertThat(actual.size(), is(2));
+            assertThat(((ByteBuf) actual.get(0)).getInt(0), is(FirebirdCommandPacketType.BATCH_MSG.getValue()));
+            assertThat(((ByteBuf) actual.get(0)).readableBytes(), is(20));
+            assertThat(((ByteBuf) actual.get(1)).getInt(0), is(FirebirdCommandPacketType.BATCH_SYNC.getValue()));
+            assertNull(getPendingPacketType());
+            assertTrue(getPendingMessages().isEmpty());
+        } finally {
+            for (Object each : actual) {
+                ((ByteBuf) each).release();
+            }
+            in.release();
+        }
+    }
+    
+    @Test
+    void assertDecodeBatchMessageSplitAfterBatchRelease() {
+        setUpBatchContext();
+        FirebirdBatchRegistry.getInstance().unregisterBatchStatement(BATCH_CONNECTION_ID, BATCH_STATEMENT_HANDLE);
+        ByteBuf all = Unpooled.wrappedUnmodifiableBuffer(buildBatchMessage(BATCH_STATEMENT_HANDLE, 100),
+                Unpooled.buffer().writeInt(FirebirdCommandPacketType.BATCH_SYNC.getValue()));
+        ByteBuf firstFrame = all.readRetainedSlice(16);
+        List<Object> firstOut = new ArrayList<>(2);
+        List<Object> secondOut = new ArrayList<>(2);
+        ByteBuf secondFrame = null;
+        try {
+            codecEngine.decode(context, firstFrame, firstOut);
+            assertTrue(firstOut.isEmpty());
+            assertThat(getPendingPacketType(), is(FirebirdCommandPacketType.BATCH_MSG));
+            secondFrame = all.readRetainedSlice(all.readableBytes());
+            codecEngine.decode(context, secondFrame, secondOut);
+            assertThat(secondOut.size(), is(2));
+            assertThat(((ByteBuf) secondOut.get(0)).getInt(0), is(FirebirdCommandPacketType.BATCH_MSG.getValue()));
+            assertThat(((ByteBuf) secondOut.get(1)).getInt(0), is(FirebirdCommandPacketType.BATCH_SYNC.getValue()));
+            assertNull(getPendingPacketType());
+            assertTrue(getPendingMessages().isEmpty());
+        } finally {
+            for (Object each : firstOut) {
+                ((ByteBuf) each).release();
+            }
+            for (Object each : secondOut) {
+                ((ByteBuf) each).release();
+            }
+            firstFrame.release();
+            if (null != secondFrame) {
+                secondFrame.release();
+            }
+            all.release();
+        }
     }
     
     @Test
