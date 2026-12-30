@@ -567,6 +567,7 @@ public final class FirebirdDMLStatementVisitor extends FirebirdStatementVisitor 
     }
     
     @Override
+    @SuppressWarnings("unchecked")
     public ASTNode visitTableFactor(final TableFactorContext ctx) {
         if (null != ctx.subquery()) {
             SelectStatement subquery = (SelectStatement) visit(ctx.subquery());
@@ -574,6 +575,9 @@ public final class FirebirdDMLStatementVisitor extends FirebirdStatementVisitor 
             SubqueryTableSegment result = new SubqueryTableSegment(ctx.start.getStartIndex(), ctx.stop.getStopIndex(), subquerySegment);
             if (null != ctx.alias()) {
                 result.setAlias((AliasSegment) visit(ctx.alias()));
+            }
+            if (null != ctx.columnNames()) {
+                result.getColumns().addAll(((CollectionValue<ColumnSegment>) visit(ctx.columnNames())).getValue());
             }
             return result;
         }

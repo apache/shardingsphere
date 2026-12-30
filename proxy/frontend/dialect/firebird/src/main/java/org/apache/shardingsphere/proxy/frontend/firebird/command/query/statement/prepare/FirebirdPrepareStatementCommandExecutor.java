@@ -242,10 +242,11 @@ public final class FirebirdPrepareStatementCommandExecutor implements CommandExe
         int columnCount = 0;
         for (Projection each : getProjections(sqlStatementContext, database, schema)) {
             if (each instanceof ColumnProjection) {
-                String tableName = ((ColumnProjection) each).getOriginalTable().getValue();
+                ColumnProjection columnProjection = (ColumnProjection) each;
+                String tableName = columnProjection.getOriginalTable().getValue();
                 ShardingSphereTable table = getTable(tableName.isEmpty() ? getTableNames(sqlStatementContext).iterator().next() : tableName, database, schema);
-                ShardingSphereColumn column = table.getColumn(((ColumnProjection) each).getOriginalColumn().getValue());
-                processColumn(describeColumns, requestedItems, table, column, ((ColumnProjection) each).getOwner().orElse(null), each.getAlias().orElse(null), ++columnCount);
+                ShardingSphereColumn column = table.getColumn(columnProjection.getOriginalColumn().getValue());
+                processColumn(describeColumns, requestedItems, table, column, columnProjection.getOwner().orElse(null), columnProjection.getAlias().orElse(columnProjection.getName()), ++columnCount);
             } else if (each instanceof ExpressionProjection) {
                 processExpressionProjection((ExpressionProjection) each, describeColumns, requestedItems, ++columnCount);
             } else if (each instanceof AggregationProjection) {
@@ -262,18 +263,17 @@ public final class FirebirdPrepareStatementCommandExecutor implements CommandExe
                                                   final Supplier<Optional<ShardingSphereSchema>> schema) {
         if (sqlStatementContext instanceof SelectStatementContext) {
             SelectStatementContext selectStatementContext = (SelectStatementContext) sqlStatementContext;
-            if (!(selectStatementContext.getSqlStatement().getFrom().orElse(null) instanceof SubqueryTableSegment)
-                    && selectStatementContext.getProjectionsContext().containsUnexpandedShorthandProjection()) {
-                return resolveUnexpandedShorthandProjections(selectStatementContext, database, schema);
-            }
-            if (selectStatementContext.getSubqueryContexts().isEmpty() || !(selectStatementContext.getSqlStatement().getFrom().orElse(null) instanceof SubqueryTableSegment)) {
+            if (!selectStatementContext.getProjectionsContext().containsUnexpandedShorthandProjection()) {
                 return selectStatementContext.getProjectionsContext().getExpandProjections();
             }
-            Collection<Projection> result = new LinkedList<>();
-            for (SelectStatementContext each : selectStatementContext.getSubqueryContexts().values()) {
-                result.addAll(each.getProjectionsContext().getExpandProjections());
+            if (selectStatementContext.getSqlStatement().getFrom().orElse(null) instanceof SubqueryTableSegment) {
+                Collection<Projection> result = new LinkedList<>();
+                for (SelectStatementContext each : selectStatementContext.getSubqueryContexts().values()) {
+                    result.addAll(each.getProjectionsContext().getExpandProjections());
+                }
+                return result;
             }
-            return result;
+            return resolveUnexpandedShorthandProjections(selectStatementContext, database, schema);
         }
         if (null == returningSegment) {
             return Collections.emptyList();

@@ -42,4 +42,5 @@
     <sql-case id="select_sub_query_with_top_and_column_alias" value="SELECT [Limit1].[AccountID] AS [AccountID] FROM (SELECT TOP (1) [AccountID] AS [AccountID] FROM [Account]) AS [Limit1]" db-types="SQLServer"/>
     <sql-case id="select_sub_query_with_alias" value="SELECT B.* FROM (SELECT A.* FROM (SELECT * FROM ACT_DEPLOY_FORM WHERE FORM_KEY = 1) AS A) AS B" db-types="Oracle"/>
     <sql-case id="select_oracle_full_width_symbols_with_subquery" value="SELECT DECODE（COUNT（t.item_id），0，0，1） FROM t_order_item t WHERE t.user_id ＝ （SELECT u.user_id FROM t_user u WHERE u.user_name = ? AND u.status ＝ 1） AND t.quantity ＋ 1 ＞ 0" db-types="Oracle" case-types="PLACEHOLDER" />
+    <sql-case id="select_firebird_derived_table_column_list" value="SELECT D.A FROM (SELECT ID FROM T_PLAIN) AS D (A)" db-types="Firebird" />
 </sql-cases>
