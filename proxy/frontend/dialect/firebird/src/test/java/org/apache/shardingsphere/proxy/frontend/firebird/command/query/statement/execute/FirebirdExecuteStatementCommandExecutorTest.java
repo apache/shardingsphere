@@ -36,6 +36,8 @@ import org.apache.shardingsphere.database.protocol.firebird.packet.generic.Fireb
 import org.apache.shardingsphere.database.protocol.firebird.packet.generic.FirebirdSQLResponsePacket;
 import org.apache.shardingsphere.database.protocol.firebird.payload.FirebirdPacketPayload;
 import org.apache.shardingsphere.database.protocol.packet.DatabasePacket;
+import org.apache.shardingsphere.infra.binder.context.segment.table.TablesContext;
+import org.apache.shardingsphere.infra.binder.context.statement.SQLStatementContext;
 import org.apache.shardingsphere.infra.binder.context.statement.type.dml.SelectStatementContext;
 import org.apache.shardingsphere.infra.binder.context.statement.type.dml.UpdateStatementContext;
 import org.apache.shardingsphere.infra.config.props.ConfigurationProperties;
@@ -74,6 +76,8 @@ import org.apache.shardingsphere.proxy.frontend.firebird.command.query.transacti
 import org.apache.shardingsphere.proxy.frontend.firebird.command.query.transaction.FirebirdTransactionIdGenerator;
 import org.apache.shardingsphere.sql.parser.statement.core.statement.type.dml.SelectStatement;
 import org.apache.shardingsphere.sql.parser.statement.core.statement.type.dml.UpdateStatement;
+import org.apache.shardingsphere.sql.parser.statement.core.statement.type.tcl.CommitStatement;
+import org.apache.shardingsphere.sql.parser.statement.core.statement.type.tcl.RollbackStatement;
 import org.apache.shardingsphere.test.infra.framework.extension.mock.AutoMockExtension;
 import org.apache.shardingsphere.test.infra.framework.extension.mock.ConstructionMockSettings;
 import org.apache.shardingsphere.test.infra.framework.extension.mock.StaticMockSettings;
@@ -103,6 +107,7 @@ import static org.hamcrest.Matchers.isA;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
@@ -167,6 +172,20 @@ class FirebirdExecuteStatementCommandExecutorTest {
         registry.addPreparedStatement(1, new FirebirdServerPreparedStatement("SELECT * FROM tbl", selectContext, new HintValueContext()));
         when(updateContext.getSqlStatement()).thenReturn(UpdateStatement.builder().databaseType(DATABASE_TYPE).build());
         registry.addPreparedStatement(2, new FirebirdServerPreparedStatement("UPDATE tbl SET col=1", updateContext, new HintValueContext()));
+        TablesContext tablesContext = mock(TablesContext.class);
+        when(tablesContext.getDatabaseNames()).thenReturn(Collections.emptyList());
+        SQLStatementContext commitContext = mock(SQLStatementContext.class);
+        when(commitContext.getTablesContext()).thenReturn(tablesContext);
+        when(commitContext.getSqlStatement()).thenReturn(new CommitStatement(DATABASE_TYPE));
+        registry.addPreparedStatement(3, new FirebirdServerPreparedStatement("COMMIT", commitContext, new HintValueContext()));
+        SQLStatementContext rollbackContext = mock(SQLStatementContext.class);
+        when(rollbackContext.getTablesContext()).thenReturn(tablesContext);
+        when(rollbackContext.getSqlStatement()).thenReturn(new RollbackStatement(DATABASE_TYPE));
+        registry.addPreparedStatement(4, new FirebirdServerPreparedStatement("ROLLBACK", rollbackContext, new HintValueContext()));
+        SQLStatementContext rollbackToSavepointContext = mock(SQLStatementContext.class);
+        when(rollbackToSavepointContext.getTablesContext()).thenReturn(tablesContext);
+        when(rollbackToSavepointContext.getSqlStatement()).thenReturn(new RollbackStatement(DATABASE_TYPE, "sp"));
+        registry.addPreparedStatement(5, new FirebirdServerPreparedStatement("ROLLBACK TO SAVEPOINT sp", rollbackToSavepointContext, new HintValueContext()));
     }
     
     @AfterEach
@@ -195,6 +214,35 @@ class FirebirdExecuteStatementCommandExecutorTest {
         executor = new FirebirdExecuteStatementCommandExecutor(packet, connectionSession);
         assertThrows(InvalidTransactionHandleException.class, executor::execute);
         verify(connectionSession).finishPreparedStatementCache();
+    }
+    
+    @Test
+    void assertSqlCommitClosesTransactionHandle() throws SQLException {
+        assertTransactionClosedAfterSqlStatement(3);
+    }
+    
+    @Test
+    void assertSqlRollbackClosesTransactionHandle() throws SQLException {
+        assertTransactionClosedAfterSqlStatement(4);
+    }
+    
+    private void assertTransactionClosedAfterSqlStatement(final int statementId) throws SQLException {
+        when(packet.getStatementId()).thenReturn(statementId);
+        when(proxyBackendHandler.execute()).thenReturn(new UpdateResponseHeader(UpdateStatement.builder().databaseType(DATABASE_TYPE).build()));
+        when(ProxyBackendHandlerFactory.newInstance(eq(DATABASE_TYPE), any(QueryContext.class), eq(connectionSession), eq(true))).thenReturn(proxyBackendHandler);
+        Collection<DatabasePacket> actual = new FirebirdExecuteStatementCommandExecutor(packet, connectionSession).execute();
+        assertThat(actual.iterator().next(), isA(FirebirdGenericResponsePacket.class));
+        assertFalse(FirebirdTransactionIdGenerator.getInstance().isTransactionActive(CONNECTION_ID, transactionId));
+        assertThrows(InvalidTransactionHandleException.class, () -> new FirebirdExecuteStatementCommandExecutor(packet, connectionSession).execute());
+    }
+    
+    @Test
+    void assertSqlRollbackToSavepointKeepsTransactionHandle() throws SQLException {
+        when(packet.getStatementId()).thenReturn(5);
+        when(proxyBackendHandler.execute()).thenReturn(new UpdateResponseHeader(UpdateStatement.builder().databaseType(DATABASE_TYPE).build()));
+        when(ProxyBackendHandlerFactory.newInstance(eq(DATABASE_TYPE), any(QueryContext.class), eq(connectionSession), eq(true))).thenReturn(proxyBackendHandler);
+        new FirebirdExecuteStatementCommandExecutor(packet, connectionSession).execute();
+        assertTrue(FirebirdTransactionIdGenerator.getInstance().isTransactionActive(CONNECTION_ID, transactionId));
     }
     
     @Test
