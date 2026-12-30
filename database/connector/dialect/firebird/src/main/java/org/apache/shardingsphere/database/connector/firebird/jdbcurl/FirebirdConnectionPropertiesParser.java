@@ -33,19 +33,26 @@ import java.util.Properties;
  */
 public final class FirebirdConnectionPropertiesParser implements ConnectionPropertiesParser {
     
-    @SneakyThrows({SQLException.class, GDSException.class})
     @Override
     public ConnectionProperties parse(final String url, final String username, final String catalog) {
-        DbAttachInfo dbAttachInfo = DbAttachInfo.parseConnectString(GDSFactory.getDatabasePath(GDSFactory.getTypeForProtocol(url), url));
-        String attachObjectName = dbAttachInfo.getAttachObjectName();
-        String databaseName = attachObjectName.contains("?") ? attachObjectName.split("\\?")[0] : attachObjectName;
-        Properties queryProps = new Properties();
-        queryProps.putAll(FBDriver.normalizeProperties(url, new Properties()));
-        return new ConnectionProperties(dbAttachInfo.getServerName(), dbAttachInfo.getPortNumber(), databaseName, null, queryProps);
+        return FirebirdJdbcUrlParser.parse(url);
     }
     
     @Override
     public String getDatabaseType() {
         return "Firebird";
+    }
+    
+    private static final class FirebirdJdbcUrlParser {
+        
+        @SneakyThrows({SQLException.class, GDSException.class})
+        private static ConnectionProperties parse(final String url) {
+            DbAttachInfo dbAttachInfo = DbAttachInfo.parseConnectString(GDSFactory.getDatabasePath(GDSFactory.getTypeForProtocol(url), url));
+            String attachObjectName = dbAttachInfo.getAttachObjectName();
+            String databaseName = attachObjectName.contains("?") ? attachObjectName.split("\\?")[0] : attachObjectName;
+            Properties queryProps = new Properties();
+            queryProps.putAll(FBDriver.normalizeProperties(url, new Properties()));
+            return new ConnectionProperties(dbAttachInfo.getServerName(), dbAttachInfo.getPortNumber(), databaseName, null, queryProps);
+        }
     }
 }

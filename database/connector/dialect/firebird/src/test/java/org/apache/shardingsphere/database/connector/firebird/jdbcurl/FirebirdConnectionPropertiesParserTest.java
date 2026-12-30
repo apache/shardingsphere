@@ -32,18 +32,56 @@ import org.junit.jupiter.params.provider.ArgumentsProvider;
 import org.junit.jupiter.params.provider.ArgumentsSource;
 import org.junit.jupiter.params.support.ParameterDeclarations;
 
+import java.io.File;
+import java.io.IOException;
+import java.lang.reflect.Method;
+import java.net.URL;
+import java.net.URLClassLoader;
 import java.sql.SQLNonTransientConnectionException;
 import java.util.Properties;
 import java.util.stream.Stream;
 
 import static org.hamcrest.MatcherAssert.assertThat;
 import static org.hamcrest.Matchers.is;
+import static org.hamcrest.Matchers.sameInstance;
 import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
 class FirebirdConnectionPropertiesParserTest {
     
     private final ConnectionPropertiesParser parser = DatabaseTypedSPILoader.getService(ConnectionPropertiesParser.class, TypedSPILoader.getService(DatabaseType.class, "Firebird"));
+    
+    @Test
+    void assertLoadWithoutFirebirdJdbcDriver() throws IOException, ReflectiveOperationException {
+        String[] classPathEntries = System.getProperty("surefire.test.class.path", System.getProperty("java.class.path")).split(File.pathSeparator);
+        URL[] classPathUrls = new URL[classPathEntries.length];
+        for (int i = 0; i < classPathEntries.length; i++) {
+            classPathUrls[i] = new File(classPathEntries[i]).toURI().toURL();
+        }
+        ClassLoader originalClassLoader = Thread.currentThread().getContextClassLoader();
+        try (URLClassLoader classLoader = new URLClassLoader(classPathUrls, ClassLoader.getSystemClassLoader().getParent()) {
+            
+            @Override
+            protected Class<?> loadClass(final String name, final boolean resolve) throws ClassNotFoundException {
+                if (name.startsWith("org.firebirdsql.")) {
+                    throw new ClassNotFoundException(name);
+                }
+                return super.loadClass(name, resolve);
+            }
+        }) {
+            Thread.currentThread().setContextClassLoader(classLoader);
+            assertThrows(ClassNotFoundException.class, () -> classLoader.loadClass("org.firebirdsql.gds.GDSException"));
+            Class<?> databaseTypeClass = classLoader.loadClass(DatabaseType.class.getName());
+            Class<?> parserClass = classLoader.loadClass(ConnectionPropertiesParser.class.getName());
+            Method getServiceMethod = classLoader.loadClass(TypedSPILoader.class.getName()).getMethod("getService", Class.class, Object.class);
+            Object firebirdDatabaseType = getServiceMethod.invoke(null, databaseTypeClass, "Firebird");
+            Object actual = getServiceMethod.invoke(null, parserClass, firebirdDatabaseType);
+            assertThat(actual.getClass().getName(), is(FirebirdConnectionPropertiesParser.class.getName()));
+            assertThat(actual.getClass().getClassLoader(), sameInstance(classLoader));
+        } finally {
+            Thread.currentThread().setContextClassLoader(originalClassLoader);
+        }
+    }
     
     @ParameterizedTest(name = "{0}")
     @ArgumentsSource(NewConstructorTestCaseArgumentsProvider.class)
