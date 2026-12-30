@@ -41,7 +41,7 @@ public enum FirebirdSQLInfoReturnValue {
     START_TRANS(9),
     COMMIT(10),
     ROLLBACK(11),
-    SELECT_FOR_UPD(12),
+    SELECT_FOR_UPD(12, true, true),
     SET_GENERATOR(13),
     SAVEPOINT(14);
     

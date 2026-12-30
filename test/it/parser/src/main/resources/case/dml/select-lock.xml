@@ -371,4 +371,35 @@
             <column-item name="order_id" order-direction="DESC" start-index="68" stop-index="75" />
         </order-by>
     </select>
+    <select sql-case-id="select_lock_with_for_update_firebird">
+        <projections start-index="7" stop-index="7">
+            <shorthand-projection start-index="7" stop-index="7" />
+        </projections>
+        <from start-index="14" stop-index="20">
+            <simple-table name="t_order" start-index="14" stop-index="20" />
+        </from>
+        <lock start-index="22" stop-index="31" />
+    </select>
+
+    <select sql-case-id="select_lock_with_for_update_of_firebird">
+        <projections start-index="7" stop-index="14">
+            <column-projection name="order_id" start-index="7" stop-index="14" />
+        </projections>
+        <from start-index="21" stop-index="27">
+            <simple-table name="t_order" start-index="21" stop-index="27" />
+        </from>
+        <lock start-index="29" stop-index="60">
+            <column name="order_id" start-index="43" stop-index="50" />
+        </lock>
+    </select>
+
+    <select sql-case-id="select_lock_with_lock_skip_locked_firebird">
+        <projections start-index="7" stop-index="7">
+            <shorthand-projection start-index="7" stop-index="7" />
+        </projections>
+        <from start-index="14" stop-index="20">
+            <simple-table name="t_order" start-index="14" stop-index="20" />
+        </from>
+        <lock start-index="22" stop-index="42" />
+    </select>
 </sql-parser-test-cases>

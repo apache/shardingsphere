@@ -36,6 +36,7 @@ import org.apache.shardingsphere.sql.parser.autogen.FirebirdStatementParser.Dupl
 import org.apache.shardingsphere.sql.parser.autogen.FirebirdStatementParser.EscapedTableReferenceContext;
 import org.apache.shardingsphere.sql.parser.autogen.FirebirdStatementParser.FirstSkipClauseContext;
 import org.apache.shardingsphere.sql.parser.autogen.FirebirdStatementParser.FirstValueContext;
+import org.apache.shardingsphere.sql.parser.autogen.FirebirdStatementParser.ForUpdateClauseContext;
 import org.apache.shardingsphere.sql.parser.autogen.FirebirdStatementParser.FromClauseContext;
 import org.apache.shardingsphere.sql.parser.autogen.FirebirdStatementParser.GroupByClauseContext;
 import org.apache.shardingsphere.sql.parser.autogen.FirebirdStatementParser.HavingClauseContext;
@@ -44,6 +45,7 @@ import org.apache.shardingsphere.sql.parser.autogen.FirebirdStatementParser.Inse
 import org.apache.shardingsphere.sql.parser.autogen.FirebirdStatementParser.JoinSpecificationContext;
 import org.apache.shardingsphere.sql.parser.autogen.FirebirdStatementParser.JoinedTableContext;
 import org.apache.shardingsphere.sql.parser.autogen.FirebirdStatementParser.LimitClauseContext;
+import org.apache.shardingsphere.sql.parser.autogen.FirebirdStatementParser.LockClauseContext;
 import org.apache.shardingsphere.sql.parser.autogen.FirebirdStatementParser.MergeContext;
 import org.apache.shardingsphere.sql.parser.autogen.FirebirdStatementParser.NumberLiteralsContext;
 import org.apache.shardingsphere.sql.parser.autogen.FirebirdStatementParser.OffsetDefinitionContext;
@@ -97,6 +99,7 @@ import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.paginatio
 import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.pagination.limit.NumberLiteralLimitValueSegment;
 import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.pagination.limit.ParameterMarkerLimitValueSegment;
 import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.predicate.HavingSegment;
+import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.predicate.LockSegment;
 import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.predicate.WhereSegment;
 import org.apache.shardingsphere.sql.parser.statement.core.segment.generic.AliasSegment;
 import org.apache.shardingsphere.sql.parser.statement.core.segment.generic.OwnerSegment;
@@ -250,8 +253,41 @@ public final class FirebirdDMLStatementVisitor extends FirebirdStatementVisitor 
         if (null != withSegment) {
             result = createSelectStatementBuilder(result).with(withSegment).build();
         }
+        LockSegment lock = createLockSegment(ctx);
+        if (null != lock) {
+            result = createSelectStatementBuilder(result).lock(lock).build();
+        }
         result.addParameterMarkers(getParameterMarkerSegments());
         return result;
+    }
+    
+    private LockSegment createLockSegment(final SelectContext ctx) {
+        LockSegment forUpdate = null == ctx.forUpdateClause() ? null : (LockSegment) visit(ctx.forUpdateClause());
+        LockSegment lock = null == ctx.lockClause() ? null : (LockSegment) visit(ctx.lockClause());
+        if (null == forUpdate) {
+            return lock;
+        }
+        if (null == lock) {
+            return forUpdate;
+        }
+        LockSegment result = new LockSegment(forUpdate.getStartIndex(), lock.getStopIndex(), true);
+        result.getColumns().addAll(forUpdate.getColumns());
+        return result;
+    }
+    
+    @Override
+    public ASTNode visitForUpdateClause(final ForUpdateClauseContext ctx) {
+        LockSegment result = new LockSegment(ctx.getStart().getStartIndex(), ctx.getStop().getStopIndex(), true);
+        if (null != ctx.columnNames()) {
+            CollectionValue<ColumnSegment> columns = (CollectionValue<ColumnSegment>) visit(ctx.columnNames());
+            result.getColumns().addAll(columns.getValue());
+        }
+        return result;
+    }
+    
+    @Override
+    public ASTNode visitLockClause(final LockClauseContext ctx) {
+        return new LockSegment(ctx.getStart().getStartIndex(), ctx.getStop().getStopIndex());
     }
     
     @Override

@@ -75,6 +75,7 @@ import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.expr.Func
 import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.expr.simple.LiteralExpressionSegment;
 import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.expr.simple.ParameterMarkerExpressionSegment;
 import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.item.ProjectionSegment;
+import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.predicate.LockSegment;
 import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.predicate.WhereSegment;
 import org.apache.shardingsphere.sql.parser.statement.core.segment.generic.OwnerSegment;
 import org.apache.shardingsphere.sql.parser.statement.core.segment.generic.bound.ColumnSegmentBoundInfo;
@@ -186,7 +187,8 @@ public final class FirebirdPrepareStatementCommandExecutor implements CommandExe
     @Nullable
     private FirebirdSQLInfoReturnValue getFirebirdStatementType(final SQLStatement statement) {
         if (statement instanceof SelectStatement) {
-            return FirebirdSQLInfoReturnValue.SELECT;
+            return ((SelectStatement) statement).getLock().filter(LockSegment::isForUpdate).map(each -> FirebirdSQLInfoReturnValue.SELECT_FOR_UPD)
+                    .orElse(FirebirdSQLInfoReturnValue.SELECT);
         }
         if (statement instanceof InsertStatement) {
             returningSegment = ((InsertStatement) statement).getReturning().orElse(null);

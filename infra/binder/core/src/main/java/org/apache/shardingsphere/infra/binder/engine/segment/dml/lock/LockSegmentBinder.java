@@ -46,7 +46,7 @@ public final class LockSegmentBinder {
      */
     public static LockSegment bind(final LockSegment segment, final SQLStatementBinderContext binderContext, final Multimap<CaseInsensitiveString, TableSegmentBinderContext> tableBinderContexts,
                                    final Multimap<CaseInsensitiveString, TableSegmentBinderContext> outerTableBinderContexts) {
-        LockSegment result = new LockSegment(segment.getStartIndex(), segment.getStopIndex());
+        LockSegment result = new LockSegment(segment.getStartIndex(), segment.getStopIndex(), segment.isForUpdate());
         result.getTables().addAll(segment.getTables());
         result.getColumns().addAll(segment.getColumns().stream()
                 .map(each -> ColumnSegmentBinder.bind(each, SegmentType.LOCK, binderContext, tableBinderContexts, outerTableBinderContexts)).collect(Collectors.toList()));
