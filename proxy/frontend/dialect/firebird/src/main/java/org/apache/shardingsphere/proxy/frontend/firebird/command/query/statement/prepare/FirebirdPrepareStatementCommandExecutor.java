@@ -19,7 +19,9 @@ package org.apache.shardingsphere.proxy.frontend.firebird.command.query.statemen
 
 import com.google.common.base.Suppliers;
 import com.google.common.collect.Iterables;
+import com.google.common.collect.Maps;
 import lombok.RequiredArgsConstructor;
+import org.apache.shardingsphere.database.connector.core.metadata.database.enums.QuoteCharacter;
 import org.apache.shardingsphere.database.connector.core.type.DatabaseType;
 import org.apache.shardingsphere.database.connector.firebird.metadata.data.FirebirdBlobInfoRegistry;
 import org.apache.shardingsphere.database.connector.firebird.metadata.data.FirebirdNonFixedLengthColumnSizeRegistry;
@@ -66,21 +68,33 @@ import org.apache.shardingsphere.proxy.frontend.command.executor.CommandExecutor
 import org.apache.shardingsphere.proxy.frontend.firebird.command.query.FirebirdServerPreparedStatement;
 import org.apache.shardingsphere.proxy.frontend.firebird.command.query.statement.FirebirdStatementIdGenerator;
 import org.apache.shardingsphere.proxy.frontend.firebird.command.query.statement.FirebirdStatementResourceCleaner;
+import org.apache.shardingsphere.sql.parser.statement.core.enums.AggregationType;
 import org.apache.shardingsphere.sql.parser.statement.core.enums.TableSourceType;
 import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.ReturningSegment;
 import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.assignment.ColumnAssignmentSegment;
 import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.column.ColumnSegment;
+import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.combine.CombineSegment;
 import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.expr.BinaryOperationExpression;
 import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.expr.ExpressionSegment;
 import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.expr.FunctionSegment;
+import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.expr.complex.CommonTableExpressionSegment;
 import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.expr.simple.LiteralExpressionSegment;
 import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.expr.simple.ParameterMarkerExpressionSegment;
+import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.expr.subquery.SubqueryExpressionSegment;
+import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.item.AggregationProjectionSegment;
+import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.item.ColumnProjectionSegment;
+import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.item.ExpressionProjectionSegment;
 import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.item.ProjectionSegment;
+import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.item.ShorthandProjectionSegment;
+import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.item.SubqueryProjectionSegment;
 import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.predicate.WhereSegment;
+import org.apache.shardingsphere.sql.parser.statement.core.segment.generic.AliasAvailable;
 import org.apache.shardingsphere.sql.parser.statement.core.segment.generic.OwnerSegment;
 import org.apache.shardingsphere.sql.parser.statement.core.segment.generic.bound.ColumnSegmentBoundInfo;
+import org.apache.shardingsphere.sql.parser.statement.core.segment.generic.table.JoinTableSegment;
 import org.apache.shardingsphere.sql.parser.statement.core.segment.generic.table.SimpleTableSegment;
 import org.apache.shardingsphere.sql.parser.statement.core.segment.generic.table.SubqueryTableSegment;
+import org.apache.shardingsphere.sql.parser.statement.core.segment.generic.table.TableSegment;
 import org.apache.shardingsphere.sql.parser.statement.core.statement.SQLStatement;
 import org.apache.shardingsphere.sql.parser.statement.core.statement.type.ddl.DDLStatement;
 import org.apache.shardingsphere.sql.parser.statement.core.statement.type.ddl.database.DropDatabaseStatement;
@@ -97,17 +111,21 @@ import org.jspecify.annotations.Nullable;
 
 import java.sql.SQLException;
 import java.sql.Types;
+import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Collections;
 import java.util.Comparator;
-import java.util.HashSet;
+import java.util.Deque;
+import java.util.HashMap;
+import java.util.IdentityHashMap;
+import java.util.Iterator;
 import java.util.LinkedList;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.Optional;
 import java.util.OptionalInt;
-import java.util.Set;
 import java.util.function.Supplier;
 
 /**
@@ -155,6 +173,7 @@ public final class FirebirdPrepareStatementCommandExecutor implements CommandExe
         return packet.isValidStatementHandle() ? packet.getStatementId() : FirebirdStatementIdGenerator.getInstance().getStatementId(connectionSession.getConnectionId());
     }
     
+    @HighFrequencyInvocation
     private Collection<DatabasePacket> createResponse(final SQLStatementContext sqlStatementContext) {
         FirebirdSQLInfoReturnValue statementType = getFirebirdStatementType(sqlStatementContext.getSqlStatement());
         ShardingSpherePreconditions.checkNotNull(statementType, () -> new UnsupportedSQLOperationException(
@@ -245,119 +264,48 @@ public final class FirebirdPrepareStatementCommandExecutor implements CommandExe
         }
     }
     
-    @HighFrequencyInvocation
     private void processReturnValues(final SQLStatementContext sqlStatementContext, final Supplier<ShardingSphereDatabase> database,
                                      final Supplier<Optional<ShardingSphereSchema>> schema, final Collection<FirebirdReturnColumnPacket> describeColumns,
                                      final Collection<FirebirdSQLInfoPacketType> requestedItems) {
         int columnCount = 0;
-        Set<Integer> bigintColumns = getBigintUnionColumns(sqlStatementContext, database, schema);
+        List<UnionColumn> unionColumns = Collections.emptyList();
+        if (sqlStatementContext instanceof SelectStatementContext && ((SelectStatementContext) sqlStatementContext).isContainsCombine()) {
+            SelectStatement statement = ((SelectStatementContext) sqlStatementContext).getSqlStatement();
+            UnionTypeResolver resolver = new UnionTypeResolver(schema);
+            unionColumns = resolver.resolve(statement);
+            if (resolver.hasDerivedIntegerColumns(statement, unionColumns)) {
+                for (UnionColumn each : unionColumns) {
+                    processCustomColumn(null, each.name, null, each.type, describeColumns, requestedItems, ++columnCount);
+                }
+                return;
+            }
+        }
         for (Projection each : getProjections(sqlStatementContext, database, schema)) {
-            boolean bigint = bigintColumns.contains(columnCount);
+            int unionType = columnCount < unionColumns.size() ? unionColumns.get(columnCount).type : Types.OTHER;
             if (each instanceof ColumnProjection) {
                 String tableName = ((ColumnProjection) each).getOriginalTable().getValue();
                 ShardingSphereTable table = getTable(tableName.isEmpty() ? getTableNames(sqlStatementContext).iterator().next() : tableName, database, schema);
                 ShardingSphereColumn column = table.getColumn(((ColumnProjection) each).getOriginalColumn().getValue());
-                int type = getUnionType(column.getDataType(), bigint);
+                int type = getUnionType(column.getDataType(), unionType);
                 if (type != column.getDataType()) {
                     column = new ShardingSphereColumn(column.getName(), type, column.isPrimaryKey(), column.isGenerated(), column.isCaseSensitive(), column.isVisible(), column.isUnsigned(),
                             column.isNullable());
                 }
                 processColumn(describeColumns, requestedItems, table, column, ((ColumnProjection) each).getOwner().orElse(null), each.getAlias().orElse(null), ++columnCount);
             } else if (each instanceof ExpressionProjection) {
-                processExpressionProjection((ExpressionProjection) each, describeColumns, requestedItems, bigint, ++columnCount);
+                processExpressionProjection((ExpressionProjection) each, describeColumns, requestedItems, unionType, ++columnCount);
             } else if (each instanceof AggregationProjection) {
                 String functionName = ((AggregationProjection) each).getType().name();
-                processCustomColumn(null, functionName, each.getAlias().orElse(null), getUnionType(getFunctionType(functionName), bigint), describeColumns, requestedItems, ++columnCount);
+                processCustomColumn(null, functionName, each.getAlias().orElse(null), getUnionType(getFunctionType(functionName), unionType), describeColumns, requestedItems, ++columnCount);
             } else if (each instanceof SubqueryProjection) {
                 SubqueryProjection subquery = (SubqueryProjection) each;
-                processCustomColumn(null, subquery.getColumnName(), subquery.getAlias().orElse(null), getUnionType(Types.INTEGER, bigint), describeColumns, requestedItems, ++columnCount);
+                processCustomColumn(null, subquery.getColumnName(), subquery.getAlias().orElse(null), getUnionType(Types.INTEGER, unionType), describeColumns, requestedItems, ++columnCount);
             }
         }
     }
     
-    private Set<Integer> getBigintUnionColumns(final SQLStatementContext context, final Supplier<ShardingSphereDatabase> database, final Supplier<Optional<ShardingSphereSchema>> schema) {
-        if (!(context instanceof SelectStatementContext) || !((SelectStatementContext) context).isContainsCombine()) {
-            return Collections.emptySet();
-        }
-        Set<Integer> result = new HashSet<>();
-        SelectStatementContext select = (SelectStatementContext) context;
-        collectBigintColumns(select, database, select.getSqlStatement().getWith().isPresent() ? Optional::empty : schema, result);
-        return result;
-    }
-    
-    private void collectBigintColumns(final SelectStatementContext context, final Supplier<ShardingSphereDatabase> database, final Supplier<Optional<ShardingSphereSchema>> schema,
-                                      final Set<Integer> bigintColumns) {
-        context.getSqlStatement().getCombine().ifPresent(optional -> {
-            collectBranchBigintColumns(context.getSubqueryContexts().get(optional.getLeft().getStartIndex()), database, schema, bigintColumns);
-            collectBranchBigintColumns(context.getSubqueryContexts().get(optional.getRight().getStartIndex()), database, schema, bigintColumns);
-        });
-    }
-    
-    private void collectBranchBigintColumns(final SelectStatementContext context, final Supplier<ShardingSphereDatabase> database, final Supplier<Optional<ShardingSphereSchema>> schema,
-                                            final Set<Integer> bigintColumns) {
-        if (context.isContainsCombine()) {
-            collectBigintColumns(context, database, schema, bigintColumns);
-            return;
-        }
-        int index = 0;
-        Collection<Projection> projections = context.getProjectionsContext().getExpandProjections();
-        if (context.getProjectionsContext().containsUnexpandedShorthandProjection()) {
-            if (!(context.getSqlStatement().getFrom().orElse(null) instanceof SimpleTableSegment)) {
-                return;
-            }
-            for (String each : getTableNames(context)) {
-                if (!schema.get().map(optional -> optional.containsTable(each)).orElse(false)) {
-                    return;
-                }
-            }
-            projections = getProjections(context, database, schema);
-        }
-        for (Projection each : projections) {
-            if (isBigintProjection(each, context.getSqlStatement(), schema)) {
-                bigintColumns.add(index);
-            }
-            index++;
-        }
-    }
-    
-    private boolean isBigintProjection(final Projection projection, final SelectStatement statement, final Supplier<Optional<ShardingSphereSchema>> schema) {
-        if (projection instanceof ColumnProjection) {
-            ColumnProjection column = (ColumnProjection) projection;
-            return findProjectionTable(column, statement).flatMap(name -> schema.get().map(optional -> optional.getTable(name)))
-                    .map(optional -> optional.getColumn(column.getOriginalColumn().getValue())).map(optional -> Types.BIGINT == optional.getDataType()).orElse(false);
-        }
-        if (projection instanceof SubqueryProjection) {
-            SubqueryProjection subquery = (SubqueryProjection) projection;
-            return isBigintProjection(subquery.getProjection(), subquery.getSubquerySegment().getSubquery().getSelect(), schema);
-        }
-        if (projection instanceof AggregationProjection) {
-            return Types.BIGINT == getFunctionType(((AggregationProjection) projection).getType().name());
-        }
-        if (!(projection instanceof ExpressionProjection)) {
-            return false;
-        }
-        ExpressionSegment expr = ((ExpressionProjection) projection).getExpressionSegment().getExpr();
-        if (expr instanceof FunctionSegment) {
-            FunctionSegment function = (FunctionSegment) expr;
-            String functionName = function.getFunctionName();
-            return "CAST".equalsIgnoreCase(functionName) ? "BIGINT".equalsIgnoreCase(Iterables.getLast(function.getParameters()).getText()) : Types.BIGINT == getFunctionType(functionName);
-        }
-        return expr instanceof LiteralExpressionSegment && ((LiteralExpressionSegment) expr).getLiterals() instanceof Long;
-    }
-    
-    private Optional<String> findProjectionTable(final ColumnProjection column, final SelectStatement statement) {
-        Optional<String> result = Optional.ofNullable(column.getColumnBoundInfo()).map(optional -> optional.getOriginalTable().getValue()).filter(name -> !name.isEmpty());
-        if (result.isPresent()) {
-            return result;
-        }
-        String owner = column.getOriginalTable().getValue();
-        return statement.getFrom().filter(SimpleTableSegment.class::isInstance).map(SimpleTableSegment.class::cast)
-                .filter(table -> owner.isEmpty() || owner.equalsIgnoreCase(table.getAliasName().orElse(table.getTableName().getIdentifier().getValue())))
-                .map(optional -> optional.getTableName().getIdentifier().getValue());
-    }
-    
-    private int getUnionType(final int type, final boolean bigint) {
-        return bigint && Types.INTEGER == type ? Types.BIGINT : type;
+    private int getUnionType(final int type, final int unionType) {
+        return Types.BIGINT == unionType && Types.INTEGER == type ? Types.BIGINT : type;
     }
     
     private Collection<Projection> getProjections(final SQLStatementContext sqlStatementContext, final Supplier<ShardingSphereDatabase> database,
@@ -412,12 +360,7 @@ public final class FirebirdPrepareStatementCommandExecutor implements CommandExe
             return projection.getActualColumns();
         }
         Collection<Projection> result = new LinkedList<>();
-        Optional<IdentifierValue> owner = projection.getOwner();
-        for (String tableName : getTableNames(sqlStatementContext)) {
-            if (sqlStatementContext instanceof SelectStatementContext && owner.isPresent() && !owner.get().getValue().equalsIgnoreCase(tableName)
-                    && !isAliasOf(owner.get().getValue(), tableName, sqlStatementContext)) {
-                continue;
-            }
+        for (String tableName : getShorthandTableNames(sqlStatementContext, projection.getOwner())) {
             ShardingSphereTable table = getTable(tableName, database, schema);
             table.getAllColumns().forEach(each -> {
                 ColumnSegmentBoundInfo info = new ColumnSegmentBoundInfo(null, new IdentifierValue(table.getName()), new IdentifierValue(each.getName()), TableSourceType.PHYSICAL_TABLE);
@@ -425,6 +368,46 @@ public final class FirebirdPrepareStatementCommandExecutor implements CommandExe
             });
         }
         return result;
+    }
+    
+    private Collection<String> getShorthandTableNames(final SQLStatementContext sqlStatementContext, final Optional<IdentifierValue> owner) {
+        if (sqlStatementContext instanceof SelectStatementContext && ((SelectStatementContext) sqlStatementContext).isContainsCombine()) {
+            SelectStatement first = getFirstSelect(((SelectStatementContext) sqlStatementContext).getSqlStatement());
+            TableSegment table = UnionTypeResolver.findTable(first.getFrom().orElse(null), owner.map(UnionTypeResolver::normalize).orElse(""));
+            Collection<String> result = new LinkedList<>();
+            collectTableNames(table, result);
+            return result;
+        }
+        Collection<String> tableNames = getTableNames(sqlStatementContext);
+        if (!(sqlStatementContext instanceof SelectStatementContext) || !owner.isPresent()) {
+            return tableNames;
+        }
+        String name = owner.get().getValue();
+        Collection<String> result = new LinkedList<>();
+        for (String each : tableNames) {
+            if (name.equalsIgnoreCase(each) || isAliasOf(name, each, sqlStatementContext)) {
+                result.add(each);
+            }
+        }
+        return result;
+    }
+    
+    private static SelectStatement getFirstSelect(final SelectStatement statement) {
+        SelectStatement result = statement;
+        while (result.getCombine().isPresent()) {
+            result = result.getCombine().get().getLeft().getSelect();
+        }
+        return result;
+    }
+    
+    private void collectTableNames(@Nullable final TableSegment table, final Collection<String> tableNames) {
+        if (table instanceof JoinTableSegment) {
+            JoinTableSegment join = (JoinTableSegment) table;
+            collectTableNames(join.getLeft(), tableNames);
+            collectTableNames(join.getRight(), tableNames);
+        } else if (table instanceof SimpleTableSegment) {
+            tableNames.add(((SimpleTableSegment) table).getTableName().getIdentifier().getValue());
+        }
     }
     
     private boolean isAliasOf(final String alias, final String tableName, final SQLStatementContext sqlStatementContext) {
@@ -558,15 +541,15 @@ public final class FirebirdPrepareStatementCommandExecutor implements CommandExe
     }
     
     private void processExpressionProjection(final ExpressionProjection expr, final Collection<FirebirdReturnColumnPacket> describeColumns, final Collection<FirebirdSQLInfoPacketType> requestedItems,
-                                             final boolean bigint, final int columnCount) {
+                                             final int unionType, final int columnCount) {
         ExpressionSegment exprSegment = expr.getExpressionSegment().getExpr();
         if (exprSegment instanceof FunctionSegment) {
             String functionName = ((FunctionSegment) exprSegment).getFunctionName();
-            int type = getUnionType(getFunctionType(functionName), bigint);
+            int type = getUnionFunctionType(functionName, unionType);
             processCustomColumn(null, functionName, expr.getAlias().orElse(null), type, describeColumns, requestedItems, columnCount);
         } else if (exprSegment instanceof BinaryOperationExpression) {
             String operationName = getOperationName(((BinaryOperationExpression) exprSegment).getOperator());
-            int operationType = getUnionType(getOperationType(((BinaryOperationExpression) exprSegment).getOperator()), bigint);
+            int operationType = getUnionType(getOperationType(((BinaryOperationExpression) exprSegment).getOperator()), unionType);
             processCustomColumn(null, operationName, expr.getAlias().orElse(null), operationType, describeColumns, requestedItems, columnCount);
         } else if (exprSegment instanceof LiteralExpressionSegment) {
             Object value = ((LiteralExpressionSegment) exprSegment).getLiterals();
@@ -580,11 +563,18 @@ public final class FirebirdPrepareStatementCommandExecutor implements CommandExe
             } else if (value instanceof Number) {
                 type = Types.NUMERIC;
             }
-            processLiteralColumn(value, expr.getAlias().orElse(null), getUnionType(type, bigint), describeColumns, requestedItems, columnCount);
+            processLiteralColumn(value, expr.getAlias().orElse(null), getUnionType(type, unionType), describeColumns, requestedItems, columnCount);
         }
     }
     
-    private int getFunctionType(final String functionName) {
+    private int getUnionFunctionType(final String functionName, final int unionType) {
+        if ("COALESCE".equalsIgnoreCase(functionName) && (Types.INTEGER == unionType || Types.BIGINT == unionType)) {
+            return unionType;
+        }
+        return getUnionType(getFunctionType(functionName), unionType);
+    }
+    
+    private static int getFunctionType(final String functionName) {
         // TODO add proper coalesce and other conditional functions return types
         switch (functionName.toLowerCase(Locale.ENGLISH)) {
             case "substring":
@@ -692,5 +682,346 @@ public final class FirebirdPrepareStatementCommandExecutor implements CommandExe
             default:
                 return false;
         }
+    }
+    
+    @HighFrequencyInvocation
+    @RequiredArgsConstructor
+    private static final class UnionTypeResolver {
+        
+        private static final UnionColumn UNRESOLVED = new UnionColumn("", Types.OTHER);
+        
+        private final Supplier<Optional<ShardingSphereSchema>> schema;
+        
+        private final Deque<TableSegment> scopes = new ArrayDeque<>();
+        
+        private Map<String, Map<String, UnionColumn>> commonTables = Collections.emptyMap();
+        
+        private final Map<TableSegment, Map<String, UnionColumn>> derivedTables = new IdentityHashMap<>();
+        
+        private List<UnionColumn> resolve(final SelectStatement statement) {
+            if (!statement.getWith().isPresent()) {
+                return resolveProjections(statement);
+            }
+            Map<String, Map<String, UnionColumn>> parent = commonTables;
+            commonTables = new HashMap<>(parent);
+            try {
+                for (CommonTableExpressionSegment each : statement.getWith().get().getCommonTableExpressions()) {
+                    String name = normalize(each.getAlias().get());
+                    commonTables.put(name, Collections.emptyMap());
+                    commonTables.put(name, resolveDerivedColumns(each.getSubquery().getSelect(), each.getColumns()));
+                }
+                return resolveProjections(statement);
+            } finally {
+                commonTables = parent;
+            }
+        }
+        
+        private List<UnionColumn> resolveProjections(final SelectStatement statement) {
+            if (statement.getCombine().isPresent()) {
+                CombineSegment combine = statement.getCombine().get();
+                List<UnionColumn> result = resolve(combine.getLeft().getSelect());
+                List<UnionColumn> right = resolve(combine.getRight().getSelect());
+                alignShorthand(right, result.size());
+                for (int i = 0; i < Math.min(result.size(), right.size()); i++) {
+                    if (Types.BIGINT == right.get(i).type && Types.BIGINT != result.get(i).type) {
+                        result.set(i, new UnionColumn(result.get(i).name, Types.BIGINT));
+                    }
+                }
+                return result;
+            }
+            statement.getFrom().ifPresent(optional -> {
+                resolveDerivedTables(optional);
+                scopes.push(optional);
+            });
+            List<UnionColumn> result = new ArrayList<>(statement.getProjections().getProjections().size());
+            for (ProjectionSegment each : statement.getProjections().getProjections()) {
+                if (each instanceof ShorthandProjectionSegment) {
+                    expandShorthand((ShorthandProjectionSegment) each, result);
+                } else {
+                    result.add(new UnionColumn(getColumnName(each), getProjectionType(each)));
+                }
+            }
+            statement.getFrom().ifPresent(optional -> scopes.pop());
+            return result;
+        }
+        
+        private void alignShorthand(final List<UnionColumn> columns, final int width) {
+            int first = columns.indexOf(UNRESOLVED);
+            if (first < 0) {
+                return;
+            }
+            int last = columns.lastIndexOf(UNRESOLVED);
+            columns.subList(first, last + 1).clear();
+            if (width > columns.size()) {
+                columns.addAll(first, Collections.nCopies(width - columns.size(), UNRESOLVED));
+            }
+        }
+        
+        private static String normalize(final IdentifierValue identifier) {
+            return QuoteCharacter.NONE == identifier.getQuoteCharacter() ? identifier.getValue().toUpperCase(Locale.ENGLISH) : identifier.getValue();
+        }
+        
+        private Map<String, UnionColumn> resolveDerivedColumns(final SelectStatement statement, final Collection<ColumnSegment> columns) {
+            Collection<UnionColumn> projections = resolve(statement);
+            Map<String, UnionColumn> result = Maps.newLinkedHashMapWithExpectedSize(projections.size());
+            Iterator<ColumnSegment> aliases = columns.iterator();
+            for (UnionColumn each : projections) {
+                UnionColumn column = aliases.hasNext() ? new UnionColumn(normalize(aliases.next().getIdentifier()), each.type) : each;
+                result.put(column.name, column);
+            }
+            return result;
+        }
+        
+        private void resolveDerivedTables(final TableSegment table) {
+            if (table instanceof JoinTableSegment) {
+                resolveDerivedTables(((JoinTableSegment) table).getLeft());
+                resolveDerivedTables(((JoinTableSegment) table).getRight());
+            } else if (table instanceof SubqueryTableSegment) {
+                SubqueryTableSegment subquery = (SubqueryTableSegment) table;
+                derivedTables.put(table, resolveDerivedColumns(subquery.getSubquery().getSelect(), subquery.getColumns()));
+            } else if (table instanceof SimpleTableSegment && !commonTables.isEmpty()) {
+                Map<String, UnionColumn> columns = commonTables.get(normalize(((SimpleTableSegment) table).getTableName().getIdentifier()));
+                if (null != columns) {
+                    derivedTables.put(table, columns);
+                }
+            }
+        }
+        
+        private void expandShorthand(final ShorthandProjectionSegment shorthand, final Collection<UnionColumn> projections) {
+            String owner = shorthand.getOwner().map(optional -> normalize(optional.getIdentifier())).orElse("");
+            TableSegment table = findTable(scopes.peek(), owner);
+            if (!derivedTables.containsKey(table) && !shorthand.getActualProjectionSegments().isEmpty()) {
+                for (ProjectionSegment each : shorthand.getActualProjectionSegments()) {
+                    projections.add(new UnionColumn(getColumnName(each), getProjectionType(each)));
+                }
+                return;
+            }
+            expandTable(table, projections);
+        }
+        
+        private void expandTable(@Nullable final TableSegment table, final Collection<UnionColumn> projections) {
+            if (table instanceof JoinTableSegment) {
+                JoinTableSegment join = (JoinTableSegment) table;
+                if (join.isNatural() || !join.getUsing().isEmpty()) {
+                    projections.add(UNRESOLVED);
+                } else {
+                    expandTable(join.getLeft(), projections);
+                    expandTable(join.getRight(), projections);
+                }
+                return;
+            }
+            Map<String, UnionColumn> columns = derivedTables.get(table);
+            if (null != columns) {
+                projections.addAll(columns.isEmpty() ? Collections.singleton(UNRESOLVED) : columns.values());
+                return;
+            }
+            ShardingSphereTable physical = findPhysicalTable(table);
+            if (null == physical) {
+                projections.add(UNRESOLVED);
+                return;
+            }
+            for (ShardingSphereColumn each : physical.getAllColumns()) {
+                projections.add(new UnionColumn(each.getName(), each.getDataType()));
+            }
+        }
+        
+        @Nullable
+        private static TableSegment findTable(@Nullable final TableSegment table, final String owner) {
+            if (null == table || owner.isEmpty()) {
+                return table;
+            }
+            if (table instanceof JoinTableSegment) {
+                JoinTableSegment join = (JoinTableSegment) table;
+                TableSegment left = findTable(join.getLeft(), owner);
+                return null == left ? findTable(join.getRight(), owner) : left;
+            }
+            if (table.getAlias().isPresent()) {
+                return owner.equals(normalize(table.getAlias().get())) ? table : null;
+            }
+            return table instanceof SimpleTableSegment && owner.equals(normalize(((SimpleTableSegment) table).getTableName().getIdentifier())) ? table : null;
+        }
+        
+        @Nullable
+        private ShardingSphereTable findPhysicalTable(@Nullable final TableSegment table) {
+            if (!(table instanceof SimpleTableSegment)) {
+                return null;
+            }
+            String name = ((SimpleTableSegment) table).getTableName().getIdentifier().getValue();
+            return schema.get().map(optional -> optional.getTable(name)).orElse(null);
+        }
+        
+        private String getColumnName(final ProjectionSegment projection) {
+            if (projection instanceof AliasAvailable && ((AliasAvailable) projection).getAlias().isPresent()) {
+                return normalize(((AliasAvailable) projection).getAlias().get());
+            }
+            return projection instanceof ColumnProjectionSegment ? normalize(((ColumnProjectionSegment) projection).getColumn().getIdentifier()) : projection.getColumnLabel();
+        }
+        
+        private int getProjectionType(final ProjectionSegment projection) {
+            if (projection instanceof ColumnProjectionSegment) {
+                return getColumnType(((ColumnProjectionSegment) projection).getColumn());
+            }
+            if (projection instanceof SubqueryProjectionSegment) {
+                return getScalarType(((SubqueryProjectionSegment) projection).getSubquery().getSelect());
+            }
+            if (projection instanceof ExpressionProjectionSegment) {
+                return getExpressionType(((ExpressionProjectionSegment) projection).getExpr());
+            }
+            return projection instanceof AggregationProjectionSegment ? getAggregateType((AggregationProjectionSegment) projection) : Types.OTHER;
+        }
+        
+        private int getColumnType(final ColumnSegment column) {
+            String owner = column.getOwner().map(optional -> normalize(optional.getIdentifier())).orElse("");
+            for (TableSegment each : scopes) {
+                TableSegment table = findTable(each, owner);
+                if (null == table) {
+                    continue;
+                }
+                OptionalInt type = findColumnType(table, column.getIdentifier());
+                if (type.isPresent() || !owner.isEmpty()) {
+                    return type.orElse(Types.OTHER);
+                }
+            }
+            ColumnSegmentBoundInfo bound = column.getColumnBoundInfo();
+            if (TableSourceType.PHYSICAL_TABLE != bound.getTableSourceType() || bound.getOriginalTable().getValue().isEmpty()) {
+                return Types.OTHER;
+            }
+            return schema.get().map(optional -> optional.getTable(bound.getOriginalTable().getValue())).flatMap(table -> table.findColumn(bound.getOriginalColumn()))
+                    .map(ShardingSphereColumn::getDataType).orElse(Types.OTHER);
+        }
+        
+        private OptionalInt findColumnType(final TableSegment table, final IdentifierValue name) {
+            if (table instanceof JoinTableSegment) {
+                JoinTableSegment join = (JoinTableSegment) table;
+                OptionalInt left = findColumnType(join.getLeft(), name);
+                OptionalInt right = findColumnType(join.getRight(), name);
+                if (left.isPresent() && right.isPresent()) {
+                    return OptionalInt.of(Types.OTHER);
+                }
+                return left.isPresent() ? left : right;
+            }
+            Map<String, UnionColumn> columns = derivedTables.get(table);
+            if (null != columns) {
+                UnionColumn column = columns.get(normalize(name));
+                return null == column ? OptionalInt.empty() : OptionalInt.of(column.type);
+            }
+            ShardingSphereTable physical = findPhysicalTable(table);
+            ShardingSphereColumn column = null == physical ? null : physical.getColumn(name);
+            return null == column ? OptionalInt.empty() : OptionalInt.of(column.getDataType());
+        }
+        
+        private int getScalarType(final SelectStatement statement) {
+            List<UnionColumn> columns = resolve(statement);
+            return columns.isEmpty() ? Types.OTHER : columns.get(0).type;
+        }
+        
+        private int getExpressionType(final ExpressionSegment expression) {
+            if (expression instanceof LiteralExpressionSegment) {
+                Object value = ((LiteralExpressionSegment) expression).getLiterals();
+                if (value instanceof Integer) {
+                    return Types.INTEGER;
+                }
+                return value instanceof Long ? Types.BIGINT : Types.OTHER;
+            }
+            if (expression instanceof ColumnSegment) {
+                return getColumnType((ColumnSegment) expression);
+            }
+            if (expression instanceof SubqueryExpressionSegment) {
+                return getScalarType(((SubqueryExpressionSegment) expression).getSubquery().getSelect());
+            }
+            if (expression instanceof AggregationProjectionSegment) {
+                return getAggregateType((AggregationProjectionSegment) expression);
+            }
+            if (expression instanceof FunctionSegment) {
+                return getScalarFunctionType((FunctionSegment) expression);
+            }
+            return expression instanceof BinaryOperationExpression ? getArithmeticType((BinaryOperationExpression) expression) : Types.OTHER;
+        }
+        
+        private int getArithmeticType(final BinaryOperationExpression binary) {
+            String operator = binary.getOperator();
+            if ("+".equals(operator) || "-".equals(operator) || "*".equals(operator) || "/".equals(operator)) {
+                return isInteger(getExpressionType(binary.getLeft())) && isInteger(getExpressionType(binary.getRight())) ? Types.BIGINT : Types.OTHER;
+            }
+            return Types.OTHER;
+        }
+        
+        private int getAggregateType(final AggregationProjectionSegment aggregate) {
+            if (AggregationType.COUNT == aggregate.getType()) {
+                return Types.BIGINT;
+            }
+            int result = getExpressionType(aggregate.getParameters().iterator().next());
+            switch (aggregate.getType()) {
+                case MIN:
+                case MAX:
+                    return result;
+                case SUM:
+                    return Types.INTEGER == result || Types.SMALLINT == result ? Types.BIGINT : Types.OTHER;
+                case AVG:
+                    return isInteger(result) ? Types.BIGINT : Types.OTHER;
+                default:
+                    return Types.OTHER;
+            }
+        }
+        
+        private boolean isInteger(final int type) {
+            return Types.SMALLINT == type || Types.INTEGER == type || Types.BIGINT == type;
+        }
+        
+        private int getScalarFunctionType(final FunctionSegment function) {
+            Collection<ExpressionSegment> params = function.getParameters();
+            switch (function.getFunctionName().toUpperCase(Locale.ENGLISH)) {
+                case "CAST":
+                    String target = Iterables.getLast(params).getText();
+                    if ("BIGINT".equalsIgnoreCase(target)) {
+                        return Types.BIGINT;
+                    }
+                    return "INTEGER".equalsIgnoreCase(target) || "INT".equalsIgnoreCase(target) ? Types.INTEGER : Types.OTHER;
+                case "ABS":
+                    return isInteger(getExpressionType(params.iterator().next())) ? Types.BIGINT : Types.OTHER;
+                case "COALESCE":
+                    return getCoalesceType(params);
+                default:
+                    return Types.BIGINT == getFunctionType(function.getFunctionName()) ? Types.BIGINT : Types.OTHER;
+            }
+        }
+        
+        private int getCoalesceType(final Collection<ExpressionSegment> params) {
+            int result = Types.OTHER;
+            for (ExpressionSegment each : params) {
+                int type = getExpressionType(each);
+                if (Types.BIGINT == type) {
+                    return Types.BIGINT;
+                }
+                if (Types.INTEGER == type) {
+                    result = type;
+                }
+            }
+            return result;
+        }
+        
+        private boolean hasDerivedIntegerColumns(final SelectStatement statement, final Collection<UnionColumn> columns) {
+            if (derivedTables.isEmpty()) {
+                return false;
+            }
+            SelectStatement first = getFirstSelect(statement);
+            if (columns.isEmpty() || !first.getFrom().filter(derivedTables::containsKey).isPresent()) {
+                return false;
+            }
+            for (UnionColumn each : columns) {
+                if (Types.INTEGER != each.type && Types.BIGINT != each.type) {
+                    return false;
+                }
+            }
+            return true;
+        }
+    }
+    
+    @RequiredArgsConstructor
+    private static final class UnionColumn {
+        
+        private final String name;
+        
+        private final int type;
     }
 }
