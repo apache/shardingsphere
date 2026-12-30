@@ -266,6 +266,12 @@ class DataRecordGroupEngineTest {
         assertDeleteAndUpdateKept(groupEngine.group(dataRecords).get(0));
     }
     
+    @Test
+    void assertUpdatePrimaryKeyAndDeleteBeforeUpdateToDeletedKey() {
+        List<DataRecord> dataRecords = Arrays.asList(mockUpdateDataRecord(3, 2, 10, 50), mockDeleteDataRecord(1, 10, 50), mockUpdateDataRecord(2, 1, 10, 50));
+        assertDeleteAndUpdateKept(groupEngine.group(dataRecords).get(0));
+    }
+    
     private void assertDeleteAndUpdateKept(final GroupedDataRecord actual) {
         assertThat(actual.getDeleteDataRecords().size(), is(1));
         assertThat(actual.getDeleteDataRecords().iterator().next().getColumn("id").getOldValue(), is(1));
@@ -273,6 +279,17 @@ class DataRecordGroupEngineTest {
         assertThat(actual.getUpdateDataRecords().iterator().next().getColumn("id").getOldValue(), is(3));
         assertThat(actual.getUpdateDataRecords().iterator().next().getColumn("id").getValue(), is(1));
         assertTrue(actual.getInsertDataRecords().isEmpty());
+    }
+    
+    @Test
+    void assertDeleteAndUpdateToDeletedKeyBeforeDelete() {
+        List<DataRecord> dataRecords = Arrays.asList(mockDeleteDataRecord(1, 10, 50), mockUpdateDataRecord(2, 1, 10, 50), mockDeleteDataRecord(1, 10, 50));
+        List<DataRecord> actual = groupEngine.merge(dataRecords);
+        assertThat(actual.size(), is(2));
+        assertThat(actual.get(0).getType(), is(PipelineSQLOperationType.DELETE));
+        assertThat(actual.get(0).getColumn("id").getOldValue(), is(1));
+        assertThat(actual.get(1).getType(), is(PipelineSQLOperationType.DELETE));
+        assertThat(actual.get(1).getColumn("id").getOldValue(), is(2));
     }
     
     @Test

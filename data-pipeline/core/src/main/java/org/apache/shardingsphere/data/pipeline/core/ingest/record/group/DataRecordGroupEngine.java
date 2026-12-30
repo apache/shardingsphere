@@ -55,6 +55,7 @@ public final class DataRecordGroupEngine {
      * </pre>
      * If the update before a delete changed the unique key, the delete of the original key is kept apart from records of the same key,
      * so it has to be executed before the returned inserts and updates.
+     * If an update changes the unique key to that of a pending delete, the pending delete is also kept apart and has to be executed first.
      *
      * @param dataRecords data records
      * @return merged data records
@@ -67,7 +68,7 @@ public final class DataRecordGroupEngine {
             if (PipelineSQLOperationType.INSERT == each.getType()) {
                 mergeInsert(each, keyedRecords);
             } else if (PipelineSQLOperationType.UPDATE == each.getType()) {
-                mergeUpdate(each, keyedRecords);
+                mergeUpdate(each, keyedRecords, result);
             } else if (PipelineSQLOperationType.DELETE == each.getType()) {
                 mergeDelete(each, keyedRecords, result);
             }
@@ -103,9 +104,10 @@ public final class DataRecordGroupEngine {
         return result;
     }
     
-    private void mergeUpdate(final DataRecord dataRecord, final Map<DataRecord.Key, DataRecord> dataRecords) {
+    private void mergeUpdate(final DataRecord dataRecord, final Map<DataRecord.Key, DataRecord> dataRecords, final Collection<DataRecord> mergedDeleteRecords) {
         DataRecord beforeDataRecord = dataRecords.get(dataRecord.getOldKey());
         if (null == beforeDataRecord) {
+            keepPendingDelete(dataRecord.getKey(), dataRecords, mergedDeleteRecords);
             dataRecords.put(dataRecord.getKey(), dataRecord);
             return;
         }
@@ -120,7 +122,15 @@ public final class DataRecordGroupEngine {
         }
         if (PipelineSQLOperationType.UPDATE == beforeDataRecord.getType()) {
             DataRecord mergedDataRecord = mergeUpdateColumn(PipelineSQLOperationType.UPDATE, dataRecord.getTableName(), beforeDataRecord, dataRecord);
+            keepPendingDelete(mergedDataRecord.getKey(), dataRecords, mergedDeleteRecords);
             dataRecords.put(mergedDataRecord.getKey(), mergedDataRecord);
+        }
+    }
+    
+    private void keepPendingDelete(final DataRecord.Key key, final Map<DataRecord.Key, DataRecord> dataRecords, final Collection<DataRecord> mergedDeleteRecords) {
+        DataRecord pendingDataRecord = dataRecords.get(key);
+        if (null != pendingDataRecord && PipelineSQLOperationType.DELETE == pendingDataRecord.getType()) {
+            mergedDeleteRecords.add(pendingDataRecord);
         }
     }
     

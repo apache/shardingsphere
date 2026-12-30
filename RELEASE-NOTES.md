@@ -60,6 +60,7 @@
 1. Encrypt: Preserve temporal literals when rewriting MySQL and Oracle `INSERT` statements - [#38886](https://github.com/apache/shardingsphere/pull/38886)
 1. Shadow: Prevent `INSERT ... SELECT` from being incorrectly routed to a shadow data source - [#39751](https://github.com/apache/shardingsphere/pull/39751)
 1. Pipeline: Prevent deleted rows from remaining on the target when an update and a subsequent delete are merged - [#40683](https://github.com/apache/shardingsphere/pull/40683)
+1. Pipeline: Prevent deleted rows from remaining on the target when an update reuses the primary key of a deleted row - [#40717](https://github.com/apache/shardingsphere/issues/40717)
 1. Pipeline: Avoid repeated reads of the same composite key group during the initial data load - [#40610](https://github.com/apache/shardingsphere/pull/40610)
 1. Pipeline: Fix decoding of MySQL JSON values and zero temporal values with fractional precision during incremental migration - [#38622](https://github.com/apache/shardingsphere/pull/38622) [#39140](https://github.com/apache/shardingsphere/pull/39140) [#38629](https://github.com/apache/shardingsphere/pull/38629)
 1. Pipeline: Fix MySQL `caching_sha2_password` RSA authentication for passwords of 20 bytes or more - [#40712](https://github.com/apache/shardingsphere/pull/40712)
