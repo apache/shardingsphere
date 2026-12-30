@@ -48,7 +48,7 @@ public enum FirebirdBinaryColumnType implements BinaryColumnType {
     TIMESTAMP(510, 8),
     BLOB(520, 8),
     ARRAY(540, 255),
-    QUAD(550, 4),
+    QUAD(550, 8),
     TIME(560, 4),
     DATE(570, 4),
     INT64(580, 8),
@@ -59,8 +59,8 @@ public enum FirebirdBinaryColumnType implements BinaryColumnType {
     INT128(32752, 16),
     TIMESTAMP_TZ(32754, 10),
     TIME_TZ(32756, 6),
-    DEC16(32760, 2),
-    DEC34(32762, 4),
+    DEC16(32760, 8),
+    DEC34(32762, 16),
     BOOLEAN(32764, 1),
     NULL(32766, 0);
     

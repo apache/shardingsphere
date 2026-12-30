@@ -43,6 +43,7 @@ public final class FirebirdBinaryProtocolValueFactory {
         setInt2BinaryProtocolValue();
         setBooleanBinaryProtocolValue();
         setDoubleBinaryProtocolValue();
+        setDecimalBinaryProtocolValues();
         setFloatBinaryProtocolValue();
         setDateBinaryProtocolValue();
         setTimeBinaryProtocolValue();
@@ -70,14 +71,17 @@ public final class FirebirdBinaryProtocolValueFactory {
         BINARY_PROTOCOL_VALUES.put(FirebirdBinaryColumnType.INT64, binaryProtocolValue);
         BINARY_PROTOCOL_VALUES.put(FirebirdBinaryColumnType.NUMERIC, binaryProtocolValue);
         BINARY_PROTOCOL_VALUES.put(FirebirdBinaryColumnType.DECIMAL, binaryProtocolValue);
-        BINARY_PROTOCOL_VALUES.put(FirebirdBinaryColumnType.DEC34, binaryProtocolValue);
+        BINARY_PROTOCOL_VALUES.put(FirebirdBinaryColumnType.QUAD, binaryProtocolValue);
+    }
+    
+    private static void setDecimalBinaryProtocolValues() {
+        BINARY_PROTOCOL_VALUES.put(FirebirdBinaryColumnType.DEC16, new FirebirdDecimal64BinaryProtocolValue());
+        BINARY_PROTOCOL_VALUES.put(FirebirdBinaryColumnType.DEC34, new FirebirdDecimal128BinaryProtocolValue());
     }
     
     private static void setInt4BinaryProtocolValue() {
         FirebirdInt4BinaryProtocolValue binaryProtocolValue = new FirebirdInt4BinaryProtocolValue();
         BINARY_PROTOCOL_VALUES.put(FirebirdBinaryColumnType.LONG, binaryProtocolValue);
-        BINARY_PROTOCOL_VALUES.put(FirebirdBinaryColumnType.DEC16, binaryProtocolValue);
-        BINARY_PROTOCOL_VALUES.put(FirebirdBinaryColumnType.QUAD, binaryProtocolValue);
     }
     
     private static void setInt2BinaryProtocolValue() {

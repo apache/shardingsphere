@@ -19,8 +19,12 @@ package org.apache.shardingsphere.database.protocol.firebird.packet.command.quer
 
 import org.firebirdsql.gds.BlrConstants;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.MethodSource;
 
 import java.sql.Types;
+import java.util.stream.Stream;
 
 import static org.hamcrest.MatcherAssert.assertThat;
 import static org.hamcrest.Matchers.is;
@@ -101,5 +105,20 @@ class FirebirdBinaryColumnTypeTest {
     @Test
     void assertValueOfJDBCType() {
         assertThat(FirebirdBinaryColumnType.valueOfJDBCType(Types.BLOB), is(FirebirdBinaryColumnType.BLOB));
+    }
+    
+    @ParameterizedTest(name = "{0}")
+    @MethodSource("wireLengthCases")
+    void assertValueOfWireLength(final String name, final int typeValue, final int expectedLength) {
+        assertThat(FirebirdBinaryColumnType.valueOf(typeValue).getLength(), is(expectedLength));
+    }
+    
+    private static Stream<Arguments> wireLengthCases() {
+        return Stream.of(
+                Arguments.of("blob", FirebirdBinaryColumnType.BLOB.getValue(), 8),
+                Arguments.of("quad", FirebirdBinaryColumnType.QUAD.getValue(), 8),
+                Arguments.of("dec16", FirebirdBinaryColumnType.DEC16.getValue(), 8),
+                Arguments.of("dec34", FirebirdBinaryColumnType.DEC34.getValue(), 16),
+                Arguments.of("int128", FirebirdBinaryColumnType.INT128.getValue(), 16));
     }
 }
