@@ -227,6 +227,9 @@ public enum PostgreSQLBinaryColumnType implements BinaryColumnType {
         if (isUUID(jdbcType, columnTypeName)) {
             return UUID;
         }
+        if (Types.ARRAY == jdbcType && "_float4".equalsIgnoreCase(columnTypeName)) {
+            return FLOAT4_ARRAY;
+        }
         return valueOfJDBCType(jdbcType);
     }
     
