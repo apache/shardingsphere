@@ -94,6 +94,7 @@ import org.apache.shardingsphere.sql.parser.statement.core.statement.type.tcl.Sa
 import org.apache.shardingsphere.sql.parser.statement.core.value.identifier.IdentifierValue;
 import org.jspecify.annotations.Nullable;
 
+import java.math.BigDecimal;
 import java.sql.SQLException;
 import java.sql.Types;
 import java.util.ArrayList;
@@ -477,19 +478,32 @@ public final class FirebirdPrepareStatementCommandExecutor implements CommandExe
             int operationType = getOperationType(((BinaryOperationExpression) exprSegment).getOperator());
             processCustomColumn(null, operationName, expr.getAlias().orElse(null), operationType, describeColumns, requestedItems, columnCount);
         } else if (exprSegment instanceof LiteralExpressionSegment) {
-            Object value = ((LiteralExpressionSegment) exprSegment).getLiterals();
+            LiteralExpressionSegment literal = (LiteralExpressionSegment) exprSegment;
+            Object value = literal.getLiterals();
             int type = Types.NULL;
+            int scale = 0;
             if (value instanceof String) {
                 type = Types.VARCHAR;
             } else if (value instanceof Integer) {
                 type = Types.INTEGER;
             } else if (value instanceof Long) {
                 type = Types.BIGINT;
+            } else if (value instanceof Boolean) {
+                type = Types.BOOLEAN;
+            } else if (value instanceof BigDecimal) {
+                boolean exponent = isExponentLiteral(literal);
+                type = exponent ? Types.DOUBLE : Types.NUMERIC;
+                scale = exponent ? 0 : ((BigDecimal) value).scale();
             } else if (value instanceof Number) {
                 type = Types.NUMERIC;
             }
-            processLiteralColumn(value, expr.getAlias().orElse(null), type, describeColumns, requestedItems, columnCount);
+            processLiteralColumn(value, expr.getAlias().orElse(null), type, scale, describeColumns, requestedItems, columnCount);
         }
+    }
+    
+    private boolean isExponentLiteral(final LiteralExpressionSegment literal) {
+        String literalText = packet.getSQL().substring(literal.getStartIndex(), literal.getStopIndex() + 1);
+        return literalText.indexOf('e') >= 0 || literalText.indexOf('E') >= 0;
     }
     
     private int getFunctionType(final String functionName) {
@@ -521,13 +535,13 @@ public final class FirebirdPrepareStatementCommandExecutor implements CommandExe
     }
     
     @HighFrequencyInvocation
-    private void processLiteralColumn(@Nullable final Object value, @Nullable final IdentifierValue columnAlias, final int dataType, final Collection<FirebirdReturnColumnPacket> describeColumns,
-                                      final Collection<FirebirdSQLInfoPacketType> requestedItems, final int columnCount) {
+    private void processLiteralColumn(@Nullable final Object value, @Nullable final IdentifierValue columnAlias, final int dataType, final int scale,
+                                      final Collection<FirebirdReturnColumnPacket> describeColumns, final Collection<FirebirdSQLInfoPacketType> requestedItems, final int columnCount) {
         ShardingSphereColumn column = new ShardingSphereColumn("CONSTANT", dataType, false, false, true, true, false, false);
         String columnAliasString = null == columnAlias ? column.getName() : columnAlias.getValue();
         String owner = connectionSession.getConnectionContext().getGrantee().getUsername();
         Integer columnLength = value instanceof String ? getStringLiteralLength((String) value) : null;
-        describeColumns.add(new FirebirdReturnColumnPacket(requestedItems, columnCount, LITERAL_TABLE, column, null, columnAliasString, owner, columnLength, false, null));
+        describeColumns.add(new FirebirdReturnColumnPacket(requestedItems, columnCount, LITERAL_TABLE, column, null, columnAliasString, owner, columnLength, false, null, scale));
     }
     
     private int getStringLiteralLength(final String value) {

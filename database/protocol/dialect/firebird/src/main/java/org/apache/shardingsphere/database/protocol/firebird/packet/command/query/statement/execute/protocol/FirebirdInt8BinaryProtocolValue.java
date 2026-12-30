@@ -35,7 +35,7 @@ public final class FirebirdInt8BinaryProtocolValue implements FirebirdBinaryProt
     @Override
     public void write(final FirebirdPacketPayload payload, final Object value) {
         if (value instanceof BigDecimal) {
-            payload.writeInt8(((BigDecimal) value).longValue());
+            payload.writeInt8(((BigDecimal) value).unscaledValue().longValue());
         } else if (value instanceof Integer) {
             payload.writeInt8(((Integer) value).longValue());
         } else if (value instanceof BigInteger) {

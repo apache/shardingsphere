@@ -76,6 +76,15 @@ class FirebirdReturnColumnPacketTest {
     }
     
     @ParameterizedTest(name = "{0}")
+    @MethodSource("assertWriteScaleArguments")
+    void assertWriteScale(final String name, final int scale, final int expectedScale) {
+        ShardingSphereColumn column = new ShardingSphereColumn("col", Types.NUMERIC, false, false, false, true, false, true);
+        ShardingSphereTable table = new ShardingSphereTable("tbl", Collections.singleton(column), Collections.emptyList(), Collections.emptyList());
+        new FirebirdReturnColumnPacket(Collections.singletonList(FirebirdSQLInfoPacketType.SCALE), 1, table, column, "t", "c", "o", null, false, null, scale).write(payload);
+        verify(payload).writeInt4LE(expectedScale);
+    }
+    
+    @ParameterizedTest(name = "{0}")
     @MethodSource("assertWriteLengthArguments")
     void assertWriteLength(final String name, final FirebirdBinaryColumnType columnType, final int expectedLength) {
         FirebirdReturnColumnPacket packet = createPacket(Collections.singletonList(FirebirdSQLInfoPacketType.LENGTH), Types.INTEGER, 99, false, null);
@@ -106,6 +115,10 @@ class FirebirdReturnColumnPacketTest {
         ShardingSphereColumn column = new ShardingSphereColumn("col", dataType, false, false, false, true, false, true);
         ShardingSphereTable table = new ShardingSphereTable("tbl", Collections.singleton(column), Collections.emptyList(), Collections.emptyList());
         return new FirebirdReturnColumnPacket(requestedItems, 1, table, column, "t", "c", "o", columnLength, blobColumn, blobSubType);
+    }
+    
+    private static Stream<Arguments> assertWriteScaleArguments() {
+        return Stream.of(Arguments.of("no_scale", 0, 0), Arguments.of("fractional_scale", 1, -1), Arguments.of("two_digit_scale", 2, -2));
     }
     
     private static Stream<Arguments> assertWriteLengthArguments() {
