@@ -249,8 +249,7 @@ public final class FirebirdPrepareStatementCommandExecutor implements CommandExe
             } else if (each instanceof ExpressionProjection) {
                 processExpressionProjection((ExpressionProjection) each, describeColumns, requestedItems, ++columnCount);
             } else if (each instanceof AggregationProjection) {
-                String functionName = ((AggregationProjection) each).getType().name();
-                processCustomColumn(null, functionName, each.getAlias().orElse(null), getFunctionType(functionName), describeColumns, requestedItems, ++columnCount);
+                processAggregationProjection((AggregationProjection) each, sqlStatementContext, database, schema, describeColumns, requestedItems, ++columnCount);
             } else if (each instanceof SubqueryProjection) {
                 SubqueryProjection subquery = (SubqueryProjection) each;
                 processCustomColumn(null, subquery.getColumnName(), subquery.getAlias().orElse(null), Types.INTEGER, describeColumns, requestedItems, ++columnCount);
@@ -347,12 +346,15 @@ public final class FirebirdPrepareStatementCommandExecutor implements CommandExe
     
     @HighFrequencyInvocation
     private ShardingSphereTable getTable(final String tableName, final Supplier<ShardingSphereDatabase> database, final Supplier<Optional<ShardingSphereSchema>> schema) {
-        ShardingSphereTable result = schema.get().map(optional -> optional.getTable(tableName)).orElse(null);
-        if (null == result) {
-            result = database.get().getSchema("system_tables").getTable(tableName);
-        }
+        ShardingSphereTable result = findTable(tableName, database, schema);
         ShardingSpherePreconditions.checkNotNull(result, () -> new TableNotFoundException(tableName));
         return result;
+    }
+    
+    @Nullable
+    private ShardingSphereTable findTable(final String tableName, final Supplier<ShardingSphereDatabase> database, final Supplier<Optional<ShardingSphereSchema>> schema) {
+        ShardingSphereTable result = schema.get().map(optional -> optional.getTable(tableName)).orElse(null);
+        return null == result ? database.get().getSchema("system_tables").getTable(tableName) : result;
     }
     
     private void processParameters(final SQLStatementContext sqlStatementContext, final Supplier<ShardingSphereDatabase> database, final Supplier<Optional<ShardingSphereSchema>> schema,
@@ -478,18 +480,104 @@ public final class FirebirdPrepareStatementCommandExecutor implements CommandExe
             processCustomColumn(null, operationName, expr.getAlias().orElse(null), operationType, describeColumns, requestedItems, columnCount);
         } else if (exprSegment instanceof LiteralExpressionSegment) {
             Object value = ((LiteralExpressionSegment) exprSegment).getLiterals();
-            int type = Types.NULL;
-            if (value instanceof String) {
-                type = Types.VARCHAR;
-            } else if (value instanceof Integer) {
-                type = Types.INTEGER;
-            } else if (value instanceof Long) {
-                type = Types.BIGINT;
-            } else if (value instanceof Number) {
-                type = Types.NUMERIC;
-            }
-            processLiteralColumn(value, expr.getAlias().orElse(null), type, describeColumns, requestedItems, columnCount);
+            processLiteralColumn(value, expr.getAlias().orElse(null), getLiteralDataType(value), describeColumns, requestedItems, columnCount);
         }
+    }
+    
+    private void processAggregationProjection(final AggregationProjection projection, final SQLStatementContext sqlStatementContext,
+                                              final Supplier<ShardingSphereDatabase> database, final Supplier<Optional<ShardingSphereSchema>> schema,
+                                              final Collection<FirebirdReturnColumnPacket> describeColumns, final Collection<FirebirdSQLInfoPacketType> requestedItems,
+                                              final int columnCount) {
+        String functionName = projection.getType().name();
+        ExpressionSegment argument = projection.getAggregationSegment().getParameters().stream().findFirst().orElse(null);
+        ShardingSphereTable argumentTable = findAggregationArgumentTable(argument, sqlStatementContext, database, schema);
+        ShardingSphereColumn argumentColumn = null == argumentTable || !(argument instanceof ColumnSegment)
+                ? null
+                : argumentTable.getColumn(((ColumnSegment) argument).getIdentifier().getValue());
+        int dataType = getAggregationDataType(functionName, argument, argumentColumn);
+        Integer columnLength = getAggregationColumnLength(functionName, argumentTable, argumentColumn);
+        ShardingSphereTable table = new ShardingSphereTable(null, Collections.emptyList(), Collections.emptyList(), Collections.emptyList());
+        ShardingSphereColumn column = new ShardingSphereColumn(functionName, dataType, false, false, true, true, false, false);
+        IdentifierValue alias = projection.getAlias().orElse(null);
+        String columnAlias = null == alias ? functionName : alias.getValue();
+        String owner = connectionSession.getConnectionContext().getGrantee().getUsername();
+        describeColumns.add(new FirebirdReturnColumnPacket(requestedItems, columnCount, table, column, null, columnAlias, owner, columnLength, false, null));
+    }
+    
+    @Nullable
+    private ShardingSphereTable findAggregationArgumentTable(@Nullable final ExpressionSegment argument, final SQLStatementContext sqlStatementContext,
+                                                             final Supplier<ShardingSphereDatabase> database, final Supplier<Optional<ShardingSphereSchema>> schema) {
+        if (!(argument instanceof ColumnSegment)) {
+            return null;
+        }
+        ColumnSegmentBoundInfo boundInfo = ((ColumnSegment) argument).getColumnBoundInfo();
+        String tableName = null == boundInfo || boundInfo.getOriginalTable().getValue().isEmpty()
+                ? getTableNames(sqlStatementContext).stream().findFirst().orElse(null)
+                : boundInfo.getOriginalTable().getValue();
+        return null == tableName ? null : findTable(tableName, database, schema);
+    }
+    
+    private int getAggregationDataType(final String functionName, @Nullable final ExpressionSegment argument, @Nullable final ShardingSphereColumn argumentColumn) {
+        String name = functionName.toLowerCase(Locale.ENGLISH);
+        if ("avg".equals(name)) {
+            return getAvgDataType(getArgumentDataType(argument, argumentColumn));
+        }
+        if ("min".equals(name) || "max".equals(name)) {
+            return getArgumentDataType(argument, argumentColumn);
+        }
+        return getFunctionType(functionName);
+    }
+    
+    private int getArgumentDataType(@Nullable final ExpressionSegment argument, @Nullable final ShardingSphereColumn argumentColumn) {
+        if (null != argumentColumn) {
+            return argumentColumn.getDataType();
+        }
+        if (argument instanceof FunctionSegment) {
+            return getFunctionType(((FunctionSegment) argument).getFunctionName());
+        }
+        if (argument instanceof LiteralExpressionSegment) {
+            return getLiteralDataType(((LiteralExpressionSegment) argument).getLiterals());
+        }
+        return Types.INTEGER;
+    }
+    
+    private int getLiteralDataType(final Object value) {
+        if (value instanceof String) {
+            return Types.VARCHAR;
+        }
+        if (value instanceof Integer) {
+            return Types.INTEGER;
+        }
+        if (value instanceof Long) {
+            return Types.BIGINT;
+        }
+        return value instanceof Number ? Types.NUMERIC : Types.NULL;
+    }
+    
+    private int getAvgDataType(final int argumentDataType) {
+        switch (argumentDataType) {
+            case Types.SMALLINT:
+            case Types.INTEGER:
+            case Types.BIGINT:
+            case Types.NUMERIC:
+            case Types.DECIMAL:
+                return Types.BIGINT;
+            case Types.REAL:
+            case Types.FLOAT:
+            case Types.DOUBLE:
+                return Types.DOUBLE;
+            default:
+                return argumentDataType;
+        }
+    }
+    
+    @Nullable
+    private Integer getAggregationColumnLength(final String functionName, @Nullable final ShardingSphereTable argumentTable, @Nullable final ShardingSphereColumn argumentColumn) {
+        String name = functionName.toLowerCase(Locale.ENGLISH);
+        if (!"min".equals(name) && !"max".equals(name)) {
+            return null;
+        }
+        return null == argumentTable || null == argumentColumn ? null : resolveColumnLength(argumentTable, argumentColumn);
     }
     
     private int getFunctionType(final String functionName) {
@@ -500,13 +588,19 @@ public final class FirebirdPrepareStatementCommandExecutor implements CommandExe
             case "current_user":
             case "coalesce":
                 return Types.VARCHAR;
+            case "current_date":
+                return Types.DATE;
+            case "current_time":
+            case "localtime":
+                return Types.TIME;
+            case "current_timestamp":
+            case "localtimestamp":
+                return Types.TIMESTAMP;
             case "gen_id":
             case "count":
             case "current_connection":
             case "current_transaction":
                 return Types.BIGINT;
-            case "current_timestamp":
-                return Types.TIMESTAMP;
             default:
                 return Types.INTEGER;
         }

@@ -161,6 +161,7 @@ class FirebirdPrepareStatementCommandExecutorTest {
         FirebirdBlobInfoRegistry.refreshTable("foo_db", "foo_tbl", Collections.emptyMap());
         FirebirdBlobInfoRegistry.refreshTable("foo_db", "foo_tbl_0", Collections.emptyMap());
         FirebirdNonFixedLengthColumnSizeRegistry.refreshTable("foo_db", "octets_tbl", Collections.emptyMap());
+        FirebirdNonFixedLengthColumnSizeRegistry.refreshTable("foo_db", "foo_tbl", Collections.emptyMap());
     }
     
     @Test
@@ -256,6 +257,56 @@ class FirebirdPrepareStatementCommandExecutorTest {
         FirebirdReturnColumnPacket actualColumnPacket = actualReturnPacket.getDescribeSelect().get(0);
         actualColumnPacket.write(payload);
         verify(payload).writeInt4LE(FirebirdBinaryColumnType.INT64.getValue() + 1);
+    }
+    
+    @Test
+    void assertDescribeMinOfCurrentDateReturnsDateType() throws Exception {
+        addSystemSchema(ProxyContext.getInstance().getContextManager().getDatabase("foo_db"));
+        FirebirdReturnColumnPacket columnPacket = describeSingleColumn("SELECT MIN(CURRENT_DATE) FROM RDB$DATABASE");
+        FirebirdPacketPayload payload = mock(FirebirdPacketPayload.class);
+        columnPacket.write(payload);
+        verify(payload).writeInt4LE(FirebirdBinaryColumnType.DATE.getValue() + 1);
+    }
+    
+    @Test
+    void assertDescribeAvgOfSystemIntegerColumnReturnsBigintType() throws Exception {
+        addSystemSchema(ProxyContext.getInstance().getContextManager().getDatabase("foo_db"));
+        FirebirdReturnColumnPacket columnPacket = describeSingleColumn("SELECT AVG(RDB$RELATION_ID) FROM RDB$DATABASE");
+        FirebirdPacketPayload payload = mock(FirebirdPacketPayload.class);
+        columnPacket.write(payload);
+        verify(payload).writeInt4LE(FirebirdBinaryColumnType.INT64.getValue() + 1);
+    }
+    
+    @Test
+    void assertDescribeMaxOfSystemTextColumnReturnsTextTypeAndLength() throws Exception {
+        ShardingSphereDatabase database = ProxyContext.getInstance().getContextManager().getDatabase("foo_db");
+        SystemSchemaBuilder.build("foo_db", databaseType, new ConfigurationProperties(PropertiesBuilder.build())).values().forEach(database::addSchema);
+        assertDescribeAggregateTextColumn("SELECT MAX(RDB$CHARACTER_SET_NAME) FROM RDB$DATABASE", FirebirdBinaryColumnType.VARYING, 63);
+    }
+    
+    @Test
+    void assertDescribeMaxOfVarcharColumnReturnsVaryingTypeAndColumnLength() throws Exception {
+        ShardingSphereDatabase database = ProxyContext.getInstance().getContextManager().getDatabase("foo_db");
+        ShardingSphereColumn idColumn = new ShardingSphereColumn("id", Types.INTEGER, false, false, true, true, false, true);
+        ShardingSphereColumn nameColumn = new ShardingSphereColumn("name", Types.VARCHAR, false, false, true, true, false, true);
+        ShardingSphereTable table = new ShardingSphereTable("foo_tbl", Arrays.asList(idColumn, nameColumn), Collections.emptyList(), Collections.emptyList());
+        database.addSchema(new ShardingSphereSchema("foo_db", databaseType, Collections.singleton(table), Collections.emptyList()));
+        when(database.findDefaultSchema()).thenCallRealMethod();
+        FirebirdNonFixedLengthColumnSizeRegistry.refreshTable("foo_db", "foo_tbl", Collections.singletonMap("name", 20));
+        assertDescribeAggregateTextColumn("SELECT MAX(NAME) FROM foo_tbl", FirebirdBinaryColumnType.VARYING, 20);
+    }
+    
+    private void assertDescribeAggregateTextColumn(final String sql, final FirebirdBinaryColumnType expectedType, final int expectedLength) throws Exception {
+        when(packet.getSQL()).thenReturn(sql);
+        when(packet.nextItem()).thenReturn(true, true, true, true, true, true, false);
+        when(packet.getCurrentItem()).thenReturn(FirebirdSQLInfoPacketType.STMT_TYPE, FirebirdSQLInfoPacketType.SELECT, FirebirdSQLInfoPacketType.TYPE, FirebirdSQLInfoPacketType.TYPE,
+                FirebirdSQLInfoPacketType.LENGTH, FirebirdSQLInfoPacketType.LENGTH, FirebirdSQLInfoPacketType.DESCRIBE_END, FirebirdSQLInfoPacketType.DESCRIBE_END);
+        FirebirdPrepareStatementReturnPacket actual = executeAndGetReturnPacket();
+        assertThat(actual.getDescribeSelect().size(), is(1));
+        FirebirdPacketPayload payload = mock(FirebirdPacketPayload.class);
+        actual.getDescribeSelect().get(0).write(payload);
+        verify(payload).writeInt4LE(expectedType.getValue() + 1);
+        verify(payload).writeInt4LE(expectedLength);
     }
     
     @Test
