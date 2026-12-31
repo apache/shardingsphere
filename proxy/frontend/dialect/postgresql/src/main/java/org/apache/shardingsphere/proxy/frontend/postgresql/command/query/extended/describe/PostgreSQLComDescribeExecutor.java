@@ -36,7 +36,6 @@ import org.apache.shardingsphere.infra.exception.generic.UnsupportedSQLOperation
 import org.apache.shardingsphere.infra.metadata.database.ShardingSphereDatabase;
 import org.apache.shardingsphere.infra.metadata.database.schema.model.ShardingSphereColumn;
 import org.apache.shardingsphere.infra.metadata.database.schema.model.ShardingSphereTable;
-import org.apache.shardingsphere.infra.metadata.identifier.ShardingSphereIdentifier;
 import org.apache.shardingsphere.proxy.backend.context.ProxyContext;
 import org.apache.shardingsphere.proxy.backend.session.ConnectionSession;
 import org.apache.shardingsphere.proxy.frontend.command.executor.CommandExecutor;
@@ -127,7 +126,7 @@ public final class PostgreSQLComDescribeExecutor implements CommandExecutor {
         }
         String logicTableName = insertStatement.getTable().map(optional -> optional.getTableName().getIdentifier().getValue()).orElse("");
         ShardingSphereTable table = getTableFromMetaData(connectionSession.getUsedDatabaseName(), insertStatement, logicTableName);
-        List<ShardingSphereIdentifier> columnNamesOfInsert = getColumnNamesOfInsertStatement(insertStatement, table);
+        List<String> columnNamesOfInsert = getColumnNamesOfInsertStatement(insertStatement, table);
         preparedStatement.setRowDescription(returningSegment.isPresent() ? describeReturning(returningSegment.get(), table, preparedStatement) : PostgreSQLNoDataPacket.getInstance());
         int parameterMarkerIndex = 0;
         for (InsertValuesSegment each : insertStatement.getValues()) {
@@ -152,10 +151,8 @@ public final class PostgreSQLComDescribeExecutor implements CommandExecutor {
         return database.getSchema(schemaName).getTable(logicTableName);
     }
     
-    private List<ShardingSphereIdentifier> getColumnNamesOfInsertStatement(final InsertStatement insertStatement, final ShardingSphereTable table) {
-        return insertStatement.getColumns().isEmpty()
-                ? table.getColumnNames()
-                : insertStatement.getColumns().stream().map(each -> new ShardingSphereIdentifier(each.getIdentifier().getValue())).collect(Collectors.toList());
+    private List<String> getColumnNamesOfInsertStatement(final InsertStatement insertStatement, final ShardingSphereTable table) {
+        return insertStatement.getColumns().isEmpty() ? table.getColumnNames() : insertStatement.getColumns().stream().map(each -> each.getIdentifier().getValue()).collect(Collectors.toList());
     }
     
     private PostgreSQLRowDescriptionPacket describeReturning(final ReturningSegment returningSegment, final ShardingSphereTable table,
@@ -235,7 +232,7 @@ public final class PostgreSQLComDescribeExecutor implements CommandExecutor {
     }
     
     private int setInsertParameterTypes(final PostgreSQLServerPreparedStatement preparedStatement, final InsertValuesSegment row, final Collection<Integer> unspecifiedTypeParameterIndexes,
-                                        final String logicTableName, final ShardingSphereTable table, final List<ShardingSphereIdentifier> columnNamesOfInsert, final int offset) {
+                                        final String logicTableName, final ShardingSphereTable table, final List<String> columnNamesOfInsert, final int offset) {
         int result = offset;
         for (int i = 0; i < row.getValues().size(); i++) {
             ExpressionSegment value = row.getValues().get(i);
@@ -246,7 +243,7 @@ public final class PostgreSQLComDescribeExecutor implements CommandExecutor {
                 result++;
                 continue;
             }
-            String columnName = columnNamesOfInsert.get(i).toString();
+            String columnName = columnNamesOfInsert.get(i);
             ShardingSpherePreconditions.checkState(table.containsColumn(columnName), () -> new ColumnNotFoundException(logicTableName, columnName));
             preparedStatement.getParameterTypes().set(result++, PostgreSQLBinaryColumnType.valueOfJDBCType(table.getColumn(columnName).getDataType()));
         }

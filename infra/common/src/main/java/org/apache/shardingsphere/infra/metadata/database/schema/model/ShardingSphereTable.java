@@ -26,7 +26,6 @@ import org.apache.shardingsphere.database.connector.core.metadata.database.enums
 import org.apache.shardingsphere.database.connector.core.metadata.identifier.IdentifierScope;
 import org.apache.shardingsphere.infra.metadata.identifier.DatabaseIdentifierContext;
 import org.apache.shardingsphere.infra.metadata.identifier.DatabaseIdentifierContextFactory;
-import org.apache.shardingsphere.infra.metadata.identifier.ShardingSphereIdentifier;
 import org.apache.shardingsphere.infra.metadata.identifier.ShardingSphereMetaDataContainer;
 import org.apache.shardingsphere.sql.parser.statement.core.value.identifier.IdentifierValue;
 
@@ -50,7 +49,7 @@ public final class ShardingSphereTable {
     
     private final String name;
     
-    private final List<ShardingSphereIdentifier> columnNames = new ArrayList<>();
+    private final List<String> columnNames = new ArrayList<>();
     
     private final List<String> primaryKeyColumns = new ArrayList<>();
     
@@ -116,7 +115,7 @@ public final class ShardingSphereTable {
                 continue;
             }
             result.put(each.getName(), each);
-            columnNames.add(new ShardingSphereIdentifier(each.getName()));
+            columnNames.add(each.getName());
             if (each.isPrimaryKey()) {
                 primaryKeyColumns.add(each.getName());
             }
