@@ -41,7 +41,6 @@ import org.apache.shardingsphere.infra.spi.type.typed.TypedSPILoader;
 import java.util.Collection;
 import java.util.Collections;
 import java.util.LinkedList;
-import java.util.List;
 import java.util.Map;
 import java.util.Map.Entry;
 import java.util.Optional;
@@ -76,7 +75,7 @@ public final class EncryptRule implements DatabaseRule, PartialRuleUpdateSupport
     }
     
     private RuleAttributes buildRuleAttributes() {
-        List<RuleAttribute> ruleAttributes = new LinkedList<>();
+        Collection<RuleAttribute> ruleAttributes = new LinkedList<>();
         ruleAttributes.add(new EncryptTableMapperRuleAttribute(tables.keySet()));
         return new RuleAttributes(ruleAttributes.toArray(new RuleAttribute[]{}));
     }
@@ -142,7 +141,7 @@ public final class EncryptRule implements DatabaseRule, PartialRuleUpdateSupport
      */
     @HighFrequencyInvocation
     public Optional<EncryptAlgorithm> findEncryptor(final String tableName, final String columnName, final EncryptColumnItemType columnItemType) {
-        return findEncryptTable(tableName).flatMap(optional -> optional.findEncryptor(columnName, columnItemType));
+        return findEncryptTable(tableName).flatMap(table -> table.findEncryptor(columnName, columnItemType));
     }
     
     @Override
@@ -175,15 +174,14 @@ public final class EncryptRule implements DatabaseRule, PartialRuleUpdateSupport
         if (!toBeRemovedTableNames.isEmpty()) {
             toBeRemovedTableNames.forEach(tables::remove);
         }
-        for (EncryptTableRuleConfiguration encryptTableRuleConfiguration : toBeUpdatedRuleConfig.getTables()) {
-            tables.put(encryptTableRuleConfiguration.getName(), new EncryptTable(encryptTableRuleConfiguration, encryptors));
+        for (EncryptTableRuleConfiguration each : toBeUpdatedRuleConfig.getTables()) {
+            tables.put(each.getName(), new EncryptTable(each, encryptors));
             attributes.set(buildRuleAttributes());
         }
         return true;
     }
     
-    private Map<String, EncryptAlgorithm> createToBeUpdatedEncryptors(final EncryptRuleConfiguration toBeUpdatedRuleConfig,
-                                                                      final Map<String, AlgorithmConfiguration> currentEncryptorConfigs) {
+    private Map<String, EncryptAlgorithm> createToBeUpdatedEncryptors(final EncryptRuleConfiguration toBeUpdatedRuleConfig, final Map<String, AlgorithmConfiguration> currentEncryptorConfigs) {
         Map<String, EncryptAlgorithm> result = new CaseInsensitiveMap<>(encryptors);
         for (Entry<String, AlgorithmConfiguration> entry : toBeUpdatedRuleConfig.getEncryptors().entrySet()) {
             if (!entry.getValue().equals(currentEncryptorConfigs.get(entry.getKey()))) {
@@ -196,15 +194,12 @@ public final class EncryptRule implements DatabaseRule, PartialRuleUpdateSupport
     
     private boolean handleAddedOrUpdatedEncryptors(final EncryptRuleConfiguration toBeUpdatedRuleConfig, final Map<String, AlgorithmConfiguration> currentEncryptorConfigs,
                                                    final Map<String, EncryptAlgorithm> toBeUpdatedEncryptors) {
-        return toBeUpdatedRuleConfig.getEncryptors().entrySet().stream()
-                .filter(entry -> !entry.getValue().equals(currentEncryptorConfigs.get(entry.getKey())))
-                .peek(entry -> encryptors.put(entry.getKey(), toBeUpdatedEncryptors.get(entry.getKey())))
-                .findAny().isPresent();
+        return toBeUpdatedRuleConfig.getEncryptors().entrySet().stream().filter(entry -> !entry.getValue().equals(currentEncryptorConfigs.get(entry.getKey())))
+                .peek(entry -> encryptors.put(entry.getKey(), toBeUpdatedEncryptors.get(entry.getKey()))).findAny().isPresent();
     }
     
     private boolean handleRemovedEncryptors(final EncryptRuleConfiguration toBeUpdatedRuleConfig) {
-        return encryptors.entrySet().stream()
-                .filter(entry -> !toBeUpdatedRuleConfig.getEncryptors().containsKey(entry.getKey()))
+        return encryptors.entrySet().stream().filter(entry -> !toBeUpdatedRuleConfig.getEncryptors().containsKey(entry.getKey()))
                 .peek(entry -> encryptors.remove(entry.getKey())).findAny().isPresent();
     }
     

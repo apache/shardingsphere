@@ -113,6 +113,25 @@ public final class PostgreSQLPipelineSQLBuilder implements DialectPipelineSQLBui
         return result;
     }
     
+    @SuppressWarnings("unchecked")
+    private void formatColumns(final Map<String, Object> context) {
+        Collection<Map<String, Object>> columns = (Collection<Map<String, Object>>) context.get("columns");
+        for (Map<String, Object> each : columns) {
+            if (each.containsKey("cltype")) {
+                typeFormatter(each, (String) each.get("cltype"));
+            }
+        }
+    }
+    
+    private void typeFormatter(final Map<String, Object> column, final String columnType) {
+        if (columnType.contains("[]")) {
+            column.put("cltype", columnType.substring(0, columnType.length() - 2));
+            column.put("hasSqrBracket", true);
+        } else {
+            column.put("hasSqrBracket", false);
+        }
+    }
+    
     private String generateCreateTableSQL(final int majorVersion, final int minorVersion, final Map<String, Object> materials) {
         return PostgreSQLPipelineFreemarkerManager.getSQLByVersion(materials, "component/table/%s/create.ftl", majorVersion, minorVersion).trim();
     }
@@ -137,25 +156,6 @@ public final class PostgreSQLPipelineSQLBuilder implements DialectPipelineSQLBui
             }
         } while (Token.EOF != token.getType());
         return result;
-    }
-    
-    @SuppressWarnings("unchecked")
-    private void formatColumns(final Map<String, Object> context) {
-        Collection<Map<String, Object>> columns = (Collection<Map<String, Object>>) context.get("columns");
-        for (Map<String, Object> each : columns) {
-            if (each.containsKey("cltype")) {
-                typeFormatter(each, (String) each.get("cltype"));
-            }
-        }
-    }
-    
-    private void typeFormatter(final Map<String, Object> column, final String columnType) {
-        if (columnType.contains("[]")) {
-            column.put("cltype", columnType.substring(0, columnType.length() - 2));
-            column.put("hasSqrBracket", true);
-        } else {
-            column.put("hasSqrBracket", false);
-        }
     }
     
     @Override

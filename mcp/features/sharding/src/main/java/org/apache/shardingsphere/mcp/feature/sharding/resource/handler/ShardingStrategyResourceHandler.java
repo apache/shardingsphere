@@ -107,11 +107,11 @@ public final class ShardingStrategyResourceHandler extends AbstractShardingResou
             case KEY_GENERATORS -> getInspectionService().queryKeyGenerators(requestContext.getQueryFacade(), databaseName);
             case KEY_GENERATOR -> getInspectionService().queryKeyGenerator(requestContext.getQueryFacade(), databaseName, uriVariables.getValue(ShardingFeatureDefinition.KEY_GENERATOR_FIELD));
             case KEY_GENERATE_STRATEGIES -> getInspectionService().queryKeyGenerateStrategies(requestContext.getQueryFacade(), databaseName);
-            case KEY_GENERATE_STRATEGY -> getInspectionService().queryKeyGenerateStrategy(
-                    requestContext.getQueryFacade(), databaseName, uriVariables.getValue(ShardingFeatureDefinition.STRATEGY_FIELD));
+            case KEY_GENERATE_STRATEGY -> getInspectionService().queryKeyGenerateStrategy(requestContext.getQueryFacade(), databaseName,
+                    uriVariables.getValue(ShardingFeatureDefinition.STRATEGY_FIELD));
             case UNUSED_KEY_GENERATORS -> getInspectionService().queryUnusedKeyGenerators(requestContext.getQueryFacade(), databaseName);
-            case KEY_GENERATOR_USED_TABLE_RULES -> getInspectionService().queryTableRulesUsedKeyGenerator(
-                    requestContext.getQueryFacade(), databaseName, uriVariables.getValue(ShardingFeatureDefinition.KEY_GENERATOR_FIELD));
+            case KEY_GENERATOR_USED_TABLE_RULES -> getInspectionService().queryTableRulesUsedKeyGenerator(requestContext.getQueryFacade(), databaseName,
+                    uriVariables.getValue(ShardingFeatureDefinition.KEY_GENERATOR_FIELD));
         };
     }
     

@@ -88,8 +88,8 @@ class PaginationContextEngineTest {
     
     @Test
     void assertCreatePaginationContextWithWhereAndRowNumberSegment() {
-        BinaryOperationExpression binaryOperationExpr = new BinaryOperationExpression(
-                0, 5, new ColumnSegment(0, 5, new IdentifierValue("ROW_NUMBER")), new LiteralExpressionSegment(5, 10, 100), "<", "");
+        BinaryOperationExpression binaryOperationExpr = new BinaryOperationExpression(0, 5, new ColumnSegment(0, 5, new IdentifierValue("ROW_NUMBER")), new LiteralExpressionSegment(5, 10, 100), "<",
+                "");
         WhereSegment where = new WhereSegment(0, 10, binaryOperationExpr);
         SelectStatement selectStatement = SelectStatement.builder().databaseType(databaseType).projections(new ProjectionsSegment(0, 0)).where(where).build();
         ProjectionsContext projectionsContext = new ProjectionsContext(0, 0, false, Collections.emptyList());
@@ -102,8 +102,8 @@ class PaginationContextEngineTest {
     
     @Test
     void assertCreatePaginationContextWithWhereAndWithoutRowNumberSegment() {
-        BinaryOperationExpression binaryOperationExpr = new BinaryOperationExpression(
-                0, 5, new ColumnSegment(0, 5, new IdentifierValue("ROW_NUMBER")), new LiteralExpressionSegment(5, 10, 100), "<", "");
+        BinaryOperationExpression binaryOperationExpr = new BinaryOperationExpression(0, 5, new ColumnSegment(0, 5, new IdentifierValue("ROW_NUMBER")), new LiteralExpressionSegment(5, 10, 100), "<",
+                "");
         WhereSegment where = new WhereSegment(0, 10, binaryOperationExpr);
         SelectStatement selectStatement = SelectStatement.builder().databaseType(databaseType).projections(new ProjectionsSegment(0, 0)).where(where).build();
         ProjectionsContext projectionsContext = new ProjectionsContext(0, 0, false, Collections.emptyList());

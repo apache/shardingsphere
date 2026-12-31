@@ -62,8 +62,8 @@ public final class SQLTranslatorRule implements GlobalRule {
      * @param globalRuleMetaData global rule meta data
      * @return translated SQL context
      */
-    public Optional<SQLTranslatorContext> translate(final String sql, final List<Object> parameters, final QueryContext queryContext,
-                                                    final DatabaseType storageType, final ShardingSphereDatabase database, final RuleMetaData globalRuleMetaData) {
+    public Optional<SQLTranslatorContext> translate(final String sql, final List<Object> parameters, final QueryContext queryContext, final DatabaseType storageType,
+                                                    final ShardingSphereDatabase database, final RuleMetaData globalRuleMetaData) {
         if (null == translator) {
             return Optional.empty();
         }

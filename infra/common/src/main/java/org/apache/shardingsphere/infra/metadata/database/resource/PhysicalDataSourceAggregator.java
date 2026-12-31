@@ -56,13 +56,17 @@ public final class PhysicalDataSourceAggregator {
     private static Map<String, DataSource> getAggregatedDataSources(final Map<String, DataSource> dataSourceMap, final DataSourceMapperRuleAttribute ruleAttribute) {
         Map<String, DataSource> result = new CaseInsensitiveMap<>();
         for (Entry<String, Collection<String>> entry : ruleAttribute.getDataSourceMapper().entrySet()) {
-            for (String each : entry.getValue()) {
-                if (dataSourceMap.containsKey(each)) {
-                    result.putIfAbsent(entry.getKey(), dataSourceMap.remove(each));
-                }
-            }
+            aggregateDataSources(dataSourceMap, entry.getKey(), entry.getValue(), result);
         }
         result.putAll(dataSourceMap);
         return result;
+    }
+    
+    private static void aggregateDataSources(final Map<String, DataSource> dataSourceMap, final String name, final Collection<String> dataSourceNames, final Map<String, DataSource> aggregated) {
+        for (String each : dataSourceNames) {
+            if (dataSourceMap.containsKey(each)) {
+                aggregated.putIfAbsent(name, dataSourceMap.remove(each));
+            }
+        }
     }
 }

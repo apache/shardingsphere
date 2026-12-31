@@ -142,11 +142,9 @@ class MySQLReadOnlySQLE2EIT extends AbstractMySQLRuntimeE2EIT {
                 .anyMatch(each -> "shardingsphere://databases/{database}/schemas/{schema}/tables/{table}".equals(each.get("uriTemplate"))));
         assertTrue(interactionClient.listTools().stream()
                 .anyMatch(each -> "database_gateway_execute_update".equals(each.get("name")) && getObjectOrEmpty(each.get("outputSchema")).containsKey("properties")));
-        Map<String, Object> promptPayload = interactionClient.getPrompt("inspect_metadata",
-                Map.of("database", LOGICAL_DATABASE_NAME, "schema", LOGICAL_DATABASE_NAME, "query", "orders"));
+        Map<String, Object> promptPayload = interactionClient.getPrompt("inspect_metadata", Map.of("database", LOGICAL_DATABASE_NAME, "schema", LOGICAL_DATABASE_NAME, "query", "orders"));
         assertTrue(String.valueOf(promptPayload).contains("Stop conditions"));
-        Map<String, Object> completionPayload = interactionClient.complete(Map.of("type", "ref/prompt", "name", "inspect_metadata"),
-                "schema", "log", Map.of("database", LOGICAL_DATABASE_NAME));
+        Map<String, Object> completionPayload = interactionClient.complete(Map.of("type", "ref/prompt", "name", "inspect_metadata"), "schema", "log", Map.of("database", LOGICAL_DATABASE_NAME));
         assertTrue(((List<?>) getObjectOrEmpty(completionPayload.get("completion")).get("values")).contains(LOGICAL_DATABASE_NAME));
     }
     

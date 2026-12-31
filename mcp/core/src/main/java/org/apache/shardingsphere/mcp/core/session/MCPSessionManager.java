@@ -67,7 +67,7 @@ public final class MCPSessionManager {
      * @return session identity
      */
     public Optional<MCPSessionIdentity> findSessionIdentity(final String sessionId) {
-        return Optional.ofNullable(sessions.get(sessionId)).map(each -> each.identity);
+        return Optional.ofNullable(sessions.get(sessionId)).map(optional -> optional.identity);
     }
     
     /**
@@ -78,6 +78,12 @@ public final class MCPSessionManager {
      */
     public MCPSessionIdentity getRequiredSessionIdentity(final String sessionId) {
         return getRequiredSessionState(sessionId).identity;
+    }
+    
+    private SessionState getRequiredSessionState(final String sessionId) {
+        SessionState result = sessions.get(sessionId);
+        ShardingSpherePreconditions.checkNotNull(result, MCPSessionNotExistedException::new);
+        return result;
     }
     
     /**
@@ -122,6 +128,12 @@ public final class MCPSessionManager {
         }
     }
     
+    private void notifySessionCloseListeners(final String sessionId) {
+        for (Consumer<String> each : sessionCloseListeners) {
+            each.accept(sessionId);
+        }
+    }
+    
     ReentrantLock findExecutionLock(final String sessionId) {
         SessionState sessionState = sessions.get(sessionId);
         return null == sessionState ? null : sessionState.executionLock;
@@ -129,28 +141,12 @@ public final class MCPSessionManager {
     
     ReentrantLock getRequiredExecutionLock(final String sessionId) {
         ReentrantLock result = findExecutionLock(sessionId);
-        if (null == result) {
-            throw new MCPSessionNotExistedException();
-        }
+        ShardingSpherePreconditions.checkNotNull(result, MCPSessionNotExistedException::new);
         return result;
     }
     
     Set<String> getSessionIds() {
         return new LinkedHashSet<>(sessions.keySet());
-    }
-    
-    private SessionState getRequiredSessionState(final String sessionId) {
-        SessionState result = sessions.get(sessionId);
-        if (null == result) {
-            throw new MCPSessionNotExistedException();
-        }
-        return result;
-    }
-    
-    private void notifySessionCloseListeners(final String sessionId) {
-        for (Consumer<String> each : sessionCloseListeners) {
-            each.accept(sessionId);
-        }
     }
     
     @RequiredArgsConstructor

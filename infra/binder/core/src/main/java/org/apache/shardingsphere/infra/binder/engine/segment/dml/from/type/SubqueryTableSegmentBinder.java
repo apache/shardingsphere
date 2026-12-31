@@ -44,6 +44,7 @@ import org.apache.shardingsphere.sql.parser.statement.core.segment.generic.table
 import org.apache.shardingsphere.sql.parser.statement.core.statement.type.dml.SelectStatement;
 import org.apache.shardingsphere.sql.parser.statement.core.value.identifier.IdentifierValue;
 
+import javax.annotation.Nullable;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Collections;
@@ -70,8 +71,8 @@ public final class SubqueryTableSegmentBinder {
                                             final Multimap<CaseInsensitiveString, TableSegmentBinderContext> tableBinderContexts,
                                             final Multimap<CaseInsensitiveString, TableSegmentBinderContext> outerTableBinderContexts, final boolean fromWithSegment) {
         binderContext.getPivotColumnNames().addAll(segment.getPivot().map(PivotSegment::getPivotColumnNames).orElse(Collections.emptyList()));
-        SQLStatementBinderContext subqueryBinderContext = new SQLStatementBinderContext(
-                binderContext.getMetaData(), binderContext.getCurrentDatabaseName(), binderContext.getHintValueContext(), segment.getSubquery().getSelect());
+        SQLStatementBinderContext subqueryBinderContext = new SQLStatementBinderContext(binderContext.getMetaData(), binderContext.getCurrentDatabaseName(), binderContext.getHintValueContext(),
+                segment.getSubquery().getSelect());
         subqueryBinderContext.getExternalTableBinderContexts().putAll(binderContext.getExternalTableBinderContexts());
         subqueryBinderContext.getCommonTableExpressionsSegmentsUniqueAliases().addAll(binderContext.getCommonTableExpressionsSegmentsUniqueAliases());
         Multimap<CaseInsensitiveString, TableSegmentBinderContext> subqueryOuterTableBinderContexts = LinkedHashMultimap.create(outerTableBinderContexts);
@@ -82,8 +83,8 @@ public final class SubqueryTableSegmentBinder {
         IdentifierValue subqueryTableName = segment.getAliasSegment().map(AliasSegment::getIdentifier).orElseGet(() -> new IdentifierValue(""));
         SubqueryTableSegment result = new SubqueryTableSegment(segment.getStartIndex(), segment.getStopIndex(), boundSubquerySegment);
         segment.getAliasSegment().ifPresent(result::setAlias);
-        Collection<ProjectionSegment> subqueryProjections = SubqueryTableBindUtils.createSubqueryProjections(
-                boundSubSelect.getProjections().getProjections(), subqueryTableName, binderContext.getSqlStatement().getDatabaseType(), TableSourceType.TEMPORARY_TABLE);
+        Collection<ProjectionSegment> subqueryProjections = SubqueryTableBindUtils.createSubqueryProjections(boundSubSelect.getProjections().getProjections(), subqueryTableName,
+                binderContext.getSqlStatement().getDatabaseType(), TableSourceType.TEMPORARY_TABLE);
         Collection<ColumnSegment> boundSubqueryColumns = bindSubqueryColumns(getSubqueryColumns(segment), new ArrayList<>(subqueryProjections));
         result.getColumns().addAll(boundSubqueryColumns);
         if (!boundSubqueryColumns.isEmpty()) {
@@ -92,42 +93,8 @@ public final class SubqueryTableSegmentBinder {
         SimpleTableSegmentBinderContext tableBinderContext = new SimpleTableSegmentBinderContext(subqueryProjections, TableSourceType.TEMPORARY_TABLE);
         tableBinderContext.setFromWithSegment(fromWithSegment);
         tableBinderContexts.put(CaseInsensitiveString.of(subqueryTableName.getValue()), tableBinderContext);
-        segment.getPivot().map(optional -> PivotSegmentBinder.bind(optional, binderContext,
-                createTableBinderContexts(subqueryTableName, tableBinderContext), outerTableBinderContexts)).ifPresent(result::setPivot);
-        return result;
-    }
-    
-    private static Collection<ColumnSegment> getSubqueryColumns(final SubqueryTableSegment segment) {
-        if (!segment.getColumns().isEmpty()) {
-            return segment.getColumns();
-        }
-        if (!segment.getAliasSegment().isPresent() || segment.getAliasSegment().get().getColumnAliases().isEmpty()) {
-            return Collections.emptyList();
-        }
-        Collection<ColumnSegment> result = new LinkedList<>();
-        AliasSegment aliasSegment = segment.getAliasSegment().get();
-        for (IdentifierValue each : aliasSegment.getColumnAliases()) {
-            result.add(new ColumnSegment(aliasSegment.getStartIndex(), aliasSegment.getStopIndex(), each));
-        }
-        return result;
-    }
-    
-    private static Multimap<CaseInsensitiveString, TableSegmentBinderContext> createTableBinderContexts(final IdentifierValue subqueryTableName,
-                                                                                                        final TableSegmentBinderContext tableBinderContext) {
-        Multimap<CaseInsensitiveString, TableSegmentBinderContext> result = LinkedHashMultimap.create();
-        result.put(CaseInsensitiveString.of(subqueryTableName.getValue()), tableBinderContext);
-        return result;
-    }
-    
-    private static Collection<ProjectionSegment> createBoundSubqueryColumnProjections(final Collection<ColumnSegment> columns, final IdentifierValue subqueryTableName) {
-        Collection<ProjectionSegment> result = new LinkedList<>();
-        for (ColumnSegment each : columns) {
-            ColumnSegment projectionColumn = copy(each);
-            if (!"".equals(subqueryTableName.getValue())) {
-                projectionColumn.setOwner(new OwnerSegment(0, 0, subqueryTableName));
-            }
-            result.add(new ColumnProjectionSegment(projectionColumn));
-        }
+        segment.getPivot().map(optional -> PivotSegmentBinder.bind(optional, binderContext, createTableBinderContexts(subqueryTableName, tableBinderContext),
+                outerTableBinderContexts)).ifPresent(result::setPivot);
         return result;
     }
     
@@ -151,6 +118,33 @@ public final class SubqueryTableSegmentBinder {
         return result;
     }
     
+    private static Collection<ColumnSegment> getSubqueryColumns(final SubqueryTableSegment segment) {
+        if (!segment.getColumns().isEmpty()) {
+            return segment.getColumns();
+        }
+        if (!segment.getAliasSegment().isPresent() || segment.getAliasSegment().get().getColumnAliases().isEmpty()) {
+            return Collections.emptyList();
+        }
+        Collection<ColumnSegment> result = new LinkedList<>();
+        AliasSegment aliasSegment = segment.getAliasSegment().get();
+        for (IdentifierValue each : aliasSegment.getColumnAliases()) {
+            result.add(new ColumnSegment(aliasSegment.getStartIndex(), aliasSegment.getStopIndex(), each));
+        }
+        return result;
+    }
+    
+    private static Collection<ProjectionSegment> createBoundSubqueryColumnProjections(final Collection<ColumnSegment> columns, final IdentifierValue subqueryTableName) {
+        Collection<ProjectionSegment> result = new LinkedList<>();
+        for (ColumnSegment each : columns) {
+            ColumnSegment projectionColumn = copy(each);
+            if (!"".equals(subqueryTableName.getValue())) {
+                projectionColumn.setOwner(new OwnerSegment(0, 0, subqueryTableName));
+            }
+            result.add(new ColumnProjectionSegment(projectionColumn));
+        }
+        return result;
+    }
+    
     private static ColumnSegment copy(final ColumnSegment segment) {
         ColumnSegment result = new ColumnSegment(segment.getStartIndex(), segment.getStopIndex(), segment.getIdentifier());
         result.setNestedObjectAttributes(segment.getNestedObjectAttributes());
@@ -163,6 +157,7 @@ public final class SubqueryTableSegmentBinder {
         return result;
     }
     
+    @Nullable
     private static ColumnSegmentBoundInfo copyColumnSegmentBoundInfo(final ColumnSegmentBoundInfo columnBoundInfo) {
         if (null == columnBoundInfo) {
             return null;
@@ -170,6 +165,12 @@ public final class SubqueryTableSegmentBinder {
         TableSegmentBoundInfo tableBoundInfo = new TableSegmentBoundInfo(columnBoundInfo.getOriginalDatabase(), columnBoundInfo.getOriginalSchema());
         ColumnSegmentBoundInfo result = new ColumnSegmentBoundInfo(tableBoundInfo, columnBoundInfo.getOriginalTable(), columnBoundInfo.getOriginalColumn(), columnBoundInfo.getTableSourceType());
         result.setOwner(columnBoundInfo.getOwner());
+        return result;
+    }
+    
+    private static Multimap<CaseInsensitiveString, TableSegmentBinderContext> createTableBinderContexts(final IdentifierValue subqueryTableName, final TableSegmentBinderContext tableBinderContext) {
+        Multimap<CaseInsensitiveString, TableSegmentBinderContext> result = LinkedHashMultimap.create();
+        result.put(CaseInsensitiveString.of(subqueryTableName.getValue()), tableBinderContext);
         return result;
     }
 }

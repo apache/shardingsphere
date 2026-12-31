@@ -77,8 +77,8 @@ class InventoryTaskTest {
         // TODO use t_order_0, and also others
         InventoryDumperContext inventoryDumperContext = createInventoryDumperContext("t_order", "t_order");
         AtomicReference<IngestPosition> position = new AtomicReference<>(inventoryDumperContext.getCommonContext().getPosition());
-        InventoryTask inventoryTask = new InventoryTask(PipelineTaskUtils.generateInventoryTaskId(inventoryDumperContext),
-                PipelineContextUtils.getExecuteEngine(), PipelineContextUtils.getExecuteEngine(), mock(Dumper.class), mock(Importer.class), position);
+        InventoryTask inventoryTask = new InventoryTask(PipelineTaskUtils.generateInventoryTaskId(inventoryDumperContext), PipelineContextUtils.getExecuteEngine(),
+                PipelineContextUtils.getExecuteEngine(), mock(Dumper.class), mock(Importer.class), position);
         CompletableFuture.allOf(inventoryTask.start().toArray(new CompletableFuture[0])).get(10L, TimeUnit.SECONDS);
         assertThat(inventoryTask.getTaskProgress().getPosition(), isA(UniqueKeyIngestPosition.class));
     }
@@ -113,8 +113,8 @@ class InventoryTaskTest {
         Importer importer = mock(Importer.class);
         InventoryDumperContext inventoryDumperContext = createInventoryDumperContext("t_order", "t_order");
         AtomicReference<IngestPosition> position = new AtomicReference<>(inventoryDumperContext.getCommonContext().getPosition());
-        InventoryTask inventoryTask = new InventoryTask(PipelineTaskUtils.generateInventoryTaskId(inventoryDumperContext),
-                PipelineContextUtils.getExecuteEngine(), PipelineContextUtils.getExecuteEngine(), dumper, importer, position);
+        InventoryTask inventoryTask = new InventoryTask(PipelineTaskUtils.generateInventoryTaskId(inventoryDumperContext), PipelineContextUtils.getExecuteEngine(),
+                PipelineContextUtils.getExecuteEngine(), dumper, importer, position);
         inventoryTask.stop();
         verify(dumper).stop();
         verify(importer).stop();

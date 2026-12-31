@@ -36,6 +36,7 @@ import org.apache.shardingsphere.mcp.support.descriptor.MCPDescriptorCatalogInde
 import org.apache.shardingsphere.mcp.support.protocol.payload.MCPItemsPayload;
 import org.junit.jupiter.api.Test;
 
+import java.util.Collection;
 import java.util.LinkedList;
 import java.util.List;
 import java.util.Map;
@@ -57,38 +58,37 @@ class SearchMetadataToolHandlerTest {
         MCPToolDescriptor actual = MCPDescriptorCatalogIndex.getRequiredToolDescriptor(new SearchMetadataToolHandler().getToolName());
         assertThat(actual.getName(), is("database_gateway_search_metadata"));
         assertThat(((Map<?, ?>) actual.getInputSchema().get("properties")).size(), is(6));
-        Map<?, ?> actualInputProperties = (Map<?, ?>) actual.getInputSchema().get("properties");
-        Map<?, ?> actualObjectTypeItems = (Map<?, ?>) ((Map<?, ?>) actualInputProperties.get("object_types")).get("items");
+        Map<?, ?> actualInputProps = (Map<?, ?>) actual.getInputSchema().get("properties");
+        Map<?, ?> actualObjectTypeItems = (Map<?, ?>) ((Map<?, ?>) actualInputProps.get("object_types")).get("items");
         assertTrue(((List<?>) actualObjectTypeItems.get("enum")).contains("storage_unit"));
-        Map<?, ?> actualProperties = (Map<?, ?>) actual.getOutputSchema().get("properties");
-        Map<?, ?> actualItems = (Map<?, ?>) ((Map<?, ?>) actualProperties.get("items")).get("items");
-        Map<?, ?> actualItemProperties = (Map<?, ?>) actualItems.get("properties");
-        assertTrue(actualItemProperties.containsKey("resource"));
-        assertTrue(actualItemProperties.containsKey("parent_resource"));
-        assertTrue(actualItemProperties.containsKey("next_resources"));
-        assertTrue(actualItemProperties.containsKey("derivation_status"));
-        assertTrue(actualItemProperties.containsKey("match_kind"));
-        assertTrue(actualItemProperties.containsKey("matched_fields"));
-        assertTrue(actualItemProperties.containsKey("matched_value"));
-        assertTrue(actualProperties.containsKey("search_context"));
-        assertTrue(actualProperties.containsKey("summary"));
-        assertTrue(actualProperties.containsKey("total_match_count"));
-        assertTrue(actualProperties.containsKey("count"));
-        assertTrue(actualProperties.containsKey("truncated"));
-        assertTrue(actualProperties.containsKey("has_more"));
-        assertTrue(actualProperties.containsKey("next_offset"));
-        assertTrue(actualProperties.containsKey("large_result_guidance"));
-        assertTrue(actualProperties.containsKey("empty_state"));
-        assertTrue(actualProperties.containsKey("ambiguity_state"));
-        assertTrue(actualProperties.containsKey("next_actions"));
+        Map<?, ?> actualProps = (Map<?, ?>) actual.getOutputSchema().get("properties");
+        Map<?, ?> actualItems = (Map<?, ?>) ((Map<?, ?>) actualProps.get("items")).get("items");
+        Map<?, ?> actualItemProps = (Map<?, ?>) actualItems.get("properties");
+        assertTrue(actualItemProps.containsKey("resource"));
+        assertTrue(actualItemProps.containsKey("parent_resource"));
+        assertTrue(actualItemProps.containsKey("next_resources"));
+        assertTrue(actualItemProps.containsKey("derivation_status"));
+        assertTrue(actualItemProps.containsKey("match_kind"));
+        assertTrue(actualItemProps.containsKey("matched_fields"));
+        assertTrue(actualItemProps.containsKey("matched_value"));
+        assertTrue(actualProps.containsKey("search_context"));
+        assertTrue(actualProps.containsKey("summary"));
+        assertTrue(actualProps.containsKey("total_match_count"));
+        assertTrue(actualProps.containsKey("count"));
+        assertTrue(actualProps.containsKey("truncated"));
+        assertTrue(actualProps.containsKey("has_more"));
+        assertTrue(actualProps.containsKey("next_offset"));
+        assertTrue(actualProps.containsKey("large_result_guidance"));
+        assertTrue(actualProps.containsKey("empty_state"));
+        assertTrue(actualProps.containsKey("ambiguity_state"));
+        assertTrue(actualProps.containsKey("next_actions"));
     }
     
     @Test
     void assertHandleSearchMetadata() {
         try (RequestContextFixture requestContextFixture = createSearchRequestContext()) {
             MCPFeatureRuntimeRequestContext requestContext = requestContextFixture.getRequestContext();
-            MCPSuccessPayload actual =
-                    new SearchMetadataToolHandler().handle(requestContext, Map.of("query", "order", "object_types", List.of(SupportedMCPMetadataObjectType.INDEX.name())));
+            MCPSuccessPayload actual = new SearchMetadataToolHandler().handle(requestContext, Map.of("query", "order", "object_types", List.of(SupportedMCPMetadataObjectType.INDEX.name())));
             Map<String, Object> actualPayload = actual.toPayload();
             assertThat(actual, isA(MCPItemsPayload.class));
             assertThat(((List<?>) actualPayload.get("items")).size(), is(1));
@@ -140,8 +140,7 @@ class SearchMetadataToolHandlerTest {
         try (RequestContextFixture requestContextFixture = createSearchRequestContext()) {
             MCPFeatureRuntimeRequestContext requestContext = requestContextFixture.getRequestContext();
             MCPInvalidRequestException actual = assertThrows(MCPInvalidRequestException.class,
-                    () -> new SearchMetadataToolHandler().handle(requestContext,
-                            Map.of("database", "logic_db", "schema", "public", "query", "orders", "object_types", List.of("table", "orders"))));
+                    () -> new SearchMetadataToolHandler().handle(requestContext, Map.of("database", "logic_db", "schema", "public", "query", "orders", "object_types", List.of("table", "orders"))));
             assertThat(actual.getMessage(), is("Unsupported object_types value `orders`."));
         }
     }
@@ -152,7 +151,7 @@ class SearchMetadataToolHandlerTest {
             MCPFeatureRuntimeRequestContext requestContext = requestContextFixture.getRequestContext();
             MCPSuccessPayload actual = new SearchMetadataToolHandler().handle(requestContext, Map.of("database", "logic_db"));
             Map<String, Object> actualPayload = actual.toPayload();
-            List<String> actualNames = new LinkedList<>();
+            Collection<String> actualNames = new LinkedList<>();
             for (Object each : (List<?>) actualPayload.get("items")) {
                 actualNames.add(((MetadataSearchHit) each).getName());
             }
@@ -366,12 +365,6 @@ class SearchMetadataToolHandlerTest {
         }
     }
     
-    private MCPRuntimeContext createSearchRuntimeContext(final List<DatabaseMetadataFixture> databaseMetadata) {
-        MCPRuntimeContext result = ResourceTestDataFactory.createRuntimeContext(databaseMetadata);
-        result.getSessionManager().createSession(new MCPSessionIdentity("session-1", "", "", Map.of()));
-        return result;
-    }
-    
     private RequestContextFixture createSearchRequestContext() {
         return createSearchRequestContext(ResourceTestDataFactory.createDatabaseMetadata());
     }
@@ -380,17 +373,23 @@ class SearchMetadataToolHandlerTest {
         return ResourceTestDataFactory.createRequestContextFixture(createSearchRuntimeContext(databaseMetadata), databaseMetadata);
     }
     
-    private List<DatabaseMetadataFixture> createDuplicatedTableMetadata() {
-        return List.of(createDatabaseMetadata("bar_db", "orders"), createDatabaseMetadata("baz_db", "orders"), createDatabaseMetadata("foo_db", "orders_archive"));
+    private MCPRuntimeContext createSearchRuntimeContext(final List<DatabaseMetadataFixture> databaseMetadata) {
+        MCPRuntimeContext result = ResourceTestDataFactory.createRuntimeContext(databaseMetadata);
+        result.getSessionManager().createSession(new MCPSessionIdentity("session-1", "", "", Map.of()));
+        return result;
     }
     
-    private List<DatabaseMetadataFixture> createLargeDatabaseMetadata() {
-        List<TableMetadataFixture> tables = IntStream.range(0, 101).mapToObj(index -> ResourceTestDataFactory.createTable("table_" + index, List.of(), List.of())).toList();
-        return List.of(ResourceTestDataFactory.createDatabase("large_db", "MySQL", "", List.of(ResourceTestDataFactory.createSchema("public", tables, List.of(), List.of()))));
+    private List<DatabaseMetadataFixture> createDuplicatedTableMetadata() {
+        return List.of(createDatabaseMetadata("bar_db", "orders"), createDatabaseMetadata("baz_db", "orders"), createDatabaseMetadata("foo_db", "orders_archive"));
     }
     
     private DatabaseMetadataFixture createDatabaseMetadata(final String databaseName, final String tableName) {
         return ResourceTestDataFactory.createDatabase(databaseName, "MySQL", "",
                 List.of(ResourceTestDataFactory.createSchema("public", List.of(ResourceTestDataFactory.createTable(tableName, List.of(), List.of())), List.of(), List.of())));
+    }
+    
+    private List<DatabaseMetadataFixture> createLargeDatabaseMetadata() {
+        List<TableMetadataFixture> tables = IntStream.range(0, 101).mapToObj(index -> ResourceTestDataFactory.createTable("table_" + index, List.of(), List.of())).toList();
+        return List.of(ResourceTestDataFactory.createDatabase("large_db", "MySQL", "", List.of(ResourceTestDataFactory.createSchema("public", tables, List.of(), List.of()))));
     }
 }

@@ -86,4 +86,10 @@ class PipelineInventoryCalculateSQLBuilderTest {
         assertThat(sqlBuilder.buildPointQuerySQL(new QualifiedTable(null, "t_order"), COLUMN_NAMES, UNIQUE_KEYS, Collections.singletonList("user_id")),
                 is("SELECT order_id,user_id,status FROM t_order WHERE order_id=? AND status=? AND user_id=?"));
     }
+    
+    @Test
+    void assertBuildPointRangeQuerySQL() {
+        assertThat(sqlBuilder.buildPointRangeQuerySQL(new QualifiedTable(null, "t_order"), COLUMN_NAMES, UNIQUE_KEYS, Collections.singletonList("user_id")),
+                is("SELECT order_id,user_id,status FROM t_order WHERE order_id=? AND user_id=? ORDER BY order_id ASC, status ASC, user_id ASC"));
+    }
 }

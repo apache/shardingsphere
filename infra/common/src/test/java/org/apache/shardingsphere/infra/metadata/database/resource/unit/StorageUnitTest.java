@@ -26,6 +26,7 @@ import org.apache.shardingsphere.infra.datasource.pool.CatalogSwitchableDataSour
 import org.apache.shardingsphere.infra.datasource.pool.props.domain.DataSourcePoolProperties;
 import org.apache.shardingsphere.infra.metadata.database.resource.node.StorageNode;
 import org.apache.shardingsphere.infra.spi.type.typed.TypedSPILoader;
+import org.apache.shardingsphere.test.infra.fixture.jdbc.MockedDataSource;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
@@ -50,10 +51,10 @@ class StorageUnitTest {
     
     @ParameterizedTest(name = "{0}")
     @MethodSource("newArguments")
-    void assertNew(final String name, final String username,
-                   final boolean instanceStorageNode, final boolean expectedCatalogSwitchableDataSource, final boolean expectedReuseOriginalDataSource, final String expectedCatalog) {
+    void assertNew(final String name, final String username, final boolean instanceStorageNode, final boolean expectedCatalogSwitchableDataSource, final boolean expectedReuseOriginalDataSource,
+                   final String expectedCatalog) {
         String url = "jdbc:mock://127.0.0.1/foo_ds";
-        DataSource dataSource = mock(DataSource.class);
+        DataSource dataSource = new MockedDataSource();
         ConnectionPropertiesParser parser = mock(ConnectionPropertiesParser.class);
         StorageNode storageNode = mock(StorageNode.class);
         when(storageNode.isInstanceStorageNode()).thenReturn(instanceStorageNode);

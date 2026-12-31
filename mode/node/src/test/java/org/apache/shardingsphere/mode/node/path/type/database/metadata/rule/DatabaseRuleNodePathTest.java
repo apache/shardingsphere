@@ -33,10 +33,8 @@ class DatabaseRuleNodePathTest {
     void assertToPath() {
         assertThat(NodePathGenerator.toPath(new DatabaseRuleNodePath("foo_db", null, null)), is("/metadata/foo_db/rules"));
         assertThat(NodePathGenerator.toPath(new DatabaseRuleNodePath("foo_db", "foo_rule", null)), is("/metadata/foo_db/rules/foo_rule"));
-        assertThat(NodePathGenerator.toPath(new DatabaseRuleNodePath("foo_db", "foo_rule", new DatabaseRuleItem("unique_rule_item"))),
-                is("/metadata/foo_db/rules/foo_rule/unique_rule_item"));
-        assertThat(NodePathGenerator.toPath(new DatabaseRuleNodePath("foo_db", "foo_rule", new DatabaseRuleItem("named_rule_item/item"))),
-                is("/metadata/foo_db/rules/foo_rule/named_rule_item/item"));
+        assertThat(NodePathGenerator.toPath(new DatabaseRuleNodePath("foo_db", "foo_rule", new DatabaseRuleItem("unique_rule_item"))), is("/metadata/foo_db/rules/foo_rule/unique_rule_item"));
+        assertThat(NodePathGenerator.toPath(new DatabaseRuleNodePath("foo_db", "foo_rule", new DatabaseRuleItem("named_rule_item/item"))), is("/metadata/foo_db/rules/foo_rule/named_rule_item/item"));
     }
     
     @Test
@@ -53,8 +51,7 @@ class DatabaseRuleNodePathTest {
                 DatabaseRuleNodePath.createRuleItemNameSearchCriteria("foo_db", "foo_rule", "foo_rule_item")), is("item_value"));
         assertThat(NodePathSearcher.get("/metadata/foo_db/rules/foo_rule/foo_rule_item/item_value/versions/0",
                 DatabaseRuleNodePath.createRuleItemNameSearchCriteria("foo_db", "foo_rule", "foo_rule_item")), is("item_value"));
-        assertFalse(NodePathSearcher.find("/metadata/foo_db/rules/foo_rule/foo_rule_item",
-                DatabaseRuleNodePath.createRuleItemNameSearchCriteria("foo_db", "foo_rule", "foo_rule_item")).isPresent());
+        assertFalse(NodePathSearcher.find("/metadata/foo_db/rules/foo_rule/foo_rule_item", DatabaseRuleNodePath.createRuleItemNameSearchCriteria("foo_db", "foo_rule", "foo_rule_item")).isPresent());
         assertFalse(NodePathSearcher.find("/metadata/foo_db/rules/bar_rule/foo_rule_item/item_value",
                 DatabaseRuleNodePath.createRuleItemNameSearchCriteria("foo_db", "foo_rule", "foo_rule_item")).isPresent());
     }

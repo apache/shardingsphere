@@ -84,8 +84,7 @@ public final class MySQLComFieldListPacketExecutor implements CommandExecutor {
         int characterSet = connectionSession.getAttributeMap().attr(MySQLConstants.CHARACTER_SET_ATTRIBUTE_KEY).get().getId();
         while (databaseProxyConnector.next()) {
             String columnName = databaseProxyConnector.getRowData().getCells().iterator().next().getData().toString();
-            result.add(new MySQLColumnDefinition41Packet(
-                    characterSet, databaseName, packet.getTable(), packet.getTable(), columnName, columnName, 100, MySQLBinaryColumnType.VARCHAR, 0, true));
+            result.add(new MySQLColumnDefinition41Packet(characterSet, databaseName, packet.getTable(), packet.getTable(), columnName, columnName, 100, MySQLBinaryColumnType.VARCHAR, 0, true));
         }
         result.add(new MySQLEofPacket(ServerStatusFlagCalculator.calculateFor(connectionSession, true)));
         return result;

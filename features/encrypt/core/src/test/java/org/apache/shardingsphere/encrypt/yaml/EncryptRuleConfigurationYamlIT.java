@@ -49,8 +49,7 @@ class EncryptRuleConfigurationYamlIT extends YamlRuleConfigurationIT {
     }
     
     private static Collection<EncryptTableRuleConfiguration> getEncryptTableRuleConfigurations() {
-        EncryptColumnRuleConfiguration encryptColumnRuleConfig = new EncryptColumnRuleConfiguration("username",
-                new EncryptColumnItemRuleConfiguration("username_cipher", "aes_encryptor"));
+        EncryptColumnRuleConfiguration encryptColumnRuleConfig = new EncryptColumnRuleConfiguration("username", new EncryptColumnItemRuleConfiguration("username_cipher", "aes_encryptor"));
         encryptColumnRuleConfig.setAssistedQuery(new EncryptColumnItemRuleConfiguration("assisted_query_username", "assisted_encryptor"));
         EncryptTableRuleConfiguration tableRuleConfig = new EncryptTableRuleConfiguration("t_user", Collections.singletonList(encryptColumnRuleConfig));
         return Collections.singletonList(tableRuleConfig);

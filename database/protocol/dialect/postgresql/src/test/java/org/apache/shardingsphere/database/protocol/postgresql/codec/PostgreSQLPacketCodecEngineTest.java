@@ -97,6 +97,11 @@ class PostgreSQLPacketCodecEngineTest {
         assertThat(getStartupPhase(codecEngine), is(expectedStartupPhase));
     }
     
+    @SneakyThrows(ReflectiveOperationException.class)
+    private boolean getStartupPhase(final PostgreSQLPacketCodecEngine codecEngine) {
+        return (boolean) Plugins.getMemberAccessor().get(PostgreSQLPacketCodecEngine.class.getDeclaredField("startupPhase"), codecEngine);
+    }
+    
     @ParameterizedTest(name = "{0}")
     @MethodSource("decodeWithoutPendingMessagesCases")
     void assertDecodeWithoutPendingMessages(final String name, final char commandType) {
@@ -110,8 +115,8 @@ class PostgreSQLPacketCodecEngineTest {
     
     @ParameterizedTest(name = "{0}")
     @MethodSource("decodeWithPreparedStateCases")
-    void assertDecodeWithPreparedState(final String name, final ByteBuf packet, final int initialPendingMessages, final int expectedOutSize,
-                                       final int expectedPendingMessages, final boolean expectedComposite, final int expectedResultReadableBytes) {
+    void assertDecodeWithPreparedState(final String name, final ByteBuf packet, final int initialPendingMessages, final int expectedOutSize, final int expectedPendingMessages,
+                                       final boolean expectedComposite, final int expectedResultReadableBytes) {
         PostgreSQLPacketCodecEngine codecEngine = new PostgreSQLPacketCodecEngine();
         setStartupPhase(codecEngine, false);
         for (int i = 0; i < initialPendingMessages; i++) {
@@ -121,7 +126,7 @@ class PostgreSQLPacketCodecEngineTest {
         codecEngine.decode(context, packet, out);
         assertThat(out.size(), is(expectedOutSize));
         assertThat(getPendingMessages(codecEngine).size(), is(expectedPendingMessages));
-        if (0 < expectedOutSize) {
+        if (expectedOutSize > 0) {
             assertThat(out.get(0) instanceof CompositeByteBuf, is(expectedComposite));
             assertThat(((ByteBuf) out.get(0)).readableBytes(), is(expectedResultReadableBytes));
         }
@@ -150,13 +155,6 @@ class PostgreSQLPacketCodecEngineTest {
         }
     }
     
-    @Test
-    void assertCreatePacketPayload() {
-        PostgreSQLPacketCodecEngine codecEngine = new PostgreSQLPacketCodecEngine();
-        ByteBuf message = Unpooled.buffer();
-        assertThat(codecEngine.createPacketPayload(message, StandardCharsets.UTF_8).getByteBuf(), is(message));
-    }
-    
     private DatabasePacket createPacket(final boolean identifierPacket) {
         if (identifierPacket) {
             PostgreSQLIdentifierPacket result = mock(PostgreSQLIdentifierPacket.class);
@@ -166,14 +164,16 @@ class PostgreSQLPacketCodecEngineTest {
         return mock(DatabasePacket.class);
     }
     
-    @SneakyThrows(ReflectiveOperationException.class)
-    private void setStartupPhase(final PostgreSQLPacketCodecEngine codecEngine, final boolean startupPhase) {
-        Plugins.getMemberAccessor().set(PostgreSQLPacketCodecEngine.class.getDeclaredField("startupPhase"), codecEngine, startupPhase);
+    @Test
+    void assertCreatePacketPayload() {
+        PostgreSQLPacketCodecEngine codecEngine = new PostgreSQLPacketCodecEngine();
+        ByteBuf message = Unpooled.buffer();
+        assertThat(codecEngine.createPacketPayload(message, StandardCharsets.UTF_8).getByteBuf(), is(message));
     }
     
     @SneakyThrows(ReflectiveOperationException.class)
-    private boolean getStartupPhase(final PostgreSQLPacketCodecEngine codecEngine) {
-        return (boolean) Plugins.getMemberAccessor().get(PostgreSQLPacketCodecEngine.class.getDeclaredField("startupPhase"), codecEngine);
+    private void setStartupPhase(final PostgreSQLPacketCodecEngine codecEngine, final boolean startupPhase) {
+        Plugins.getMemberAccessor().set(PostgreSQLPacketCodecEngine.class.getDeclaredField("startupPhase"), codecEngine, startupPhase);
     }
     
     @SuppressWarnings("unchecked")
@@ -186,12 +186,6 @@ class PostgreSQLPacketCodecEngineTest {
         ByteBuf result = Unpooled.buffer(SSL_REQUEST_PAYLOAD_LENGTH);
         result.writeInt(length);
         result.writeInt(code);
-        return result;
-    }
-    
-    private static ByteBuf createStartupPacketWithAdditionalByte(final int length, final int code) {
-        ByteBuf result = createStartupPacket(length, code);
-        result.writeByte(0);
         return result;
     }
     
@@ -222,6 +216,12 @@ class PostgreSQLPacketCodecEngineTest {
                 Arguments.of("decode startup packet and enter command phase", createStartupPacket(SSL_REQUEST_PAYLOAD_LENGTH, 1), 1, false),
                 Arguments.of("decode startup packet with mismatched declared length", createStartupPacket(SSL_REQUEST_PAYLOAD_LENGTH - 1, 1), 0, true),
                 Arguments.of("decode startup packet with additional payload byte", createStartupPacketWithAdditionalByte(SSL_REQUEST_PAYLOAD_LENGTH + 1, 1), 1, false));
+    }
+    
+    private static ByteBuf createStartupPacketWithAdditionalByte(final int length, final int code) {
+        ByteBuf result = createStartupPacket(length, code);
+        result.writeByte(0);
+        return result;
     }
     
     private static Stream<Arguments> decodeWithoutPendingMessagesCases() {

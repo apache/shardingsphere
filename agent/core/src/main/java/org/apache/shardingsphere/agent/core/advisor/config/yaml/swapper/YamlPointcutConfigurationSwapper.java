@@ -98,7 +98,7 @@ public final class YamlPointcutConfigurationSwapper {
     
     private static Junction<MethodDescription> appendParameters(final YamlPointcutConfiguration yamlConfig, final Junction<MethodDescription> pointcut) {
         Junction<MethodDescription> result = pointcut;
-        if (null != yamlConfig.getParamLength() && 0 <= yamlConfig.getParamLength()) {
+        if (null != yamlConfig.getParamLength() && yamlConfig.getParamLength() >= 0) {
             result = result.and(ElementMatchers.takesArguments(yamlConfig.getParamLength()));
         }
         for (YamlPointcutParameterConfiguration each : yamlConfig.getParams()) {

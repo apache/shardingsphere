@@ -57,8 +57,7 @@ public final class RuntimeDatabaseValidationService {
      * @param runtimeDatabaseResolver runtime database resolver
      * @return validation result
      */
-    public RuntimeDatabaseValidationResult validate(final RuntimeDatabaseValidationRequest request,
-                                                    final Function<String, Optional<RuntimeDatabaseConfiguration>> runtimeDatabaseResolver) {
+    public RuntimeDatabaseValidationResult validate(final RuntimeDatabaseValidationRequest request, final Function<String, Optional<RuntimeDatabaseConfiguration>> runtimeDatabaseResolver) {
         List<RuntimeDatabaseValidationCheckResult> checks = new LinkedList<>();
         String database = normalize(request.getDatabase());
         Optional<RuntimeDatabaseConfiguration> runtimeDatabaseConfig = findRuntimeDatabaseConfiguration(database, runtimeDatabaseResolver);
@@ -102,8 +101,11 @@ public final class RuntimeDatabaseValidationService {
         return RuntimeDatabaseValidationResult.ready(database, checks);
     }
     
-    private Optional<RuntimeDatabaseConfiguration> findRuntimeDatabaseConfiguration(final String database,
-                                                                                    final Function<String, Optional<RuntimeDatabaseConfiguration>> runtimeDatabaseResolver) {
+    private String normalize(final String value) {
+        return Objects.toString(value, "").trim();
+    }
+    
+    private Optional<RuntimeDatabaseConfiguration> findRuntimeDatabaseConfiguration(final String database, final Function<String, Optional<RuntimeDatabaseConfiguration>> runtimeDatabaseResolver) {
         return database.isEmpty() ? Optional.empty() : runtimeDatabaseResolver.apply(database);
     }
     
@@ -121,8 +123,8 @@ public final class RuntimeDatabaseValidationService {
         checks.add(RuntimeDatabaseValidationCheckResult.skipped(name, String.format("Skipped because %s.", reason)));
     }
     
-    private void validateDatabaseVisibility(final String database, final RuntimeDatabaseConfiguration runtimeDatabaseConfig, final Collection<ShardingSphereSchema> schemas,
-                                            final String databaseType, final DatabaseIdentifierContext identifierContext) {
+    private void validateDatabaseVisibility(final String database, final RuntimeDatabaseConfiguration runtimeDatabaseConfig, final Collection<ShardingSphereSchema> schemas, final String databaseType,
+                                            final DatabaseIdentifierContext identifierContext) {
         if (containsVisibleSchema(schemas, database, identifierContext)) {
             return;
         }
@@ -178,9 +180,5 @@ public final class RuntimeDatabaseValidationService {
     private boolean matches(final String storedName, final String identifier, final DatabaseIdentifierContext identifierContext, final IdentifierScope identifierScope) {
         String actualStoredName = Objects.toString(storedName, "").trim();
         return !actualStoredName.isEmpty() && identifierContext.matchesMetaData(identifierScope, actualStoredName, new IdentifierValue(identifier));
-    }
-    
-    private String normalize(final String value) {
-        return Objects.toString(value, "").trim();
     }
 }

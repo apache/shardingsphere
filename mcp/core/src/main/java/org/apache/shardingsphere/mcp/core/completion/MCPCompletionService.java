@@ -74,8 +74,7 @@ public final class MCPCompletionService {
     }
     
     private Collection<MCPCompletionHandler<?>> loadCompletionHandlers() {
-        Collection<MCPCompletionHandler<?>> result = ShardingSphereServiceLoader.getServiceInstances(MCPHandlerProvider.class).stream()
-                .flatMap(each -> each.getCompletionHandlers().stream()).toList();
+        Collection<MCPCompletionHandler<?>> result = ShardingSphereServiceLoader.getServiceInstances(MCPHandlerProvider.class).stream().flatMap(each -> each.getCompletionHandlers().stream()).toList();
         for (MCPCompletionHandler<?> each : result) {
             MCPRequestContextTypes.validateContextType(each.getContextType(), each.getClass());
         }
@@ -99,10 +98,10 @@ public final class MCPCompletionService {
             return new MCPFeatureRuntimeRequestContext(runtimeContext, runtimeContext.getSessionManager().getRequiredSessionIdentity(sessionId));
         });
         validateDeclaredArgument(descriptor, argumentName);
-        Map<String, String> actualContextArguments = new LinkedHashMap<>(contextArguments);
-        MCPCompletionHandlerResult handlerResult = completeCandidates(requestContext, descriptor, argumentName, actualContextArguments);
-        Map<String, Object> inferredContextArguments = handlerResult.getInferredContextArguments();
-        mergeInferredContextArguments(actualContextArguments, inferredContextArguments);
+        Map<String, String> actualContextArgs = new LinkedHashMap<>(contextArguments);
+        MCPCompletionHandlerResult handlerResult = completeCandidates(requestContext, descriptor, argumentName, actualContextArgs);
+        Map<String, Object> inferredContextArgs = handlerResult.getInferredContextArguments();
+        mergeInferredContextArguments(actualContextArgs, inferredContextArgs);
         Collection<MCPCompletionCandidate> candidates = handlerResult.getCandidates();
         int maxValues = Math.min(MAX_VALUES_LIMIT, 0 == descriptor.getMaxValues() ? DEFAULT_MAX_VALUES : descriptor.getMaxValues());
         List<MCPCompletionCandidate> filteredCandidates = candidates.stream().filter(each -> matchesPrefix(each.getValue(), prefix)).sorted(createCandidateComparator(prefix)).toList();
@@ -112,8 +111,8 @@ public final class MCPCompletionService {
             matchStrategy = "contains_fallback";
         }
         List<MCPCompletionCandidate> returnedCandidates = filteredCandidates.stream().limit(maxValues).toList();
-        CompletionMetadataContext metadataContext = new CompletionMetadataContext(descriptor, argumentName, prefix, matchStrategy, actualContextArguments, handlerResult,
-                filteredCandidates, returnedCandidates);
+        CompletionMetadataContext metadataContext = new CompletionMetadataContext(descriptor, argumentName, prefix, matchStrategy, actualContextArgs, handlerResult, filteredCandidates,
+                returnedCandidates);
         Map<String, Object> meta = createMeta(metadataContext);
         return new MCPCompletionResult(returnedCandidates.stream().map(MCPCompletionCandidate::getValue).toList(), filteredCandidates.size(), filteredCandidates.size() > returnedCandidates.size(),
                 meta);
@@ -126,12 +125,32 @@ public final class MCPCompletionService {
         }
     }
     
-    private void mergeInferredContextArguments(final Map<String, String> contextArguments, final Map<String, Object> inferredContextArguments) {
-        for (Entry<String, Object> entry : inferredContextArguments.entrySet()) {
-            if (Objects.toString(contextArguments.get(entry.getKey()), "").isEmpty()) {
-                contextArguments.put(entry.getKey(), Objects.toString(entry.getValue(), ""));
+    private MCPCompletionHandlerResult completeCandidates(final MCPFeatureRuntimeRequestContext requestContext, final MCPCompletionTargetDescriptor descriptor, final String argumentName,
+                                                          final Map<String, String> contextArgs) {
+        MCPCompletionRequest request = new MCPCompletionRequest(descriptor, argumentName, contextArgs);
+        for (MCPCompletionHandler<?> each : completionHandlers) {
+            if (each.supports(request)) {
+                return completeCandidates(requestContext, each, request);
             }
         }
+        return MCPCompletionHandlerResult.empty();
+    }
+    
+    private <T extends MCPRequestContext> MCPCompletionHandlerResult completeCandidates(final MCPFeatureRuntimeRequestContext requestContext, final MCPCompletionHandler<T> handler,
+                                                                                        final MCPCompletionRequest request) {
+        return handler.complete(handler.getContextType().cast(requestContext), request);
+    }
+    
+    private void mergeInferredContextArguments(final Map<String, String> contextArgs, final Map<String, Object> inferredContextArgs) {
+        for (Entry<String, Object> entry : inferredContextArgs.entrySet()) {
+            if (Objects.toString(contextArgs.get(entry.getKey()), "").isEmpty()) {
+                contextArgs.put(entry.getKey(), Objects.toString(entry.getValue(), ""));
+            }
+        }
+    }
+    
+    private boolean matchesPrefix(final String value, final String prefix) {
+        return value.toLowerCase(Locale.ENGLISH).startsWith(prefix.toLowerCase(Locale.ENGLISH));
     }
     
     private Comparator<MCPCompletionCandidate> createCandidateComparator(final String prefix) {
@@ -146,32 +165,12 @@ public final class MCPCompletionService {
         return candidate.getValue().toLowerCase(Locale.ENGLISH).equals(normalizedPrefix) ? 0 : 1;
     }
     
-    private int compareUpdateTime(final MCPCompletionCandidate left, final MCPCompletionCandidate right) {
-        return Comparator.nullsLast(Comparator.<Instant>reverseOrder()).compare(left.getUpdateTime(), right.getUpdateTime());
-    }
-    
-    private boolean matchesPrefix(final String value, final String prefix) {
-        return value.toLowerCase(Locale.ENGLISH).startsWith(prefix.toLowerCase(Locale.ENGLISH));
-    }
-    
     private boolean matchesContains(final String value, final String prefix) {
         return value.toLowerCase(Locale.ENGLISH).contains(prefix.toLowerCase(Locale.ENGLISH));
     }
     
-    private MCPCompletionHandlerResult completeCandidates(final MCPFeatureRuntimeRequestContext requestContext, final MCPCompletionTargetDescriptor descriptor, final String argumentName,
-                                                          final Map<String, String> contextArguments) {
-        MCPCompletionRequest request = new MCPCompletionRequest(descriptor, argumentName, contextArguments);
-        for (MCPCompletionHandler<?> each : completionHandlers) {
-            if (each.supports(request)) {
-                return completeCandidates(requestContext, each, request);
-            }
-        }
-        return MCPCompletionHandlerResult.empty();
-    }
-    
-    private <T extends MCPRequestContext> MCPCompletionHandlerResult completeCandidates(final MCPFeatureRuntimeRequestContext requestContext, final MCPCompletionHandler<T> handler,
-                                                                                        final MCPCompletionRequest request) {
-        return handler.complete(handler.getContextType().cast(requestContext), request);
+    private int compareUpdateTime(final MCPCompletionCandidate left, final MCPCompletionCandidate right) {
+        return Comparator.nullsLast(Comparator.<Instant>reverseOrder()).compare(left.getUpdateTime(), right.getUpdateTime());
     }
     
     private Map<String, Object> createMeta(final CompletionMetadataContext context) {
@@ -192,8 +191,7 @@ public final class MCPCompletionService {
         String diagnostic = createDiagnostic(candidates, context.filteredCandidates(), handlerResult.getMissingContextArguments());
         result.put(MCPShardingSphereMetadataKeys.DIAGNOSTIC, diagnostic);
         if (!"ok".equals(diagnostic)) {
-            result.put(MCPShardingSphereMetadataKeys.RECOVERY,
-                    createRecovery(context.prefix(), diagnostic, handlerResult.getMissingContextArguments(), handlerResult.getNearestResourceUri()));
+            result.put(MCPShardingSphereMetadataKeys.RECOVERY, createRecovery(context.prefix(), diagnostic, handlerResult.getMissingContextArguments(), handlerResult.getNearestResourceUri()));
         }
         List<Map<String, Object>> nextActions = createNextActions(descriptor, context.argumentName(), context.prefix(), context.contextArguments(), diagnostic,
                 handlerResult.getMissingContextArguments(), handlerResult.getNearestResourceUri());
@@ -205,32 +203,58 @@ public final class MCPCompletionService {
         return result;
     }
     
-    private void putInferredContext(final Map<String, Object> target, final Map<String, Object> inferredContextArguments) {
-        if (!inferredContextArguments.isEmpty()) {
-            target.put(MCPShardingSphereMetadataKeys.INFERRED_CONTEXT_ARGUMENTS, inferredContextArguments);
-            target.put(MCPShardingSphereMetadataKeys.ARGUMENT_PROVENANCE, createArgumentProvenance(inferredContextArguments));
+    private void putInferredContext(final Map<String, Object> target, final Map<String, Object> inferredContextArgs) {
+        if (!inferredContextArgs.isEmpty()) {
+            target.put(MCPShardingSphereMetadataKeys.INFERRED_CONTEXT_ARGUMENTS, inferredContextArgs);
+            target.put(MCPShardingSphereMetadataKeys.ARGUMENT_PROVENANCE, createArgumentProvenance(inferredContextArgs));
         }
     }
     
-    private Map<String, Object> createArgumentProvenance(final Map<String, Object> inferredContextArguments) {
-        Map<String, Object> result = new LinkedHashMap<>(inferredContextArguments.size(), 1F);
-        for (String each : inferredContextArguments.keySet()) {
+    private Map<String, Object> createArgumentProvenance(final Map<String, Object> inferredContextArgs) {
+        Map<String, Object> result = new LinkedHashMap<>(inferredContextArgs.size(), 1F);
+        for (String each : inferredContextArgs.keySet()) {
             result.put(each, "server_defaulted");
         }
         return result;
     }
     
-    private List<Map<String, Object>> createNextActions(final MCPCompletionTargetDescriptor descriptor, final String argumentName, final String prefix,
-                                                        final Map<String, String> contextArguments, final String diagnostic, final Collection<String> missingContextArguments,
-                                                        final String nearestResourceUri) {
+    private String createDiagnostic(final Collection<MCPCompletionCandidate> candidates, final Collection<MCPCompletionCandidate> filteredCandidates, final Collection<String> missingContextArgs) {
+        if (!missingContextArgs.isEmpty()) {
+            return "missing_context";
+        }
+        if (candidates.isEmpty()) {
+            return "no_candidates";
+        }
+        return filteredCandidates.isEmpty() ? "prefix_filtered_all_candidates" : "ok";
+    }
+    
+    private Map<String, Object> createRecovery(final String prefix, final String diagnostic, final Collection<String> missingContextArgs, final String nearestResourceUri) {
+        Map<String, Object> result = new LinkedHashMap<>(6, 1F);
+        String recoveryCategory = "missing_context".equals(diagnostic) ? "missing_context" : "empty_scope";
+        result.put("response_mode", MCPResponseMode.RECOVERY);
+        result.put("recovery_category", recoveryCategory);
+        if (!prefix.isEmpty()) {
+            result.put("requested_token", prefix);
+        }
+        if (!missingContextArgs.isEmpty()) {
+            result.put("missing_fields", missingContextArgs);
+        }
+        if (!nearestResourceUri.isEmpty()) {
+            result.put("parent_resource_uri", nearestResourceUri);
+        }
+        return result;
+    }
+    
+    private List<Map<String, Object>> createNextActions(final MCPCompletionTargetDescriptor descriptor, final String argumentName, final String prefix, final Map<String, String> contextArgs,
+                                                        final String diagnostic, final Collection<String> missingContextArgs, final String nearestResourceUri) {
         if ("missing_context".equals(diagnostic)) {
             return nearestResourceUri.isEmpty()
-                    ? List.of(createCompletionAction(descriptor, missingContextArguments.iterator().next(), "", contextArguments, missingContextArguments,
+                    ? List.of(createCompletionAction(descriptor, missingContextArgs.iterator().next(), "", contextArgs, missingContextArgs,
                             "Complete or provide the missing context argument before retrying this completion."))
                     : List.of(MCPNextActionUtils.readResource(nearestResourceUri, "Read the nearest metadata resource before retrying this completion."));
         }
         if ("prefix_filtered_all_candidates".equals(diagnostic)) {
-            return List.of(createCompletionAction(descriptor, argumentName, prefix, contextArguments, List.of(), "Retry completion with a shorter or empty prefix."));
+            return List.of(createCompletionAction(descriptor, argumentName, prefix, contextArgs, List.of(), "Retry completion with a shorter or empty prefix."));
         }
         if ("no_candidates".equals(diagnostic)) {
             return List.of(MCPNextActionUtils.readResource(nearestResourceUri.isEmpty() ? "shardingsphere://capabilities" : nearestResourceUri,
@@ -239,48 +263,31 @@ public final class MCPCompletionService {
         return List.of();
     }
     
-    private Map<String, Object> createRecovery(final String prefix, final String diagnostic, final Collection<String> missingContextArguments, final String nearestResourceUri) {
-        Map<String, Object> result = new LinkedHashMap<>(6, 1F);
-        String recoveryCategory = "missing_context".equals(diagnostic) ? "missing_context" : "empty_scope";
-        result.put("response_mode", MCPResponseMode.RECOVERY);
-        result.put("recovery_category", recoveryCategory);
-        if (!prefix.isEmpty()) {
-            result.put("requested_token", prefix);
-        }
-        if (!missingContextArguments.isEmpty()) {
-            result.put("missing_fields", missingContextArguments);
-        }
-        if (!nearestResourceUri.isEmpty()) {
-            result.put("parent_resource_uri", nearestResourceUri);
-        }
-        return result;
-    }
-    
-    private Map<String, Object> createCompletionAction(final MCPCompletionTargetDescriptor descriptor, final String argumentName, final String argumentPrefix,
-                                                       final Map<String, String> contextArguments, final Collection<String> missingContextArguments, final String reason) {
+    private Map<String, Object> createCompletionAction(final MCPCompletionTargetDescriptor descriptor, final String argumentName, final String argumentPrefix, final Map<String, String> contextArgs,
+                                                       final Collection<String> missingContextArgs, final String reason) {
         return MCPNextActionUtils.completeArgument(MCPCompletionAction.builder()
                 .referenceType(descriptor.getReferenceType())
                 .reference(descriptor.getReference())
                 .argumentName(argumentName)
                 .argumentPrefix(argumentPrefix)
-                .contextArguments(contextArguments)
-                .missingContextArguments(missingContextArguments)
+                .contextArguments(contextArgs)
+                .missingContextArguments(missingContextArgs)
                 .resumeTargetType(descriptor.getReferenceType())
                 .resumeTarget(descriptor.getReference())
-                .resumeArguments(contextArguments)
+                .resumeArguments(contextArgs)
                 .reason(reason)
                 .build());
     }
     
-    private String createDiagnostic(final Collection<MCPCompletionCandidate> candidates, final Collection<MCPCompletionCandidate> filteredCandidates,
-                                    final Collection<String> missingContextArguments) {
-        if (!missingContextArguments.isEmpty()) {
-            return "missing_context";
+    private List<String> createRankingPolicy(final Collection<MCPCompletionCandidate> candidates) {
+        List<String> result = new LinkedList<>();
+        result.add("exact-prefix-match");
+        result.add("contains-fallback-when-prefix-has-no-match");
+        if (candidates.stream().anyMatch(each -> null != each.getUpdateTime())) {
+            result.add("provider-update-time-first-when-available");
         }
-        if (candidates.isEmpty()) {
-            return "no_candidates";
-        }
-        return filteredCandidates.isEmpty() ? "prefix_filtered_all_candidates" : "ok";
+        result.add("case-insensitive-lexical");
+        return result;
     }
     
     private Map<String, Object> createValueDetail(final MCPCompletionCandidate candidate) {
@@ -300,17 +307,6 @@ public final class MCPCompletionService {
             return candidate.getRankingReason();
         }
         return null == candidate.getUpdateTime() ? "exact-prefix-match-then-lexical" : "provider-update-time-first-when-available";
-    }
-    
-    private List<String> createRankingPolicy(final Collection<MCPCompletionCandidate> candidates) {
-        List<String> result = new LinkedList<>();
-        result.add("exact-prefix-match");
-        result.add("contains-fallback-when-prefix-has-no-match");
-        if (candidates.stream().anyMatch(each -> null != each.getUpdateTime())) {
-            result.add("provider-update-time-first-when-available");
-        }
-        result.add("case-insensitive-lexical");
-        return result;
     }
     
     private record CompletionMetadataContext(MCPCompletionTargetDescriptor descriptor, String argumentName, String prefix, String matchStrategy,

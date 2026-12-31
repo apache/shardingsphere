@@ -24,6 +24,9 @@ import org.apache.shardingsphere.infra.algorithm.core.context.AlgorithmSQLContex
 
 import java.util.Properties;
 
+/**
+ * Encrypt algorithm fixture.
+ */
 public final class EncryptAlgorithmFixture implements EncryptAlgorithm {
     
     @Override

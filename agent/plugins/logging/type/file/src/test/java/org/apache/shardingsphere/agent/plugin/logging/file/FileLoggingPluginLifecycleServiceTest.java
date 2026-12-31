@@ -52,6 +52,5 @@ class FileLoggingPluginLifecycleServiceTest {
     @SneakyThrows(ReflectiveOperationException.class)
     private boolean getEnhancedForProxy() {
         return (boolean) Plugins.getMemberAccessor().get(PluginContext.class.getDeclaredField("isEnhancedForProxy"), PluginContext.getInstance());
-        
     }
 }

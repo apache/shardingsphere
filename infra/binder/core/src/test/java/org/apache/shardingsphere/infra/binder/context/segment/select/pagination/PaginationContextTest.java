@@ -76,8 +76,8 @@ class PaginationContextTest {
     
     @Test
     void assertGetActualOffsetWithNumberLiteralPaginationValueSegment() {
-        assertThat(new PaginationContext(getOffsetSegmentWithNumberLiteralPaginationValueSegment(),
-                getRowCountSegmentWithNumberLiteralPaginationValueSegment(), getParameters()).getActualOffset(), is(30L));
+        assertThat(new PaginationContext(getOffsetSegmentWithNumberLiteralPaginationValueSegment(), getRowCountSegmentWithNumberLiteralPaginationValueSegment(), getParameters()).getActualOffset(),
+                is(30L));
     }
     
     @Test
@@ -88,6 +88,10 @@ class PaginationContextTest {
     @Test
     void assertGetActualOffsetWithShortParameters() {
         assertThat(new PaginationContext(getOffsetSegment(), getRowCountSegment(), getShortParameters()).getActualOffset(), is(30L));
+    }
+    
+    private List<Object> getShortParameters() {
+        return Arrays.asList((short) 30, (short) 20);
     }
     
     @Test
@@ -102,8 +106,8 @@ class PaginationContextTest {
     
     @Test
     void assertGetActualRowCountWithNumberLiteralPaginationValueSegment() {
-        assertThat(new PaginationContext(getOffsetSegmentWithNumberLiteralPaginationValueSegment(),
-                getRowCountSegmentWithNumberLiteralPaginationValueSegment(), getParameters()).getActualRowCount().orElse(null), is(20L));
+        assertThat(new PaginationContext(getOffsetSegmentWithNumberLiteralPaginationValueSegment(), getRowCountSegmentWithNumberLiteralPaginationValueSegment(),
+                getParameters()).getActualRowCount().orElse(null), is(20L));
     }
     
     @Test
@@ -153,10 +157,6 @@ class PaginationContextTest {
     
     private List<Object> getByteArrayParameters() {
         return Arrays.asList("30".getBytes(StandardCharsets.UTF_8), "20".getBytes(StandardCharsets.UTF_8));
-    }
-    
-    private List<Object> getShortParameters() {
-        return Arrays.asList((short) 30, (short) 20);
     }
     
     @Test

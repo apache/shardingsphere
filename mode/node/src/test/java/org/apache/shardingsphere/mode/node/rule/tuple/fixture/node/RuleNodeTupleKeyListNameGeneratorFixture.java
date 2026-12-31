@@ -19,6 +19,9 @@ package org.apache.shardingsphere.mode.node.rule.tuple.fixture.node;
 
 import org.apache.shardingsphere.mode.node.rule.tuple.annotation.RuleNodeTupleKeyListNameGenerator;
 
+/**
+ * Rule node tuple key list name generator fixture.
+ */
 public final class RuleNodeTupleKeyListNameGeneratorFixture implements RuleNodeTupleKeyListNameGenerator.Generator {
     
     @Override

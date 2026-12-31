@@ -18,6 +18,7 @@
 package org.apache.shardingsphere.sharding.route.engine.checker.ddl;
 
 import org.apache.shardingsphere.infra.config.props.ConfigurationProperties;
+import org.apache.shardingsphere.infra.exception.ShardingSpherePreconditions;
 import org.apache.shardingsphere.infra.metadata.database.ShardingSphereDatabase;
 import org.apache.shardingsphere.infra.route.context.RouteContext;
 import org.apache.shardingsphere.infra.route.context.RouteUnit;
@@ -36,9 +37,7 @@ public final class ShardingPrepareRouteContextChecker implements ShardingRouteCo
     
     @Override
     public void check(final ShardingRule shardingRule, final QueryContext queryContext, final ShardingSphereDatabase database, final ConfigurationProperties props, final RouteContext routeContext) {
-        if (routeContext.getRouteUnits().isEmpty()) {
-            throw new EmptyShardingRouteResultException();
-        }
+        ShardingSpherePreconditions.checkNotEmpty(routeContext.getRouteUnits(), EmptyShardingRouteResultException::new);
         if (routeContext.getRouteUnits().stream().collect(Collectors.groupingBy(RouteUnit::getDataSourceMapper)).entrySet().stream().anyMatch(each -> each.getValue().size() > 1)) {
             throw new UnsupportedPrepareRouteToSameDataSourceException();
         }

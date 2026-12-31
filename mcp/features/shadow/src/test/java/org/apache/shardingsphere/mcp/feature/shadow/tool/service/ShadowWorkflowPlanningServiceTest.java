@@ -29,10 +29,12 @@ import org.apache.shardingsphere.mcp.support.workflow.model.WorkflowFieldNames;
 import org.apache.shardingsphere.mcp.support.workflow.model.WorkflowIssue;
 import org.apache.shardingsphere.mcp.support.workflow.model.WorkflowIssueCode;
 import org.apache.shardingsphere.mcp.support.workflow.model.WorkflowLifecycle;
-import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.Mock;
 import org.mockito.MockedConstruction;
+import org.mockito.junit.jupiter.MockitoExtension;
 
 import java.util.List;
 import java.util.Map;
@@ -42,27 +44,24 @@ import static org.hamcrest.Matchers.is;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.mockConstruction;
 import static org.mockito.Mockito.when;
 
+@ExtendWith(MockitoExtension.class)
 class ShadowWorkflowPlanningServiceTest {
     
+    @Mock
     private MockedConstruction<ShadowInspectionService> mockedInspectionServices;
+    
+    private ShadowWorkflowPlanningService service;
     
     @BeforeEach
     void setUp() {
-        mockedInspectionServices = mockConstruction(ShadowInspectionService.class,
-                (mock, context) -> when(mock.queryAlgorithmPlugins(any())).thenReturn(List.of(Map.of("type", "SQL_HINT"), Map.of("type", "VALUE_MATCH"))));
-    }
-    
-    @AfterEach
-    void tearDown() {
-        mockedInspectionServices.close();
+        service = new ShadowWorkflowPlanningService();
+        when(getInspectionService().queryAlgorithmPlugins(any())).thenReturn(List.of(Map.of("type", "SQL_HINT"), Map.of("type", "VALUE_MATCH")));
     }
     
     @Test
     void assertPlanRuleCreate() {
-        ShadowWorkflowPlanningService service = new ShadowWorkflowPlanningService();
         ShadowInspectionService inspectionService = getInspectionService();
         MCPFeatureQueryFacade queryFacade = mock(MCPFeatureQueryFacade.class);
         when(inspectionService.queryRules(queryFacade, "logic_db")).thenReturn(List.of());
@@ -79,8 +78,7 @@ class ShadowWorkflowPlanningServiceTest {
     void assertPlanRuleClarifiesNaturalLanguageWithoutOperation() {
         ShadowRuleWorkflowRequest request = createRuleRequest();
         request.setNaturalLanguageIntent("opaque request text");
-        WorkflowContextSnapshot actual = new ShadowWorkflowPlanningService().planRule(
-                new TestWorkflowSessionContext(), mock(MCPFeatureQueryFacade.class), request);
+        WorkflowContextSnapshot actual = service.planRule(new TestWorkflowSessionContext(), mock(MCPFeatureQueryFacade.class), request);
         assertThat(actual.getStatus(), is(WorkflowLifecycle.STATUS_CLARIFYING));
         assertThat(actual.getClarifiedIntent().getUnresolvedFields(), is(List.of(WorkflowFieldNames.OPERATION_TYPE)));
         assertTrue(actual.getRuleArtifacts().isEmpty());
@@ -90,8 +88,7 @@ class ShadowWorkflowPlanningServiceTest {
     void assertPlanRuleMissingProperties() {
         ShadowRuleWorkflowRequest request = createRuleRequest();
         request.getAlgorithmProperties().clear();
-        WorkflowContextSnapshot actual = new ShadowWorkflowPlanningService().planRule(
-                new TestWorkflowSessionContext(), mock(MCPFeatureQueryFacade.class), request);
+        WorkflowContextSnapshot actual = service.planRule(new TestWorkflowSessionContext(), mock(MCPFeatureQueryFacade.class), request);
         assertThat(actual.getStatus(), is(WorkflowLifecycle.STATUS_CLARIFYING));
         assertThat(actual.getIssues().getFirst().getCode(), is(WorkflowIssueCode.REQUIRED_PROPERTY_MISSING));
         assertTrue(actual.getRuleArtifacts().isEmpty());
@@ -101,8 +98,7 @@ class ShadowWorkflowPlanningServiceTest {
     void assertPlanRuleWithoutDatabase() {
         ShadowRuleWorkflowRequest request = createRuleRequest();
         request.setDatabase("");
-        WorkflowContextSnapshot actual = new ShadowWorkflowPlanningService().planRule(
-                new TestWorkflowSessionContext(), mock(MCPFeatureQueryFacade.class), request);
+        WorkflowContextSnapshot actual = service.planRule(new TestWorkflowSessionContext(), mock(MCPFeatureQueryFacade.class), request);
         assertThat(actual.getStatus(), is(WorkflowLifecycle.STATUS_CLARIFYING));
         assertThat(actual.getIssues().getFirst().getCode(), is(WorkflowIssueCode.DATABASE_REQUIRED));
     }
@@ -111,8 +107,7 @@ class ShadowWorkflowPlanningServiceTest {
     void assertPlanRuleWithUnsupportedIdentifier() {
         ShadowRuleWorkflowRequest request = createRuleRequest();
         request.setTableName("bad`table");
-        WorkflowContextSnapshot actual = new ShadowWorkflowPlanningService().planRule(
-                new TestWorkflowSessionContext(), mock(MCPFeatureQueryFacade.class), request);
+        WorkflowContextSnapshot actual = service.planRule(new TestWorkflowSessionContext(), mock(MCPFeatureQueryFacade.class), request);
         assertThat(actual.getStatus(), is(WorkflowLifecycle.STATUS_FAILED));
         assertThat(actual.getIssues().getFirst().getCode(), is(WorkflowIssueCode.UNSUPPORTED_IDENTIFIER));
     }
@@ -121,8 +116,7 @@ class ShadowWorkflowPlanningServiceTest {
     void assertPlanRuleWithUnsupportedDatabaseIdentifier() {
         ShadowRuleWorkflowRequest request = createRuleRequest();
         request.setDatabase("bad`database");
-        WorkflowContextSnapshot actual = new ShadowWorkflowPlanningService().planRule(
-                new TestWorkflowSessionContext(), mock(MCPFeatureQueryFacade.class), request);
+        WorkflowContextSnapshot actual = service.planRule(new TestWorkflowSessionContext(), mock(MCPFeatureQueryFacade.class), request);
         assertThat(actual.getStatus(), is(WorkflowLifecycle.STATUS_FAILED));
         assertThat(actual.getIssues().getFirst().getCode(), is(WorkflowIssueCode.UNSUPPORTED_IDENTIFIER));
     }
@@ -131,15 +125,13 @@ class ShadowWorkflowPlanningServiceTest {
     void assertPlanRuleWithoutRuleName() {
         ShadowRuleWorkflowRequest request = createRuleRequest();
         request.setRuleName("");
-        WorkflowContextSnapshot actual = new ShadowWorkflowPlanningService().planRule(
-                new TestWorkflowSessionContext(), mock(MCPFeatureQueryFacade.class), request);
+        WorkflowContextSnapshot actual = service.planRule(new TestWorkflowSessionContext(), mock(MCPFeatureQueryFacade.class), request);
         assertThat(actual.getStatus(), is(WorkflowLifecycle.STATUS_CLARIFYING));
         assertThat(actual.getIssues().getFirst().getDetails().get("missing_inputs"), is(List.of("rule")));
     }
     
     @Test
     void assertPlanRuleWhenCreateTargetExists() {
-        ShadowWorkflowPlanningService service = new ShadowWorkflowPlanningService();
         ShadowInspectionService inspectionService = getInspectionService();
         MCPFeatureQueryFacade queryFacade = mock(MCPFeatureQueryFacade.class);
         when(queryFacade.isSameIdentifier("logic_db", IdentifierScope.TABLE, "shadow_rule", "shadow_rule")).thenReturn(true);
@@ -155,7 +147,6 @@ class ShadowWorkflowPlanningServiceTest {
         request.setDatabase("logic_db");
         request.setRuleName("shadow_rule");
         request.setOperationType("drop");
-        ShadowWorkflowPlanningService service = new ShadowWorkflowPlanningService();
         ShadowInspectionService inspectionService = getInspectionService();
         MCPFeatureQueryFacade queryFacade = mock(MCPFeatureQueryFacade.class);
         when(queryFacade.isSameIdentifier("logic_db", IdentifierScope.TABLE, "shadow_rule", "shadow_rule")).thenReturn(true);
@@ -169,7 +160,6 @@ class ShadowWorkflowPlanningServiceTest {
     void assertPlanRuleAlter() {
         ShadowRuleWorkflowRequest request = createRuleRequest();
         request.setOperationType("alter");
-        ShadowWorkflowPlanningService service = new ShadowWorkflowPlanningService();
         ShadowInspectionService inspectionService = getInspectionService();
         MCPFeatureQueryFacade queryFacade = mock(MCPFeatureQueryFacade.class);
         when(queryFacade.isSameIdentifier("logic_db", IdentifierScope.TABLE, "shadow_rule", "shadow_rule")).thenReturn(true);
@@ -185,7 +175,6 @@ class ShadowWorkflowPlanningServiceTest {
         ShadowRuleWorkflowRequest request = createRuleRequest();
         request.setAlgorithmType("");
         request.getAlgorithmProperties().clear();
-        ShadowWorkflowPlanningService service = new ShadowWorkflowPlanningService();
         ShadowInspectionService inspectionService = getInspectionService();
         when(inspectionService.queryAlgorithmPlugins(queryFacade)).thenReturn(List.of(Map.of("type", "SQL_HINT")));
         when(inspectionService.queryRules(queryFacade, "logic_db")).thenReturn(List.of());
@@ -201,7 +190,6 @@ class ShadowWorkflowPlanningServiceTest {
         ShadowDefaultAlgorithmWorkflowRequest request = new ShadowDefaultAlgorithmWorkflowRequest();
         request.setDatabase("logic_db");
         request.setOperationType("drop");
-        ShadowWorkflowPlanningService service = new ShadowWorkflowPlanningService();
         ShadowInspectionService inspectionService = getInspectionService();
         when(inspectionService.queryDefaultAlgorithm(queryFacade, "logic_db")).thenReturn(List.of(Map.of("shadow_algorithm_name", "default_shadow_algorithm")));
         WorkflowContextSnapshot actual = service.planDefaultAlgorithm(new TestWorkflowSessionContext(), queryFacade, request);
@@ -212,7 +200,6 @@ class ShadowWorkflowPlanningServiceTest {
     void assertPlanDefaultAlgorithmCreate() {
         MCPFeatureQueryFacade queryFacade = mock(MCPFeatureQueryFacade.class);
         ShadowDefaultAlgorithmWorkflowRequest request = createDefaultAlgorithmRequest();
-        ShadowWorkflowPlanningService service = new ShadowWorkflowPlanningService();
         ShadowInspectionService inspectionService = getInspectionService();
         when(inspectionService.queryAlgorithmPlugins(queryFacade)).thenReturn(List.of(Map.of("type", "SQL_HINT")));
         when(inspectionService.queryDefaultAlgorithm(queryFacade, "logic_db")).thenReturn(List.of());
@@ -225,8 +212,7 @@ class ShadowWorkflowPlanningServiceTest {
     void assertPlanDefaultAlgorithmWithoutDatabase() {
         ShadowDefaultAlgorithmWorkflowRequest request = createDefaultAlgorithmRequest();
         request.setDatabase("");
-        WorkflowContextSnapshot actual = new ShadowWorkflowPlanningService().planDefaultAlgorithm(
-                new TestWorkflowSessionContext(), mock(MCPFeatureQueryFacade.class), request);
+        WorkflowContextSnapshot actual = service.planDefaultAlgorithm(new TestWorkflowSessionContext(), mock(MCPFeatureQueryFacade.class), request);
         assertThat(actual.getStatus(), is(WorkflowLifecycle.STATUS_CLARIFYING));
         assertThat(actual.getIssues().getFirst().getCode(), is(WorkflowIssueCode.DATABASE_REQUIRED));
     }
@@ -235,12 +221,10 @@ class ShadowWorkflowPlanningServiceTest {
     void assertPlanDefaultAlgorithmWithoutAlgorithmType() {
         ShadowDefaultAlgorithmWorkflowRequest request = createDefaultAlgorithmRequest();
         request.setAlgorithmType("");
-        ShadowWorkflowPlanningService service = new ShadowWorkflowPlanningService();
         when(getInspectionService().queryAlgorithmPlugins(any())).thenReturn(List.of());
         WorkflowContextSnapshot actual = service.planDefaultAlgorithm(new TestWorkflowSessionContext(), mock(MCPFeatureQueryFacade.class), request);
         assertThat(actual.getStatus(), is(WorkflowLifecycle.STATUS_CLARIFYING));
-        WorkflowIssue actualIssue = actual.getIssues().stream()
-                .filter(each -> WorkflowIssueCode.RULE_INPUT_REQUIRED.equals(each.getCode())).findFirst().orElseThrow();
+        WorkflowIssue actualIssue = actual.getIssues().stream().filter(each -> WorkflowIssueCode.RULE_INPUT_REQUIRED.equals(each.getCode())).findFirst().orElseThrow();
         assertThat(actualIssue.getDetails().get("missing_inputs"), is(List.of("algorithm_type")));
     }
     
@@ -248,7 +232,6 @@ class ShadowWorkflowPlanningServiceTest {
     void assertPlanDefaultAlgorithmWhenCreateTargetExists() {
         MCPFeatureQueryFacade queryFacade = mock(MCPFeatureQueryFacade.class);
         ShadowDefaultAlgorithmWorkflowRequest request = createDefaultAlgorithmRequest();
-        ShadowWorkflowPlanningService service = new ShadowWorkflowPlanningService();
         ShadowInspectionService inspectionService = getInspectionService();
         when(inspectionService.queryAlgorithmPlugins(queryFacade)).thenReturn(List.of(Map.of("type", "SQL_HINT")));
         when(inspectionService.queryDefaultAlgorithm(queryFacade, "logic_db")).thenReturn(List.of(Map.of("shadow_algorithm_name", "default_shadow_algorithm")));
@@ -262,7 +245,6 @@ class ShadowWorkflowPlanningServiceTest {
         MCPFeatureQueryFacade queryFacade = mock(MCPFeatureQueryFacade.class);
         ShadowDefaultAlgorithmWorkflowRequest request = createDefaultAlgorithmRequest();
         request.setOperationType("alter");
-        ShadowWorkflowPlanningService service = new ShadowWorkflowPlanningService();
         ShadowInspectionService inspectionService = getInspectionService();
         when(inspectionService.queryAlgorithmPlugins(queryFacade)).thenReturn(List.of(Map.of("type", "SQL_HINT")));
         when(inspectionService.queryDefaultAlgorithm(queryFacade, "logic_db")).thenReturn(List.of(Map.of("shadow_algorithm_name", "default_shadow_algorithm")));
@@ -277,7 +259,6 @@ class ShadowWorkflowPlanningServiceTest {
         ShadowDefaultAlgorithmWorkflowRequest request = new ShadowDefaultAlgorithmWorkflowRequest();
         request.setDatabase("logic_db");
         request.setAlgorithmType("VALUE_MATCH");
-        ShadowWorkflowPlanningService service = new ShadowWorkflowPlanningService();
         when(getInspectionService().queryAlgorithmPlugins(queryFacade)).thenReturn(List.of(Map.of("type", "VALUE_MATCH")));
         WorkflowContextSnapshot actual = service.planDefaultAlgorithm(new TestWorkflowSessionContext(), queryFacade, request);
         assertThat(actual.getStatus(), is(WorkflowLifecycle.STATUS_FAILED));
@@ -287,7 +268,6 @@ class ShadowWorkflowPlanningServiceTest {
     
     @Test
     void assertPlanAlgorithmCleanup() {
-        ShadowWorkflowPlanningService service = new ShadowWorkflowPlanningService();
         ShadowInspectionService inspectionService = getInspectionService();
         MCPFeatureQueryFacade queryFacade = mock(MCPFeatureQueryFacade.class);
         when(queryFacade.isSameIdentifier("logic_db", IdentifierScope.TABLE, "unused_algorithm", "unused_algorithm")).thenReturn(true);
@@ -301,7 +281,6 @@ class ShadowWorkflowPlanningServiceTest {
     
     @Test
     void assertPlanAlgorithmCleanupReferenced() {
-        ShadowWorkflowPlanningService service = new ShadowWorkflowPlanningService();
         ShadowInspectionService inspectionService = getInspectionService();
         MCPFeatureQueryFacade queryFacade = mock(MCPFeatureQueryFacade.class);
         when(queryFacade.isSameIdentifier("logic_db", IdentifierScope.TABLE, "unused_algorithm", "unused_algorithm")).thenReturn(true);
@@ -317,8 +296,7 @@ class ShadowWorkflowPlanningServiceTest {
     void assertPlanAlgorithmCleanupWithoutName() {
         ShadowAlgorithmCleanupWorkflowRequest request = createCleanupRequest();
         request.setAlgorithmName("");
-        WorkflowContextSnapshot actual = new ShadowWorkflowPlanningService().planAlgorithmCleanup(
-                new TestWorkflowSessionContext(), mock(MCPFeatureQueryFacade.class), request);
+        WorkflowContextSnapshot actual = service.planAlgorithmCleanup(new TestWorkflowSessionContext(), mock(MCPFeatureQueryFacade.class), request);
         assertThat(actual.getStatus(), is(WorkflowLifecycle.STATUS_CLARIFYING));
         assertThat(actual.getIssues().getFirst().getDetails().get("missing_inputs"), is(List.of("algorithm_name")));
     }
@@ -327,8 +305,7 @@ class ShadowWorkflowPlanningServiceTest {
     void assertPlanAlgorithmCleanupWithoutDatabase() {
         ShadowAlgorithmCleanupWorkflowRequest request = createCleanupRequest();
         request.setDatabase("");
-        WorkflowContextSnapshot actual = new ShadowWorkflowPlanningService().planAlgorithmCleanup(
-                new TestWorkflowSessionContext(), mock(MCPFeatureQueryFacade.class), request);
+        WorkflowContextSnapshot actual = service.planAlgorithmCleanup(new TestWorkflowSessionContext(), mock(MCPFeatureQueryFacade.class), request);
         assertThat(actual.getStatus(), is(WorkflowLifecycle.STATUS_CLARIFYING));
         assertThat(actual.getIssues().getFirst().getCode(), is(WorkflowIssueCode.DATABASE_REQUIRED));
     }
@@ -337,15 +314,13 @@ class ShadowWorkflowPlanningServiceTest {
     void assertPlanAlgorithmCleanupRejectsUnsupportedName() {
         ShadowAlgorithmCleanupWorkflowRequest request = createCleanupRequest();
         request.setAlgorithmName("unused_algorithm\ndrop");
-        WorkflowContextSnapshot actual = new ShadowWorkflowPlanningService().planAlgorithmCleanup(
-                new TestWorkflowSessionContext(), mock(MCPFeatureQueryFacade.class), request);
+        WorkflowContextSnapshot actual = service.planAlgorithmCleanup(new TestWorkflowSessionContext(), mock(MCPFeatureQueryFacade.class), request);
         assertThat(actual.getStatus(), is(WorkflowLifecycle.STATUS_FAILED));
         assertThat(actual.getIssues().getFirst().getCode(), is(WorkflowIssueCode.UNSUPPORTED_IDENTIFIER));
     }
     
     @Test
     void assertPlanAlgorithmCleanupWhenNotConfigured() {
-        ShadowWorkflowPlanningService service = new ShadowWorkflowPlanningService();
         ShadowInspectionService inspectionService = getInspectionService();
         MCPFeatureQueryFacade queryFacade = mock(MCPFeatureQueryFacade.class);
         when(inspectionService.queryAlgorithms(queryFacade, "logic_db")).thenReturn(List.of());
@@ -358,7 +333,6 @@ class ShadowWorkflowPlanningServiceTest {
     
     @Test
     void assertPlanAlgorithmCleanupWhenDefaultReferenced() {
-        ShadowWorkflowPlanningService service = new ShadowWorkflowPlanningService();
         ShadowInspectionService inspectionService = getInspectionService();
         MCPFeatureQueryFacade queryFacade = mock(MCPFeatureQueryFacade.class);
         when(queryFacade.isSameIdentifier("logic_db", IdentifierScope.TABLE, "unused_algorithm", "unused_algorithm")).thenReturn(true);

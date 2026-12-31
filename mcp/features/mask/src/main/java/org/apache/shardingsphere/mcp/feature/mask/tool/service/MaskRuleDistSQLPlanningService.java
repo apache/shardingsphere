@@ -40,6 +40,17 @@ public final class MaskRuleDistSQLPlanningService {
         return new RuleArtifact(WorkflowLifecycle.OPERATION_CREATE, createMaskRuleSql("CREATE MASK RULE", request.getTable(), List.of(createTargetMaskColumnSegment(request))));
     }
     
+    private String createMaskRuleSql(final String prefix, final String tableName, final List<String> columnSegments) {
+        WorkflowSQLUtils.checkSupportedIdentifier("table", tableName);
+        return String.format("%s %s (%sCOLUMNS(%s%s%s))", prefix, WorkflowSQLUtils.formatGeneratedRuleDistSQLIdentifier(tableName), System.lineSeparator(), System.lineSeparator(),
+                String.join(", " + System.lineSeparator(), columnSegments), System.lineSeparator());
+    }
+    
+    private String createTargetMaskColumnSegment(final WorkflowRequest request) {
+        return String.format("(NAME=%s, %s)", WorkflowSQLUtils.formatGeneratedRuleDistSQLIdentifier(request.getColumn()),
+                WorkflowSQLUtils.createAlgorithmFragment(request.getAlgorithmType(), request.getPrimaryAlgorithmProperties()));
+    }
+    
     /**
      * Plan mask drop artifact.
      *
@@ -54,16 +65,5 @@ public final class MaskRuleDistSQLPlanningService {
     private void validateMaskIdentifiers(final WorkflowRequest request) {
         WorkflowSQLUtils.checkSupportedIdentifier("table", request.getTable());
         WorkflowSQLUtils.checkSupportedIdentifier("column", request.getColumn());
-    }
-    
-    private String createTargetMaskColumnSegment(final WorkflowRequest request) {
-        return String.format("(NAME=%s, %s)", WorkflowSQLUtils.formatGeneratedRuleDistSQLIdentifier(request.getColumn()),
-                WorkflowSQLUtils.createAlgorithmFragment(request.getAlgorithmType(), request.getPrimaryAlgorithmProperties()));
-    }
-    
-    private String createMaskRuleSql(final String prefix, final String tableName, final List<String> columnSegments) {
-        WorkflowSQLUtils.checkSupportedIdentifier("table", tableName);
-        return String.format("%s %s (%sCOLUMNS(%s%s%s))", prefix, WorkflowSQLUtils.formatGeneratedRuleDistSQLIdentifier(tableName), System.lineSeparator(), System.lineSeparator(),
-                String.join(", " + System.lineSeparator(), columnSegments), System.lineSeparator());
     }
 }

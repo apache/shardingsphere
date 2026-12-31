@@ -32,11 +32,13 @@ import org.apache.shardingsphere.infra.metadata.database.resource.node.StorageNo
 import org.apache.shardingsphere.infra.metadata.database.resource.unit.StorageUnit;
 import org.apache.shardingsphere.infra.metadata.database.rule.RuleMetaData;
 import org.apache.shardingsphere.infra.util.json.JsonEngine;
+import org.apache.shardingsphere.infra.util.props.PropertiesBuilder;
+import org.apache.shardingsphere.infra.util.props.PropertiesBuilder.Property;
 import org.apache.shardingsphere.mode.manager.ContextManager;
 import org.apache.shardingsphere.single.config.SingleRuleConfiguration;
+import org.apache.shardingsphere.test.infra.fixture.jdbc.MockedDataSource;
 import org.junit.jupiter.api.Test;
 
-import javax.sql.DataSource;
 import java.util.Arrays;
 import java.util.Collection;
 import java.util.Collections;
@@ -72,12 +74,11 @@ class ClusterExportMetaDataGeneratorTest {
     
     @Test
     void assertGenerateJsonFormatWithSnapshotAndData() {
-        Properties props = new Properties();
-        props.setProperty("sql-show", "true");
+        Properties props = PropertiesBuilder.build(new Property("sql-show", "true"));
         GlobalClockProvider provider = mock(GlobalClockProvider.class);
         when(provider.getCurrentTimestamp()).thenReturn(123L);
-        ContextManager contextManager = mockContextManager(Collections.singletonList(new GlobalClockRuleConfiguration("TSO", "LOCAL", true, new Properties())),
-                mockGlobalClockRule(true, provider), Arrays.asList(mockDatabaseWithoutSources("skip_db"), mockDatabaseWithStorage()), props);
+        ContextManager contextManager = mockContextManager(Collections.singletonList(new GlobalClockRuleConfiguration("TSO", "LOCAL", true, new Properties())), mockGlobalClockRule(true, provider),
+                Arrays.asList(mockDatabaseWithoutSources("skip_db"), mockDatabaseWithStorage()), props);
         ExportedClusterInfo actual = JsonEngine.unmarshal(new ClusterExportMetaDataGenerator(contextManager).generateJsonFormat(), ExportedClusterInfo.class);
         ExportedMetaData metaData = actual.getMetaData();
         assertTrue(metaData.getDatabases().containsKey("logic_db"));
@@ -91,14 +92,14 @@ class ClusterExportMetaDataGeneratorTest {
     
     @Test
     void assertGenerateJsonFormatWithSnapshotFallback() {
-        ContextManager contextManager = mockContextManager(Collections.singletonList(new GlobalClockRuleConfiguration("TSO", "LOCAL", true, new Properties())),
-                mockGlobalClockRule(true, null), Collections.singleton(mockDatabaseWithStorage()), new Properties());
+        ContextManager contextManager = mockContextManager(Collections.singletonList(new GlobalClockRuleConfiguration("TSO", "LOCAL", true, new Properties())), mockGlobalClockRule(true, null),
+                Collections.singleton(mockDatabaseWithStorage()), new Properties());
         ExportedClusterInfo actual = JsonEngine.unmarshal(new ClusterExportMetaDataGenerator(contextManager).generateJsonFormat(), ExportedClusterInfo.class);
         assertThat(actual.getSnapshotInfo().getCsn(), is("0"));
     }
     
-    private ContextManager mockContextManager(final Collection<RuleConfiguration> globalRules, final GlobalClockRule globalClockRule,
-                                              final Collection<ShardingSphereDatabase> databases, final Properties props) {
+    private ContextManager mockContextManager(final Collection<RuleConfiguration> globalRules, final GlobalClockRule globalClockRule, final Collection<ShardingSphereDatabase> databases,
+                                              final Properties props) {
         ShardingSphereMetaData metaData = mock(ShardingSphereMetaData.class);
         when(metaData.getAllDatabases()).thenReturn(databases);
         RuleMetaData globalRuleMetaData = mock(RuleMetaData.class);
@@ -137,8 +138,7 @@ class ClusterExportMetaDataGeneratorTest {
     }
     
     private Map<String, StorageUnit> mockStorageUnits(final Map<String, DataSourcePoolProperties> props) {
-        return props.entrySet().stream().collect(Collectors.toMap(
-                Entry::getKey, entry -> new StorageUnit(new StorageNode(entry.getKey()), entry.getValue(), mock(DataSource.class))));
+        return props.entrySet().stream().collect(Collectors.toMap(Entry::getKey, entry -> new StorageUnit(new StorageNode(entry.getKey()), entry.getValue(), new MockedDataSource())));
     }
     
     private DataSourcePoolProperties createDataSourcePoolProperties() {

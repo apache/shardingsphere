@@ -85,7 +85,7 @@ public final class YamlRuleNodeTupleSwapperEngine {
         return result;
     }
     
-    @SneakyThrows(ReflectiveOperationException.class)
+    @SneakyThrows(IllegalAccessException.class)
     private Collection<RuleNodeTuple> swapToTuples(final String databaseName, final String ruleType, final YamlRuleConfiguration yamlRuleConfig, final Field field) {
         Object fieldValue = field.get(yamlRuleConfig);
         if (null == fieldValue) {
@@ -102,9 +102,9 @@ public final class YamlRuleNodeTupleSwapperEngine {
     private Collection<RuleNodeTuple> swapToNamedTuples(final String databaseName, final String ruleType, final String ruleItemType, final Field field, final Object fieldValue) {
         Collection<RuleNodeTuple> result = new LinkedList<>();
         if (fieldValue instanceof Map) {
-            for (Object entry : ((Map) fieldValue).entrySet()) {
-                String ruleItemName = ((Entry) entry).getKey().toString();
-                result.add(new RuleNodeTuple(new DatabaseRuleNodePath(databaseName, ruleType, new DatabaseRuleItem(ruleItemType, ruleItemName)), YamlEngine.marshal(((Entry) entry).getValue())));
+            for (Object each : ((Map) fieldValue).entrySet()) {
+                String ruleItemName = ((Entry) each).getKey().toString();
+                result.add(new RuleNodeTuple(new DatabaseRuleNodePath(databaseName, ruleType, new DatabaseRuleItem(ruleItemType, ruleItemName)), YamlEngine.marshal(((Entry) each).getValue())));
             }
         } else {
             for (Object each : (Collection) fieldValue) {
@@ -185,20 +185,20 @@ public final class YamlRuleNodeTupleSwapperEngine {
     }
     
     private boolean isNamedItem(final Field field) {
-        return field.getType().equals(Map.class) || null != field.getAnnotation(RuleNodeTupleKeyListNameGenerator.class) && field.getType().equals(Collection.class);
+        return Map.class.equals(field.getType()) || null != field.getAnnotation(RuleNodeTupleKeyListNameGenerator.class) && Collection.class.equals(field.getType());
     }
     
-    @SneakyThrows(ReflectiveOperationException.class)
+    @SneakyThrows(IllegalAccessException.class)
     @SuppressWarnings({"unchecked", "rawtypes"})
-    private void setNamedItemFieldValue(final String databaseName, final YamlRuleConfiguration yamlRuleConfig,
-                                        final String ruleType, final RuleNodeTuple tuple, final String itemType, final Field field) {
+    private void setNamedItemFieldValue(final String databaseName, final YamlRuleConfiguration yamlRuleConfig, final String ruleType, final RuleNodeTuple tuple, final String itemType,
+                                        final Field field) {
         DatabaseRuleNodePath databaseRuleNodePath = new DatabaseRuleNodePath(databaseName, ruleType, new DatabaseRuleItem(itemType, NodePathPattern.QUALIFIED_IDENTIFIER));
         Optional<String> itemValue = NodePathSearcher.find(tuple.getPath(), new NodePathSearchCriteria(databaseRuleNodePath, true, 1));
         if (!itemValue.isPresent()) {
             return;
         }
         Object fieldValue = field.get(yamlRuleConfig);
-        if (field.getType().equals(Map.class)) {
+        if (Map.class.equals(field.getType())) {
             if (null == fieldValue) {
                 field.set(yamlRuleConfig, new HashMap<>());
             }
@@ -214,22 +214,22 @@ public final class YamlRuleNodeTupleSwapperEngine {
         }
     }
     
-    @SneakyThrows(ReflectiveOperationException.class)
-    private void setUniqueItemFieldValue(final String databaseName, final YamlRuleConfiguration yamlRuleConfig,
-                                         final String ruleType, final RuleNodeTuple tuple, final String itemType, final Field field) {
+    @SneakyThrows(IllegalAccessException.class)
+    private void setUniqueItemFieldValue(final String databaseName, final YamlRuleConfiguration yamlRuleConfig, final String ruleType, final RuleNodeTuple tuple, final String itemType,
+                                         final Field field) {
         DatabaseRuleNodePath databaseRuleNodePath = new DatabaseRuleNodePath(databaseName, ruleType, new DatabaseRuleItem(itemType));
         if (!NodePathSearcher.isMatchedPath(tuple.getPath(), new NodePathSearchCriteria(databaseRuleNodePath, true, 1))) {
             return;
         }
-        if (field.getType().equals(Collection.class)) {
+        if (Collection.class.equals(field.getType())) {
             field.set(yamlRuleConfig, YamlEngine.unmarshal(tuple.getContent(), List.class));
-        } else if (field.getType().equals(String.class)) {
+        } else if (String.class.equals(field.getType())) {
             field.set(yamlRuleConfig, tuple.getContent());
-        } else if (field.getType().equals(boolean.class) || field.getType().equals(Boolean.class)) {
+        } else if (boolean.class.equals(field.getType()) || Boolean.class.equals(field.getType())) {
             field.set(yamlRuleConfig, Boolean.parseBoolean(tuple.getContent()));
-        } else if (field.getType().equals(int.class) || field.getType().equals(Integer.class)) {
+        } else if (int.class.equals(field.getType()) || Integer.class.equals(field.getType())) {
             field.set(yamlRuleConfig, Integer.parseInt(tuple.getContent()));
-        } else if (field.getType().equals(long.class) || field.getType().equals(Long.class)) {
+        } else if (long.class.equals(field.getType()) || Long.class.equals(field.getType())) {
             field.set(yamlRuleConfig, Long.parseLong(tuple.getContent()));
         } else {
             field.set(yamlRuleConfig, YamlEngine.unmarshal(tuple.getContent(), field.getType()));

@@ -72,8 +72,8 @@ class MCPTransportErrorFactoryTest {
     
     @Test
     void assertCreateErrorWithTransportSecurityCategory() {
-        McpError actual = MCPTransportErrorFactory.createError(new MCPTransportSecurityException(403,
-                "Origin is not allowed by MCP HTTP transport policy.", MCPTransportSecurityException.CATEGORY_ORIGIN_NOT_ALLOWED));
+        McpError actual = MCPTransportErrorFactory.createError(new MCPTransportSecurityException(403, "Origin is not allowed by MCP HTTP transport policy.",
+                MCPTransportSecurityException.CATEGORY_ORIGIN_NOT_ALLOWED));
         assertThat(actual.getJsonRpcError().code(), is(McpSchema.ErrorCodes.INVALID_PARAMS));
         assertThat(actual.getJsonRpcError().message(), is("Origin is not allowed by MCP HTTP transport policy."));
         @SuppressWarnings("unchecked")

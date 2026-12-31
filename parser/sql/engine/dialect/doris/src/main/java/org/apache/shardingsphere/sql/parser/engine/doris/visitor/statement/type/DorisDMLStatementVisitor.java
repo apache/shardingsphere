@@ -53,7 +53,7 @@ import org.apache.shardingsphere.sql.parser.autogen.DorisStatementParser.LoadXml
 import org.apache.shardingsphere.sql.parser.autogen.DorisStatementParser.PauseRoutineLoadContext;
 import org.apache.shardingsphere.sql.parser.autogen.DorisStatementParser.ResumeRoutineLoadContext;
 import org.apache.shardingsphere.sql.parser.autogen.DorisStatementParser.StopRoutineLoadContext;
-import org.apache.shardingsphere.sql.parser.autogen.DorisStatementParser.String_Context;
+import org.apache.shardingsphere.sql.parser.autogen.DorisStatementParser.StringContext;
 import org.apache.shardingsphere.sql.parser.autogen.DorisStatementParser.UserVariableContext;
 import org.apache.shardingsphere.sql.parser.autogen.DorisStatementParser.WindowFunctionContext;
 import org.apache.shardingsphere.sql.parser.autogen.DorisStatementParser.WindowingClauseContext;
@@ -136,12 +136,15 @@ public final class DorisDMLStatementVisitor extends DorisStatementVisitor implem
     
     @Override
     public ASTNode visitLoadStatement(final LoadStatementContext ctx) {
+        // DORIS CHANGED BEGIN
         if (null != ctx.brokerLoadStatement()) {
             return visit(ctx.brokerLoadStatement());
         }
         return null == ctx.dorisLoadDataStatement() ? visit(ctx.loadXmlStatement()) : visit(ctx.dorisLoadDataStatement());
+        // DORIS CHANGED END
     }
     
+    // DORIS ADDED BEGIN
     @Override
     public ASTNode visitBrokerLoadStatement(final BrokerLoadStatementContext ctx) {
         DorisBrokerLoadStatement result = new DorisBrokerLoadStatement(getDatabaseType());
@@ -159,7 +162,7 @@ public final class DorisDMLStatementVisitor extends DorisStatementVisitor implem
             result.setBrokerType("HDFS");
         } else if (null != withCtx.BROKER()) {
             result.setBrokerType("BROKER");
-            result.setBrokerName(SQLUtils.getExactlyValue(withCtx.string_().getText()));
+            result.setBrokerName(SQLUtils.getExactlyValue(withCtx.string().getText()));
         }
         PropertiesSegment brokerProps = new PropertiesSegment(withCtx.start.getStartIndex(), withCtx.stop.getStopIndex());
         for (BrokerLoadPropertyContext each : withCtx.brokerLoadProperty()) {
@@ -174,8 +177,8 @@ public final class DorisDMLStatementVisitor extends DorisStatementVisitor implem
             }
             result.setLoadProperties(loadProps);
         }
-        if (null != ctx.string_()) {
-            result.setComment(SQLUtils.getExactlyValue(ctx.string_().getText()));
+        if (null != ctx.string()) {
+            result.setComment(SQLUtils.getExactlyValue(ctx.string().getText()));
         }
         result.addParameterMarkers(getParameterMarkerSegments());
         return result;
@@ -190,7 +193,7 @@ public final class DorisDMLStatementVisitor extends DorisStatementVisitor implem
         } else if (ctx.DELETE().size() > (null == ctx.ON() ? 0 : 1)) {
             result.setMergeType("DELETE");
         }
-        for (String_Context each : ctx.string_()) {
+        for (StringContext each : ctx.string()) {
             result.getFilePaths().add(SQLUtils.getExactlyValue(each.getText()));
         }
         result.setNegative(null != ctx.NEGATIVE());
@@ -201,16 +204,16 @@ public final class DorisDMLStatementVisitor extends DorisStatementVisitor implem
             }
         }
         if (null != ctx.brokerLoadColumnTerminator()) {
-            result.setColumnSeparator(SQLUtils.getExactlyValue(ctx.brokerLoadColumnTerminator().string_().getText()));
+            result.setColumnSeparator(SQLUtils.getExactlyValue(ctx.brokerLoadColumnTerminator().string().getText()));
         }
         if (null != ctx.brokerLoadLineTerminator()) {
-            result.setLineDelimiter(SQLUtils.getExactlyValue(ctx.brokerLoadLineTerminator().string_().getText()));
+            result.setLineDelimiter(SQLUtils.getExactlyValue(ctx.brokerLoadLineTerminator().string().getText()));
         }
         if (null != ctx.brokerLoadFormatClause()) {
-            result.setFormatType(SQLUtils.getExactlyValue(ctx.brokerLoadFormatClause().string_().getText()));
+            result.setFormatType(SQLUtils.getExactlyValue(ctx.brokerLoadFormatClause().string().getText()));
         }
         if (null != ctx.brokerLoadCompressClause()) {
-            result.setCompressType(SQLUtils.getExactlyValue(ctx.brokerLoadCompressClause().string_().getText()));
+            result.setCompressType(SQLUtils.getExactlyValue(ctx.brokerLoadCompressClause().string().getText()));
         }
         extractBrokerLoadDataDescColumns(ctx, result);
         extractBrokerLoadDataDescExpressions(ctx, result);
@@ -225,15 +228,15 @@ public final class DorisDMLStatementVisitor extends DorisStatementVisitor implem
         return result;
     }
     
-    private void extractBrokerLoadDataDescColumns(final BrokerLoadDataDescContext ctx, final BrokerLoadDataDescSegment result) {
+    private void extractBrokerLoadDataDescColumns(final BrokerLoadDataDescContext ctx, final BrokerLoadDataDescSegment dataDesc) {
         if (null != ctx.brokerLoadColumnList()) {
             for (ColumnNameContext each : ctx.brokerLoadColumnList().columnName()) {
-                result.getColumnList().add((ColumnSegment) visit(each));
+                dataDesc.getColumnList().add((ColumnSegment) visit(each));
             }
         }
         if (null != ctx.columnName() && !ctx.columnName().isEmpty()) {
             for (ColumnNameContext each : ctx.columnName()) {
-                result.getColumnsFromPath().add((ColumnSegment) visit(each));
+                dataDesc.getColumnsFromPath().add((ColumnSegment) visit(each));
             }
         }
         if (null != ctx.brokerLoadSetAssignment() && !ctx.brokerLoadSetAssignment().isEmpty()) {
@@ -241,28 +244,28 @@ public final class DorisDMLStatementVisitor extends DorisStatementVisitor implem
                 ColumnSegment column = (ColumnSegment) visit(each.columnName());
                 ExpressionSegment value = (ExpressionSegment) visit(each.expr());
                 ColumnAssignmentSegment assignment = new ColumnAssignmentSegment(each.start.getStartIndex(), each.stop.getStopIndex(), Collections.singletonList(column), value);
-                result.getSetAssignments().add(assignment);
+                dataDesc.getSetAssignments().add(assignment);
             }
         }
     }
     
-    private void extractBrokerLoadDataDescExpressions(final BrokerLoadDataDescContext ctx, final BrokerLoadDataDescSegment result) {
+    private void extractBrokerLoadDataDescExpressions(final BrokerLoadDataDescContext ctx, final BrokerLoadDataDescSegment dataDesc) {
         if (null != ctx.expr() && !ctx.expr().isEmpty()) {
             int exprIndex = 0;
             if (null != ctx.PRECEDING()) {
-                result.setPrecedingFilter((ExpressionSegment) visit(ctx.expr(exprIndex)));
+                dataDesc.setPrecedingFilter((ExpressionSegment) visit(ctx.expr(exprIndex)));
                 exprIndex++;
             }
             if (null != ctx.WHERE()) {
-                result.setWhereExpr((ExpressionSegment) visit(ctx.expr(exprIndex)));
+                dataDesc.setWhereExpr((ExpressionSegment) visit(ctx.expr(exprIndex)));
                 exprIndex++;
             }
             if (null != ctx.ON()) {
-                result.setDeleteOnExpr((ExpressionSegment) visit(ctx.expr(exprIndex)));
+                dataDesc.setDeleteOnExpr((ExpressionSegment) visit(ctx.expr(exprIndex)));
             }
         }
         if (null != ctx.ORDER()) {
-            result.setOrderByColumn(ctx.identifier().getText());
+            dataDesc.setOrderByColumn(ctx.identifier().getText());
         }
     }
     
@@ -274,7 +277,7 @@ public final class DorisDMLStatementVisitor extends DorisStatementVisitor implem
     
     @Override
     public ASTNode visitDorisLoadDataStatement(final DorisLoadDataStatementContext ctx) {
-        String_Context fileCtx = ctx.loadDataFileName;
+        StringContext fileCtx = ctx.loadDataFileName;
         LiteralValueSegment fileNameSeg = new LiteralValueSegment(fileCtx.start.getStartIndex(), fileCtx.stop.getStopIndex(), SQLUtils.getExactlyValue(fileCtx.getText()));
         boolean local = null != ctx.LOCAL();
         MySQLLoadDataStatement result = new MySQLLoadDataStatement(getDatabaseType(), (SimpleTableSegment) visit(ctx.tableName()));
@@ -286,11 +289,11 @@ public final class DorisDMLStatementVisitor extends DorisStatementVisitor implem
             }
         }
         if (null != ctx.loadDataColumnTerminator()) {
-            String_Context s = ctx.loadDataColumnTerminator().string_();
+            StringContext s = ctx.loadDataColumnTerminator().string();
             result.setColumnSeparator(new LiteralValueSegment(s.start.getStartIndex(), s.stop.getStopIndex(), SQLUtils.getExactlyValue(s.getText())));
         }
         if (null != ctx.loadDataLineTerminator()) {
-            String_Context s = ctx.loadDataLineTerminator().string_();
+            StringContext s = ctx.loadDataLineTerminator().string();
             result.setLineDelimiter(new LiteralValueSegment(s.start.getStartIndex(), s.stop.getStopIndex(), SQLUtils.getExactlyValue(s.getText())));
         }
         if (null != ctx.loadDataIgnoreLines()) {
@@ -301,8 +304,8 @@ public final class DorisDMLStatementVisitor extends DorisStatementVisitor implem
             result.setIgnoreLines(new IgnoreLinesSegment(ignoreCtx.start.getStartIndex(), ignoreCtx.stop.getStopIndex(), number, unit));
         }
         if (null != ctx.fieldOrVarSpec() && null != ctx.fieldOrVarSpec().userVariable()) {
-            for (UserVariableContext uv : ctx.fieldOrVarSpec().userVariable()) {
-                result.getColumnList().add(new ColNameOrUserVarSegment(uv.start.getStartIndex(), uv.stop.getStopIndex(), new IdentifierValue(SQLUtils.getExactlyValue(uv.getText()))));
+            for (UserVariableContext each : ctx.fieldOrVarSpec().userVariable()) {
+                result.getColumnList().add(new ColNameOrUserVarSegment(each.start.getStartIndex(), each.stop.getStopIndex(), new IdentifierValue(SQLUtils.getExactlyValue(each.getText()))));
             }
         }
         if (null != ctx.loadDataSetClause()) {
@@ -314,22 +317,24 @@ public final class DorisDMLStatementVisitor extends DorisStatementVisitor implem
             result.setSetAssignments(new SetAssignmentSegment(setCtx.start.getStartIndex(), setCtx.stop.getStopIndex(), assignments));
         }
         if (null != ctx.loadDataProperties()) {
-            PropertiesSegment propertiesSegment = new PropertiesSegment(ctx.loadDataProperties().start.getStartIndex(), ctx.loadDataProperties().stop.getStopIndex());
+            PropertiesSegment propsSegment = new PropertiesSegment(ctx.loadDataProperties().start.getStartIndex(), ctx.loadDataProperties().stop.getStopIndex());
             for (LoadDataPropertyContext each : ctx.loadDataProperties().loadDataProperty()) {
                 String key = getPropertyKey(each.identifier(), each.SINGLE_QUOTED_TEXT(), each.DOUBLE_QUOTED_TEXT());
                 String value = SQLUtils.getExactlyValue(each.literals().getText());
-                propertiesSegment.getProperties().add(new PropertySegment(each.start.getStartIndex(), each.stop.getStopIndex(), key, value));
+                propsSegment.getProperties().add(new PropertySegment(each.start.getStartIndex(), each.stop.getStopIndex(), key, value));
             }
-            result.setProperties(propertiesSegment);
+            result.setProperties(propsSegment);
         }
         return result;
     }
+    // DORIS ADDED END
     
     @Override
     public ASTNode visitLoadXmlStatement(final LoadXmlStatementContext ctx) {
         return new MySQLLoadXMLStatement(getDatabaseType(), (SimpleTableSegment) visit(ctx.tableName()));
     }
     
+    // DORIS ADDED BEGIN
     @Override
     public ASTNode visitCreateRoutineLoad(final CreateRoutineLoadContext ctx) {
         DorisCreateRoutineLoadStatement result = new DorisCreateRoutineLoadStatement(getDatabaseType());
@@ -352,7 +357,7 @@ public final class DorisDMLStatementVisitor extends DorisStatementVisitor implem
             for (int i = 0; i < ctx.loadProperty().size(); i++) {
                 LoadPropertyContext loadPropCtx = ctx.loadProperty(i);
                 if (null != loadPropCtx.columnSeparatorClause()) {
-                    result.setColumnSeparator(SQLUtils.getExactlyValue(loadPropCtx.columnSeparatorClause().string_().getText()));
+                    result.setColumnSeparator(SQLUtils.getExactlyValue(loadPropCtx.columnSeparatorClause().string().getText()));
                 }
                 if (null != loadPropCtx.columnsClause()) {
                     processColumnMappings(loadPropCtx.columnsClause(), result);
@@ -364,10 +369,7 @@ public final class DorisDMLStatementVisitor extends DorisStatementVisitor implem
                     result.setWhere((WhereSegment) visit(loadPropCtx.whereClause()));
                 }
                 if (null != loadPropCtx.partitionNames()) {
-                    for (IdentifierContext each : loadPropCtx.partitionNames().identifier()) {
-                        PartitionSegment partitionSegment = new PartitionSegment(each.getStart().getStartIndex(), each.getStop().getStopIndex(), (IdentifierValue) visit(each));
-                        result.getPartitions().add(partitionSegment);
-                    }
+                    appendPartitions(result, loadPropCtx.partitionNames().identifier());
                 }
                 if (null != loadPropCtx.deleteOnClause()) {
                     result.setDeleteOn((ExpressionSegment) visit(loadPropCtx.deleteOnClause().expr()));
@@ -378,35 +380,54 @@ public final class DorisDMLStatementVisitor extends DorisStatementVisitor implem
             }
         }
         if (null != ctx.jobProperties()) {
-            PropertiesSegment propertiesSegment = new PropertiesSegment(ctx.jobProperties().start.getStartIndex(), ctx.jobProperties().stop.getStopIndex());
+            PropertiesSegment propsSegment = new PropertiesSegment(ctx.jobProperties().start.getStartIndex(), ctx.jobProperties().stop.getStopIndex());
             for (int i = 0; i < ctx.jobProperties().jobProperty().size(); i++) {
                 JobPropertyContext propertyCtx = ctx.jobProperties().jobProperty(i);
                 String key = getPropertyKey(propertyCtx.identifier(), propertyCtx.SINGLE_QUOTED_TEXT(), propertyCtx.DOUBLE_QUOTED_TEXT());
                 String value = SQLUtils.getExactlyValue(propertyCtx.literals().getText());
                 PropertySegment propertySegment = new PropertySegment(propertyCtx.start.getStartIndex(), propertyCtx.stop.getStopIndex(), key, value);
-                propertiesSegment.getProperties().add(propertySegment);
+                propsSegment.getProperties().add(propertySegment);
             }
-            result.setJobProperties(propertiesSegment);
+            result.setJobProperties(propsSegment);
         }
         if (null != ctx.dataSource()) {
             result.setDataSource(ctx.dataSource().getText());
         }
         if (null != ctx.dataSourceProperties() && null != ctx.dataSourceProperties().dataSourceProperty()) {
-            PropertiesSegment propertiesSegment = new PropertiesSegment(ctx.dataSourceProperties().start.getStartIndex(), ctx.dataSourceProperties().stop.getStopIndex());
+            PropertiesSegment propsSegment = new PropertiesSegment(ctx.dataSourceProperties().start.getStartIndex(), ctx.dataSourceProperties().stop.getStopIndex());
             for (int i = 0; i < ctx.dataSourceProperties().dataSourceProperty().size(); i++) {
                 DataSourcePropertyContext propertyCtx = ctx.dataSourceProperties().dataSourceProperty(i);
                 String key = getPropertyKey(propertyCtx.identifier(), propertyCtx.SINGLE_QUOTED_TEXT(), propertyCtx.DOUBLE_QUOTED_TEXT());
                 String value = SQLUtils.getExactlyValue(propertyCtx.literals().getText());
                 PropertySegment propertySegment = new PropertySegment(propertyCtx.start.getStartIndex(), propertyCtx.stop.getStopIndex(), key, value);
-                propertiesSegment.getProperties().add(propertySegment);
+                propsSegment.getProperties().add(propertySegment);
             }
-            result.setDataSourceProperties(propertiesSegment);
+            result.setDataSourceProperties(propsSegment);
         }
-        if (null != ctx.string_()) {
-            result.setComment(SQLUtils.getExactlyValue(ctx.string_().getText()));
+        if (null != ctx.string()) {
+            result.setComment(SQLUtils.getExactlyValue(ctx.string().getText()));
         }
         result.addParameterMarkers(getParameterMarkerSegments());
         return result;
+    }
+    
+    private void processColumnMappings(final ColumnsClauseContext columnsClauseCtx, final DorisCreateRoutineLoadStatement statement) {
+        for (int i = 0; i < columnsClauseCtx.columnMapping().size(); i++) {
+            ColumnMappingContext mappingCtx = columnsClauseCtx.columnMapping(i);
+            ColumnSegment column = (ColumnSegment) visit(mappingCtx.columnName());
+            ColumnMappingSegment columnMapping = new ColumnMappingSegment(mappingCtx.start.getStartIndex(), mappingCtx.stop.getStopIndex(), column);
+            if (null != mappingCtx.expr()) {
+                columnMapping.setMappingExpression((ExpressionSegment) visit(mappingCtx.expr()));
+            }
+            statement.getColumnMappings().add(columnMapping);
+        }
+    }
+    
+    private void appendPartitions(final DorisCreateRoutineLoadStatement statement, final Collection<IdentifierContext> identifiers) {
+        for (IdentifierContext each : identifiers) {
+            PartitionSegment partitionSegment = new PartitionSegment(each.getStart().getStartIndex(), each.getStop().getStopIndex(), (IdentifierValue) visit(each));
+            statement.getPartitions().add(partitionSegment);
+        }
     }
     
     @Override
@@ -421,29 +442,29 @@ public final class DorisDMLStatementVisitor extends DorisStatementVisitor implem
             result.setJobName(jobName);
         }
         if (null != ctx.jobProperties()) {
-            PropertiesSegment propertiesSegment = new PropertiesSegment(ctx.jobProperties().start.getStartIndex(), ctx.jobProperties().stop.getStopIndex());
+            PropertiesSegment propsSegment = new PropertiesSegment(ctx.jobProperties().start.getStartIndex(), ctx.jobProperties().stop.getStopIndex());
             for (int i = 0; i < ctx.jobProperties().jobProperty().size(); i++) {
                 JobPropertyContext propertyCtx = ctx.jobProperties().jobProperty(i);
                 String key = getPropertyKey(propertyCtx.identifier(), propertyCtx.SINGLE_QUOTED_TEXT(), propertyCtx.DOUBLE_QUOTED_TEXT());
                 String value = SQLUtils.getExactlyValue(propertyCtx.literals().getText());
                 PropertySegment propertySegment = new PropertySegment(propertyCtx.start.getStartIndex(), propertyCtx.stop.getStopIndex(), key, value);
-                propertiesSegment.getProperties().add(propertySegment);
+                propsSegment.getProperties().add(propertySegment);
             }
-            result.setJobProperties(propertiesSegment);
+            result.setJobProperties(propsSegment);
         }
         if (null != ctx.dataSource()) {
             result.setDataSource(ctx.dataSource().getText());
         }
         if (null != ctx.dataSourceProperties() && null != ctx.dataSourceProperties().dataSourceProperty()) {
-            PropertiesSegment propertiesSegment = new PropertiesSegment(ctx.dataSourceProperties().start.getStartIndex(), ctx.dataSourceProperties().stop.getStopIndex());
+            PropertiesSegment propsSegment = new PropertiesSegment(ctx.dataSourceProperties().start.getStartIndex(), ctx.dataSourceProperties().stop.getStopIndex());
             for (int i = 0; i < ctx.dataSourceProperties().dataSourceProperty().size(); i++) {
                 DataSourcePropertyContext propertyCtx = ctx.dataSourceProperties().dataSourceProperty(i);
                 String key = getPropertyKey(propertyCtx.identifier(), propertyCtx.SINGLE_QUOTED_TEXT(), propertyCtx.DOUBLE_QUOTED_TEXT());
                 String value = SQLUtils.getExactlyValue(propertyCtx.literals().getText());
                 PropertySegment propertySegment = new PropertySegment(propertyCtx.start.getStartIndex(), propertyCtx.stop.getStopIndex(), key, value);
-                propertiesSegment.getProperties().add(propertySegment);
+                propsSegment.getProperties().add(propertySegment);
             }
-            result.setDataSourceProperties(propertiesSegment);
+            result.setDataSourceProperties(propsSegment);
         }
         result.addParameterMarkers(getParameterMarkerSegments());
         return result;
@@ -496,18 +517,6 @@ public final class DorisDMLStatementVisitor extends DorisStatementVisitor implem
         return result;
     }
     
-    private void processColumnMappings(final ColumnsClauseContext columnsClauseCtx, final DorisCreateRoutineLoadStatement statement) {
-        for (int i = 0; i < columnsClauseCtx.columnMapping().size(); i++) {
-            ColumnMappingContext mappingCtx = columnsClauseCtx.columnMapping(i);
-            ColumnSegment column = (ColumnSegment) visit(mappingCtx.columnName());
-            ColumnMappingSegment columnMapping = new ColumnMappingSegment(mappingCtx.start.getStartIndex(), mappingCtx.stop.getStopIndex(), column);
-            if (null != mappingCtx.expr()) {
-                columnMapping.setMappingExpression((ExpressionSegment) visit(mappingCtx.expr()));
-            }
-            statement.getColumnMappings().add(columnMapping);
-        }
-    }
-    
     private String getPropertyKey(final IdentifierContext identifier, final TerminalNode singleQuotedText, final TerminalNode doubleQuotedText) {
         if (null != singleQuotedText) {
             return SQLUtils.getExactlyValue(singleQuotedText.getText());
@@ -517,6 +526,7 @@ public final class DorisDMLStatementVisitor extends DorisStatementVisitor implem
         }
         return SQLUtils.getExactlyValue(identifier.getText());
     }
+    // DORIS ADDED END
     
     @Override
     public ASTNode visitIndexHint(final IndexHintContext ctx) {
@@ -530,28 +540,24 @@ public final class DorisDMLStatementVisitor extends DorisStatementVisitor implem
                 indexStopIndices.add(each.getStop().getStopIndex());
             });
         }
-        String useType;
-        if (null != ctx.USE()) {
-            useType = ctx.USE().getText();
-        } else if (null != ctx.IGNORE()) {
-            useType = ctx.IGNORE().getText();
-        } else {
-            useType = ctx.FORCE().getText();
-        }
+        String useType = getIndexHintType(ctx);
         IndexHintSegment result = new IndexHintSegment(ctx.start.getStartIndex(), ctx.stop.getStopIndex(), indexNames, indexStartIndices, indexStopIndices, useType,
                 null == ctx.INDEX() ? ctx.KEY().getText() : ctx.INDEX().getText(), getOriginalText(ctx));
         if (null != ctx.indexHintClause().FOR()) {
-            String hintScope;
-            if (null != ctx.indexHintClause().JOIN()) {
-                hintScope = "JOIN";
-            } else if (null != ctx.indexHintClause().ORDER()) {
-                hintScope = "ORDER BY";
-            } else {
-                hintScope = "GROUP BY";
+            String hintScope = "JOIN";
+            if (null == ctx.indexHintClause().JOIN()) {
+                hintScope = null == ctx.indexHintClause().ORDER() ? "GROUP BY" : "ORDER BY";
             }
             result.setHintScope(hintScope);
         }
         return result;
+    }
+    
+    private String getIndexHintType(final IndexHintContext ctx) {
+        if (null != ctx.USE()) {
+            return ctx.USE().getText();
+        }
+        return null == ctx.IGNORE() ? ctx.FORCE().getText() : ctx.IGNORE().getText();
     }
     
     @Override
@@ -572,32 +578,33 @@ public final class DorisDMLStatementVisitor extends DorisStatementVisitor implem
         return result;
     }
     
-    private void appendLeadLagParameters(final Collection<ExpressionSegment> parameters, final LeadLagInfoContext ctx) {
+    private void appendLeadLagParameters(final Collection<ExpressionSegment> params, final LeadLagInfoContext ctx) {
         if (null == ctx) {
             return;
         }
         if (null != ctx.NUMBER_()) {
-            parameters.add(
-                    new LiteralExpressionSegment(ctx.NUMBER_().getSymbol().getStartIndex(), ctx.NUMBER_().getSymbol().getStopIndex(), new NumberLiteralValue(ctx.NUMBER_().getText()).getValue()));
+            params.add(new LiteralExpressionSegment(ctx.NUMBER_().getSymbol().getStartIndex(), ctx.NUMBER_().getSymbol().getStopIndex(), new NumberLiteralValue(ctx.NUMBER_().getText()).getValue()));
         } else {
             int startIndex = ctx.QUESTION_().getSymbol().getStartIndex();
             int stopIndex = ctx.QUESTION_().getSymbol().getStopIndex();
             ParameterMarkerExpressionSegment parameterMarker = new ParameterMarkerExpressionSegment(startIndex, stopIndex, getParameterMarkerSegments().size());
             getParameterMarkerSegments().add(parameterMarker);
-            parameters.add(parameterMarker);
+            params.add(parameterMarker);
         }
         if (null != ctx.expr()) {
-            parameters.add((ExpressionSegment) visit(ctx.expr()));
+            params.add((ExpressionSegment) visit(ctx.expr()));
         }
     }
     
     @Override
     public ASTNode visitWindowingClause(final WindowingClauseContext ctx) {
         WindowItemSegment result = new WindowItemSegment(ctx.getStart().getStartIndex(), ctx.getStop().getStopIndex());
+        // DORIS CHANGED BEGIN
         WindowItemSegment windowItemSegment = (WindowItemSegment) visit(ctx.windowSpecification());
         result.setPartitionListSegments(windowItemSegment.getPartitionListSegments());
         result.setOrderBySegment(windowItemSegment.getOrderBySegment());
         result.setFrameClause(windowItemSegment.getFrameClause());
+        // DORIS CHANGED END
         return result;
     }
 }

@@ -45,8 +45,8 @@ public final class TablelessSQLRouter {
      * @param routeContext route context
      * @return route context
      */
-    public RouteContext route(final QueryContext queryContext, final RuleMetaData globalRuleMetaData, final ShardingSphereDatabase database,
-                              final Collection<String> tableNames, final RouteContext routeContext) {
+    public RouteContext route(final QueryContext queryContext, final RuleMetaData globalRuleMetaData, final ShardingSphereDatabase database, final Collection<String> tableNames,
+                              final RouteContext routeContext) {
         if (tableNames.isEmpty() && routeContext.getRouteUnits().isEmpty()) {
             Collection<String> aggregatedDataSources = getAggregatedDataSources(database);
             if (1 == aggregatedDataSources.size()) {
@@ -57,15 +57,15 @@ public final class TablelessSQLRouter {
         return routeContext;
     }
     
-    private RouteContext createSingleRouteContext(final String aggregatedDataSource) {
-        RouteContext result = new RouteContext();
-        result.getRouteUnits().add(new RouteUnit(new RouteMapper(aggregatedDataSource, aggregatedDataSource), Collections.emptyList()));
-        return result;
-    }
-    
     private Collection<String> getAggregatedDataSources(final ShardingSphereDatabase database) {
         Collection<AggregatedDataSourceRuleAttribute> attributes = database.getRuleMetaData().getAttributes(AggregatedDataSourceRuleAttribute.class);
         ShardingSpherePreconditions.checkNotEmpty(attributes, () -> new UnsupportedOperationException("Can not find aggregated data source"));
         return attributes.iterator().next().getAggregatedDataSources().keySet();
+    }
+    
+    private RouteContext createSingleRouteContext(final String aggregatedDataSource) {
+        RouteContext result = new RouteContext();
+        result.getRouteUnits().add(new RouteUnit(new RouteMapper(aggregatedDataSource, aggregatedDataSource), Collections.emptyList()));
+        return result;
     }
 }

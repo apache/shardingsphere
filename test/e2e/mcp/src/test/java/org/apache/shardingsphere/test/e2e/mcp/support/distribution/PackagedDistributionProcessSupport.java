@@ -101,6 +101,28 @@ public final class PackagedDistributionProcessSupport implements AutoCloseable {
         }
     }
     
+    private Thread startOutputCollector(final Process process, final String threadName, final List<String> outputMessages) {
+        Thread result = new Thread(() -> collectOutput(process, outputMessages), threadName);
+        result.setDaemon(true);
+        result.start();
+        return result;
+    }
+    
+    private void collectOutput(final Process process, final List<String> outputMessages) {
+        try (BufferedReader reader = new BufferedReader(new InputStreamReader(process.getInputStream(), StandardCharsets.UTF_8))) {
+            String line;
+            while (null != (line = reader.readLine())) {
+                outputMessages.add(line);
+            }
+        } catch (final IOException ignored) {
+        }
+    }
+    
+    /**
+     * Check whether the distribution process is running.
+     *
+     * @return whether the process is running
+     */
     public boolean isAlive() {
         return null != process && process.isAlive();
     }
@@ -127,13 +149,6 @@ public final class PackagedDistributionProcessSupport implements AutoCloseable {
                 outputMessages.clear();
             }
         }
-    }
-    
-    private Thread startOutputCollector(final Process process, final String threadName, final List<String> outputMessages) {
-        Thread result = new Thread(() -> collectOutput(process, outputMessages), threadName);
-        result.setDaemon(true);
-        result.start();
-        return result;
     }
     
     /**
@@ -167,15 +182,5 @@ public final class PackagedDistributionProcessSupport implements AutoCloseable {
     
     private static boolean isWindows(final String osName) {
         return osName.toLowerCase(Locale.ENGLISH).startsWith(WINDOWS_OS_NAME_PREFIX);
-    }
-    
-    private void collectOutput(final Process process, final List<String> outputMessages) {
-        try (BufferedReader reader = new BufferedReader(new InputStreamReader(process.getInputStream(), StandardCharsets.UTF_8))) {
-            String line;
-            while (null != (line = reader.readLine())) {
-                outputMessages.add(line);
-            }
-        } catch (final IOException ignored) {
-        }
     }
 }

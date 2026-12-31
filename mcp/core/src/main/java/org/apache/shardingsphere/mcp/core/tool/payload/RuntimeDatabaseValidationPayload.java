@@ -42,9 +42,7 @@ public final class RuntimeDatabaseValidationPayload implements MCPSuccessPayload
     
     private RuntimeDatabaseValidationPayload(final RuntimeDatabaseValidationResult validationResult) {
         this.validationResult = validationResult;
-        recovery = isReady()
-                ? Map.of()
-                : MCPRuntimeDatabaseRecoveryPayloadFactory.create(validationResult.getDatabase(), validationResult.getCategory());
+        recovery = isReady() ? Map.of() : MCPRuntimeDatabaseRecoveryPayloadFactory.create(validationResult.getDatabase(), validationResult.getCategory());
     }
     
     /**

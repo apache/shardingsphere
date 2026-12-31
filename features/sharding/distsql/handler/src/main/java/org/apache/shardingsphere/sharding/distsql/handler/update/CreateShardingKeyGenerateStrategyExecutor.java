@@ -37,9 +37,7 @@ import java.util.Collections;
  * Create sharding key generate strategy executor.
  */
 @Setter
-public final class CreateShardingKeyGenerateStrategyExecutor
-        implements
-            DatabaseRuleCreateExecutor<CreateShardingKeyGenerateStrategyStatement, ShardingRule, ShardingRuleConfiguration> {
+public final class CreateShardingKeyGenerateStrategyExecutor implements DatabaseRuleCreateExecutor<CreateShardingKeyGenerateStrategyStatement, ShardingRule, ShardingRuleConfiguration> {
     
     private ShardingSphereDatabase database;
     
@@ -89,7 +87,7 @@ public final class CreateShardingKeyGenerateStrategyExecutor
         AbstractKeyGenerateStrategyDefinitionSegment keyGenerateStrategySegment = sqlStatement.getKeyGenerateStrategySegment();
         String keyGeneratorName = ShardingKeyGenerateStrategyStatementConverter.getKeyGeneratorName(sqlStatement.getName(), keyGenerateStrategySegment);
         result.getKeyGenerateStrategies().put(sqlStatement.getName(), ShardingKeyGenerateStrategyStatementConverter.createKeyGenerateStrategiesConfig(keyGenerateStrategySegment, keyGeneratorName));
-        keyGenerateStrategySegment.getAlgorithmSegment().ifPresent(each -> result.getKeyGenerators().put(keyGeneratorName, new AlgorithmConfiguration(each.getName(), each.getProps())));
+        keyGenerateStrategySegment.getAlgorithmSegment().ifPresent(optional -> result.getKeyGenerators().put(keyGeneratorName, new AlgorithmConfiguration(optional.getName(), optional.getProps())));
         return result;
     }
     

@@ -36,6 +36,9 @@ import java.util.Collection;
 import java.util.Collections;
 import java.util.List;
 
+/**
+ * Executor for Firebird batch execution commands.
+ */
 @RequiredArgsConstructor
 public final class FirebirdBatchExecuteCommandExecutor implements CommandExecutor {
     

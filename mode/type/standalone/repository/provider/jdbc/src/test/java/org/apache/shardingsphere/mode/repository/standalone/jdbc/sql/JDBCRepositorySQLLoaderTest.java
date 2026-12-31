@@ -64,8 +64,7 @@ class JDBCRepositorySQLLoaderTest {
     @Test
     void assertLoadEscapedSQLWithMissingValues() {
         try (MockedStatic<ClasspathResourceDirectoryReader> mockedReader = mockStatic(ClasspathResourceDirectoryReader.class)) {
-            mockedReader.when(() -> ClasspathResourceDirectoryReader.read(JDBCRepositorySQLLoader.class.getClassLoader(), "sql"))
-                    .thenReturn(Stream.of("sql-test/jdbc-repository-sql.xml"));
+            mockedReader.when(() -> ClasspathResourceDirectoryReader.read(JDBCRepositorySQLLoader.class.getClassLoader(), "sql")).thenReturn(Stream.of("sql-test/jdbc-repository-sql.xml"));
             JDBCRepositorySQL actual = JDBCRepositorySQLLoader.load("foo_type");
             assertFalse(actual.isDefault());
             assertThat(actual.getSelectByKeySQL(), is("SELECT 中文 & value"));
@@ -85,8 +84,7 @@ class JDBCRepositorySQLLoaderTest {
     
     private void assertLoadInvalidXML(final String resourceName) {
         try (MockedStatic<ClasspathResourceDirectoryReader> mockedReader = mockStatic(ClasspathResourceDirectoryReader.class)) {
-            mockedReader.when(() -> ClasspathResourceDirectoryReader.read(JDBCRepositorySQLLoader.class.getClassLoader(), "sql"))
-                    .thenReturn(Stream.of(resourceName));
+            mockedReader.when(() -> ClasspathResourceDirectoryReader.read(JDBCRepositorySQLLoader.class.getClassLoader(), "sql")).thenReturn(Stream.of(resourceName));
             assertThrows(IOException.class, () -> JDBCRepositorySQLLoader.load("foo_type"));
         }
     }

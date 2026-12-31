@@ -109,20 +109,19 @@ public final class MaskWorkflowPlanningService {
     
     private WorkflowRequest prepareSnapshot(final WorkflowContextSnapshot snapshot, final WorkflowRequest request) {
         WorkflowRequest result = WorkflowRequest.merge(snapshot.getRequest(), request);
-        return planningSupport.prepareSnapshot(snapshot, MaskFeatureDefinition.WORKFLOW_KIND, result, null,
-                planningSupport.createOperationIntent(result, WorkflowLifecycle.OPERATION_CREATE),
+        return planningSupport.prepareSnapshot(snapshot, MaskFeatureDefinition.WORKFLOW_KIND, result, null, planningSupport.createOperationIntent(result, WorkflowLifecycle.OPERATION_CREATE),
                 "Mask workflow plan.", INTERACTION_STEPS, VALIDATION_LAYERS);
     }
     
-    private boolean ensureLifecycleState(final ClarifiedIntent clarifiedIntent, final WorkflowRequest request,
-                                         final List<Map<String, Object>> maskRules, final WorkflowContextSnapshot snapshot, final MCPFeatureQueryFacade queryFacade) {
-        boolean ruleExists = maskRules.stream().anyMatch(each -> queryFacade.isSameIdentifier(
-                request.getDatabase(), IdentifierScope.COLUMN, request.getColumn(), WorkflowRuleValueUtils.getRuleValue(each, "column")));
+    private boolean ensureLifecycleState(final ClarifiedIntent clarifiedIntent, final WorkflowRequest request, final List<Map<String, Object>> maskRules, final WorkflowContextSnapshot snapshot,
+                                         final MCPFeatureQueryFacade queryFacade) {
+        boolean ruleExists = maskRules.stream().anyMatch(each -> queryFacade.isSameIdentifier(request.getDatabase(), IdentifierScope.COLUMN, request.getColumn(),
+                WorkflowRuleValueUtils.getRuleValue(each, "column")));
         return planningSupport.ensureLifecycleState("Mask rule", clarifiedIntent, ruleExists, snapshot);
     }
     
-    private boolean ensureSupportedRuleMutation(final ClarifiedIntent clarifiedIntent, final WorkflowRequest request,
-                                                final List<Map<String, Object>> maskRules, final WorkflowContextSnapshot snapshot, final MCPFeatureQueryFacade queryFacade) {
+    private boolean ensureSupportedRuleMutation(final ClarifiedIntent clarifiedIntent, final WorkflowRequest request, final List<Map<String, Object>> maskRules, final WorkflowContextSnapshot snapshot,
+                                                final MCPFeatureQueryFacade queryFacade) {
         if (isDropWorkflow(clarifiedIntent)) {
             return !hasRemainingRulesAfterDrop(queryFacade, request, maskRules) || rejectExistingTableRuleMutation(clarifiedIntent, request, maskRules, snapshot);
         }
@@ -130,12 +129,12 @@ public final class MaskWorkflowPlanningService {
     }
     
     private boolean hasRemainingRulesAfterDrop(final MCPFeatureQueryFacade queryFacade, final WorkflowRequest request, final List<Map<String, Object>> maskRules) {
-        return maskRules.stream().anyMatch(each -> !queryFacade.isSameIdentifier(
-                request.getDatabase(), IdentifierScope.COLUMN, request.getColumn(), WorkflowRuleValueUtils.getRuleValue(each, "column")));
+        return maskRules.stream().anyMatch(each -> !queryFacade.isSameIdentifier(request.getDatabase(), IdentifierScope.COLUMN, request.getColumn(),
+                WorkflowRuleValueUtils.getRuleValue(each, "column")));
     }
     
-    private boolean rejectExistingTableRuleMutation(final ClarifiedIntent clarifiedIntent, final WorkflowRequest request,
-                                                    final List<Map<String, Object>> maskRules, final WorkflowContextSnapshot snapshot) {
+    private boolean rejectExistingTableRuleMutation(final ClarifiedIntent clarifiedIntent, final WorkflowRequest request, final List<Map<String, Object>> maskRules,
+                                                    final WorkflowContextSnapshot snapshot) {
         snapshot.getClarifiedIntent().getClarificationMessages().add(
                 "Current Proxy DistSQL cannot automatically mutate an existing mask table rule. Recreate the mask rule manually with the complete column set during a maintenance window.");
         snapshot.getIssues().add(new WorkflowIssue(WorkflowIssueCode.MASK_RULE_REWRITE_LIMITED, "error", WorkflowLifecycle.STEP_PLANNING_ARTIFACTS,
@@ -180,9 +179,7 @@ public final class MaskWorkflowPlanningService {
     }
     
     private void planArtifacts(final ClarifiedIntent clarifiedIntent, final WorkflowRequest request, final WorkflowContextSnapshot snapshot) {
-        snapshot.getRuleArtifacts().add(isDropWorkflow(clarifiedIntent)
-                ? ruleDistSQLPlanningService.planMaskDropRule(request)
-                : ruleDistSQLPlanningService.planMaskRule(request));
+        snapshot.getRuleArtifacts().add(isDropWorkflow(clarifiedIntent) ? ruleDistSQLPlanningService.planMaskDropRule(request) : ruleDistSQLPlanningService.planMaskRule(request));
         snapshot.setFeatureData(new RuleWorkflowFeatureData(isDropWorkflow(clarifiedIntent) ? List.of() : List.of(createExpectedTargetRule(request))));
     }
     

@@ -29,6 +29,7 @@ import org.apache.shardingsphere.test.it.sql.parser.internal.cases.parser.jaxb.s
 import org.apache.shardingsphere.test.it.sql.parser.internal.cases.parser.jaxb.segment.impl.type.ExpectedDataTypeSegment;
 import org.apache.shardingsphere.test.it.sql.parser.internal.cases.parser.jaxb.statement.ddl.standard.function.CreateFunctionStatementTestCase;
 
+import java.util.Collection;
 import java.util.List;
 import java.util.Map;
 
@@ -66,8 +67,7 @@ public final class DorisCreateFunctionStatementAssert {
     private static void assertFunctionName(final SQLCaseAssertContext assertContext, final DorisCreateFunctionStatement actual, final CreateFunctionStatementTestCase expected) {
         if (null != expected.getFunctionName()) {
             assertTrue(actual.getFunctionName().isPresent(), assertContext.getText("Function name should not be null"));
-            assertThat(assertContext.getText("Function name assertion error: "),
-                    actual.getFunctionName().get().getIdentifier().getValue(), is(expected.getFunctionName().getName()));
+            assertThat(assertContext.getText("Function name assertion error: "), actual.getFunctionName().get().getIdentifier().getValue(), is(expected.getFunctionName().getName()));
             SQLSegmentAssert.assertIs(assertContext, actual.getFunctionName().get(), expected.getFunctionName());
         }
     }
@@ -81,21 +81,17 @@ public final class DorisCreateFunctionStatementAssert {
     private static void assertFunctionType(final SQLCaseAssertContext assertContext, final DorisCreateFunctionStatement actual, final CreateFunctionStatementTestCase expected) {
         if (null != expected.getFunctionType()) {
             assertNotNull(actual.getFunctionType(), assertContext.getText("Function type should not be null"));
-            assertThat(assertContext.getText("Function type assertion error: "),
-                    actual.getFunctionType().name(), is(expected.getFunctionType()));
+            assertThat(assertContext.getText("Function type assertion error: "), actual.getFunctionType().name(), is(expected.getFunctionType()));
         }
     }
     
-    private static void assertParameterDataTypes(final SQLCaseAssertContext assertContext, final DorisCreateFunctionStatement actual,
-                                                 final CreateFunctionStatementTestCase expected) {
+    private static void assertParameterDataTypes(final SQLCaseAssertContext assertContext, final DorisCreateFunctionStatement actual, final CreateFunctionStatementTestCase expected) {
         if (!expected.getParameterDataTypes().isEmpty()) {
             List<DataTypeSegment> actualParams = actual.getParameterDataTypes();
             List<ExpectedDataTypeSegment> expectedParams = expected.getParameterDataTypes();
-            assertThat(assertContext.getText("Parameter count assertion error: "),
-                    actualParams.size(), is(expectedParams.size()));
+            assertThat(assertContext.getText("Parameter count assertion error: "), actualParams.size(), is(expectedParams.size()));
             for (int i = 0; i < actualParams.size(); i++) {
-                assertThat(assertContext.getText(String.format("Parameter %d type assertion error: ", i)),
-                        actualParams.get(i).getDataTypeName(), is(expectedParams.get(i).getName()));
+                assertThat(assertContext.getText(String.format("Parameter %d type assertion error: ", i)), actualParams.get(i).getDataTypeName(), is(expectedParams.get(i).getName()));
             }
         }
     }
@@ -103,16 +99,14 @@ public final class DorisCreateFunctionStatementAssert {
     private static void assertReturnType(final SQLCaseAssertContext assertContext, final DorisCreateFunctionStatement actual, final CreateFunctionStatementTestCase expected) {
         if (null != expected.getReturnType()) {
             assertNotNull(actual.getReturnType(), assertContext.getText("Return type should not be null"));
-            assertThat(assertContext.getText("Return type assertion error: "),
-                    actual.getReturnType().getDataTypeName(), is(expected.getReturnType().getName()));
+            assertThat(assertContext.getText("Return type assertion error: "), actual.getReturnType().getDataTypeName(), is(expected.getReturnType().getName()));
         }
     }
     
     private static void assertIntermediateType(final SQLCaseAssertContext assertContext, final DorisCreateFunctionStatement actual, final CreateFunctionStatementTestCase expected) {
         if (null != expected.getIntermediateType()) {
             assertNotNull(actual.getIntermediateType(), assertContext.getText("Intermediate type should not be null"));
-            assertThat(assertContext.getText("Intermediate type assertion error: "),
-                    actual.getIntermediateType().getDataTypeName(), is(expected.getIntermediateType().getName()));
+            assertThat(assertContext.getText("Intermediate type assertion error: "), actual.getIntermediateType().getDataTypeName(), is(expected.getIntermediateType().getName()));
         }
     }
     
@@ -120,11 +114,9 @@ public final class DorisCreateFunctionStatementAssert {
         if (!expected.getWithParameters().isEmpty()) {
             List<IdentifierValue> actualWithParams = actual.getWithParameters();
             List<String> expectedWithParams = expected.getWithParameters();
-            assertThat(assertContext.getText("WITH PARAMETER count assertion error: "),
-                    actualWithParams.size(), is(expectedWithParams.size()));
+            assertThat(assertContext.getText("WITH PARAMETER count assertion error: "), actualWithParams.size(), is(expectedWithParams.size()));
             for (int i = 0; i < actualWithParams.size(); i++) {
-                assertThat(assertContext.getText(String.format("WITH PARAMETER %d assertion error: ", i)),
-                        actualWithParams.get(i).getValue(), is(expectedWithParams.get(i)));
+                assertThat(assertContext.getText(String.format("WITH PARAMETER %d assertion error: ", i)), actualWithParams.get(i).getValue(), is(expectedWithParams.get(i)));
             }
         }
     }
@@ -139,13 +131,11 @@ public final class DorisCreateFunctionStatementAssert {
     private static void assertProperties(final SQLCaseAssertContext assertContext, final DorisCreateFunctionStatement actual, final CreateFunctionStatementTestCase expected) {
         if (!expected.getProperties().isEmpty()) {
             Map<String, String> actualProps = actual.getProperties();
-            List<ExpectedProperty> expectedProps = expected.getProperties();
+            Collection<ExpectedProperty> expectedProps = expected.getProperties();
             assertFalse(actualProps.isEmpty(), assertContext.getText("Properties should not be empty"));
-            for (ExpectedProperty expectedProp : expectedProps) {
-                assertTrue(actualProps.containsKey(expectedProp.getKey()),
-                        assertContext.getText(String.format("Property key '%s' not found", expectedProp.getKey())));
-                assertThat(assertContext.getText(String.format("Property '%s' value assertion error: ", expectedProp.getKey())),
-                        actualProps.get(expectedProp.getKey()), is(expectedProp.getValue()));
+            for (ExpectedProperty each : expectedProps) {
+                assertTrue(actualProps.containsKey(each.getKey()), assertContext.getText(String.format("Property key '%s' not found", each.getKey())));
+                assertThat(assertContext.getText(String.format("Property '%s' value assertion error: ", each.getKey())), actualProps.get(each.getKey()), is(each.getValue()));
             }
         }
     }

@@ -64,15 +64,15 @@ public final class SQLNodeConverterEngine {
      */
     @HighFrequencyInvocation
     public static SqlNode convert(final SQLStatement sqlStatement) {
-        Optional<SqlNode> result = Optional.empty();
+        Optional<SqlNode> converted = Optional.empty();
         if (sqlStatement instanceof DMLStatement) {
-            result = convert((DMLStatement) sqlStatement);
+            converted = convert((DMLStatement) sqlStatement);
         } else if (sqlStatement instanceof DALStatement) {
-            result = convert((DALStatement) sqlStatement);
+            converted = convert((DALStatement) sqlStatement);
         }
-        SqlNode sqlNode = result.orElseThrow(() -> new SQLFederationSQLNodeConvertException(sqlStatement));
-        checkUnsupportedFunctions(sqlStatement, sqlNode);
-        return sqlNode;
+        SqlNode result = converted.orElseThrow(() -> new SQLFederationSQLNodeConvertException(sqlStatement));
+        checkUnsupportedFunctions(sqlStatement, result);
+        return result;
     }
     
     private static Optional<SqlNode> convert(final DMLStatement sqlStatement) {

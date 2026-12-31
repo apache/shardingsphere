@@ -227,9 +227,25 @@ class ToolDefinitionRegistryTest {
         assertField(actual.get(5), "approved_steps", "array", List.of(), false);
     }
     
+    private static void assertToolFields(final MCPToolDescriptor descriptor, final List<String> expectedFieldNames) {
+        assertThat(getInputProperties(descriptor).keySet().stream().map(Object::toString).toList(), is(expectedFieldNames));
+    }
+    
+    private static void assertField(final MCPToolDescriptor descriptor, final String fieldName, final String expectedType, final List<String> expectedEnumValues, final boolean expectedRequired) {
+        Map<?, ?> actual = findField(descriptor, fieldName);
+        Object enumValues = actual.get("enum");
+        assertThat(actual.get("type"), is(expectedType));
+        assertThat(enumValues instanceof List<?> ? (List<?>) enumValues : List.of(), is(expectedEnumValues));
+        assertThat(((List<?>) descriptor.getInputSchema().get("required")).contains(fieldName), is(expectedRequired));
+    }
+    
+    private static void assertRequiredFields(final MCPToolDescriptor descriptor, final List<String> expectedRequiredFieldNames) {
+        assertThat((List<?>) descriptor.getInputSchema().get("required"), is(expectedRequiredFieldNames));
+    }
+    
     @Test
     void assertGetSupportedToolDescriptorsWithRuntimeProtectionLimits() {
-        List<MCPToolDescriptor> descriptors = ToolDefinitionRegistry.getSupportedToolDescriptors();
+        Collection<MCPToolDescriptor> descriptors = ToolDefinitionRegistry.getSupportedToolDescriptors();
         for (String each : List.of("database_gateway_execute_query", "database_gateway_execute_explain_query", "database_gateway_execute_update")) {
             MCPToolDescriptor descriptor = descriptors.stream().filter(tool -> each.equals(tool.getName())).findFirst().orElseThrow();
             Map<?, ?> actualMaxRows = findField(descriptor, "max_rows");
@@ -239,6 +255,14 @@ class ToolDefinitionRegistryTest {
             assertThat(actualTimeout.get("default"), is(MCPRuntimeProtectionPolicy.DEFAULT_TIMEOUT_MILLISECONDS));
             assertThat(actualTimeout.get("maximum"), is(MCPRuntimeProtectionPolicy.MAX_TIMEOUT_MILLISECONDS));
         }
+    }
+    
+    private static Map<?, ?> findField(final MCPToolDescriptor descriptor, final String fieldName) {
+        return (Map<?, ?>) getInputProperties(descriptor).get(fieldName);
+    }
+    
+    private static Map<?, ?> getInputProperties(final MCPToolDescriptor descriptor) {
+        return (Map<?, ?>) descriptor.getInputSchema().get("properties");
     }
     
     @Test
@@ -272,8 +296,7 @@ class ToolDefinitionRegistryTest {
     
     @Test
     void assertDispatchWithBlankRequiredTextArgument() {
-        MCPInvalidRequestException actual = assertThrows(MCPInvalidRequestException.class,
-                () -> dispatch("database_gateway_execute_query", Map.of("database", "logic_db", "sql", "   ")));
+        MCPInvalidRequestException actual = assertThrows(MCPInvalidRequestException.class, () -> dispatch("database_gateway_execute_query", Map.of("database", "logic_db", "sql", "   ")));
         assertThat(actual.getMessage(), is("sql is required."));
     }
     
@@ -284,8 +307,7 @@ class ToolDefinitionRegistryTest {
         assertThat(actual.getMessage(), is("database_gateway_execute_update execution_mode is required."));
         assertThat(actual.getToolName(), is("database_gateway_execute_update"));
         assertThat(actual.getAllowedValues(), is(List.of("execute", "preview")));
-        assertThat(actual.getSuggestedArguments(), is(Map.of("database", "logic_db", "schema", "public",
-                "sql", "UPDATE orders SET status = 'PAID' WHERE order_id = 1", "execution_mode", "preview")));
+        assertThat(actual.getSuggestedArguments(), is(Map.of("database", "logic_db", "schema", "public", "sql", "UPDATE orders SET status = 'PAID' WHERE order_id = 1", "execution_mode", "preview")));
     }
     
     @Test
@@ -399,13 +421,21 @@ class ToolDefinitionRegistryTest {
         assertThat(actual.getSuggestedArguments(), is(Map.of()));
     }
     
+    private static MCPToolDescriptor createAdditionalPropertiesFixtureToolDescriptor() {
+        Map<String, Object> optionSchema = Map.of("type", "object", "additionalProperties", Map.of("type", "string"));
+        return new MCPToolDescriptor("fixture_tool", "Fixture Tool", "Fixture tool.", Map.of("type", "object", "properties", Map.of("options", optionSchema), "required", List.of(),
+                "additionalProperties", false), Collections.emptyMap(),
+                MCPToolAnnotations.builder()
+                        .title("Fixture Tool").readOnlyHint(true).destructiveHint(false).idempotentHint(true).openWorldHint(true).build(),
+                Collections.emptyMap());
+    }
+    
     @Test
     void assertGetSupportedToolDescriptorsWithNoToolHandlers() {
         try (MockedStatic<ShardingSphereServiceLoader> mocked = mockStatic(ShardingSphereServiceLoader.class)) {
             mocked.when(() -> ShardingSphereServiceLoader.getServiceInstances(MCPHandlerProvider.class)).thenReturn(Collections.emptyList());
             Class<?> registryClass = assertDoesNotThrow(() -> Class.forName(ToolDefinitionRegistry.class.getName(), false, createIsolatedToolDefinitionRegistryClassLoader()));
-            InvocationTargetException actual = assertThrows(InvocationTargetException.class,
-                    () -> Plugins.getMemberAccessor().invoke(registryClass.getMethod("getSupportedToolDescriptors"), null));
+            InvocationTargetException actual = assertThrows(InvocationTargetException.class, () -> Plugins.getMemberAccessor().invoke(registryClass.getMethod("getSupportedToolDescriptors"), null));
             assertThat(actual.getCause().getClass(), is(ExceptionInInitializerError.class));
             Throwable actualCause = actual.getCause().getCause();
             assertThat(actualCause.getClass(), is(IllegalStateException.class));
@@ -413,8 +443,8 @@ class ToolDefinitionRegistryTest {
         }
     }
     
-    private static MCPSuccessPayload dispatch(final String toolName, final Map<String, Object> arguments) {
-        return ToolDefinitionRegistry.dispatch(mock(MCPFeatureRuntimeRequestContext.class), ToolDefinitionRegistry.getToolDefinition(toolName), arguments);
+    private static MCPSuccessPayload dispatch(final String toolName, final Map<String, Object> args) {
+        return ToolDefinitionRegistry.dispatch(mock(MCPFeatureRuntimeRequestContext.class), ToolDefinitionRegistry.getToolDefinition(toolName), args);
     }
     
     private static MCPToolDescriptor createNestedFixtureToolDescriptor() {
@@ -425,39 +455,6 @@ class ToolDefinitionRegistryTest {
                 MCPToolAnnotations.builder()
                         .title("Fixture Tool").readOnlyHint(true).destructiveHint(false).idempotentHint(true).openWorldHint(true).build(),
                 Collections.emptyMap());
-    }
-    
-    private static MCPToolDescriptor createAdditionalPropertiesFixtureToolDescriptor() {
-        Map<String, Object> optionSchema = Map.of("type", "object", "additionalProperties", Map.of("type", "string"));
-        return new MCPToolDescriptor("fixture_tool", "Fixture Tool", "Fixture tool.", Map.of("type", "object", "properties", Map.of("options", optionSchema), "required", List.of(),
-                "additionalProperties", false), Collections.emptyMap(),
-                MCPToolAnnotations.builder()
-                        .title("Fixture Tool").readOnlyHint(true).destructiveHint(false).idempotentHint(true).openWorldHint(true).build(),
-                Collections.emptyMap());
-    }
-    
-    private static void assertToolFields(final MCPToolDescriptor descriptor, final List<String> expectedFieldNames) {
-        assertThat(getInputProperties(descriptor).keySet().stream().map(Object::toString).toList(), is(expectedFieldNames));
-    }
-    
-    private static void assertRequiredFields(final MCPToolDescriptor descriptor, final List<String> expectedRequiredFieldNames) {
-        assertThat((List<?>) descriptor.getInputSchema().get("required"), is(expectedRequiredFieldNames));
-    }
-    
-    private static void assertField(final MCPToolDescriptor descriptor, final String fieldName, final String expectedType, final List<String> expectedEnumValues, final boolean expectedRequired) {
-        Map<?, ?> actual = findField(descriptor, fieldName);
-        Object enumValues = actual.get("enum");
-        assertThat(actual.get("type"), is(expectedType));
-        assertThat(enumValues instanceof List<?> ? (List<?>) enumValues : List.of(), is(expectedEnumValues));
-        assertThat(((List<?>) descriptor.getInputSchema().get("required")).contains(fieldName), is(expectedRequired));
-    }
-    
-    private static Map<?, ?> findField(final MCPToolDescriptor descriptor, final String fieldName) {
-        return (Map<?, ?>) getInputProperties(descriptor).get(fieldName);
-    }
-    
-    private static Map<?, ?> getInputProperties(final MCPToolDescriptor descriptor) {
-        return (Map<?, ?>) descriptor.getInputSchema().get("properties");
     }
     
     private static ClassLoader createIsolatedToolDefinitionRegistryClassLoader() {

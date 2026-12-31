@@ -72,8 +72,8 @@ public final class H2MetaDataLoader implements DialectMetaDataLoader {
         Collection<TableMetaData> tableMetaDataList = new LinkedList<>();
         try (Connection connection = material.getDataSource().getConnection()) {
             Collection<String> tables = material.getActualTableNames();
-            Map<String, Collection<ColumnMetaData>> columnMetaDataMap = loadColumnMetaDataMap(
-                    connection, tables, loadTablePrimaryKeyColumns(connection, tables), loadTableGenerated(connection, tables));
+            Map<String, Collection<ColumnMetaData>> columnMetaDataMap = loadColumnMetaDataMap(connection, tables, loadTablePrimaryKeyColumns(connection, tables),
+                    loadTableGenerated(connection, tables));
             Collection<String> viewNames = columnMetaDataMap.isEmpty() ? Collections.emptySet() : loadViewNames(connection, columnMetaDataMap.keySet());
             Map<String, Collection<IndexMetaData>> indexMetaDataMap = columnMetaDataMap.isEmpty() ? Collections.emptyMap() : loadIndexMetaData(connection, columnMetaDataMap.keySet());
             for (Entry<String, Collection<ColumnMetaData>> entry : columnMetaDataMap.entrySet()) {
@@ -85,8 +85,7 @@ public final class H2MetaDataLoader implements DialectMetaDataLoader {
         return Collections.singleton(new SchemaMetaData(material.getDefaultSchemaName(), tableMetaDataList));
     }
     
-    private Map<String, Collection<ColumnMetaData>> loadColumnMetaDataMap(final Connection connection, final Collection<String> tables,
-                                                                          final Map<String, Collection<String>> tablePrimaryKeys,
+    private Map<String, Collection<ColumnMetaData>> loadColumnMetaDataMap(final Connection connection, final Collection<String> tables, final Map<String, Collection<String>> tablePrimaryKeys,
                                                                           final Map<String, Map<String, Boolean>> tableGenerated) throws SQLException {
         Map<String, Collection<ColumnMetaData>> result = new HashMap<>();
         try (PreparedStatement preparedStatement = connection.prepareStatement(getTableMetaDataSQL(tables))) {
@@ -95,8 +94,8 @@ public final class H2MetaDataLoader implements DialectMetaDataLoader {
             try (ResultSet resultSet = preparedStatement.executeQuery()) {
                 while (resultSet.next()) {
                     String tableName = resultSet.getString("TABLE_NAME");
-                    ColumnMetaData columnMetaData = getColumnMetaData(
-                            resultSet, tablePrimaryKeys.getOrDefault(tableName, Collections.emptyList()), tableGenerated.getOrDefault(tableName, new HashMap<>()));
+                    ColumnMetaData columnMetaData = getColumnMetaData(resultSet, tablePrimaryKeys.getOrDefault(tableName, Collections.emptyList()),
+                            tableGenerated.getOrDefault(tableName, new HashMap<>()));
                     if (!result.containsKey(tableName)) {
                         result.put(tableName, new LinkedList<>());
                     }
@@ -113,14 +112,49 @@ public final class H2MetaDataLoader implements DialectMetaDataLoader {
                 : String.format(TABLE_META_DATA_SQL_IN_TABLES, tables.stream().map(each -> String.format("'%s'", each).toUpperCase()).collect(Collectors.joining(",")));
     }
     
-    private ColumnMetaData getColumnMetaData(final ResultSet resultSet, final Collection<String> primaryKeys, final Map<String, Boolean> tableGenerated) throws SQLException {
-        String columnName = resultSet.getString("COLUMN_NAME");
-        Integer dataType = DataTypeRegistry.getDataType(getDatabaseType(), resultSet.getString("DATA_TYPE")).orElse(Types.OTHER);
-        boolean primaryKey = primaryKeys.contains(columnName);
-        boolean generated = tableGenerated.getOrDefault(columnName, Boolean.FALSE);
-        boolean isVisible = resultSet.getBoolean("IS_VISIBLE");
-        boolean isNullable = "YES".equals(resultSet.getString("IS_NULLABLE"));
-        return new ColumnMetaData(columnName, dataType, primaryKey, generated, false, isVisible, false, isNullable);
+    private Map<String, Collection<String>> loadTablePrimaryKeyColumns(final Connection connection, final Collection<String> tableNames) throws SQLException {
+        Map<String, Collection<String>> result = new HashMap<>();
+        try (PreparedStatement preparedStatement = connection.prepareStatement(getPrimaryKeyColumnMetaDataSQL(tableNames))) {
+            preparedStatement.setString(1, connection.getCatalog());
+            preparedStatement.setString(2, "PUBLIC");
+            try (ResultSet resultSet = preparedStatement.executeQuery()) {
+                while (resultSet.next()) {
+                    String columnName = resultSet.getString("COLUMN_NAME");
+                    String tableName = resultSet.getString("TABLE_NAME");
+                    result.computeIfAbsent(tableName, key -> new LinkedList<>()).add(columnName);
+                }
+            }
+        }
+        return result;
+    }
+    
+    private String getPrimaryKeyColumnMetaDataSQL(final Collection<String> tables) {
+        return tables.isEmpty()
+                ? PRIMARY_KEY_COLUMN_META_DATA_SQL
+                : String.format(PRIMARY_KEY_COLUMN_META_DATA_SQL_IN_TABLES, tables.stream().map(each -> String.format("'%s'", each).toUpperCase()).collect(Collectors.joining(",")));
+    }
+    
+    private Map<String, Map<String, Boolean>> loadTableGenerated(final Connection connection, final Collection<String> tableNames) throws SQLException {
+        Map<String, Map<String, Boolean>> result = new HashMap<>();
+        try (PreparedStatement preparedStatement = connection.prepareStatement(getGeneratedInfoSQL(tableNames))) {
+            preparedStatement.setString(1, connection.getCatalog());
+            preparedStatement.setString(2, "PUBLIC");
+            try (ResultSet resultSet = preparedStatement.executeQuery()) {
+                while (resultSet.next()) {
+                    String columnName = resultSet.getString("COLUMN_NAME");
+                    String tableName = resultSet.getString("TABLE_NAME");
+                    boolean generated = "YES".equals(resultSet.getString("IS_IDENTITY"));
+                    result.computeIfAbsent(tableName, key -> new HashMap<>()).put(columnName, generated);
+                }
+            }
+        }
+        return result;
+    }
+    
+    private String getGeneratedInfoSQL(final Collection<String> tables) {
+        return tables.isEmpty()
+                ? GENERATED_INFO_SQL
+                : String.format(GENERATED_INFO_SQL_IN_TABLES, tables.stream().map(each -> String.format("'%s'", each).toUpperCase()).collect(Collectors.joining(",")));
     }
     
     private Collection<String> loadViewNames(final Connection connection, final Collection<String> tableNames) throws SQLException {
@@ -169,49 +203,14 @@ public final class H2MetaDataLoader implements DialectMetaDataLoader {
         return String.format(INDEX_META_DATA_SQL, tableNames.stream().map(each -> String.format("'%s'", each).toUpperCase()).collect(Collectors.joining(",")));
     }
     
-    private String getPrimaryKeyColumnMetaDataSQL(final Collection<String> tables) {
-        return tables.isEmpty()
-                ? PRIMARY_KEY_COLUMN_META_DATA_SQL
-                : String.format(PRIMARY_KEY_COLUMN_META_DATA_SQL_IN_TABLES, tables.stream().map(each -> String.format("'%s'", each).toUpperCase()).collect(Collectors.joining(",")));
-    }
-    
-    private Map<String, Collection<String>> loadTablePrimaryKeyColumns(final Connection connection, final Collection<String> tableNames) throws SQLException {
-        Map<String, Collection<String>> result = new HashMap<>();
-        try (PreparedStatement preparedStatement = connection.prepareStatement(getPrimaryKeyColumnMetaDataSQL(tableNames))) {
-            preparedStatement.setString(1, connection.getCatalog());
-            preparedStatement.setString(2, "PUBLIC");
-            try (ResultSet resultSet = preparedStatement.executeQuery()) {
-                while (resultSet.next()) {
-                    String columnName = resultSet.getString("COLUMN_NAME");
-                    String tableName = resultSet.getString("TABLE_NAME");
-                    result.computeIfAbsent(tableName, key -> new LinkedList<>()).add(columnName);
-                }
-            }
-        }
-        return result;
-    }
-    
-    private String getGeneratedInfoSQL(final Collection<String> tables) {
-        return tables.isEmpty()
-                ? GENERATED_INFO_SQL
-                : String.format(GENERATED_INFO_SQL_IN_TABLES, tables.stream().map(each -> String.format("'%s'", each).toUpperCase()).collect(Collectors.joining(",")));
-    }
-    
-    private Map<String, Map<String, Boolean>> loadTableGenerated(final Connection connection, final Collection<String> tableNames) throws SQLException {
-        Map<String, Map<String, Boolean>> result = new HashMap<>();
-        try (PreparedStatement preparedStatement = connection.prepareStatement(getGeneratedInfoSQL(tableNames))) {
-            preparedStatement.setString(1, connection.getCatalog());
-            preparedStatement.setString(2, "PUBLIC");
-            try (ResultSet resultSet = preparedStatement.executeQuery()) {
-                while (resultSet.next()) {
-                    String columnName = resultSet.getString("COLUMN_NAME");
-                    String tableName = resultSet.getString("TABLE_NAME");
-                    boolean generated = "YES".equals(resultSet.getString("IS_IDENTITY"));
-                    result.computeIfAbsent(tableName, key -> new HashMap<>()).put(columnName, generated);
-                }
-            }
-        }
-        return result;
+    private ColumnMetaData getColumnMetaData(final ResultSet resultSet, final Collection<String> primaryKeys, final Map<String, Boolean> tableGenerated) throws SQLException {
+        String columnName = resultSet.getString("COLUMN_NAME");
+        Integer dataType = DataTypeRegistry.getDataType(getDatabaseType(), resultSet.getString("DATA_TYPE")).orElse(Types.OTHER);
+        boolean primaryKey = primaryKeys.contains(columnName);
+        boolean generated = tableGenerated.getOrDefault(columnName, Boolean.FALSE);
+        boolean isVisible = resultSet.getBoolean("IS_VISIBLE");
+        boolean isNullable = "YES".equals(resultSet.getString("IS_NULLABLE"));
+        return new ColumnMetaData(columnName, dataType, primaryKey, generated, false, isVisible, false, isNullable);
     }
     
     @Override

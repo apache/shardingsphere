@@ -32,8 +32,7 @@ import java.time.format.DateTimeParseException;
  */
 public final class PostgreSQLDateValueParser implements PostgreSQLTextValueParser<Date> {
     
-    private static final DateTimeFormatter POSTGRESQL_DATE_TIME_FORMATTER = DateTimeFormatter.ofPattern(
-            "yyyy-MM-dd[ ][G][ ][XXXXX][XXX][X]");
+    private static final DateTimeFormatter POSTGRESQL_DATE_TIME_FORMATTER = DateTimeFormatter.ofPattern("yyyy-MM-dd[ ][G][ ][XXXXX][XXX][X]");
     
     @Override
     public Date parse(final String value) {

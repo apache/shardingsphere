@@ -44,8 +44,8 @@ public final class PrepareStatementBinder implements SQLStatementBinder<PrepareS
         return copy(sqlStatement, boundSelect, boundInsert, boundUpdate, boundDelete);
     }
     
-    private PrepareStatement copy(final PrepareStatement sqlStatement, final SelectStatement boundSelect, final InsertStatement boundInsert,
-                                  final UpdateStatement boundUpdate, final DeleteStatement boundDelete) {
+    private PrepareStatement copy(final PrepareStatement sqlStatement, final SelectStatement boundSelect, final InsertStatement boundInsert, final UpdateStatement boundUpdate,
+                                  final DeleteStatement boundDelete) {
         PrepareStatement result = PrepareStatement.builder()
                 .databaseType(sqlStatement.getDatabaseType())
                 .select(boundSelect)

@@ -89,7 +89,6 @@ class KeepFromXToYMaskAlgorithmTest {
                     new MaskAlgorithmExecuteCaseAssert("normal", "abc123456", "***123***"),
                     new MaskAlgorithmExecuteCaseAssert("plain_value_length_less_than_from_X_plus_one", "abc", "***"),
                     new MaskAlgorithmExecuteCaseAssert("plain_value_length_equals_from_X_plus_one", "abc1", "***1"),
-                    new MaskAlgorithmExecuteCaseAssert("plain_value_length_equals_from_X_plus_one", "abc1", "***1"),
                     new MaskAlgorithmExecuteCaseAssert("plain_value_length_less_than_to_Y_plus_one", "abc12", "***12"),
                     new MaskAlgorithmExecuteCaseAssert("plain_value_length_equals_to_Y_plus_one", "abc123", "***123"));
         }
@@ -106,7 +105,6 @@ class KeepFromXToYMaskAlgorithmTest {
             return Arrays.asList(
                     new MaskAlgorithmExecuteCaseAssert("normal", "abc123456", "*****3***"),
                     new MaskAlgorithmExecuteCaseAssert("plain_value_length_less_than_from_X_plus_one", "abc", "***"),
-                    new MaskAlgorithmExecuteCaseAssert("plain_value_length_equals_from_X_plus_one", "abc123", "*****3"),
                     new MaskAlgorithmExecuteCaseAssert("plain_value_length_equals_from_X_plus_one", "abc123", "*****3"),
                     new MaskAlgorithmExecuteCaseAssert("plain_value_length_less_than_to_Y_plus_one", "abc12", "*****"),
                     new MaskAlgorithmExecuteCaseAssert("plain_value_length_equals_to_Y_plus_one", "abc123", "*****3"));

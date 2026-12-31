@@ -46,16 +46,15 @@ class ReadwriteSplittingRuleConfigurationTest {
     }
     
     private static Stream<Arguments> validRuleConfigurationArguments() {
-        ReadwriteSplittingDataSourceGroupRuleConfiguration dataSourceGroupConfig = new ReadwriteSplittingDataSourceGroupRuleConfiguration(
-                "foo_group", "foo_write", Arrays.asList("foo_read_0", "foo_read_1"), TransactionalReadQueryStrategy.PRIMARY, "foo_load_balancer");
+        ReadwriteSplittingDataSourceGroupRuleConfiguration dataSourceGroupConfig = new ReadwriteSplittingDataSourceGroupRuleConfiguration("foo_group", "foo_write",
+                Arrays.asList("foo_read_0", "foo_read_1"), TransactionalReadQueryStrategy.PRIMARY, "foo_load_balancer");
         return Stream.of(
                 Arguments.of("Empty configuration", new ReadwriteSplittingRuleConfiguration(Collections.emptyList(), Collections.emptyMap())),
                 Arguments.of("Group without load balancer", new ReadwriteSplittingRuleConfiguration(Collections.singleton(
-                        new ReadwriteSplittingDataSourceGroupRuleConfiguration(
-                                "foo_group", "foo_write", Collections.singletonList("foo_read"), null)),
+                        new ReadwriteSplittingDataSourceGroupRuleConfiguration("foo_group", "foo_write", Collections.singletonList("foo_read"), null)),
                         Collections.emptyMap())),
-                Arguments.of("Group with empty load balancer name", createRuleConfiguration(new ReadwriteSplittingDataSourceGroupRuleConfiguration(
-                        "foo_group", "foo_write", Collections.singletonList("foo_read"), ""))),
+                Arguments.of("Group with empty load balancer name", createRuleConfiguration(new ReadwriteSplittingDataSourceGroupRuleConfiguration("foo_group", "foo_write",
+                        Collections.singletonList("foo_read"), ""))),
                 Arguments.of("Complete configuration", new ReadwriteSplittingRuleConfiguration(Collections.singleton(dataSourceGroupConfig),
                         Collections.singletonMap("foo_load_balancer", new AlgorithmConfiguration("FIXTURE", new Properties())))));
     }
@@ -84,8 +83,8 @@ class ReadwriteSplittingRuleConfigurationTest {
     
     @Test
     void assertUnconfiguredLoadBalancerViolation() {
-        ReadwriteSplittingRuleConfiguration ruleConfig = createRuleConfiguration(new ReadwriteSplittingDataSourceGroupRuleConfiguration(
-                "foo_group", "foo_write", Collections.singletonList("foo_read"), "bar_load_balancer"));
+        ReadwriteSplittingRuleConfiguration ruleConfig = createRuleConfiguration(new ReadwriteSplittingDataSourceGroupRuleConfiguration("foo_group", "foo_write", Collections.singletonList("foo_read"),
+                "bar_load_balancer"));
         InvalidRuleConfigurationException actual = assertThrows(InvalidRuleConfigurationException.class, () -> RuleConfigurationValidator.validate(ruleConfig));
         assertThat(actual.getMessage(), is("Invalid 'ReadwriteSplittingRuleConfiguration' rule, error message is: Property `dataSourceGroups` references unconfigured loadBalancers."));
     }
@@ -96,28 +95,26 @@ class ReadwriteSplittingRuleConfigurationTest {
                 Arguments.of("Null data source groups", new ReadwriteSplittingRuleConfiguration(null, Collections.emptyMap())),
                 Arguments.of("Null data source group", new ReadwriteSplittingRuleConfiguration(Collections.singleton(null), Collections.emptyMap())),
                 Arguments.of("Null load balancers", new ReadwriteSplittingRuleConfiguration(Collections.emptyList(), null)),
-                Arguments.of("Blank load balancer name", new ReadwriteSplittingRuleConfiguration(
-                        Collections.emptyList(), Collections.singletonMap("", loadBalancer))),
-                Arguments.of("Null load balancer", new ReadwriteSplittingRuleConfiguration(
-                        Collections.emptyList(), Collections.singletonMap("foo_load_balancer", null))),
-                Arguments.of("Missing load balancer type", new ReadwriteSplittingRuleConfiguration(
-                        Collections.emptyList(), Collections.singletonMap("foo_load_balancer", new AlgorithmConfiguration("MISSING", new Properties())))),
+                Arguments.of("Blank load balancer name", new ReadwriteSplittingRuleConfiguration(Collections.emptyList(), Collections.singletonMap("", loadBalancer))),
+                Arguments.of("Null load balancer", new ReadwriteSplittingRuleConfiguration(Collections.emptyList(), Collections.singletonMap("foo_load_balancer", null))),
+                Arguments.of("Missing load balancer type", new ReadwriteSplittingRuleConfiguration(Collections.emptyList(),
+                        Collections.singletonMap("foo_load_balancer", new AlgorithmConfiguration("MISSING", new Properties())))),
                 Arguments.of("Unconfigured group load balancer", new ReadwriteSplittingRuleConfiguration(Collections.singleton(
-                        new ReadwriteSplittingDataSourceGroupRuleConfiguration(
-                                "foo_group", "foo_write", Collections.singletonList("foo_read"), TransactionalReadQueryStrategy.PRIMARY, "bar_load_balancer")),
+                        new ReadwriteSplittingDataSourceGroupRuleConfiguration("foo_group", "foo_write", Collections.singletonList("foo_read"), TransactionalReadQueryStrategy.PRIMARY,
+                                "bar_load_balancer")),
                         Collections.singletonMap("foo_load_balancer", loadBalancer))),
-                Arguments.of("Blank group name", createRuleConfiguration(new ReadwriteSplittingDataSourceGroupRuleConfiguration(
-                        "", "foo_write", Collections.singletonList("foo_read"), TransactionalReadQueryStrategy.PRIMARY, null))),
-                Arguments.of("Blank write data source", createRuleConfiguration(new ReadwriteSplittingDataSourceGroupRuleConfiguration(
-                        "foo_group", "", Collections.singletonList("foo_read"), TransactionalReadQueryStrategy.PRIMARY, null))),
-                Arguments.of("Null read data sources", createRuleConfiguration(new ReadwriteSplittingDataSourceGroupRuleConfiguration(
-                        "foo_group", "foo_write", null, TransactionalReadQueryStrategy.PRIMARY, null))),
-                Arguments.of("Empty read data sources", createRuleConfiguration(new ReadwriteSplittingDataSourceGroupRuleConfiguration(
-                        "foo_group", "foo_write", Collections.emptyList(), TransactionalReadQueryStrategy.PRIMARY, null))),
-                Arguments.of("Blank read data source", createRuleConfiguration(new ReadwriteSplittingDataSourceGroupRuleConfiguration(
-                        "foo_group", "foo_write", Collections.singletonList(""), TransactionalReadQueryStrategy.PRIMARY, null))),
-                Arguments.of("Null transactional read query strategy", createRuleConfiguration(new ReadwriteSplittingDataSourceGroupRuleConfiguration(
-                        "foo_group", "foo_write", Collections.singletonList("foo_read"), null, null))));
+                Arguments.of("Blank group name", createRuleConfiguration(new ReadwriteSplittingDataSourceGroupRuleConfiguration("", "foo_write", Collections.singletonList("foo_read"),
+                        TransactionalReadQueryStrategy.PRIMARY, null))),
+                Arguments.of("Blank write data source", createRuleConfiguration(new ReadwriteSplittingDataSourceGroupRuleConfiguration("foo_group", "", Collections.singletonList("foo_read"),
+                        TransactionalReadQueryStrategy.PRIMARY, null))),
+                Arguments.of("Null read data sources", createRuleConfiguration(new ReadwriteSplittingDataSourceGroupRuleConfiguration("foo_group", "foo_write", null,
+                        TransactionalReadQueryStrategy.PRIMARY, null))),
+                Arguments.of("Empty read data sources", createRuleConfiguration(new ReadwriteSplittingDataSourceGroupRuleConfiguration("foo_group", "foo_write", Collections.emptyList(),
+                        TransactionalReadQueryStrategy.PRIMARY, null))),
+                Arguments.of("Blank read data source", createRuleConfiguration(new ReadwriteSplittingDataSourceGroupRuleConfiguration("foo_group", "foo_write", Collections.singletonList(""),
+                        TransactionalReadQueryStrategy.PRIMARY, null))),
+                Arguments.of("Null transactional read query strategy", createRuleConfiguration(new ReadwriteSplittingDataSourceGroupRuleConfiguration("foo_group", "foo_write",
+                        Collections.singletonList("foo_read"), null, null))));
     }
     
     private static ReadwriteSplittingRuleConfiguration createRuleConfiguration(final ReadwriteSplittingDataSourceGroupRuleConfiguration dataSourceGroupConfig) {

@@ -248,8 +248,7 @@ class ContextManagerTest {
         setPersistServiceFacade(persistServiceFacade);
         ShardingSphereSchema emptySchema = new ShardingSphereSchema("foo_schema", databaseType);
         try (MockedStatic<GenericSchemaBuilder> schemaBuilderMock = mockStatic(GenericSchemaBuilder.class)) {
-            schemaBuilderMock.when(() -> GenericSchemaBuilder.build(any(DatabaseType.class), any(GenericSchemaBuilderMaterial.class)))
-                    .thenReturn(Collections.singletonMap("foo_schema", emptySchema));
+            schemaBuilderMock.when(() -> GenericSchemaBuilder.build(any(DatabaseType.class), any(GenericSchemaBuilderMaterial.class))).thenReturn(Collections.singletonMap("foo_schema", emptySchema));
             contextManager.reloadSchema(database, "foo_schema", "foo_ds");
         }
         verify(database).dropSchema("foo_schema");
@@ -380,7 +379,7 @@ class ContextManagerTest {
     }
     
     @Test
-    void assertGetPreSelectedDatabaseNameWithJDBC() {
+    void assertGetPreSelectedDatabaseNameWithJdbc() {
         when(computeNodeInstanceContext.getInstance()).thenReturn(new ComputeNodeInstance(new JDBCInstanceMetaData("foo_id", "foo_db")));
         ShardingSphereDatabase database =
                 new ShardingSphereDatabase("foo_db", databaseType, mock(ResourceMetaData.class), mock(RuleMetaData.class), Collections.emptyList(), new ConfigurationProperties(new Properties()));

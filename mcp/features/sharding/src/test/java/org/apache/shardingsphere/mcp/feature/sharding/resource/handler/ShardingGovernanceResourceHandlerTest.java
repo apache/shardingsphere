@@ -44,17 +44,22 @@ class ShardingGovernanceResourceHandlerTest {
     
     @ParameterizedTest(name = "{0}")
     @MethodSource("assertHandleArguments")
-    void assertHandle(final String name, final Supplier<ShardingGovernanceResourceHandler> handlerSupplier, final MCPResourceURIVariables uriVariables,
-                      final List<Map<String, Object>> rows, final String expectedSelfUri) {
-        try (
-                MockedConstruction<ShardingInspectionService> ignored = mockConstruction(
-                        ShardingInspectionService.class, (mock, context) -> stubInspectionService(mock, rows))) {
+    void assertHandle(final String name, final Supplier<ShardingGovernanceResourceHandler> handlerSupplier, final MCPResourceURIVariables uriVariables, final List<Map<String, Object>> rows,
+                      final String expectedSelfUri) {
+        try (MockedConstruction<ShardingInspectionService> ignored = mockConstruction(ShardingInspectionService.class, (mock, context) -> stubInspectionService(mock, rows))) {
             MCPFeatureRequestContext requestContext = mock(MCPFeatureRequestContext.class);
             when(requestContext.getQueryFacade()).thenReturn(mock(MCPFeatureQueryFacade.class));
             MCPSuccessPayload actual = handlerSupplier.get().handle(requestContext, uriVariables);
             assertThat(((List<?>) actual.toPayload().get("items")).size(), is(rows.size()));
             assertThat(((Map<?, ?>) actual.toPayload().get("self_resource")).get("uri"), is(expectedSelfUri));
         }
+    }
+    
+    private static void stubInspectionService(final ShardingInspectionService inspectionService, final List<Map<String, Object>> rows) {
+        when(inspectionService.queryAuditors(any(), eq("logic_db"))).thenReturn(rows);
+        when(inspectionService.queryUnusedAuditors(any(), eq("logic_db"))).thenReturn(rows);
+        when(inspectionService.queryTableRulesUsedAuditor(any(), eq("logic_db"), eq("dml_auditor"))).thenReturn(rows);
+        when(inspectionService.queryRuleCount(any(), eq("logic_db"))).thenReturn(rows);
     }
     
     private static Stream<Arguments> assertHandleArguments() {
@@ -71,15 +76,8 @@ class ShardingGovernanceResourceHandlerTest {
                         "shardingsphere://features/sharding/databases/logic_db/rule-count"));
     }
     
-    private static Arguments createArguments(final String name, final Supplier<ShardingGovernanceResourceHandler> handlerSupplier,
-                                             final Map<String, String> uriVariables, final List<Map<String, Object>> rows, final String expectedSelfUri) {
+    private static Arguments createArguments(final String name, final Supplier<ShardingGovernanceResourceHandler> handlerSupplier, final Map<String, String> uriVariables,
+                                             final List<Map<String, Object>> rows, final String expectedSelfUri) {
         return Arguments.of(name, handlerSupplier, new MCPResourceURIVariables(uriVariables), rows, expectedSelfUri);
-    }
-    
-    private static void stubInspectionService(final ShardingInspectionService inspectionService, final List<Map<String, Object>> rows) {
-        when(inspectionService.queryAuditors(any(), eq("logic_db"))).thenReturn(rows);
-        when(inspectionService.queryUnusedAuditors(any(), eq("logic_db"))).thenReturn(rows);
-        when(inspectionService.queryTableRulesUsedAuditor(any(), eq("logic_db"), eq("dml_auditor"))).thenReturn(rows);
-        when(inspectionService.queryRuleCount(any(), eq("logic_db"))).thenReturn(rows);
     }
 }

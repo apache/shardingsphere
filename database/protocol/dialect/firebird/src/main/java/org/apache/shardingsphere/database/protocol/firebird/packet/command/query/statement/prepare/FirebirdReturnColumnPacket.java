@@ -25,7 +25,9 @@ import org.apache.shardingsphere.database.protocol.firebird.packet.command.query
 import org.apache.shardingsphere.database.protocol.firebird.payload.FirebirdPacketPayload;
 import org.apache.shardingsphere.infra.metadata.database.schema.model.ShardingSphereColumn;
 import org.apache.shardingsphere.infra.metadata.database.schema.model.ShardingSphereTable;
+import org.firebirdsql.gds.ISCConstants;
 
+import java.sql.Types;
 import java.util.Collection;
 
 /**
@@ -57,8 +59,8 @@ public final class FirebirdReturnColumnPacket extends FirebirdPacket {
     @Override
     protected void write(final FirebirdPacketPayload payload) {
         FirebirdBinaryColumnType columnType = blobColumn ? FirebirdBinaryColumnType.BLOB : FirebirdBinaryColumnType.valueOfJDBCType(column.getDataType());
-        for (FirebirdSQLInfoPacketType requestedItem : requestedItems) {
-            switch (requestedItem) {
+        for (FirebirdSQLInfoPacketType each : requestedItems) {
+            switch (each) {
                 case SQLDA_SEQ:
                     FirebirdPrepareStatementReturnPacket.writeInt(FirebirdSQLInfoPacketType.SQLDA_SEQ, index, payload);
                     break;
@@ -66,7 +68,7 @@ public final class FirebirdReturnColumnPacket extends FirebirdPacket {
                     FirebirdPrepareStatementReturnPacket.writeInt(FirebirdSQLInfoPacketType.TYPE, columnType.getValue() + 1, payload);
                     break;
                 case SUB_TYPE:
-                    FirebirdPrepareStatementReturnPacket.writeInt(FirebirdSQLInfoPacketType.SUB_TYPE, null == subType ? columnType.getSubtype() : subType, payload);
+                    FirebirdPrepareStatementReturnPacket.writeInt(FirebirdSQLInfoPacketType.SUB_TYPE, getSubType(columnType), payload);
                     break;
                 case SCALE:
                     FirebirdPrepareStatementReturnPacket.writeInt(FirebirdSQLInfoPacketType.SCALE, 0, payload);
@@ -98,8 +100,19 @@ public final class FirebirdReturnColumnPacket extends FirebirdPacket {
                     FirebirdPrepareStatementReturnPacket.writeCode(FirebirdSQLInfoPacketType.DESCRIBE_END, payload);
                     break;
                 default:
-                    throw new DatabaseProtocolException("Unknown statement info request type %d", requestedItem);
+                    throw new DatabaseProtocolException("Unknown statement info request type %d", each);
             }
         }
+    }
+    
+    private int getSubType(final FirebirdBinaryColumnType columnType) {
+        if (null != subType) {
+            return subType;
+        }
+        return FirebirdBinaryColumnType.BLOB != columnType && isOctetsColumn() ? ISCConstants.CS_BINARY : columnType.getSubtype();
+    }
+    
+    private boolean isOctetsColumn() {
+        return Types.BINARY == column.getDataType() || Types.VARBINARY == column.getDataType();
     }
 }

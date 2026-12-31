@@ -48,7 +48,6 @@ class YamlJDBCConfigurationTest {
         YamlSQLTranslatorRuleConfiguration sqlTranslatorRuleConfig = new YamlSQLTranslatorRuleConfiguration();
         actual.setSqlTranslator(sqlTranslatorRuleConfig);
         actual.rebuild();
-        assertThat(actual.getRules(), is(Arrays.asList(
-                authorityRuleConfig, sqlParserRuleConfig, transactionRuleConfig, globalClockRuleConfig, sqlFederationRuleConfig, sqlTranslatorRuleConfig)));
+        assertThat(actual.getRules(), is(Arrays.asList(authorityRuleConfig, sqlParserRuleConfig, transactionRuleConfig, globalClockRuleConfig, sqlFederationRuleConfig, sqlTranslatorRuleConfig)));
     }
 }

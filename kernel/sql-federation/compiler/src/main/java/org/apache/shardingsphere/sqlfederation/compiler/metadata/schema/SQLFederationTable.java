@@ -138,8 +138,8 @@ public final class SQLFederationTable extends AbstractTable implements Modifiabl
     }
     
     @Override
-    public TableModify toModificationRel(final RelOptCluster relOptCluster, final RelOptTable table, final CatalogReader schema,
-                                         final RelNode relNode, final Operation operation, final List<String> updateColumnList, final List<RexNode> sourceExpressionList, final boolean flattened) {
+    public TableModify toModificationRel(final RelOptCluster relOptCluster, final RelOptTable table, final CatalogReader schema, final RelNode relNode, final Operation operation,
+                                         final List<String> updateColumnList, final List<RexNode> sourceExpressionList, final boolean flattened) {
         return LogicalTableModify.create(table, schema, relNode, operation, updateColumnList, sourceExpressionList, flattened);
     }
     

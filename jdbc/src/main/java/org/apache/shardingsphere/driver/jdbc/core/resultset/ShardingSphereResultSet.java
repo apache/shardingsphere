@@ -29,6 +29,7 @@ import org.apache.shardingsphere.infra.executor.sql.execute.result.query.impl.dr
 import org.apache.shardingsphere.infra.merge.result.MergedResult;
 import org.apache.shardingsphere.infra.spi.type.typed.TypedSPILoader;
 
+import javax.annotation.Nullable;
 import java.io.InputStream;
 import java.io.Reader;
 import java.math.BigDecimal;
@@ -462,6 +463,11 @@ public final class ShardingSphereResultSet extends AbstractResultSetAdapter {
         return result;
     }
     
+    private Object convertValue(final Object value, final Class<?> type) throws SQLFeatureNotSupportedException {
+        return null == dialectResultSetValueConverter ? ResultSetUtils.convertValue(value, type) : dialectResultSetValueConverter.convertValue(value, type);
+    }
+    
+    @Nullable
     private DatabaseType getProtocolType(final Statement statement) {
         if (statement instanceof ShardingSpherePreparedStatement) {
             return ((ShardingSpherePreparedStatement) statement).getUsedDatabase().getProtocolType();
@@ -475,9 +481,5 @@ public final class ShardingSphereResultSet extends AbstractResultSetAdapter {
     
     private DialectResultSetValueConverter getDialectResultSetValueConverter(final DatabaseType protocolType) {
         return null == protocolType ? null : TypedSPILoader.findService(DialectResultSetValueConverter.class, protocolType.getType()).orElse(null);
-    }
-    
-    private Object convertValue(final Object value, final Class<?> type) throws SQLFeatureNotSupportedException {
-        return null == dialectResultSetValueConverter ? ResultSetUtils.convertValue(value, type) : dialectResultSetValueConverter.convertValue(value, type);
     }
 }

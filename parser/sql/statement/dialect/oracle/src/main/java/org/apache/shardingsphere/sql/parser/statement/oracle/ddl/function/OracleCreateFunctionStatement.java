@@ -35,8 +35,8 @@ import java.util.List;
 public final class OracleCreateFunctionStatement extends CreateFunctionStatement {
     
     public OracleCreateFunctionStatement(final DatabaseType databaseType, final List<SQLStatementSegment> sqlStatements, final List<ProcedureCallNameSegment> procedureCallNames,
-                                         final List<ProcedureBodyEndNameSegment> functionBodyEndNameSegments, final FunctionNameSegment functionName,
-                                         final Collection<SimpleTableSegment> tables, final List<ExpressionSegment> dynamicSqlStatementExpressions) {
+                                         final List<ProcedureBodyEndNameSegment> functionBodyEndNameSegments, final FunctionNameSegment functionName, final Collection<SimpleTableSegment> tables,
+                                         final List<ExpressionSegment> dynamicSqlStatementExpressions) {
         super(databaseType, functionName, null, sqlStatements, procedureCallNames, functionBodyEndNameSegments, tables, dynamicSqlStatementExpressions);
     }
 }

@@ -127,8 +127,8 @@ class ShowUnloadedSingleTablesExecutorTest {
     
     @ParameterizedTest(name = "{0}")
     @MethodSource("getRowsArguments")
-    void assertGetRows(final String name, final boolean schemaAvailable, final Map<String, Collection<DataNode>> actualDataNodes,
-                       final Map<String, Collection<DataNode>> loadedDataNodes, final List<List<String>> expectedRows) {
+    void assertGetRows(final String name, final boolean schemaAvailable, final Map<String, Collection<DataNode>> actualDataNodes, final Map<String, Collection<DataNode>> loadedDataNodes,
+                       final List<List<String>> expectedRows) {
         mockRowsDependencies(actualDataNodes, loadedDataNodes);
         if (schemaAvailable) {
             try (MockedConstruction<DatabaseTypeRegistry> ignored = mockSchemaRegistry()) {
@@ -137,30 +137,6 @@ class ShowUnloadedSingleTablesExecutorTest {
             return;
         }
         assertRows(expectedRows);
-    }
-    
-    @Test
-    void assertGetRowsWithDifferentProtocolAndStorageTypes() throws SQLException {
-        Map<String, DataSource> actualDataSourceMap = Collections.singletonMap("foo_ds",
-                mockDataSource("foo_ds", null, "jdbc:mock://127.0.0.1/foo_ds", Collections.singletonList("foo_tbl1")));
-        when(DatabaseTypeEngine.getStorageType(any(DataSource.class))).thenReturn(storageDatabaseType);
-        when(SingleTableLoadUtils.getFeatureRequiredSingleTables(anyCollection())).thenCallRealMethod();
-        when(SingleTableLoadUtils.getExcludedTables(anyCollection())).thenCallRealMethod();
-        when(SingleTableLoadUtils.splitTableLines(anyCollection())).thenCallRealMethod();
-        when(SingleTableDataNodeLoader.load(eq("foo_db"), eq(protocolDatabaseType), anyMap(), anyCollection(), anyCollection())).thenCallRealMethod();
-        when(SingleTableDataNodeLoader.load(eq("foo_db"), anyMap(), anyCollection(), anyCollection(), anyMap())).thenCallRealMethod();
-        Map<String, Collection<DataNode>> loadedDataNodes = SingleTableDataNodeLoader.load(
-                "foo_db", protocolDatabaseType, actualDataSourceMap, Collections.emptyList(), Collections.singleton("foo_ds.foo_tbl1"));
-        when(database.getName()).thenReturn("foo_db");
-        when(database.getProtocolType()).thenReturn(protocolDatabaseType);
-        when(database.getResourceMetaData()).thenReturn(resourceMetaData);
-        when(database.getRuleMetaData()).thenReturn(ruleMetaData);
-        when(ruleMetaData.getRules()).thenReturn(Collections.emptyList());
-        when(rule.getSingleTableDataNodes()).thenReturn(loadedDataNodes);
-        when(resourceMetaData.getStorageUnits()).thenReturn(Collections.singletonMap("foo_ds", storageUnit));
-        when(storageUnit.getDataSource()).thenReturn(actualDataSourceMap.get("foo_ds"));
-        when(PhysicalDataSourceAggregator.getAggregatedDataSources(any(), any())).thenReturn(actualDataSourceMap);
-        assertTrue(executor.getRows(new ShowUnloadedSingleTablesStatement(null, null, null), mock(ContextManager.class)).isEmpty());
     }
     
     private void mockRowsDependencies(final Map<String, Collection<DataNode>> actualDataNodes, final Map<String, Collection<DataNode>> loadedDataNodes) {
@@ -176,6 +152,68 @@ class ShowUnloadedSingleTablesExecutorTest {
         when(SingleTableLoadUtils.getExcludedTables(Collections.emptyList())).thenReturn(Collections.emptySet());
         when(DatabaseTypeEngine.getStorageType(dataSource)).thenReturn(databaseType);
         when(SingleTableDataNodeLoader.load(eq("foo_db"), any(), anyCollection(), anyCollection(), anyMap())).thenReturn(actualDataNodes);
+    }
+    
+    @Test
+    void assertGetRowsWithDifferentProtocolAndStorageTypes() throws SQLException {
+        Map<String, DataSource> actualDataSourceMap = Collections.singletonMap("foo_ds",
+                mockDataSource("foo_ds", null, "jdbc:mock://127.0.0.1/foo_ds", Collections.singletonList("foo_tbl1")));
+        when(DatabaseTypeEngine.getStorageType(any(DataSource.class))).thenReturn(storageDatabaseType);
+        when(SingleTableLoadUtils.getFeatureRequiredSingleTables(anyCollection())).thenCallRealMethod();
+        when(SingleTableLoadUtils.getExcludedTables(anyCollection())).thenCallRealMethod();
+        when(SingleTableLoadUtils.splitTableLines(anyCollection())).thenCallRealMethod();
+        when(SingleTableDataNodeLoader.load(eq("foo_db"), eq(protocolDatabaseType), anyMap(), anyCollection(), anyCollection())).thenCallRealMethod();
+        when(SingleTableDataNodeLoader.load(eq("foo_db"), anyMap(), anyCollection(), anyCollection(), anyMap())).thenCallRealMethod();
+        Map<String, Collection<DataNode>> loadedDataNodes = SingleTableDataNodeLoader.load("foo_db", protocolDatabaseType, actualDataSourceMap, Collections.emptyList(),
+                Collections.singleton("foo_ds.foo_tbl1"));
+        when(database.getName()).thenReturn("foo_db");
+        when(database.getProtocolType()).thenReturn(protocolDatabaseType);
+        when(database.getResourceMetaData()).thenReturn(resourceMetaData);
+        when(database.getRuleMetaData()).thenReturn(ruleMetaData);
+        when(ruleMetaData.getRules()).thenReturn(Collections.emptyList());
+        when(rule.getSingleTableDataNodes()).thenReturn(loadedDataNodes);
+        when(resourceMetaData.getStorageUnits()).thenReturn(Collections.singletonMap("foo_ds", storageUnit));
+        when(storageUnit.getDataSource()).thenReturn(actualDataSourceMap.get("foo_ds"));
+        when(PhysicalDataSourceAggregator.getAggregatedDataSources(any(), any())).thenReturn(actualDataSourceMap);
+        assertTrue(executor.getRows(new ShowUnloadedSingleTablesStatement(null, null, null), mock(ContextManager.class)).isEmpty());
+    }
+    
+    private DataSource mockDataSource(final String dataSourceName, final String schemaName, final String url, final List<String> tableNames) throws SQLException {
+        Connection connection = mock(Connection.class, RETURNS_DEEP_STUBS);
+        lenient().when(connection.getCatalog()).thenReturn(dataSourceName);
+        lenient().when(connection.getMetaData().getURL()).thenReturn(url);
+        ResultSet tableResultSet = mockTableResultSet(tableNames);
+        if (null == schemaName) {
+            when(connection.getMetaData().getTables(dataSourceName, null, null, new String[]{"TABLE", "PARTITIONED TABLE", "VIEW", "SYSTEM TABLE", "SYSTEM VIEW"}))
+                    .thenReturn(tableResultSet);
+        } else {
+            ResultSet schemaResultSet = mockSchemaResultSet(schemaName);
+            when(connection.getMetaData().getSchemas()).thenReturn(schemaResultSet);
+            when(connection.getMetaData().getTables(dataSourceName, schemaName, null, new String[]{"TABLE", "PARTITIONED TABLE", "VIEW", "SYSTEM TABLE", "SYSTEM VIEW"}))
+                    .thenReturn(tableResultSet);
+        }
+        return new MockedDataSource(connection);
+    }
+    
+    private ResultSet mockTableResultSet(final List<String> tableNames) throws SQLException {
+        ResultSet result = mock(ResultSet.class);
+        Collection<String> remainTableNames = tableNames.subList(1, tableNames.size());
+        Collection<Boolean> remainNextResults = new LinkedList<>();
+        for (int i = 0; i < remainTableNames.size(); i++) {
+            remainNextResults.add(true);
+        }
+        remainNextResults.add(false);
+        String firstTableName = tableNames.get(0);
+        lenient().when(result.next()).thenReturn(true, remainNextResults.toArray(new Boolean[tableNames.size()]));
+        lenient().when(result.getString("TABLE_NAME")).thenReturn(firstTableName, remainTableNames.toArray(new String[tableNames.size() - 1]));
+        return result;
+    }
+    
+    private ResultSet mockSchemaResultSet(final String schemaName) throws SQLException {
+        ResultSet result = mock(ResultSet.class);
+        when(result.next()).thenReturn(true, false);
+        when(result.getString("TABLE_SCHEM")).thenReturn(schemaName);
+        return result;
     }
     
     private void assertRows(final List<List<String>> expectedRows) {
@@ -197,66 +235,22 @@ class ShowUnloadedSingleTablesExecutorTest {
         return mockConstruction(DatabaseTypeRegistry.class, (mock, context) -> when(mock.getDialectDatabaseMetaData()).thenReturn(dialectDatabaseMetaData));
     }
     
-    private DataSource mockDataSource(final String dataSourceName, final String schemaName, final String url, final List<String> tableNames) throws SQLException {
-        Connection connection = mock(Connection.class, RETURNS_DEEP_STUBS);
-        lenient().when(connection.getCatalog()).thenReturn(dataSourceName);
-        lenient().when(connection.getMetaData().getURL()).thenReturn(url);
-        ResultSet tableResultSet = mockTableResultSet(tableNames);
-        if (null == schemaName) {
-            when(connection.getMetaData().getTables(dataSourceName, null, null, new String[]{"TABLE", "PARTITIONED TABLE", "VIEW", "SYSTEM TABLE", "SYSTEM VIEW"}))
-                    .thenReturn(tableResultSet);
-        } else {
-            ResultSet schemaResultSet = mockSchemaResultSet(schemaName);
-            when(connection.getMetaData().getSchemas()).thenReturn(schemaResultSet);
-            when(connection.getMetaData().getTables(dataSourceName, schemaName, null, new String[]{"TABLE", "PARTITIONED TABLE", "VIEW", "SYSTEM TABLE", "SYSTEM VIEW"}))
-                    .thenReturn(tableResultSet);
-        }
-        return new MockedDataSource(connection);
-    }
-    
-    private ResultSet mockSchemaResultSet(final String schemaName) throws SQLException {
-        ResultSet result = mock(ResultSet.class);
-        when(result.next()).thenReturn(true, false);
-        when(result.getString("TABLE_SCHEM")).thenReturn(schemaName);
-        return result;
-    }
-    
-    private ResultSet mockTableResultSet(final List<String> tableNames) throws SQLException {
-        ResultSet result = mock(ResultSet.class);
-        Collection<String> remainTableNames = tableNames.subList(1, tableNames.size());
-        Collection<Boolean> remainNextResults = new LinkedList<>();
-        for (int i = 0; i < remainTableNames.size(); i++) {
-            remainNextResults.add(true);
-        }
-        remainNextResults.add(false);
-        String firstTableName = tableNames.get(0);
-        lenient().when(result.next()).thenReturn(true, remainNextResults.toArray(new Boolean[tableNames.size()]));
-        lenient().when(result.getString("TABLE_NAME")).thenReturn(firstTableName, remainTableNames.toArray(new String[tableNames.size() - 1]));
-        return result;
-    }
-    
     @Test
     void assertGetRuleClass() {
         assertThat(executor.getRuleClass(), is(SingleRule.class));
     }
     
     private static Stream<Arguments> getRowsArguments() {
-        Map<String, Collection<DataNode>> allLoadedActualDataNodes = new HashMap<>(
-                Collections.singletonMap("t_order", Collections.singleton(new DataNode("ds_0", (String) null, "t_order"))));
-        Map<String, Collection<DataNode>> allLoadedRuleDataNodes = new HashMap<>(
-                Collections.singletonMap("t_order", Collections.singleton(new DataNode("ds_0", (String) null, "t_order"))));
-        Map<String, Collection<DataNode>> allLoadedUpperCaseActualDataNodes = new HashMap<>(
-                Collections.singletonMap("T_ORDER", Collections.singleton(new DataNode("ds_0", (String) null, "T_ORDER"))));
-        Map<String, Collection<DataNode>> allLoadedUpperCaseRuleDataNodes = new HashMap<>(
-                Collections.singletonMap("T_ORDER", Collections.singleton(new DataNode("ds_0", (String) null, "T_ORDER"))));
+        Map<String, Collection<DataNode>> allLoadedActualDataNodes = new HashMap<>(Collections.singletonMap("t_order", Collections.singleton(new DataNode("ds_0", (String) null, "t_order"))));
+        Map<String, Collection<DataNode>> allLoadedRuleDataNodes = new HashMap<>(Collections.singletonMap("t_order", Collections.singleton(new DataNode("ds_0", (String) null, "t_order"))));
+        Map<String, Collection<DataNode>> allLoadedUpperCaseActualDataNodes = new HashMap<>(Collections.singletonMap("T_ORDER", Collections.singleton(new DataNode("ds_0", (String) null, "T_ORDER"))));
+        Map<String, Collection<DataNode>> allLoadedUpperCaseRuleDataNodes = new HashMap<>(Collections.singletonMap("T_ORDER", Collections.singleton(new DataNode("ds_0", (String) null, "T_ORDER"))));
         Map<String, Collection<DataNode>> partiallyLoadedActualDataNodes = new HashMap<>(
                 Collections.singletonMap("t_order", new LinkedList<>(Arrays.asList(new DataNode("ds_0", "public", "t_order"), new DataNode("ds_1", "public", "t_order")))));
-        Map<String, Collection<DataNode>> partiallyLoadedRuleDataNodes = new HashMap<>(
-                Collections.singletonMap("t_order", Collections.singleton(new DataNode("ds_0", "public", "t_order"))));
+        Map<String, Collection<DataNode>> partiallyLoadedRuleDataNodes = new HashMap<>(Collections.singletonMap("t_order", Collections.singleton(new DataNode("ds_0", "public", "t_order"))));
         Map<String, Collection<DataNode>> unmatchedActualDataNodes = new HashMap<>(
                 Collections.singletonMap("t_order_item", Collections.singleton(new DataNode("ds_2", (String) null, "t_order_item"))));
-        Map<String, Collection<DataNode>> unmatchedRuleDataNodes = new HashMap<>(
-                Collections.singletonMap("t_order", Collections.singleton(new DataNode("ds_0", (String) null, "t_order"))));
+        Map<String, Collection<DataNode>> unmatchedRuleDataNodes = new HashMap<>(Collections.singletonMap("t_order", Collections.singleton(new DataNode("ds_0", (String) null, "t_order"))));
         Map<String, Collection<DataNode>> unorderedActualDataNodes = new LinkedHashMap<>(2, 1F);
         unorderedActualDataNodes.put("t_order_item", Collections.singleton(new DataNode("ds_1", (String) null, "t_order_item")));
         unorderedActualDataNodes.put("t_order", Collections.singleton(new DataNode("ds_0", (String) null, "t_order")));

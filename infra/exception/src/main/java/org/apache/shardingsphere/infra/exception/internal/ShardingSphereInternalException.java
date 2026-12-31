@@ -20,6 +20,8 @@ package org.apache.shardingsphere.infra.exception.internal;
 import lombok.AccessLevel;
 import lombok.NoArgsConstructor;
 
+import javax.annotation.Nullable;
+
 /**
  * ShardingSphere internal exception.
  */
@@ -40,6 +42,7 @@ public abstract class ShardingSphereInternalException extends Exception {
         super(message, cause);
     }
     
+    @Nullable
     private static String formatMessage(final String reason, final Object[] messageArgs) {
         if (null == reason) {
             return null;

@@ -63,6 +63,9 @@ import static org.hamcrest.Matchers.is;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+/**
+ * Base for DQL end-to-end tests.
+ */
 @Getter(AccessLevel.PROTECTED)
 public abstract class BaseDQLE2EIT implements SQLE2EIT {
     
@@ -109,6 +112,23 @@ public abstract class BaseDQLE2EIT implements SQLE2EIT {
         }
     }
     
+    private void fillDataOnlyOnce(final AssertionTestParameter testParam) {
+        String cacheKey = testParam.getKey() + "-" + System.identityHashCode(getEnvironmentEngine().getActualDataSourceMap());
+        if (FILLED_SUITES.contains(cacheKey)) {
+            return;
+        }
+        synchronized (FILL_DATA_LOCKS.computeIfAbsent(cacheKey, unused -> new Object())) {
+            if (FILLED_SUITES.contains(cacheKey)) {
+                return;
+            }
+            new DataSetEnvironmentManager(new ScenarioDataPath(testParam.getScenario(), Type.ACTUAL).getDataSetFile(), getEnvironmentEngine().getActualDataSourceMap(),
+                    testParam.getDatabaseType()).fillData(Collections.emptyList());
+            new DataSetEnvironmentManager(new ScenarioDataPath(testParam.getScenario(), Type.EXPECTED).getDataSetFile(), getEnvironmentEngine().getExpectedDataSourceMap(),
+                    testParam.getDatabaseType()).fillData(Collections.emptyList());
+            FILLED_SUITES.add(cacheKey);
+        }
+    }
+    
     private DataSource getExpectedDataSource(final AssertionTestParameter testParam, final SQLE2EITContext context) {
         Map<String, DataSource> expectedDataSourceMap = getEnvironmentEngine().getExpectedDataSourceMap();
         if (null != context.getAssertion().getExpectedDataSourceName() && 1 != expectedDataSourceMap.size()) {
@@ -119,24 +139,6 @@ public abstract class BaseDQLE2EIT implements SQLE2EIT {
             result = expectedDataSourceMap.get(testParam.getScenario());
         }
         return null == result ? getFirstExpectedDataSource(expectedDataSourceMap.values()) : result;
-    }
-    
-    private void fillDataOnlyOnce(final AssertionTestParameter testParam) {
-        String cacheKey = testParam.getKey() + "-" + System.identityHashCode(getEnvironmentEngine().getActualDataSourceMap());
-        if (FILLED_SUITES.contains(cacheKey)) {
-            return;
-        }
-        synchronized (FILL_DATA_LOCKS.computeIfAbsent(cacheKey, unused -> new Object())) {
-            if (FILLED_SUITES.contains(cacheKey)) {
-                return;
-            }
-            new DataSetEnvironmentManager(
-                    new ScenarioDataPath(testParam.getScenario(), Type.ACTUAL).getDataSetFile(), getEnvironmentEngine().getActualDataSourceMap(),
-                    testParam.getDatabaseType()).fillData(Collections.emptyList());
-            new DataSetEnvironmentManager(new ScenarioDataPath(testParam.getScenario(), Type.EXPECTED).getDataSetFile(),
-                    getEnvironmentEngine().getExpectedDataSourceMap(), testParam.getDatabaseType()).fillData(Collections.emptyList());
-            FILLED_SUITES.add(cacheKey);
-        }
     }
     
     private DataSource getFirstExpectedDataSource(final Collection<DataSource> dataSources) {
@@ -151,22 +153,6 @@ public abstract class BaseDQLE2EIT implements SQLE2EIT {
     protected final void assertResultSet(final SQLE2EITContext context, final ResultSet resultSet) throws SQLException {
         assertMetaData(resultSet.getMetaData(), getExpectedColumns(context));
         assertRows(resultSet, getIgnoreAssertColumns(context), context.getDataSet().getRows());
-    }
-    
-    private Collection<DataSetColumn> getExpectedColumns(final SQLE2EITContext context) {
-        Collection<DataSetColumn> result = new LinkedList<>();
-        for (DataSetMetaData each : context.getDataSet().getMetaDataList()) {
-            result.addAll(each.getColumns());
-        }
-        return result;
-    }
-    
-    private Collection<String> getIgnoreAssertColumns(final SQLE2EITContext context) {
-        Collection<String> result = new LinkedList<>();
-        for (DataSetMetaData each : context.getDataSet().getMetaDataList()) {
-            result.addAll(each.getColumns().stream().filter(DataSetColumn::isIgnoreAssertData).map(DataSetColumn::getName).collect(Collectors.toList()));
-        }
-        return result;
     }
     
     private void assertMetaData(final ResultSetMetaData actualResultSetMetaData, final ResultSetMetaData expectedResultSetMetaData, final AssertionTestParameter testParam) throws SQLException {
@@ -200,6 +186,14 @@ public abstract class BaseDQLE2EIT implements SQLE2EIT {
         return Types.STRUCT == resultSetMetaData.getColumnType(columnIndex);
     }
     
+    private Collection<DataSetColumn> getExpectedColumns(final SQLE2EITContext context) {
+        Collection<DataSetColumn> result = new LinkedList<>();
+        for (DataSetMetaData each : context.getDataSet().getMetaDataList()) {
+            result.addAll(each.getColumns());
+        }
+        return result;
+    }
+    
     private void assertRows(final ResultSet actualResultSet, final ResultSet expectedResultSet) throws SQLException {
         ResultSetMetaData actualMetaData = actualResultSet.getMetaData();
         ResultSetMetaData expectedMetaData = expectedResultSet.getMetaData();
@@ -226,7 +220,7 @@ public abstract class BaseDQLE2EIT implements SQLE2EIT {
             try {
                 assertThat(actualResultSet.getObject(i + 1), is(expectedResultSet.getObject(i + 1)));
                 assertThat(actualResultSet.getObject(actualMetaData.getColumnLabel(i + 1)), is(expectedResultSet.getObject(expectedMetaData.getColumnLabel(i + 1))));
-            } catch (final AssertionError ex) {
+            } catch (final AssertionError ignored) {
                 // FIXME #15593 verify accurate data types
                 Object actualValue = actualResultSet.getObject(i + 1);
                 Object expectedValue = expectedResultSet.getObject(i + 1);
@@ -268,6 +262,14 @@ public abstract class BaseDQLE2EIT implements SQLE2EIT {
     private void assertObjectValue(final ResultSet actual, final int columnIndex, final String columnLabel, final String expected) throws SQLException {
         assertThat(String.valueOf(actual.getObject(columnIndex)).trim(), is(expected));
         assertThat(String.valueOf(actual.getObject(columnLabel)).trim(), is(expected));
+    }
+    
+    private Collection<String> getIgnoreAssertColumns(final SQLE2EITContext context) {
+        Collection<String> result = new LinkedList<>();
+        for (DataSetMetaData each : context.getDataSet().getMetaDataList()) {
+            result.addAll(each.getColumns().stream().filter(DataSetColumn::isIgnoreAssertData).map(DataSetColumn::getName).collect(Collectors.toList()));
+        }
+        return result;
     }
     
     /**

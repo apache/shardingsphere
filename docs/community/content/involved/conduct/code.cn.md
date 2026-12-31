@@ -50,7 +50,8 @@ chapter = true
    - 工具类名称命名为 `xxUtils`。
    - 配置文件使用 `Spinal Case` 命名（一种使用 `-` 分割单词的特殊 `Snake Case`）。
  - 需要注释解释的代码应提取为小方法，并通过方法名称表达意图。
- - `equals` 和 `==` 条件表达式中，常量在左，变量在右；大于小于等条件表达式中，变量在左，常量在右。
+ - 使用 `equals`、`==`、`!=` 比较时，常量或字面量在左，变量或表达式在右。
+ - 使用 `<`、`<=`、`>`、`>=` 比较时，变量或表达式在左，常量或字面量在右。
  - 除了构造器入参与全局变量名称相同的赋值语句外，避免使用 `this` 修饰符。
  - 局部变量不得声明为 `final`，包括普通局部变量、`for` 循环变量、增强 `for` 循环变量和 try-with-resources 资源变量。
  - Lambda 参数不应标记为 `final`。
@@ -109,7 +110,8 @@ chapter = true
  - 断言必须直接表达被测契约。 仅当被测契约是不相等或包含指定子串时，才可使用 `not` 或 `containsString`；可断言完整值或使用更具体的 matcher 时，不得使用这两个 matcher。
  - 默认直接使用 Mockito mock。 仅对重复的局部准备使用私有辅助方法，仅对稳定的外部测试边界或打包测试边界使用独立测试夹具。 测试夹具应采用实际可行的最小可见性，并放在最近的所属测试包或模块中；不要为了方便而创建跨模块测试 API。 删除或内联内容单薄的 mock 包装器。
  - 数据断言规范应遵循：
-    - 布尔断言必须使用 `assertTrue` 或 `assertFalse`；
+    - 期望值为布尔字面量或常量时，必须使用 `assertTrue` 或 `assertFalse`。
+    - 期望值为布尔变量时，必须使用 `assertThat(actual, is(expected))`。
     - 空值断言应使用 `assertNull` 和 `assertNotNull`；
     - 非布尔值、非空值的相等断言必须使用 `assertThat(actual, is(expected))`；
     - 类型断言必须使用 `assertThat(actual, isA(ExpectedType.class))`；
@@ -156,16 +158,30 @@ chapter = true
 
 ### G4 规范
 
+ - 通用排版规范
+   - 除 `Alphabet.g4` 外，适用于词法规则和语法规则的定义，包括混合语法文件中的规则定义。
+     不适用于 `grammar`、`import`、`mode` 等声明及嵌入的 Java 代码。
+   - 规则名称顶格书写，独占一行。
+     `fragment` 修饰符与规则名称写在同一行，例如 `fragment A`。
+   - 在下一行缩进 4 个空格后写冒号 `:`，冒号后保留一个空格。
+   - 规则正文的续行与 `:` 后的第一个元素对齐。
+   - 顶层分支另起一行时，`|` 与 `:` 对齐，`|` 后保留一个空格。
+   - 规则结尾的 `;` 独占一行，与 `:` 对齐。
+   - 相邻规则之间保留一个空行，空行不含空格或制表符。
+ - `Alphabet.g4` 排版规范
+   - `FOR_GENERATOR` 独占一行，与第一个 `fragment` 之间保留一个空行。
+   - 每个 `fragment` 独占一行，相邻的 `fragment` 之间不留空行。
+   - 按字母顺序排列 `A` 到 `Z`，再依次列出 `UL_` 和方言特有的 `fragment`。
+   - 字母的 `:` 后保留 3 个空格，其他 `fragment` 的 `:` 后保留 1 个空格，使字母字符集与下划线字面量对齐。
  - 词法解析规范
-   - 每个规则一行，规则间无需空行。
    - 规则名称使用大写字母。如果名称由多个单词组成，用 `下划线` 间隔。`DataType` 和 `Symbol` 的规则命名以 `下划线` 结尾。与 ANTLR 内置变量或关键字重名的规则在结尾加 `下划线` 以示区分。
    - 不对外暴露的规则使用 `fragment`，`fragment` 定义的规则需在其服务的规则之后声明。
-   - 公用规则定义放在 `Keyword.g4`，每个数据库可以有自己特有的规则定义。例如：`MySQLKeyword.g4`。
+   - 通用关键字定义在 `Keyword.g4` 中，方言特有的关键字定义在对应方言的关键字文件中，例如 `MySQLKeyword.g4`。
  - 语法解析规范
-   - 每个规则结束后空一行，空行无需缩进。
-   - 规则名称前面不空格，`冒号` 后空一格再开始写规则，`分号` 在单独一行并保持和上一行相同缩进。
-   - 如果一个规则的分支超过 `5` 个，则每个分支一行。
-   - 规则命名采用 java 变量的驼峰形式。
+   - 规则名称采用 Java 风格的小驼峰命名。
+   - 语法规则正文每行不超过 200 个字符，缩进和分隔符计入行长。
+     同一行可容纳任意数量的分支，包括关键字和规则引用。
+     分支列表超出行长限制时，在 `|` 前换行。
    - 为每种 SQL 语句类型定义一个独立的语法文件，文件名称由 `数据库名称` + `语句类型名称` + `Statement`。例如：`MySQLDQLStatement.g4`。
 
 ## GitHub Action 规范
@@ -174,8 +190,13 @@ chapter = true
 - Workflow 文件名由 `触发方式-执行操作` 的小写字母组成。例如：`nightly-check.yml`。pull_request 触发的任务省略触发方式，例如：`check.yml`。
 - 触发方式包括：pull_request（不加前缀）、nightly、schedule。
 - 执行操作包括：check、ci、e2e 、build、report。
-- Workflow 文件内的 `name` 属性命名与文件名一致，单词以 `-` 作为分隔符，分隔符两侧要加空格，每个单词首字母大写。例如：`Nightly - Check`。
+- Workflow 顶层 `name` 应与文件名含义一致。
+  按触发方式、执行操作等语义分组。
+  组间用两侧各带一个空格的减号 `-` 分隔。
+  组内的单词用一个空格分隔。
+  每个单词的首字母大写，标准缩写保留原有大小写。
+  例如，`nightly-e2e-operation.yml` 的顶层 `name` 为 `Nightly - E2E Operation`。
 - Step 下的 `name` 属性应该描述 step 的功能，每个单词首字母大写，介词小写。例如：`Build Project with Maven`。
 - Workflow 中的 `job` 属性命名，须在 Workflow 中保持唯一。
-- 使用 `matrix` 的时候，必须添加作业并行度限制为 20。例如：`max-parallel: 20`。
-- 必须为作业设置超时时间，最大不超过 1 小时。例如：`timeout-minutes: 10`。
+- 每个使用 `matrix` 的作业都必须在 `strategy` 下设置 `max-parallel: 15`。
+- 每个指定了 `runs-on` 的作业都必须设置 `timeout-minutes`，且不得超过 180 分钟（3 小时）。

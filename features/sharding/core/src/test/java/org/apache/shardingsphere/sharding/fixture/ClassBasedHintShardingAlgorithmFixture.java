@@ -22,6 +22,9 @@ import org.apache.shardingsphere.sharding.api.sharding.hint.HintShardingValue;
 
 import java.util.Collection;
 
+/**
+ * Class-based hint sharding algorithm fixture.
+ */
 public final class ClassBasedHintShardingAlgorithmFixture implements HintShardingAlgorithm<Integer> {
     
     @Override

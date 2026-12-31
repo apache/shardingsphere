@@ -17,6 +17,9 @@
 
 package org.apache.shardingsphere.infra.props.fixture.typed;
 
+/**
+ * Properties typed SPI fixture.
+ */
 public final class PropertiesTypedSPIFixtureImpl implements PropertiesTypedSPIFixture {
     
     @Override

@@ -21,6 +21,9 @@ import org.apache.shardingsphere.data.pipeline.core.ingest.position.type.placeho
 
 import javax.sql.DataSource;
 
+/**
+ * Incremental position manager fixture.
+ */
 public final class FixtureIncrementalPositionManager implements DialectIncrementalPositionManager {
     
     @Override

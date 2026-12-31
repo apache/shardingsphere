@@ -34,10 +34,6 @@ import java.util.Map;
 @NoArgsConstructor(access = AccessLevel.PRIVATE)
 public final class WorkflowDistSQLQueryUtils {
     
-    private static boolean isUnsupportedDistSQLQueryFailure(final MCPQueryFailedException ex) {
-        return MCPJDBCErrorCategory.SYNTAX == MCPJDBCExceptionClassifier.classify(ex);
-    }
-    
     /**
      * Query DistSQL rule rows.
      *
@@ -56,6 +52,10 @@ public final class WorkflowDistSQLQueryUtils {
             }
             throw ex;
         }
+    }
+    
+    private static boolean isUnsupportedDistSQLQueryFailure(final MCPQueryFailedException ex) {
+        return MCPJDBCErrorCategory.SYNTAX == MCPJDBCExceptionClassifier.classify(ex);
     }
     
 }

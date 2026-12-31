@@ -18,6 +18,7 @@
 package org.apache.shardingsphere.sql.parser.statement.core.segment.dml.item;
 
 import lombok.Getter;
+import lombok.Setter;
 import org.apache.shardingsphere.sql.parser.statement.core.enums.AggregationType;
 import org.apache.shardingsphere.sql.parser.statement.core.util.SQLUtils;
 
@@ -28,6 +29,9 @@ import org.apache.shardingsphere.sql.parser.statement.core.util.SQLUtils;
 public final class AggregationDistinctProjectionSegment extends AggregationProjectionSegment {
     
     private final String distinctInnerExpression;
+    
+    @Setter
+    private boolean versionDependent;
     
     public AggregationDistinctProjectionSegment(final int startIndex, final int stopIndex, final AggregationType type, final String expression, final String distinctExpression) {
         super(startIndex, stopIndex, type, expression);

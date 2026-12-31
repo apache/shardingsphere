@@ -133,4 +133,6 @@
     <sql-case id="create_procedure_atomic_dml_pg" value="CREATE OR REPLACE PROCEDURE p() LANGUAGE sql BEGIN ATOMIC INSERT INTO t VALUES (1); END" db-types="PostgreSQL" />
     <sql-case id="create_procedure_body_string_control_pg" value="CREATE PROCEDURE p() LANGUAGE sql AS 'INSERT INTO t VALUES (1)'" db-types="PostgreSQL" />
     <sql-case id="create_plsql_block_with_schema_qualified_type_attribute" value="DECLARE foo_value foo_schema.foo_table.foo_id%TYPE; BEGIN NULL; END;" db-types="Oracle" />
+    <sql-case id="create_procedure_with_qualified_parameter_type_attribute_oracle" value='CREATE PROCEDURE foo_proc(foo_table NUMBER, foo_value IN foo_schema.foo_table.foo_column%TYPE, bar_value IN "foo_schema".bar_table.bar_column%TYPE) IS BEGIN NULL; END;' db-types="Oracle" />
+    <sql-case id="create_procedure_with_local_record_parameter_type_attribute_oracle" value="CREATE PROCEDURE foo_proc IS TYPE foo_rec IS RECORD (foo_id NUMBER); foo_record foo_rec; PROCEDURE bar_proc(foo_value foo_proc.foo_record.foo_id%TYPE, bar_value bar_table.bar_id%TYPE) IS BEGIN NULL; END; BEGIN NULL; END;" db-types="Oracle" />
 </sql-cases>

@@ -46,9 +46,8 @@ public final class OracleCreateVarrayTypeStatement extends CreateTypeStatement {
     
     private final DataTypeSegment dataType;
     
-    public OracleCreateVarrayTypeStatement(final DatabaseType databaseType,
-                                           final boolean isReplace, final boolean isEditionable, final int size, final boolean isNotNull,
-                                           final boolean isPersistable, final TypeSegment typeSegment, final DataTypeSegment dataType) {
+    public OracleCreateVarrayTypeStatement(final DatabaseType databaseType, final boolean isReplace, final boolean isEditionable, final int size, final boolean isNotNull, final boolean isPersistable,
+                                           final TypeSegment typeSegment, final DataTypeSegment dataType) {
         super(databaseType);
         this.isReplace = isReplace;
         this.isEditionable = isEditionable;

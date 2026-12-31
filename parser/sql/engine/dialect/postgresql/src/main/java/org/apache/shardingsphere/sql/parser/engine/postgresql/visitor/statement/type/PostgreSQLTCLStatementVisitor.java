@@ -51,6 +51,8 @@ import org.apache.shardingsphere.sql.parser.statement.core.statement.type.tcl.xa
 import org.apache.shardingsphere.sql.parser.statement.core.statement.type.tcl.xa.XAPrepareStatement;
 import org.apache.shardingsphere.sql.parser.statement.core.statement.type.tcl.xa.XARollbackStatement;
 
+import javax.annotation.Nullable;
+
 /**
  * TCL statement visitor for PostgreSQL.
  */
@@ -71,6 +73,7 @@ public final class PostgreSQLTCLStatementVisitor extends PostgreSQLStatementVisi
         return result;
     }
     
+    @Nullable
     private TransactionIsolationLevel getTransactionIsolationLevel(final IsoLevelContext ctx) {
         if (null == ctx) {
             return null;
@@ -90,6 +93,7 @@ public final class PostgreSQLTCLStatementVisitor extends PostgreSQLStatementVisi
         return null;
     }
     
+    @Nullable
     private TransactionAccessType getTransactionAccessType(final TransactionModeItemContext ctx) {
         if (null == ctx) {
             return null;

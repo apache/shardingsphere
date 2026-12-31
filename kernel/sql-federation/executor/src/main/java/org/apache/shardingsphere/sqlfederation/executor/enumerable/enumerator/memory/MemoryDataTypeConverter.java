@@ -56,7 +56,7 @@ public final class MemoryDataTypeConverter {
     private static Optional<Class<?>> getSQLTypeClass(final List<ShardingSphereColumn> columns, final DatabaseType databaseType, final int index) {
         try {
             return Optional.of(SQLFederationDataTypeBuilder.getSqlTypeClass(databaseType, columns.get(index)));
-        } catch (final IllegalArgumentException ex) {
+        } catch (final IllegalArgumentException ignored) {
             return Optional.empty();
         }
     }
@@ -81,7 +81,7 @@ public final class MemoryDataTypeConverter {
     private static Object convertValue(final Object[] rows, final Map<Integer, Class<?>> columnTypes, final int index) {
         try {
             return ResultSetUtils.convertValue(rows[index], columnTypes.get(index));
-        } catch (final SQLFeatureNotSupportedException | UnsupportedDataTypeConversionException ex) {
+        } catch (final SQLFeatureNotSupportedException | UnsupportedDataTypeConversionException ignored) {
             return rows[index];
         }
     }

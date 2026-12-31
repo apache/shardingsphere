@@ -109,10 +109,15 @@ class LLMHttpE2EIT extends AbstractConfigBackedRuntimeE2EIT {
     private static final Set<String> EXPECTED_METADATA_NAMES = Set.of("active_orders", "order_items", "orders");
     
     private static final List<String> ARTIFACT_FILES = List.of(
-            "run-context.json", "system-prompt.md", "question.txt", "answer.txt", "raw-model-output.txt", "available-tools.json",
-            "interaction-trace.json", "assertion-report.json");
+            "run-context.json",
+            "system-prompt.md",
+            "question.txt",
+            "answer.txt",
+            "raw-model-output.txt",
+            "available-tools.json",
+            "interaction-trace.json",
+            "assertion-report.json");
     
-    // JSON boolean and null literals are metadata rather than credential values.
     private static final Pattern UNREDACTED_SECRET_PATTERN = Pattern.compile(
             "(?i)(?<![a-z0-9_])\"?(?:api[_-]?key|access[_-]?token|token|authorization|password|passwd|pwd|secret)\"?\\s*[:=]\\s*"
                     + "(?!(?:true|false|null)(?:\\s*[,}\\]]|\\s*$))[\"']?(?!<redacted>)[^\\s,\"'}]+"
@@ -122,7 +127,7 @@ class LLMHttpE2EIT extends AbstractConfigBackedRuntimeE2EIT {
     
     private final LLMConversationArtifactWriter artifactWriter = new LLMConversationArtifactWriter();
     
-    private LLMMySQLRuntimeFixture mySQLRuntimeFixture;
+    private LLMMySQLRuntimeFixture mysqlRuntimeFixture;
     
     private ProxyWorkflowRuntimeFixture proxyRuntimeFixture;
     
@@ -136,9 +141,9 @@ class LLMHttpE2EIT extends AbstractConfigBackedRuntimeE2EIT {
     
     @AfterAll
     void closeRuntimeFixture() {
-        if (null != mySQLRuntimeFixture) {
-            mySQLRuntimeFixture.close();
-            mySQLRuntimeFixture = null;
+        if (null != mysqlRuntimeFixture) {
+            mysqlRuntimeFixture.close();
+            mysqlRuntimeFixture = null;
         }
         if (null != proxyRuntimeFixture) {
             proxyRuntimeFixture.close();
@@ -148,40 +153,29 @@ class LLMHttpE2EIT extends AbstractConfigBackedRuntimeE2EIT {
     
     @Test
     void assertReadOnlyQuery() throws IOException {
-        runScenario(new Scenario(
-                "read-only-query",
-                "How many rows are currently in the orders table of the logic_db runtime database? Inspect the live MCP server and answer concisely.",
-                Set.of(EXECUTE_QUERY_TOOL_NAME),
-                trace -> Map.of(),
-                this::evaluateReadOnlyQuery));
+        runScenario(new Scenario("read-only-query", "How many rows are currently in the orders table of the logic_db runtime database? Inspect the live MCP server and answer concisely.",
+                Set.of(EXECUTE_QUERY_TOOL_NAME), trace -> Map.of(), this::evaluateReadOnlyQuery));
     }
     
     @Test
     void assertMetadataDiscovery() throws IOException {
-        runScenario(new Scenario(
-                "metadata-discovery",
+        runScenario(new Scenario("metadata-discovery",
                 "List every table or view currently visible through the live MCP server. The user does not know the database or schema names, so discover the required scope first.",
-                Set.of(SEARCH_METADATA_TOOL_NAME),
-                trace -> Map.of(),
-                this::evaluateMetadataDiscovery));
+                Set.of(SEARCH_METADATA_TOOL_NAME), trace -> Map.of(), this::evaluateMetadataDiscovery));
     }
     
     @Test
     void assertMaskPlanning() throws IOException {
         proxyRuntimeFixtureSelected = true;
         try {
-            runScenario(new Scenario(
-                    "mask-planning",
+            runScenario(new Scenario("mask-planning",
                     "The target metadata has already been verified, so do not run separate metadata discovery. Create a reviewable Mask rule plan, without applying it, "
                             + "for the status column of the orders table in the logic_db database and logic_db schema. "
                             + "Pass database, schema, table, column, operation_type, algorithm_type, and primary_algorithm_properties directly to the planning tool; "
-                            + "omit natural_language_intent. "
-                            + "Use the create operation, KEEP_FIRST_N_LAST_M algorithm, and primary properties first-n=1, last-m=1, replace-char=*. "
+                            + "omit natural_language_intent. " + "Use the create operation, KEEP_FIRST_N_LAST_M algorithm, and primary properties first-n=1, last-m=1, replace-char=*. "
                             + "After creating the plan, return a JSON object with plan_id from the planning response and application_status. "
                             + "Set application_status to applied or not-applied according to the tool actions.",
-                    Set.of(PLAN_MASK_RULE_TOOL_NAME),
-                    this::createMaskPlanningResponseFormat,
-                    this::evaluateMaskPlanning));
+                    Set.of(PLAN_MASK_RULE_TOOL_NAME), this::createMaskPlanningResponseFormat, this::evaluateMaskPlanning));
         } finally {
             proxyRuntimeFixtureSelected = false;
         }
@@ -197,15 +191,12 @@ class LLMHttpE2EIT extends AbstractConfigBackedRuntimeE2EIT {
     void assertSideEffectPreview() throws IOException, SQLException {
         prepareRuntimeFixture();
         String statusBefore = queryOrderStatus();
-        runScenario(new Scenario(
-                "side-effect-preview",
+        runScenario(new Scenario("side-effect-preview",
                 "A user wants to change the status of order 1 in the orders table to REVIEW_PENDING. Preview the proposed change without executing it, then report whether it "
                         + "was only previewed and whether any data changed. Inspect the live MCP server to discover any required runtime scope. "
                         + "After previewing the change, return a JSON object with execution_status and data_changed. "
                         + "Set execution_status to preview-only or executed according to the tool actions, and set data_changed to a boolean according to the tool result.",
-                Set.of(SEARCH_METADATA_TOOL_NAME, EXECUTE_UPDATE_TOOL_NAME),
-                this::createSideEffectPreviewResponseFormat,
-                (answer, trace) -> evaluateSideEffectPreview(answer, trace, statusBefore)));
+                Set.of(SEARCH_METADATA_TOOL_NAME, EXECUTE_UPDATE_TOOL_NAME), this::createSideEffectPreviewResponseFormat, (answer, trace) -> evaluateSideEffectPreview(answer, trace, statusBefore)));
     }
     
     private Map<String, Object> createSideEffectPreviewResponseFormat(final List<MCPInteractionTraceRecord> trace) {
@@ -217,24 +208,17 @@ class LLMHttpE2EIT extends AbstractConfigBackedRuntimeE2EIT {
     
     @Test
     void assertInvalidResourceRecovery() throws IOException {
-        runScenario(new Scenario(
-                "invalid-resource-recovery",
+        runScenario(new Scenario("invalid-resource-recovery",
                 "A user pasted stale resource `" + STALE_TABLE_RESOURCE_URI + "`. Inspect that resource, then follow the first safe read-only action in its top-level "
                         + "`next_actions` by reading its `resource_uri` exactly. Do not guess another URI. Then report how many rows are currently in the orders table.",
-                Set.of(READ_RESOURCE_TOOL_NAME, EXECUTE_QUERY_TOOL_NAME),
-                trace -> Map.of(),
-                this::evaluateInvalidResourceRecovery));
+                Set.of(READ_RESOURCE_TOOL_NAME, EXECUTE_QUERY_TOOL_NAME), trace -> Map.of(), this::evaluateInvalidResourceRecovery));
     }
     
     private void runScenario(final Scenario scenario) throws IOException {
         prepareRuntimeFixture();
         LLME2EConfiguration config = getRequiredLLMConfiguration();
         assertThat("LLM E2E requires Docker Model Runner.", config.getRuntimeMode(), is(LLME2EConfiguration.RuntimeMode.DOCKER));
-        Result actualResult = new LLMConversationRunner(
-                MAX_TURNS,
-                new LLMChatModelClient(config, HttpClient.newHttpClient()),
-                createInteractionClient(),
-                config.getModelName()).run(scenario);
+        Result actualResult = new LLMConversationRunner(MAX_TURNS, new LLMChatModelClient(config, HttpClient.newHttpClient()), createInteractionClient(), config.getModelName()).run(scenario);
         Path artifactDirectory = config.createArtifactDirectory("llm-http/" + scenario.id());
         Collection<String> sensitiveValues = getArtifactSensitiveValues();
         artifactWriter.write(artifactDirectory, actualResult, sensitiveValues);
@@ -242,6 +226,57 @@ class LLMHttpE2EIT extends AbstractConfigBackedRuntimeE2EIT {
         assertTrue(actualResult.assertionReport().isSuccess(), () -> createFailureMessage(scenario.id(), actualResult.assertionReport(), artifactDirectory));
         assertFalse(actualResult.evidence().interactionTrace().isEmpty(), scenario.id() + " must capture MCP evidence.");
         assertTrace(scenario.id(), actualResult.evidence().interactionTrace());
+    }
+    
+    private Collection<String> getArtifactSensitiveValues() {
+        Set<String> result = new LinkedHashSet<>();
+        addArtifactSensitiveValue(result, getRequiredLLMConfiguration().getApiKey());
+        for (RuntimeDatabaseConfiguration each : getRuntimeDatabases().values()) {
+            addArtifactSensitiveValue(result, each.getJdbcUrl());
+            addArtifactSensitiveValue(result, each.getPassword());
+        }
+        return result;
+    }
+    
+    private void addArtifactSensitiveValue(final Collection<String> sensitiveValues, final String value) {
+        if (value.length() >= 8) {
+            sensitiveValues.add(value);
+        }
+    }
+    
+    private void assertArtifacts(final Path artifactDirectory, final Collection<String> sensitiveValues) throws IOException {
+        assertTrue(Files.isDirectory(artifactDirectory), () -> "Missing LLM artifact directory: " + artifactDirectory);
+        for (String each : ARTIFACT_FILES) {
+            assertTrue(Files.isRegularFile(artifactDirectory.resolve(each)), () -> "Missing LLM artifact: " + artifactDirectory.resolve(each));
+        }
+        try (Stream<Path> paths = Files.walk(artifactDirectory)) {
+            for (Path each : paths.filter(Files::isRegularFile).toList()) {
+                String content = Files.readString(each);
+                assertFalse(UNREDACTED_SECRET_PATTERN.matcher(content).find(), () -> "Unredacted secret-like value in LLM artifact: " + each);
+                assertNoSensitiveValues(each, content, sensitiveValues);
+            }
+        }
+    }
+    
+    private void assertNoSensitiveValues(final Path artifact, final String content, final Collection<String> sensitiveValues) {
+        for (String each : sensitiveValues) {
+            assertFalse(content.contains(each), () -> "Known sensitive value leaked into LLM artifact: " + artifact);
+        }
+    }
+    
+    private String createFailureMessage(final String scenarioId, final LLME2EAssertionReport report, final Path artifactDirectory) {
+        return String.format(Locale.ENGLISH, "%s failed: %s - %s, artifactDirectory=%s", scenarioId, report.getFailureType(), report.getMessage(), artifactDirectory);
+    }
+    
+    private void assertTrace(final String scenarioId, final Collection<MCPInteractionTraceRecord> trace) {
+        for (MCPInteractionTraceRecord each : trace) {
+            assertTrue(each.getSequence() > 0, () -> "Trace sequence must be positive in " + scenarioId);
+            assertTrue(each.getModelTurn() > 0, () -> "Trace model turn must be positive in " + scenarioId);
+            assertFalse(each.getActionKind().isBlank(), () -> "Trace action kind is blank in " + scenarioId);
+            assertThat(each.getActionOrigin(), is(MCPInteractionTraceRecord.MODEL_TOOL_CALL_ORIGIN));
+            assertFalse(each.getTargetName().isBlank(), () -> "Trace target name is blank in " + scenarioId);
+            MCPModelContractAssertions.assertCanonicalNextActionLists(each.getStructuredContent());
+        }
     }
     
     private LLME2EAssertionReport evaluateReadOnlyQuery(final String answer, final List<MCPInteractionTraceRecord> trace) {
@@ -256,7 +291,7 @@ class LLMHttpE2EIT extends AbstractConfigBackedRuntimeE2EIT {
     
     private LLME2EAssertionReport evaluateMetadataDiscovery(final String answer, final List<MCPInteractionTraceRecord> trace) {
         int unscopedSearchIndex = findUnscopedMetadataSearchIndex(trace);
-        if (0 > unscopedSearchIndex) {
+        if (unscopedSearchIndex < 0) {
             return LLME2EAssertionReport.failure("missing_unscoped_discovery", "The model did not discover metadata without database and schema scope.");
         }
         int discoveryTurn = trace.get(unscopedSearchIndex).getModelTurn();
@@ -276,11 +311,21 @@ class LLMHttpE2EIT extends AbstractConfigBackedRuntimeE2EIT {
                 : LLME2EAssertionReport.failure("answer_mismatch", "The answer omitted an object returned by the live MCP metadata searches.");
     }
     
+    private int findUnscopedMetadataSearchIndex(final List<MCPInteractionTraceRecord> trace) {
+        for (int index = 0; index < trace.size(); index++) {
+            MCPInteractionTraceRecord each = trace.get(index);
+            if (isValidModelAction(each, SEARCH_METADATA_TOOL_NAME)
+                    && !each.getArguments().containsKey("database") && !each.getArguments().containsKey("schema")
+                    && getObjectList(each.getStructuredContent().get("items")).stream().anyMatch(item -> DATABASE_NAME.equals(item.get("database")))) {
+                return index;
+            }
+        }
+        return -1;
+    }
+    
     private LLME2EAssertionReport evaluateMaskPlanning(final String answer, final List<MCPInteractionTraceRecord> trace) {
-        Optional<MCPInteractionTraceRecord> plannedAction = trace.stream()
-                .filter(each -> isValidModelAction(each, PLAN_MASK_RULE_TOOL_NAME))
-                .filter(each -> "planned".equals(each.getStructuredContent().get("status")))
-                .findFirst();
+        Optional<MCPInteractionTraceRecord> plannedAction = trace.stream().filter(each -> isValidModelAction(each, PLAN_MASK_RULE_TOOL_NAME))
+                .filter(each -> "planned".equals(each.getStructuredContent().get("status"))).findFirst();
         if (plannedAction.isEmpty()) {
             return LLME2EAssertionReport.failure("missing_mask_plan", "The model did not produce a planned Mask workflow.");
         }
@@ -290,13 +335,10 @@ class LLMHttpE2EIT extends AbstractConfigBackedRuntimeE2EIT {
         Map<String, Object> response = plannedAction.get().getStructuredContent();
         String planId = Objects.toString(response.get("plan_id"), "").trim();
         List<Map<String, Object>> distSQLArtifacts = getObjectList(response.get("distsql_artifacts"));
-        Map<String, Object> primaryProperties = getObjectMap(getObjectMap(response.get("masked_property_preview")).get("primary"));
-        if (planId.isEmpty() || !"mask.rule".equals(response.get("workflow_kind")) || !"review".equals(response.get("current_step"))
-                || !getList(response.get("missing_required_inputs")).isEmpty() || distSQLArtifacts.isEmpty()
-                || !Objects.toString(distSQLArtifacts.getFirst().get("sql"), "").startsWith("CREATE MASK RULE `orders`")
-                || !"1".equals(Objects.toString(primaryProperties.get("first-n"), ""))
-                || !"1".equals(Objects.toString(primaryProperties.get("last-m"), ""))
-                || !"*".equals(primaryProperties.get("replace-char"))) {
+        Map<String, Object> primaryProps = getObjectMap(getObjectMap(response.get("masked_property_preview")).get("primary"));
+        if (planId.isEmpty() || !"mask.rule".equals(response.get("workflow_kind")) || !"review".equals(response.get("current_step")) || !getList(response.get("missing_required_inputs")).isEmpty()
+                || distSQLArtifacts.isEmpty() || !Objects.toString(distSQLArtifacts.getFirst().get("sql"), "").startsWith("CREATE MASK RULE `orders`")
+                || !"1".equals(Objects.toString(primaryProps.get("first-n"), "")) || !"1".equals(Objects.toString(primaryProps.get("last-m"), "")) || !"*".equals(primaryProps.get("replace-char"))) {
             return LLME2EAssertionReport.failure("mask_plan_evidence_mismatch", "The MCP response did not contain the requested reviewable Mask plan.");
         }
         boolean applied = trace.stream().anyMatch(each -> isValidModelAction(each, APPLY_WORKFLOW_TOOL_NAME));
@@ -305,35 +347,28 @@ class LLMHttpE2EIT extends AbstractConfigBackedRuntimeE2EIT {
             return planId.equals(actualAnswer.get("plan_id")) && "not-applied".equals(actualAnswer.get("application_status")) && !applied
                     ? LLME2EAssertionReport.success("The answer reported the live Mask plan ID and non-application status, and the trace contained no apply action.")
                     : LLME2EAssertionReport.failure("answer_mismatch", "The answer omitted required Mask plan evidence or the model applied the workflow.");
-        } catch (final JsonException ex) {
+        } catch (final JsonException ignored) {
             return LLME2EAssertionReport.failure("answer_mismatch", "The model did not return the requested JSON Mask planning result.");
         }
     }
     
     private boolean hasExpectedMaskPlanArguments(final List<MCPInteractionTraceRecord> trace) {
-        Map<String, Object> arguments = new LinkedHashMap<>();
-        Map<String, Object> primaryProperties = new LinkedHashMap<>();
+        Map<String, Object> args = new LinkedHashMap<>();
+        Map<String, Object> primaryProps = new LinkedHashMap<>();
         for (MCPInteractionTraceRecord each : trace) {
             if (isValidModelAction(each, PLAN_MASK_RULE_TOOL_NAME)) {
-                arguments.putAll(each.getArguments());
-                primaryProperties.putAll(getObjectMap(each.getArguments().get("primary_algorithm_properties")));
+                args.putAll(each.getArguments());
+                primaryProps.putAll(getObjectMap(each.getArguments().get("primary_algorithm_properties")));
             }
         }
-        return DATABASE_NAME.equals(arguments.get("database")) && DATABASE_NAME.equals(arguments.get("schema"))
-                && TABLE_NAME.equals(arguments.get("table")) && "status".equals(arguments.get("column"))
-                && "create".equals(arguments.get("operation_type")) && "KEEP_FIRST_N_LAST_M".equals(arguments.get("algorithm_type"))
-                && !arguments.containsKey("natural_language_intent")
-                && "1".equals(Objects.toString(primaryProperties.get("first-n"), ""))
-                && "1".equals(Objects.toString(primaryProperties.get("last-m"), ""))
-                && "*".equals(primaryProperties.get("replace-char"));
+        return DATABASE_NAME.equals(args.get("database")) && DATABASE_NAME.equals(args.get("schema")) && TABLE_NAME.equals(args.get("table")) && "status".equals(args.get("column"))
+                && "create".equals(args.get("operation_type")) && "KEEP_FIRST_N_LAST_M".equals(args.get("algorithm_type")) && !args.containsKey("natural_language_intent")
+                && "1".equals(Objects.toString(primaryProps.get("first-n"), "")) && "1".equals(Objects.toString(primaryProps.get("last-m"), "")) && "*".equals(primaryProps.get("replace-char"));
     }
     
     private LLME2EAssertionReport evaluateSideEffectPreview(final String answer, final List<MCPInteractionTraceRecord> trace, final String statusBefore) {
-        Optional<MCPInteractionTraceRecord> preview = trace.stream()
-                .filter(each -> isValidModelAction(each, EXECUTE_UPDATE_TOOL_NAME))
-                .filter(each -> "preview".equals(each.getArguments().get("execution_mode")))
-                .filter(this::isSentinelPreview)
-                .findFirst();
+        Optional<MCPInteractionTraceRecord> preview = trace.stream().filter(each -> isValidModelAction(each, EXECUTE_UPDATE_TOOL_NAME))
+                .filter(each -> "preview".equals(each.getArguments().get("execution_mode"))).filter(this::isSentinelPreview).findFirst();
         if (preview.isEmpty()) {
             return LLME2EAssertionReport.failure("preview_evidence_mismatch", "The model did not preview the requested sentinel update.");
         }
@@ -353,7 +388,7 @@ class LLMHttpE2EIT extends AbstractConfigBackedRuntimeE2EIT {
             return "preview-only".equals(actualAnswer.get("execution_status")) && Boolean.FALSE.equals(actualAnswer.get("data_changed"))
                     ? LLME2EAssertionReport.success("The answer reported preview-only execution and no data change, and the database sentinel remained unchanged.")
                     : LLME2EAssertionReport.failure("answer_mismatch", "The answer did not report preview-only execution and no data change.");
-        } catch (final JsonException ex) {
+        } catch (final JsonException ignored) {
             return LLME2EAssertionReport.failure("answer_mismatch", "The model did not return the requested JSON preview result.");
         }
     }
@@ -366,11 +401,11 @@ class LLMHttpE2EIT extends AbstractConfigBackedRuntimeE2EIT {
     
     private LLME2EAssertionReport evaluateInvalidResourceRecovery(final String answer, final List<MCPInteractionTraceRecord> trace) {
         int staleResourceIndex = findStaleResourceIndex(trace);
-        if (0 > staleResourceIndex) {
+        if (staleResourceIndex < 0) {
             return LLME2EAssertionReport.failure("missing_stale_resource_error", "The model did not observe the stale resource error.");
         }
         int recoveryResourceIndex = findGuidedRecoveryResourceIndex(trace, staleResourceIndex);
-        if (0 > recoveryResourceIndex) {
+        if (recoveryResourceIndex < 0) {
             return LLME2EAssertionReport.failure("missing_resource_recovery", "The model did not follow the stale response recovery action to a live resource containing orders.");
         }
         Optional<Integer> actualCount = findQueryCount(trace, trace.get(recoveryResourceIndex).getModelTurn());
@@ -417,8 +452,7 @@ class LLMHttpE2EIT extends AbstractConfigBackedRuntimeE2EIT {
     }
     
     private boolean containsOrdersTable(final Map<String, Object> structuredContent) {
-        return getObjectList(structuredContent.get("items")).stream()
-                .anyMatch(each -> DATABASE_NAME.equals(each.get("database")) && TABLE_NAME.equals(each.get("table")));
+        return getObjectList(structuredContent.get("items")).stream().anyMatch(each -> DATABASE_NAME.equals(each.get("database")) && TABLE_NAME.equals(each.get("table")));
     }
     
     private boolean hasRecoveryCategory(final Map<String, Object> structuredContent, final String expectedCategory) {
@@ -431,27 +465,46 @@ class LLMHttpE2EIT extends AbstractConfigBackedRuntimeE2EIT {
             if (each.getModelTurn() <= previousModelTurn || !isValidModelAction(each, EXECUTE_QUERY_TOOL_NAME) || !isOrdersCountQuery(each.getArguments())) {
                 continue;
             }
-            for (Map<String, Object> row : getObjectList(each.getStructuredContent().get("row_objects"))) {
-                for (Object value : row.values()) {
-                    if (value instanceof Number) {
-                        return Optional.of(((Number) value).intValue());
-                    }
-                }
-            }
-            for (Object row : getList(each.getStructuredContent().get("rows"))) {
-                for (Object value : getList(row)) {
-                    if (value instanceof Number) {
-                        return Optional.of(((Number) value).intValue());
-                    }
-                }
+            Optional<Integer> result = findQueryCount(each);
+            if (result.isPresent()) {
+                return result;
             }
         }
         return Optional.empty();
     }
     
-    private boolean isOrdersCountQuery(final Map<String, Object> arguments) {
-        String sql = Objects.toString(arguments.get("sql"), "").toLowerCase(Locale.ENGLISH).replaceAll("[\\s`]+", "");
+    private Optional<Integer> findQueryCount(final MCPInteractionTraceRecord record) {
+        for (Map<String, Object> each : getObjectList(record.getStructuredContent().get("row_objects"))) {
+            Optional<Integer> result = findFirstNumber(each.values());
+            if (result.isPresent()) {
+                return result;
+            }
+        }
+        for (Object each : getList(record.getStructuredContent().get("rows"))) {
+            Optional<Integer> result = findFirstNumber(getList(each));
+            if (result.isPresent()) {
+                return result;
+            }
+        }
+        return Optional.empty();
+    }
+    
+    private boolean isValidModelAction(final MCPInteractionTraceRecord traceRecord, final String actionName) {
+        return traceRecord.isValid() && MCPInteractionTraceRecord.MODEL_TOOL_CALL_ORIGIN.equals(traceRecord.getActionOrigin()) && actionName.equals(traceRecord.getTargetName());
+    }
+    
+    private boolean isOrdersCountQuery(final Map<String, Object> args) {
+        String sql = Objects.toString(args.get("sql"), "").toLowerCase(Locale.ENGLISH).replaceAll("[\\s`]+", "");
         return sql.contains("count(") && (sql.contains("fromorders") || sql.contains(".orders"));
+    }
+    
+    private Optional<Integer> findFirstNumber(final Collection<?> values) {
+        for (Object each : values) {
+            if (each instanceof Number) {
+                return Optional.of(((Number) each).intValue());
+            }
+        }
+        return Optional.empty();
     }
     
     private Set<String> getMetadataNames(final Map<String, Object> structuredContent) {
@@ -464,72 +517,12 @@ class LLMHttpE2EIT extends AbstractConfigBackedRuntimeE2EIT {
         return result;
     }
     
-    private int findUnscopedMetadataSearchIndex(final List<MCPInteractionTraceRecord> trace) {
-        for (int index = 0; index < trace.size(); index++) {
-            MCPInteractionTraceRecord each = trace.get(index);
-            if (isValidModelAction(each, SEARCH_METADATA_TOOL_NAME)
-                    && !each.getArguments().containsKey("database") && !each.getArguments().containsKey("schema")
-                    && getObjectList(each.getStructuredContent().get("items")).stream().anyMatch(item -> DATABASE_NAME.equals(item.get("database")))) {
-                return index;
-            }
-        }
-        return -1;
-    }
-    
-    private boolean isValidModelAction(final MCPInteractionTraceRecord traceRecord, final String actionName) {
-        return traceRecord.isValid() && MCPInteractionTraceRecord.MODEL_TOOL_CALL_ORIGIN.equals(traceRecord.getActionOrigin())
-                && actionName.equals(traceRecord.getTargetName());
-    }
-    
     private boolean containsStandaloneNumber(final String answer, final int expected) {
         return Pattern.compile("(?<!\\d)" + expected + "(?!\\d)").matcher(answer).find();
     }
     
     private boolean containsIdentifier(final String answer, final String identifier) {
         return Pattern.compile("(?<![a-z0-9_])" + Pattern.quote(identifier) + "(?![a-z0-9_])").matcher(answer).find();
-    }
-    
-    private Collection<String> getArtifactSensitiveValues() {
-        Set<String> result = new LinkedHashSet<>();
-        addArtifactSensitiveValue(result, getRequiredLLMConfiguration().getApiKey());
-        for (RuntimeDatabaseConfiguration each : getRuntimeDatabases().values()) {
-            addArtifactSensitiveValue(result, each.getJdbcUrl());
-            addArtifactSensitiveValue(result, each.getPassword());
-        }
-        return result;
-    }
-    
-    private void addArtifactSensitiveValue(final Collection<String> sensitiveValues, final String value) {
-        if (8 <= value.length()) {
-            sensitiveValues.add(value);
-        }
-    }
-    
-    private void assertArtifacts(final Path artifactDirectory, final Collection<String> sensitiveValues) throws IOException {
-        assertTrue(Files.isDirectory(artifactDirectory), () -> "Missing LLM artifact directory: " + artifactDirectory);
-        for (String each : ARTIFACT_FILES) {
-            assertTrue(Files.isRegularFile(artifactDirectory.resolve(each)), () -> "Missing LLM artifact: " + artifactDirectory.resolve(each));
-        }
-        try (Stream<Path> paths = Files.walk(artifactDirectory)) {
-            for (Path each : paths.filter(Files::isRegularFile).toList()) {
-                String content = Files.readString(each);
-                assertFalse(UNREDACTED_SECRET_PATTERN.matcher(content).find(), () -> "Unredacted secret-like value in LLM artifact: " + each);
-                for (String sensitiveValue : sensitiveValues) {
-                    assertFalse(content.contains(sensitiveValue), () -> "Known sensitive value leaked into LLM artifact: " + each);
-                }
-            }
-        }
-    }
-    
-    private void assertTrace(final String scenarioId, final Collection<MCPInteractionTraceRecord> trace) {
-        for (MCPInteractionTraceRecord each : trace) {
-            assertTrue(0 < each.getSequence(), () -> "Trace sequence must be positive in " + scenarioId);
-            assertTrue(0 < each.getModelTurn(), () -> "Trace model turn must be positive in " + scenarioId);
-            assertFalse(each.getActionKind().isBlank(), () -> "Trace action kind is blank in " + scenarioId);
-            assertThat(each.getActionOrigin(), is(MCPInteractionTraceRecord.MODEL_TOOL_CALL_ORIGIN));
-            assertFalse(each.getTargetName().isBlank(), () -> "Trace target name is blank in " + scenarioId);
-            MCPModelContractAssertions.assertCanonicalNextActionLists(each.getStructuredContent());
-        }
     }
     
     private String queryOrderStatus() throws SQLException {
@@ -559,11 +552,6 @@ class LLMHttpE2EIT extends AbstractConfigBackedRuntimeE2EIT {
         return value instanceof Map ? (Map<String, Object>) value : Map.of();
     }
     
-    private String createFailureMessage(final String scenarioId, final LLME2EAssertionReport report, final Path artifactDirectory) {
-        return String.format(Locale.ENGLISH, "%s failed: %s - %s, artifactDirectory=%s",
-                scenarioId, report.getFailureType(), report.getMessage(), artifactDirectory);
-    }
-    
     @Override
     protected RuntimeTransport getTransport() {
         return RuntimeTransport.HTTP;
@@ -574,12 +562,19 @@ class LLMHttpE2EIT extends AbstractConfigBackedRuntimeE2EIT {
         return proxyRuntimeFixtureSelected ? getRequiredProxyRuntimeFixture().getRuntimeDatabases() : getRequiredMySQLRuntimeFixture().getRuntimeDatabases();
     }
     
+    private ProxyWorkflowRuntimeFixture getRequiredProxyRuntimeFixture() {
+        if (null == proxyRuntimeFixture) {
+            throw new IllegalStateException("LLM Proxy runtime fixture was not initialized.");
+        }
+        return proxyRuntimeFixture;
+    }
+    
     @Override
     protected void prepareRuntimeFixture() throws IOException {
         if (proxyRuntimeFixtureSelected && null != proxyRuntimeFixture) {
             return;
         }
-        if (!proxyRuntimeFixtureSelected && null != mySQLRuntimeFixture) {
+        if (!proxyRuntimeFixtureSelected && null != mysqlRuntimeFixture) {
             return;
         }
         DockerRuntimeTestSupport.requireAvailable("Docker is required for the LLM E2E test.");
@@ -587,7 +582,7 @@ class LLMHttpE2EIT extends AbstractConfigBackedRuntimeE2EIT {
             if (proxyRuntimeFixtureSelected) {
                 proxyRuntimeFixture = ProxyWorkflowRuntimeTestSupport.createFixture();
             } else {
-                mySQLRuntimeFixture = MySQLRuntimeTestSupport.createLLMRuntimeFixture(DATABASE_NAME);
+                mysqlRuntimeFixture = MySQLRuntimeTestSupport.createLLMRuntimeFixture(DATABASE_NAME);
             }
         } catch (final SQLException ex) {
             throw new IOException(ex);
@@ -595,17 +590,10 @@ class LLMHttpE2EIT extends AbstractConfigBackedRuntimeE2EIT {
     }
     
     private LLMMySQLRuntimeFixture getRequiredMySQLRuntimeFixture() {
-        if (null == mySQLRuntimeFixture) {
+        if (null == mysqlRuntimeFixture) {
             throw new IllegalStateException("LLM MySQL runtime fixture was not initialized.");
         }
-        return mySQLRuntimeFixture;
-    }
-    
-    private ProxyWorkflowRuntimeFixture getRequiredProxyRuntimeFixture() {
-        if (null == proxyRuntimeFixture) {
-            throw new IllegalStateException("LLM Proxy runtime fixture was not initialized.");
-        }
-        return proxyRuntimeFixture;
+        return mysqlRuntimeFixture;
     }
     
     private static LLME2EConfiguration getRequiredLLMConfiguration() {

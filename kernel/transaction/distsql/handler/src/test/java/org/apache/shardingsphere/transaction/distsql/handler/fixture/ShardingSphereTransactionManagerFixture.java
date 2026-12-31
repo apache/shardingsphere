@@ -27,6 +27,9 @@ import javax.sql.DataSource;
 import java.sql.Connection;
 import java.util.Map;
 
+/**
+ * ShardingSphere transaction manager fixture.
+ */
 @Setter
 public class ShardingSphereTransactionManagerFixture implements ShardingSphereDistributedTransactionManager {
     

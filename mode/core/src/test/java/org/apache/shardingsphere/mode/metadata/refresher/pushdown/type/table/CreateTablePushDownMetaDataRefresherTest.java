@@ -37,7 +37,10 @@ import org.apache.shardingsphere.infra.rule.attribute.datanode.DataNodeRuleAttri
 import org.apache.shardingsphere.infra.rule.attribute.table.TableMapperRuleAttribute;
 import org.apache.shardingsphere.infra.spi.type.ordered.OrderedSPILoader;
 import org.apache.shardingsphere.infra.spi.type.typed.TypedSPILoader;
+import org.apache.shardingsphere.infra.util.props.PropertiesBuilder;
+import org.apache.shardingsphere.infra.util.props.PropertiesBuilder.Property;
 import org.apache.shardingsphere.mode.metadata.refresher.pushdown.PushDownMetaDataManagerPersistServiceFixture;
+import org.apache.shardingsphere.mode.metadata.refresher.pushdown.PushDownMetaDataRefresher;
 import org.apache.shardingsphere.sql.parser.statement.core.segment.ddl.constraint.ConstraintDefinitionSegment;
 import org.apache.shardingsphere.sql.parser.statement.core.segment.ddl.index.IndexNameSegment;
 import org.apache.shardingsphere.sql.parser.statement.core.segment.ddl.index.IndexSegment;
@@ -80,6 +83,8 @@ class CreateTablePushDownMetaDataRefresherTest {
     
     private final DatabaseType databaseType = TypedSPILoader.getService(DatabaseType.class, "H2");
     
+    private final CreateTablePushDownMetaDataRefresher refresher = (CreateTablePushDownMetaDataRefresher) TypedSPILoader.getService(PushDownMetaDataRefresher.class, CreateTableStatement.class);
+    
     @Test
     void assertRefreshCreatesLoadedActualTable() throws SQLException {
         JdbcDataSource dataSource = createDataSource("create_table");
@@ -90,8 +95,7 @@ class CreateTablePushDownMetaDataRefresherTest {
                 .databaseType(databaseType)
                 .table(new SimpleTableSegment(new TableNameSegment(0, 0, new IdentifierValue("\"Foo_Tbl\""))))
                 .build();
-        new CreateTablePushDownMetaDataRefresher().refresh(persistService, database, LOGIC_DATA_SOURCE_NAME, SCHEMA_NAME,
-                databaseType, sqlStatement, new ConfigurationProperties(new Properties()));
+        refresher.refresh(persistService, database, LOGIC_DATA_SOURCE_NAME, SCHEMA_NAME, databaseType, sqlStatement, new ConfigurationProperties(new Properties()));
         assertThat(persistService.getCreatedTableSchemaName(), is(SCHEMA_NAME));
         assertThat(persistService.getCreatedTable().getName(), is("Foo_Tbl"));
     }
@@ -102,10 +106,10 @@ class CreateTablePushDownMetaDataRefresherTest {
         String firstActualTableName = "tbl_0";
         String secondActualTableName = "tbl_1";
         String logicIndexName = "named_index_boundary_case_abcdefghijklmnopqrstuvwxyz_0123456789";
-        DatabaseType postgreSQLDatabaseType = mock(DatabaseType.class);
-        when(postgreSQLDatabaseType.getType()).thenReturn("PostgreSQL");
-        String firstActualIndexName = IndexMetaDataUtils.getActualIndexName(logicIndexName, firstActualTableName, postgreSQLDatabaseType);
-        String secondActualIndexName = IndexMetaDataUtils.getActualIndexName(logicIndexName, secondActualTableName, postgreSQLDatabaseType);
+        DatabaseType postgresqlDatabaseType = mock(DatabaseType.class);
+        when(postgresqlDatabaseType.getType()).thenReturn("PostgreSQL");
+        String firstActualIndexName = IndexMetaDataUtils.getActualIndexName(logicIndexName, firstActualTableName, postgresqlDatabaseType);
+        String secondActualIndexName = IndexMetaDataUtils.getActualIndexName(logicIndexName, secondActualTableName, postgresqlDatabaseType);
         JdbcDataSource dataSource = createDataSource("create_sharding_table_with_truncated_index");
         executeUpdate(dataSource,
                 String.format("CREATE TABLE \"%s\" (\"foo_col\" INT)", firstActualTableName),
@@ -118,8 +122,8 @@ class CreateTablePushDownMetaDataRefresherTest {
         PushDownMetaDataManagerPersistServiceFixture persistService = new PushDownMetaDataManagerPersistServiceFixture();
         try (MockedStatic<OrderedSPILoader> mockedLoader = mockStatic(OrderedSPILoader.class, CALLS_REAL_METHODS)) {
             mockedLoader.when(() -> OrderedSPILoader.getServices(eq(MetaDataReviseEntry.class), anyCollection())).thenReturn(reviseEntries);
-            new CreateTablePushDownMetaDataRefresher().refresh(persistService, createDatabase(dataSource, new RuleMetaData(Collections.singleton(rule))), LOGIC_DATA_SOURCE_NAME, SCHEMA_NAME,
-                    databaseType, createCreateTableStatement(logicTableName, logicIndexName), createPropertiesWithCheckMetaDataEnabled());
+            refresher.refresh(persistService, createDatabase(dataSource, new RuleMetaData(Collections.singleton(rule))), LOGIC_DATA_SOURCE_NAME, SCHEMA_NAME, databaseType,
+                    createCreateTableStatement(logicTableName, logicIndexName), createPropertiesWithCheckMetaDataEnabled());
         }
         assertThat(persistService.getCreatedTableSchemaName(), is(SCHEMA_NAME));
         assertThat(persistService.getCreatedTable().getName(), is(logicTableName));
@@ -131,8 +135,8 @@ class CreateTablePushDownMetaDataRefresherTest {
     }
     
     private ShardingSphereDatabase createDatabase(final JdbcDataSource dataSource, final RuleMetaData ruleMetaData) {
-        return new ShardingSphereDatabase("foo_db", databaseType, new ResourceMetaData(Collections.singletonMap(LOGIC_DATA_SOURCE_NAME, dataSource)),
-                ruleMetaData, Collections.emptyList(), new ConfigurationProperties(new Properties()));
+        return new ShardingSphereDatabase("foo_db", databaseType, new ResourceMetaData(Collections.singletonMap(LOGIC_DATA_SOURCE_NAME, dataSource)), ruleMetaData, Collections.emptyList(),
+                new ConfigurationProperties(new Properties()));
     }
     
     private JdbcDataSource createDataSource(final String databaseName) {
@@ -144,9 +148,7 @@ class CreateTablePushDownMetaDataRefresherTest {
     }
     
     private void executeUpdate(final JdbcDataSource dataSource, final String... sqls) throws SQLException {
-        try (
-                Connection connection = dataSource.getConnection();
-                Statement statement = connection.createStatement()) {
+        try (Connection connection = dataSource.getConnection(); Statement statement = connection.createStatement()) {
             for (String each : sqls) {
                 statement.execute(each);
             }
@@ -165,8 +167,7 @@ class CreateTablePushDownMetaDataRefresherTest {
     }
     
     private ConfigurationProperties createPropertiesWithCheckMetaDataEnabled() {
-        Properties result = new Properties();
-        result.setProperty(ConfigurationPropertyKey.CHECK_TABLE_METADATA_ENABLED.getKey(), Boolean.TRUE.toString());
+        Properties result = PropertiesBuilder.build(new Property(ConfigurationPropertyKey.CHECK_TABLE_METADATA_ENABLED.getKey(), Boolean.TRUE.toString()));
         return new ConfigurationProperties(result);
     }
     
@@ -298,8 +299,8 @@ class CreateTablePushDownMetaDataRefresherTest {
                                               final Collection<TableMetaData> indexNameRecoveryCandidateTables, final CreateTableCandidateRule rule) {
             Collection<String> candidateIndexNames = indexNameRecoveryCandidateTables.stream()
                     .filter(each -> rule.logicTableName.equalsIgnoreCase(each.getName())).flatMap(each -> each.getIndexes().stream()).map(IndexMetaData::getName).collect(Collectors.toSet());
-            IndexMetaData result = new IndexMetaData(IndexMetaDataUtils.findGeneratedLogicIndexName(
-                    originalMetaData.getName(), tableName, candidateIndexNames).orElse(originalMetaData.getName()), originalMetaData.getColumns());
+            IndexMetaData result = new IndexMetaData(IndexMetaDataUtils.findGeneratedLogicIndexName(originalMetaData.getName(), tableName,
+                    candidateIndexNames).orElse(originalMetaData.getName()), originalMetaData.getColumns());
             result.setUnique(originalMetaData.isUnique());
             return Optional.of(result);
         }

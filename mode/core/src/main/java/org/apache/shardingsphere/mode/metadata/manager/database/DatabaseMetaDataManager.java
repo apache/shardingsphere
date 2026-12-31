@@ -32,6 +32,7 @@ import org.apache.shardingsphere.mode.metadata.persist.MetaDataPersistFacade;
 import org.apache.shardingsphere.mode.metadata.refresher.util.TableRefreshUtils;
 
 import java.util.Collections;
+import java.util.Optional;
 import java.util.function.Consumer;
 
 /**
@@ -79,11 +80,15 @@ public final class DatabaseMetaDataManager {
     public synchronized void addSchema(final String databaseName, final String schemaName) {
         ShardingSphereMetaData metaData = metaDataContexts.getMetaData();
         ShardingSphereDatabase database = metaData.getDatabase(databaseName);
-        if (database.containsSchema(schemaName)) {
+        if (findSchemaByActualName(database, schemaName).isPresent()) {
             return;
         }
         database.addSchema(new ShardingSphereSchema(schemaName, database.getProtocolType()));
         metaData.getGlobalRuleMetaData().getRules().forEach(each -> ((GlobalRule) each).refresh(metaData.getAllDatabases(), GlobalRuleChangedType.SCHEMA_CHANGED));
+    }
+    
+    private Optional<ShardingSphereSchema> findSchemaByActualName(final ShardingSphereDatabase database, final String schemaName) {
+        return database.getAllSchemas().stream().filter(each -> schemaName.equals(each.getName())).findFirst();
     }
     
     /**
@@ -95,12 +100,11 @@ public final class DatabaseMetaDataManager {
     public synchronized void dropSchema(final String databaseName, final String schemaName) {
         ShardingSphereMetaData metaData = metaDataContexts.getMetaData();
         ShardingSphereDatabase database = metaData.getDatabase(databaseName);
-        if (null == database || !database.containsSchema(schemaName)) {
+        Optional<ShardingSphereSchema> schema = null == database ? Optional.empty() : database.dropSchemaByActualName(schemaName);
+        if (!schema.isPresent()) {
             return;
         }
-        ShardingSphereSchema schema = database.getSchema(schemaName);
-        database.dropSchema(schemaName);
-        if (schema.getAllTables().stream().anyMatch(each -> TableRefreshUtils.isSingleTable(each.getName(), database))) {
+        if (schema.get().getAllTables().stream().anyMatch(each -> TableRefreshUtils.isSingleTable(each.getName(), database))) {
             database.reloadRules();
         }
         metaData.getGlobalRuleMetaData().getRules().forEach(each -> ((GlobalRule) each).refresh(metaData.getAllDatabases(), GlobalRuleChangedType.SCHEMA_CHANGED));
@@ -149,11 +153,12 @@ public final class DatabaseMetaDataManager {
     
     private void alterTableOrView(final String databaseName, final String schemaName, final String tableOrViewName, final Consumer<ShardingSphereSchema> alterAction) {
         ShardingSphereMetaData metaData = metaDataContexts.getMetaData();
-        if (!metaData.getDatabase(databaseName).containsSchema(schemaName)) {
+        ShardingSphereDatabase database = metaData.getDatabase(databaseName);
+        Optional<ShardingSphereSchema> schema = findSchemaByActualName(database, schemaName);
+        if (!schema.isPresent()) {
             return;
         }
-        ShardingSphereDatabase database = metaDataContexts.getMetaData().getDatabase(databaseName);
-        alterAction.accept(database.getSchema(schemaName));
+        alterAction.accept(schema.get());
         if (TableRefreshUtils.isSingleTable(tableOrViewName, database)) {
             database.reloadRules();
         }
@@ -184,13 +189,14 @@ public final class DatabaseMetaDataManager {
     
     private void dropTableOrView(final String databaseName, final String schemaName, final String toBeDroppedTableOrViewName, final boolean isTable) {
         ShardingSphereDatabase database = metaDataContexts.getMetaData().getDatabase(databaseName);
-        if (null == database || !database.containsSchema(schemaName)) {
+        Optional<ShardingSphereSchema> schema = null == database ? Optional.empty() : findSchemaByActualName(database, schemaName);
+        if (!schema.isPresent()) {
             return;
         }
         if (isTable) {
-            database.getSchema(schemaName).removeTable(toBeDroppedTableOrViewName);
+            schema.get().removeTable(toBeDroppedTableOrViewName);
         } else {
-            database.getSchema(schemaName).removeView(toBeDroppedTableOrViewName);
+            schema.get().removeView(toBeDroppedTableOrViewName);
         }
         database.removeDataNode(schemaName, toBeDroppedTableOrViewName);
         metaDataContexts.getMetaData().getGlobalRuleMetaData().getRules()

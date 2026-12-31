@@ -59,11 +59,6 @@ class ExecutorEngineTest {
         callback = new ExecutorCallbackFixture(latch);
     }
     
-    @AfterEach
-    void tearDown() {
-        executorEngine.close();
-    }
-    
     private ExecutionGroupContext<Object> createMockedExecutionGroups(final int groupSize, final int unitSize) {
         Collection<ExecutionGroup<Object>> result = new LinkedList<>();
         for (int i = 0; i < groupSize; i++) {
@@ -80,16 +75,21 @@ class ExecutorEngineTest {
         return result;
     }
     
+    @AfterEach
+    void tearDown() {
+        executorEngine.close();
+    }
+    
     @Test
     void assertParallelExecuteWithFirstCallback() throws SQLException, InterruptedException {
-        List<String> actual = executorEngine.execute(executionGroupContext, firstCallback, callback, false);
+        Collection<String> actual = executorEngine.execute(executionGroupContext, firstCallback, callback, false);
         latch.await();
         assertThat(actual.size(), is(4));
     }
     
     @Test
     void assertSerialExecute() throws SQLException, InterruptedException {
-        List<String> actual = executorEngine.execute(executionGroupContext, firstCallback, callback, true);
+        Collection<String> actual = executorEngine.execute(executionGroupContext, firstCallback, callback, true);
         latch.await();
         assertThat(actual.size(), is(4));
     }
@@ -98,9 +98,6 @@ class ExecutorEngineTest {
     void assertParallelExecuteThrowsWhenInterrupted() throws InterruptedException {
         CountDownLatch neverReleased = new CountDownLatch(1);
         CountDownLatch asyncStarted = new CountDownLatch(1);
-        // The trunk thread interrupts itself while the async group is still running, so the
-        // Future.get() that follows throws InterruptedException. A future that has already
-        // completed hands back its value even with the flag set, hence the block.
         ExecutorCallback<Object, String> interruptingFirstCallback = (inputs, isTrunkThread, processId) -> {
             Thread.currentThread().interrupt();
             return Collections.singletonList("succeed");
@@ -115,8 +112,7 @@ class ExecutorEngineTest {
             return Collections.singletonList("succeed");
         };
         try {
-            assertThrows(UnknownSQLException.class,
-                    () -> executorEngine.execute(executionGroupContext, interruptingFirstCallback, blockingCallback, false));
+            assertThrows(UnknownSQLException.class, () -> executorEngine.execute(executionGroupContext, interruptingFirstCallback, blockingCallback, false));
         } finally {
             Thread.interrupted();
             neverReleased.countDown();

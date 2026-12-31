@@ -22,6 +22,7 @@ import io.netty.buffer.ByteBuf;
 import lombok.Getter;
 import lombok.RequiredArgsConstructor;
 import org.apache.shardingsphere.database.protocol.payload.PacketPayload;
+import org.apache.shardingsphere.infra.annotation.HighFrequencyInvocation;
 
 import java.nio.charset.Charset;
 
@@ -52,6 +53,7 @@ public final class MySQLPacketPayload implements PacketPayload {
      *
      * @param value 1 byte fixed length integer
      */
+    @HighFrequencyInvocation
     public void writeInt1(final int value) {
         byteBuf.writeByte(value);
     }
@@ -70,6 +72,7 @@ public final class MySQLPacketPayload implements PacketPayload {
      *
      * @param value 2 byte fixed length integer
      */
+    @HighFrequencyInvocation
     public void writeInt2(final int value) {
         byteBuf.writeShortLE(value);
     }
@@ -106,6 +109,7 @@ public final class MySQLPacketPayload implements PacketPayload {
      *
      * @param value 4 byte fixed length integer
      */
+    @HighFrequencyInvocation
     public void writeInt4(final int value) {
         byteBuf.writeIntLE(value);
     }
@@ -157,17 +161,17 @@ public final class MySQLPacketPayload implements PacketPayload {
      * @return lenenc integer
      */
     public long readIntLenenc() {
-        int firstByte = readInt1();
-        if (firstByte < 0xfb) {
-            return firstByte;
+        int result = readInt1();
+        if (result < 0xfb) {
+            return result;
         }
-        if (0xfb == firstByte) {
+        if (0xfb == result) {
             return 0L;
         }
-        if (0xfc == firstByte) {
+        if (0xfc == result) {
             return readInt2();
         }
-        if (0xfd == firstByte) {
+        if (0xfd == result) {
             return readInt3();
         }
         return byteBuf.readLongLE();
@@ -178,17 +182,18 @@ public final class MySQLPacketPayload implements PacketPayload {
      *
      * @param value lenenc integer
      */
+    @HighFrequencyInvocation
     public void writeIntLenenc(final long value) {
-        if (value < 0xfb) {
+        if (value >= 0L && value < 0xfb) {
             byteBuf.writeByte((int) value);
             return;
         }
-        if (value < Math.pow(2D, 16D)) {
+        if (value >= 0L && value < Math.pow(2D, 16D)) {
             byteBuf.writeByte(0xfc);
             byteBuf.writeShortLE((int) value);
             return;
         }
-        if (value < Math.pow(2D, 24D)) {
+        if (value >= 0L && value < Math.pow(2D, 24D)) {
             byteBuf.writeByte(0xfd);
             byteBuf.writeMediumLE((int) value);
             return;

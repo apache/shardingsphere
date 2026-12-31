@@ -55,6 +55,26 @@ public final class MultiSQLSplitter {
         return true;
     }
     
+    private static boolean matchesStatementType(final String sql, final SQLStatement sqlStatementSample) {
+        if (sql.isEmpty()) {
+            return false;
+        }
+        if (sqlStatementSample instanceof InsertStatement) {
+            return startsWithIgnoreCase(sql, "insert");
+        }
+        if (sqlStatementSample instanceof UpdateStatement) {
+            return startsWithIgnoreCase(sql, "update");
+        }
+        if (sqlStatementSample instanceof DeleteStatement) {
+            return startsWithIgnoreCase(sql, "delete");
+        }
+        return false;
+    }
+    
+    private static boolean startsWithIgnoreCase(final String text, final String prefix) {
+        return text.regionMatches(true, 0, prefix, 0, prefix.length());
+    }
+    
     private static String stripLeadingComments(final String sql) {
         int index = 0;
         while (index < sql.length()) {
@@ -89,41 +109,21 @@ public final class MultiSQLSplitter {
     }
     
     private static int skipLine(final String sql, final int startIndex) {
-        int index = startIndex;
-        while (index < sql.length()) {
-            char current = sql.charAt(index);
-            index++;
+        int result = startIndex;
+        while (result < sql.length()) {
+            char current = sql.charAt(result);
+            result++;
             if ('\n' == current) {
                 break;
             }
             if ('\r' == current) {
-                if (index < sql.length() && '\n' == sql.charAt(index)) {
-                    index++;
+                if (result < sql.length() && '\n' == sql.charAt(result)) {
+                    result++;
                 }
                 break;
             }
         }
-        return index;
-    }
-    
-    private static boolean matchesStatementType(final String sql, final SQLStatement sqlStatementSample) {
-        if (sql.isEmpty()) {
-            return false;
-        }
-        if (sqlStatementSample instanceof InsertStatement) {
-            return startsWithIgnoreCase(sql, "insert");
-        }
-        if (sqlStatementSample instanceof UpdateStatement) {
-            return startsWithIgnoreCase(sql, "update");
-        }
-        if (sqlStatementSample instanceof DeleteStatement) {
-            return startsWithIgnoreCase(sql, "delete");
-        }
-        return false;
-    }
-    
-    private static boolean startsWithIgnoreCase(final String text, final String prefix) {
-        return text.regionMatches(true, 0, prefix, 0, prefix.length());
+        return result;
     }
     
     /**
@@ -218,12 +218,25 @@ public final class MultiSQLSplitter {
         return result;
     }
     
+    private static boolean isQuoteEnd(final QuoteCharacter quote, final char ch) {
+        return QuoteCharacter.NONE != quote && quote.getEndDelimiter().charAt(0) == ch;
+    }
+    
+    private static boolean isRepeatedQuote(final String sql, final QuoteCharacter quote, final int index) {
+        int nextIndex = index + 1;
+        return nextIndex < sql.length() && sql.charAt(nextIndex) == quote.getEndDelimiter().charAt(0);
+    }
+    
     private static void appendStatement(final Collection<String> statements, final StringBuilder current) {
         String value = current.toString().trim();
         if (!value.isEmpty()) {
             statements.add(value);
         }
         current.setLength(0);
+    }
+    
+    private static boolean isSupportedQuote(final QuoteCharacter quote) {
+        return QuoteCharacter.SINGLE_QUOTE == quote || QuoteCharacter.QUOTE == quote || QuoteCharacter.BACK_QUOTE == quote;
     }
     
     private static boolean isDashCommentStart(final String sql, final int index) {
@@ -235,19 +248,6 @@ public final class MultiSQLSplitter {
         }
         int commentContentIndex = index + 2;
         return commentContentIndex >= sql.length() || Character.isWhitespace(sql.charAt(commentContentIndex));
-    }
-    
-    private static boolean isSupportedQuote(final QuoteCharacter quote) {
-        return QuoteCharacter.SINGLE_QUOTE == quote || QuoteCharacter.QUOTE == quote || QuoteCharacter.BACK_QUOTE == quote;
-    }
-    
-    private static boolean isQuoteEnd(final QuoteCharacter quote, final char ch) {
-        return QuoteCharacter.NONE != quote && quote.getEndDelimiter().charAt(0) == ch;
-    }
-    
-    private static boolean isRepeatedQuote(final String sql, final QuoteCharacter quote, final int index) {
-        int nextIndex = index + 1;
-        return nextIndex < sql.length() && sql.charAt(nextIndex) == quote.getEndDelimiter().charAt(0);
     }
     
     private enum ScanState {

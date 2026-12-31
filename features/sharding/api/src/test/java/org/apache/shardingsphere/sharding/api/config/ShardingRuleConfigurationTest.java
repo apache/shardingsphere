@@ -261,18 +261,15 @@ class ShardingRuleConfigurationTest {
                 Arguments.of("Null sharding algorithms", nullShardingAlgorithms),
                 Arguments.of("Blank sharding algorithm name", createShardingAlgorithmsRuleConfiguration("", algorithmConfig)),
                 Arguments.of("Null sharding algorithm", createShardingAlgorithmsRuleConfiguration("foo_sharding", null)),
-                Arguments.of("Missing sharding algorithm type", createShardingAlgorithmsRuleConfiguration(
-                        "foo_sharding", new AlgorithmConfiguration("MISSING", new Properties()))),
+                Arguments.of("Missing sharding algorithm type", createShardingAlgorithmsRuleConfiguration("foo_sharding", new AlgorithmConfiguration("MISSING", new Properties()))),
                 Arguments.of("Null key generators", nullKeyGenerators),
                 Arguments.of("Blank key generator name", createKeyGeneratorsRuleConfiguration("", algorithmConfig)),
                 Arguments.of("Null key generator", createKeyGeneratorsRuleConfiguration("foo_key_generator", null)),
-                Arguments.of("Missing key generator type", createKeyGeneratorsRuleConfiguration(
-                        "foo_key_generator", new AlgorithmConfiguration("MISSING", new Properties()))),
+                Arguments.of("Missing key generator type", createKeyGeneratorsRuleConfiguration("foo_key_generator", new AlgorithmConfiguration("MISSING", new Properties()))),
                 Arguments.of("Null auditors", nullAuditors),
                 Arguments.of("Blank auditor name", createAuditorsRuleConfiguration("", algorithmConfig)),
                 Arguments.of("Null auditor", createAuditorsRuleConfiguration("foo_auditor", null)),
-                Arguments.of("Missing auditor type", createAuditorsRuleConfiguration(
-                        "foo_auditor", new AlgorithmConfiguration("MISSING", new Properties()))),
+                Arguments.of("Missing auditor type", createAuditorsRuleConfiguration("foo_auditor", new AlgorithmConfiguration("MISSING", new Properties()))),
                 Arguments.of("Blank table logic name", createRuleConfiguration(new ShardingTableRuleConfiguration("", null))),
                 Arguments.of("Invalid table sharding strategy", createRuleConfiguration(invalidTableStrategy)),
                 Arguments.of("Invalid table audit strategy", createRuleConfiguration(invalidTableAuditStrategy)),
@@ -293,8 +290,7 @@ class ShardingRuleConfigurationTest {
                         new ComplexShardingStrategyConfiguration("", "foo_complex")))),
                 Arguments.of("Blank complex sharding algorithm", createRuleConfiguration(createTableRuleConfiguration(
                         new ComplexShardingStrategyConfiguration("order_id,user_id", "")))),
-                Arguments.of("Blank hint sharding algorithm", createRuleConfiguration(createAutoTableRuleConfiguration(
-                        "foo_auto_tbl", new HintShardingStrategyConfiguration("")))),
+                Arguments.of("Blank hint sharding algorithm", createRuleConfiguration(createAutoTableRuleConfiguration("foo_auto_tbl", new HintShardingStrategyConfiguration("")))),
                 Arguments.of("Null audit names", createRuleConfiguration(createTableRuleConfiguration(
                         new ShardingAuditStrategyConfiguration(null, false)))),
                 Arguments.of("Blank audit name", createRuleConfiguration(createTableRuleConfiguration(
@@ -313,6 +309,64 @@ class ShardingRuleConfigurationTest {
                         new SequenceKeyGenerateStrategiesRuleConfiguration("", "foo_sequence"))),
                 Arguments.of("Blank sequence strategy sequence", createKeyGenerateStrategiesRuleConfiguration("foo_strategy",
                         new SequenceKeyGenerateStrategiesRuleConfiguration("foo_key_generator", ""))));
+    }
+    
+    private static ShardingAutoTableRuleConfiguration createValidAutoTableRuleConfiguration() {
+        return createAutoTableRuleConfiguration("foo_auto_tbl", new HintShardingStrategyConfiguration("foo_hint"));
+    }
+    
+    private static ShardingRuleConfiguration createRuleConfiguration(final ShardingAutoTableRuleConfiguration tableConfig) {
+        ShardingRuleConfiguration result = new ShardingRuleConfiguration();
+        result.getAutoTables().add(tableConfig);
+        return result;
+    }
+    
+    private static ShardingRuleConfiguration createRuleConfiguration(final ShardingTableReferenceRuleConfiguration tableGroupConfig) {
+        ShardingRuleConfiguration result = new ShardingRuleConfiguration();
+        result.getBindingTableGroups().add(tableGroupConfig);
+        return result;
+    }
+    
+    private static ShardingRuleConfiguration createRuleConfiguration(final ShardingTableRuleConfiguration tableConfig) {
+        ShardingRuleConfiguration result = new ShardingRuleConfiguration();
+        result.getTables().add(tableConfig);
+        return result;
+    }
+    
+    private static ShardingRuleConfiguration createKeyGenerateStrategiesRuleConfiguration(final String name, final KeyGenerateStrategiesConfiguration strategyConfig) {
+        ShardingRuleConfiguration result = new ShardingRuleConfiguration();
+        result.getKeyGenerateStrategies().put(name, strategyConfig);
+        return result;
+    }
+    
+    private static ShardingTableRuleConfiguration createTableRuleConfiguration(final ComplexShardingStrategyConfiguration strategyConfig) {
+        ShardingTableRuleConfiguration result = new ShardingTableRuleConfiguration("foo_tbl", null);
+        result.setTableShardingStrategy(strategyConfig);
+        return result;
+    }
+    
+    private static ShardingTableRuleConfiguration createTableRuleConfiguration(final ShardingAuditStrategyConfiguration strategyConfig) {
+        ShardingTableRuleConfiguration result = new ShardingTableRuleConfiguration("foo_tbl", null);
+        result.setAuditStrategy(strategyConfig);
+        return result;
+    }
+    
+    private static ShardingTableRuleConfiguration createTableRuleConfiguration(final StandardShardingStrategyConfiguration strategyConfig) {
+        ShardingTableRuleConfiguration result = new ShardingTableRuleConfiguration("foo_tbl", null);
+        result.setDatabaseShardingStrategy(strategyConfig);
+        return result;
+    }
+    
+    private static ShardingRuleConfiguration createDefaultKeyGenerateStrategyRuleConfiguration(final KeyGenerateStrategyConfiguration strategyConfig) {
+        ShardingRuleConfiguration result = new ShardingRuleConfiguration();
+        result.setDefaultKeyGenerateStrategy(strategyConfig);
+        return result;
+    }
+    
+    private static ShardingAutoTableRuleConfiguration createAutoTableRuleConfiguration(final String logicTable, final ShardingStrategyConfiguration strategyConfig) {
+        ShardingAutoTableRuleConfiguration result = new ShardingAutoTableRuleConfiguration(logicTable, null);
+        result.setShardingStrategy(strategyConfig);
+        return result;
     }
     
     @ParameterizedTest(name = "{0}")
@@ -355,8 +409,7 @@ class ShardingRuleConfigurationTest {
         ShardingRuleConfiguration unconfiguredTableDatabaseShardingAlgorithm = createValidRuleConfiguration();
         unconfiguredTableDatabaseShardingAlgorithm.getTables().iterator().next().setDatabaseShardingStrategy(new StandardShardingStrategyConfiguration("user_id", "foo_{message}"));
         ShardingRuleConfiguration unconfiguredTableShardingAlgorithm = createValidRuleConfiguration();
-        unconfiguredTableShardingAlgorithm.getTables().iterator().next()
-                .setTableShardingStrategy(new ComplexShardingStrategyConfiguration("order_id,user_id", "bar_complex"));
+        unconfiguredTableShardingAlgorithm.getTables().iterator().next().setTableShardingStrategy(new ComplexShardingStrategyConfiguration("order_id,user_id", "bar_complex"));
         ShardingRuleConfiguration unconfiguredAutoTableShardingAlgorithm = createValidRuleConfiguration();
         unconfiguredAutoTableShardingAlgorithm.getAutoTables().iterator().next().setShardingStrategy(new HintShardingStrategyConfiguration("bar_hint"));
         ShardingRuleConfiguration unconfiguredDefaultDatabaseShardingAlgorithm = createValidRuleConfiguration();
@@ -392,47 +445,6 @@ class ShardingRuleConfigurationTest {
                 Arguments.of("Unsupported key generate strategies type", unsupportedKeyGenerateStrategies, "Property `keyGenerateStrategies` must use column or sequence key generation."));
     }
     
-    private static ShardingAutoTableRuleConfiguration createValidAutoTableRuleConfiguration() {
-        return createAutoTableRuleConfiguration("foo_auto_tbl", new HintShardingStrategyConfiguration("foo_hint"));
-    }
-    
-    private static ShardingAutoTableRuleConfiguration createAutoTableRuleConfiguration(final String logicTable, final ShardingStrategyConfiguration strategyConfig) {
-        ShardingAutoTableRuleConfiguration result = new ShardingAutoTableRuleConfiguration(logicTable, null);
-        result.setShardingStrategy(strategyConfig);
-        return result;
-    }
-    
-    private static ShardingTableRuleConfiguration createTableRuleConfiguration(final StandardShardingStrategyConfiguration strategyConfig) {
-        ShardingTableRuleConfiguration result = new ShardingTableRuleConfiguration("foo_tbl", null);
-        result.setDatabaseShardingStrategy(strategyConfig);
-        return result;
-    }
-    
-    private static ShardingTableRuleConfiguration createTableRuleConfiguration(final ComplexShardingStrategyConfiguration strategyConfig) {
-        ShardingTableRuleConfiguration result = new ShardingTableRuleConfiguration("foo_tbl", null);
-        result.setTableShardingStrategy(strategyConfig);
-        return result;
-    }
-    
-    private static ShardingTableRuleConfiguration createTableRuleConfiguration(final ShardingAuditStrategyConfiguration strategyConfig) {
-        ShardingTableRuleConfiguration result = new ShardingTableRuleConfiguration("foo_tbl", null);
-        result.setAuditStrategy(strategyConfig);
-        return result;
-    }
-    
-    private static ShardingRuleConfiguration createDefaultKeyGenerateStrategyRuleConfiguration(final KeyGenerateStrategyConfiguration strategyConfig) {
-        ShardingRuleConfiguration result = new ShardingRuleConfiguration();
-        result.setDefaultKeyGenerateStrategy(strategyConfig);
-        return result;
-    }
-    
-    private static ShardingRuleConfiguration createKeyGenerateStrategiesRuleConfiguration(final String name,
-                                                                                          final KeyGenerateStrategiesConfiguration strategyConfig) {
-        ShardingRuleConfiguration result = new ShardingRuleConfiguration();
-        result.getKeyGenerateStrategies().put(name, strategyConfig);
-        return result;
-    }
-    
     private static ShardingRuleConfiguration createShardingAlgorithmsRuleConfiguration(final String name, final AlgorithmConfiguration algorithmConfig) {
         ShardingRuleConfiguration result = new ShardingRuleConfiguration();
         result.getShardingAlgorithms().put(name, algorithmConfig);
@@ -448,24 +460,6 @@ class ShardingRuleConfigurationTest {
     private static ShardingRuleConfiguration createAuditorsRuleConfiguration(final String name, final AlgorithmConfiguration algorithmConfig) {
         ShardingRuleConfiguration result = new ShardingRuleConfiguration();
         result.getAuditors().put(name, algorithmConfig);
-        return result;
-    }
-    
-    private static ShardingRuleConfiguration createRuleConfiguration(final ShardingTableRuleConfiguration tableConfig) {
-        ShardingRuleConfiguration result = new ShardingRuleConfiguration();
-        result.getTables().add(tableConfig);
-        return result;
-    }
-    
-    private static ShardingRuleConfiguration createRuleConfiguration(final ShardingAutoTableRuleConfiguration tableConfig) {
-        ShardingRuleConfiguration result = new ShardingRuleConfiguration();
-        result.getAutoTables().add(tableConfig);
-        return result;
-    }
-    
-    private static ShardingRuleConfiguration createRuleConfiguration(final ShardingTableReferenceRuleConfiguration tableGroupConfig) {
-        ShardingRuleConfiguration result = new ShardingRuleConfiguration();
-        result.getBindingTableGroups().add(tableGroupConfig);
         return result;
     }
     

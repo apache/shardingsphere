@@ -102,7 +102,6 @@ class ShadowStatementTest extends AbstractShadowDriverTest {
         assertThat(actual, is(1));
         assertResultSet(true, 0, "cipher_pwd");
         assertResultSet(false, 1, "cipher_pwd");
-        
     }
     
     @Test

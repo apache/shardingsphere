@@ -63,8 +63,8 @@ public final class ClusterComputeNodePersistService implements ComputeNodePersis
     }
     
     private void persistOnline(final ComputeNodeInstance computeNodeInstance) {
-        ComputeNodeData computeNodeData = new ComputeNodeData(
-                computeNodeInstance.getMetaData().getDatabaseName(), computeNodeInstance.getMetaData().getAttributes(), computeNodeInstance.getMetaData().getVersion());
+        ComputeNodeData computeNodeData = new ComputeNodeData(computeNodeInstance.getMetaData().getDatabaseName(), computeNodeInstance.getMetaData().getAttributes(),
+                computeNodeInstance.getMetaData().getVersion());
         repository.persistEphemeral(NodePathGenerator.toPath(new OnlineNodePath(computeNodeInstance.getMetaData().getType(), computeNodeInstance.getMetaData().getId())),
                 YamlEngine.marshal(new YamlComputeNodeDataSwapper().swapToYamlConfiguration(computeNodeData)));
     }
@@ -125,7 +125,7 @@ public final class ClusterComputeNodePersistService implements ComputeNodePersis
         try {
             String workerId = repository.query(NodePathGenerator.toPath(new ComputeNodeWorkerIDNodePath(instanceId)));
             return Strings.isNullOrEmpty(workerId) ? Optional.empty() : Optional.of(Integer.valueOf(workerId));
-        } catch (final NumberFormatException ex) {
+        } catch (final NumberFormatException ignored) {
             log.error("Invalid worker id for instance: {}", instanceId);
             return Optional.empty();
         }

@@ -69,7 +69,7 @@ class BeginTransactionProxyBackendHandlerTest {
     
     @Test
     void assertBeginWithNestedTransactionCommit() throws SQLException {
-        final DialectDatabaseMetaData dialectDatabaseMetaData = mockDialectDatabaseMetaData(true, "public");
+        DialectDatabaseMetaData dialectDatabaseMetaData = mockDialectDatabaseMetaData(true, "public");
         TransactionStatus transactionStatus = new TransactionStatus();
         transactionStatus.setInTransaction(true);
         ConnectionSession connectionSession = mock(ConnectionSession.class);
@@ -89,7 +89,7 @@ class BeginTransactionProxyBackendHandlerTest {
     
     @Test
     void assertThrowWhenNestedTransactionUnsupportedWithDefaultSchema() {
-        final DialectDatabaseMetaData dialectDatabaseMetaData = mockDialectDatabaseMetaData(false, "public");
+        DialectDatabaseMetaData dialectDatabaseMetaData = mockDialectDatabaseMetaData(false, "public");
         TransactionStatus transactionStatus = new TransactionStatus();
         transactionStatus.setInTransaction(true);
         ConnectionSession connectionSession = mock(ConnectionSession.class);
@@ -106,7 +106,7 @@ class BeginTransactionProxyBackendHandlerTest {
     
     @Test
     void assertBeginWhenDefaultSchemaNotPresent() throws SQLException {
-        final DialectDatabaseMetaData dialectDatabaseMetaData = mockDialectDatabaseMetaData(false, null);
+        DialectDatabaseMetaData dialectDatabaseMetaData = mockDialectDatabaseMetaData(false, null);
         TransactionStatus transactionStatus = new TransactionStatus();
         transactionStatus.setInTransaction(true);
         ConnectionSession connectionSession = mock(ConnectionSession.class);
@@ -126,8 +126,8 @@ class BeginTransactionProxyBackendHandlerTest {
     
     private DialectDatabaseMetaData mockDialectDatabaseMetaData(final boolean supportAutoCommitInNestedTransaction, final String defaultSchema) {
         DialectDatabaseMetaData result = mock(DialectDatabaseMetaData.class);
-        DialectTransactionOption transactionOption = new DialectTransactionOption(
-                false, DDLCommitPolicy.NO_ADDITIONAL_COMMIT, supportAutoCommitInNestedTransaction, false, true, false, false, Collections.emptyList());
+        DialectTransactionOption transactionOption = new DialectTransactionOption(false, DDLCommitPolicy.NO_ADDITIONAL_COMMIT, supportAutoCommitInNestedTransaction, false, true, false, false,
+                Collections.emptyList());
         DialectSchemaOption schemaOption = mock(DialectSchemaOption.class);
         when(schemaOption.getDefaultSchema()).thenReturn(Optional.ofNullable(defaultSchema));
         when(result.getTransactionOption()).thenReturn(transactionOption);

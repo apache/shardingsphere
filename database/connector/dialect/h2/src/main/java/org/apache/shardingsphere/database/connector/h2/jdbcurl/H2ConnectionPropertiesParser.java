@@ -59,25 +59,25 @@ public final class H2ConnectionPropertiesParser implements ConnectionPropertiesP
     }
     
     private static String getCatalog(final Matcher matcher) {
-        String name = matcher.group("name");
-        if (null != name) {
-            return name;
+        String result = matcher.group("name");
+        if (null != result) {
+            return result;
         }
-        String fileName = matcher.group("fileName");
-        if (null != fileName) {
-            return fileName;
+        result = matcher.group("fileName");
+        if (null != result) {
+            return result;
         }
         return matcher.group("catalog");
     }
     
     private static String getModel(final Matcher matcher) {
-        String modelMem = matcher.group("modelMem");
-        if (null != modelMem) {
-            return modelMem;
+        String result = matcher.group("modelMem");
+        if (null != result) {
+            return result;
         }
-        String modelSslOrTcp = matcher.group("modelSslOrTcp");
-        if (null != modelSslOrTcp) {
-            return modelSslOrTcp;
+        result = matcher.group("modelSslOrTcp");
+        if (null != result) {
+            return result;
         }
         return matcher.group("modelFile");
     }

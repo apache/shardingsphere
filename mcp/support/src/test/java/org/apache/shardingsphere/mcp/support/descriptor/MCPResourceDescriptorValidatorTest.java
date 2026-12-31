@@ -67,8 +67,8 @@ class MCPResourceDescriptorValidatorTest {
     
     private static MCPDescriptorCatalog createCatalog(final Collection<MCPResourceDescriptor> resources, final Collection<MCPResourceDescriptor> templates,
                                                       final Collection<MCPUriVariableDescriptor> variables) {
-        Collection<ShardingSphereMCPResourceMetadata> metadata = templates.stream().map(each -> new ShardingSphereMCPResourceMetadata(each.getUriTemplate(), variables,
-                "detail", "database", "", List.of(), List.of(), List.of())).toList();
+        Collection<ShardingSphereMCPResourceMetadata> metadata = templates.stream().map(each -> new ShardingSphereMCPResourceMetadata(each.getUriTemplate(), variables, "detail", "database", "",
+                List.of(), List.of(), List.of())).toList();
         return new MCPDescriptorCatalog(new MCPProtocolDescriptorCatalog(resources, templates, List.of(), List.of()),
                 new MCPShardingSphereDescriptorCatalog(metadata, List.of(), List.of(), List.of(), List.of()));
     }

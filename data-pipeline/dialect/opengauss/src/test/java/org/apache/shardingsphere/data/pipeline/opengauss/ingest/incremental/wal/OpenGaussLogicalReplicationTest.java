@@ -53,7 +53,6 @@ import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.ArgumentMatchers.isNull;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
-import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -117,7 +116,7 @@ class OpenGaussLogicalReplicationTest {
             driverManagerMock.when(() -> DriverManager.getConnection(anyString(), any(Properties.class))).thenThrow(expectedException);
             SQLException actualException = assertThrows(SQLException.class, () -> new OpenGaussLogicalReplication().createConnection(config));
             assertThat(actualException, is(expectedException));
-            driverManagerMock.verify(() -> DriverManager.getConnection(anyString(), any(Properties.class)), times(1));
+            driverManagerMock.verify(() -> DriverManager.getConnection(anyString(), any(Properties.class)));
         }
     }
     

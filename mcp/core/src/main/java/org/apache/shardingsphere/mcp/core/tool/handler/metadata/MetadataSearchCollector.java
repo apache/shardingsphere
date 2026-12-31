@@ -33,6 +33,7 @@ import org.apache.shardingsphere.mcp.support.database.metadata.model.MCPSequence
 import org.apache.shardingsphere.mcp.support.database.spi.MCPFeatureQueryFacade;
 import org.apache.shardingsphere.mcp.support.database.spi.MCPMetadataQueryFacade;
 
+import java.util.Collection;
 import java.util.LinkedHashMap;
 import java.util.LinkedList;
 import java.util.List;
@@ -68,7 +69,7 @@ final class MetadataSearchCollector {
     
     private List<MetadataSearchHit> collect(final String databaseName, final String schemaName, final SupportedMCPMetadataObjectType objectType) {
         return switch (objectType) {
-            case DATABASE -> metadataQueryFacade.queryDatabase(databaseName).map(each -> List.of(createSearchHit(each))).orElseGet(List::of);
+            case DATABASE -> metadataQueryFacade.queryDatabase(databaseName).map(optional -> List.of(createSearchHit(optional))).orElseGet(List::of);
             case STORAGE_UNIT -> queryStorageUnitSearchHits(databaseName);
             case SCHEMA, TABLE, VIEW, COLUMN, INDEX, SEQUENCE -> metadataQueryFacade.isSupportedMetadataObjectType(databaseName, objectType)
                     ? querySearchHits(databaseName, objectType, schemaName)
@@ -110,82 +111,6 @@ final class MetadataSearchCollector {
         }
     }
     
-    private List<TableSearchScope> queryTables(final String databaseName, final String schemaName) {
-        if (!schemaName.isEmpty()) {
-            return metadataQueryFacade.queryTables(databaseName, schemaName).stream().map(each -> new TableSearchScope(schemaName, each)).toList();
-        }
-        return metadataQueryFacade.querySchemas(databaseName).stream()
-                .flatMap(each -> metadataQueryFacade.queryTables(databaseName, each.getName()).stream().map(table -> new TableSearchScope(each.getName(), table))).toList();
-    }
-    
-    private List<TableSearchScope> queryViews(final String databaseName, final String schemaName) {
-        List<TableSearchScope> result = new LinkedList<>();
-        if (!schemaName.isEmpty()) {
-            metadataQueryFacade.queryViews(databaseName, schemaName).forEach(each -> result.add(new TableSearchScope(schemaName, each)));
-            return result;
-        }
-        for (ShardingSphereSchema each : metadataQueryFacade.querySchemas(databaseName)) {
-            metadataQueryFacade.queryViews(databaseName, each.getName()).forEach(view -> result.add(new TableSearchScope(each.getName(), view)));
-        }
-        return result;
-    }
-    
-    private List<MetadataSearchHit> queryColumnSearchHits(final String databaseName, final String schemaName) {
-        List<MetadataSearchHit> result = new LinkedList<>();
-        List<String> schemaNames = schemaName.isEmpty()
-                ? metadataQueryFacade.querySchemas(databaseName).stream().map(ShardingSphereSchema::getName).toList()
-                : List.of(schemaName);
-        for (String each : schemaNames) {
-            Map<String, TableType> relationTypes = createRelationTypes(databaseName, each);
-            for (MCPColumnMetadata column : metadataQueryFacade.querySchemaColumns(databaseName, each)) {
-                TableType relationType = relationTypes.get(column.getRelationName());
-                if (TableType.TABLE == relationType) {
-                    result.add(createColumnSearchHit(databaseName, each, column.getRelationName(), "", column));
-                } else if (TableType.VIEW == relationType) {
-                    result.add(createColumnSearchHit(databaseName, each, "", column.getRelationName(), column));
-                }
-            }
-        }
-        return result;
-    }
-    
-    private Map<String, TableType> createRelationTypes(final String databaseName, final String schemaName) {
-        Map<String, TableType> result = new LinkedHashMap<>();
-        metadataQueryFacade.queryTables(databaseName, schemaName).forEach(each -> result.put(each.getName(), TableType.TABLE));
-        metadataQueryFacade.queryViews(databaseName, schemaName).forEach(each -> result.put(each.getName(), TableType.VIEW));
-        return result;
-    }
-    
-    private List<MetadataSearchHit> queryIndexSearchHits(final String databaseName, final String schemaName) {
-        return queryTables(databaseName, schemaName).stream()
-                .flatMap(each -> metadataQueryFacade.queryIndexes(databaseName, each.schema, each.table.getName()).stream()
-                        .map(index -> createIndexSearchHit(databaseName, each.schema, each.table.getName(), index)))
-                .toList();
-    }
-    
-    private List<MetadataSearchHit> querySequenceSearchHits(final String databaseName, final String schemaName) {
-        if (!schemaName.isEmpty()) {
-            return metadataQueryFacade.querySequences(databaseName, schemaName).stream().map(each -> createSearchHit(databaseName, schemaName, each)).toList();
-        }
-        return metadataQueryFacade.querySchemas(databaseName).stream()
-                .flatMap(each -> metadataQueryFacade.querySequences(databaseName, each.getName()).stream().map(sequence -> createSearchHit(databaseName, each.getName(), sequence))).toList();
-    }
-    
-    private List<MetadataSearchHit> queryStorageUnitSearchHits(final String databaseName) {
-        List<MetadataSearchHit> result = new LinkedList<>();
-        for (Map<String, Object> each : governanceMetadataQueryService.queryStorageUnits(queryFacade, databaseName)) {
-            String storageUnitName = Objects.toString(each.get("name"), "");
-            if (!storageUnitName.isEmpty()) {
-                result.add(createSearchHit(databaseName, "", SupportedMCPMetadataObjectType.STORAGE_UNIT, "", "", storageUnitName));
-            }
-        }
-        return result;
-    }
-    
-    private MetadataSearchHit createSearchHit(final RuntimeDatabaseProfile databaseProfile) {
-        return createSearchHit(databaseProfile.getDatabase(), "", SupportedMCPMetadataObjectType.DATABASE, "", "", databaseProfile.getDatabase());
-    }
-    
     private MetadataSearchHit createSearchHit(final String database, final ShardingSphereSchema schema) {
         return createSearchHit(database, schema.getName(), SupportedMCPMetadataObjectType.SCHEMA, "", "", schema.getName());
     }
@@ -194,8 +119,11 @@ final class MetadataSearchCollector {
         return createSearchHit(database, schema, SupportedMCPMetadataObjectType.SEQUENCE, "", "", sequence.getSequence());
     }
     
-    private MetadataSearchHit createSearchHit(final String database, final String schema, final SupportedMCPMetadataObjectType objectType,
-                                              final String table, final String view, final String name) {
+    private MetadataSearchHit createSearchHit(final RuntimeDatabaseProfile databaseProfile) {
+        return createSearchHit(databaseProfile.getDatabase(), "", SupportedMCPMetadataObjectType.DATABASE, "", "", databaseProfile.getDatabase());
+    }
+    
+    private MetadataSearchHit createSearchHit(final String database, final String schema, final SupportedMCPMetadataObjectType objectType, final String table, final String view, final String name) {
         MetadataSearchResourceUriFactory.MetadataResourceUris resourceUris = resourceUriFactory.create(database, schema, objectType, table, view, name);
         return MetadataSearchHit.builder()
                 .database(database)
@@ -219,16 +147,90 @@ final class MetadataSearchCollector {
         return createSearchHit(database, table.schema, SupportedMCPMetadataObjectType.TABLE, table.table.getName(), "", table.table.getName());
     }
     
+    private List<TableSearchScope> queryViews(final String databaseName, final String schemaName) {
+        List<TableSearchScope> result = new LinkedList<>();
+        if (!schemaName.isEmpty()) {
+            metadataQueryFacade.queryViews(databaseName, schemaName).forEach(each -> result.add(new TableSearchScope(schemaName, each)));
+            return result;
+        }
+        for (ShardingSphereSchema each : metadataQueryFacade.querySchemas(databaseName)) {
+            metadataQueryFacade.queryViews(databaseName, each.getName()).forEach(view -> result.add(new TableSearchScope(each.getName(), view)));
+        }
+        return result;
+    }
+    
     private MetadataSearchHit createViewSearchHit(final String database, final TableSearchScope view) {
         return createSearchHit(database, view.schema, SupportedMCPMetadataObjectType.VIEW, "", view.table.getName(), view.table.getName());
+    }
+    
+    private List<MetadataSearchHit> queryColumnSearchHits(final String databaseName, final String schemaName) {
+        List<MetadataSearchHit> result = new LinkedList<>();
+        Collection<String> schemaNames = schemaName.isEmpty() ? metadataQueryFacade.querySchemas(databaseName).stream().map(ShardingSphereSchema::getName).toList() : List.of(schemaName);
+        for (String each : schemaNames) {
+            addColumnSearchHits(databaseName, each, result);
+        }
+        return result;
+    }
+    
+    private void addColumnSearchHits(final String databaseName, final String schemaName, final Collection<MetadataSearchHit> hits) {
+        Map<String, TableType> relationTypes = createRelationTypes(databaseName, schemaName);
+        for (MCPColumnMetadata each : metadataQueryFacade.querySchemaColumns(databaseName, schemaName)) {
+            TableType relationType = relationTypes.get(each.getRelationName());
+            if (TableType.TABLE == relationType) {
+                hits.add(createColumnSearchHit(databaseName, schemaName, each.getRelationName(), "", each));
+            } else if (TableType.VIEW == relationType) {
+                hits.add(createColumnSearchHit(databaseName, schemaName, "", each.getRelationName(), each));
+            }
+        }
+    }
+    
+    private Map<String, TableType> createRelationTypes(final String databaseName, final String schemaName) {
+        Map<String, TableType> result = new LinkedHashMap<>();
+        metadataQueryFacade.queryTables(databaseName, schemaName).forEach(each -> result.put(each.getName(), TableType.TABLE));
+        metadataQueryFacade.queryViews(databaseName, schemaName).forEach(each -> result.put(each.getName(), TableType.VIEW));
+        return result;
     }
     
     private MetadataSearchHit createColumnSearchHit(final String database, final String schema, final String table, final String view, final MCPColumnMetadata column) {
         return createSearchHit(database, schema, SupportedMCPMetadataObjectType.COLUMN, table, view, column.getName());
     }
     
+    private List<MetadataSearchHit> queryIndexSearchHits(final String databaseName, final String schemaName) {
+        return queryTables(databaseName, schemaName).stream()
+                .flatMap(each -> metadataQueryFacade.queryIndexes(databaseName, each.schema, each.table.getName()).stream()
+                        .map(index -> createIndexSearchHit(databaseName, each.schema, each.table.getName(), index)))
+                .toList();
+    }
+    
     private MetadataSearchHit createIndexSearchHit(final String database, final String schema, final String table, final ShardingSphereIndex index) {
         return createSearchHit(database, schema, SupportedMCPMetadataObjectType.INDEX, table, "", index.getName());
+    }
+    
+    private List<MetadataSearchHit> querySequenceSearchHits(final String databaseName, final String schemaName) {
+        if (!schemaName.isEmpty()) {
+            return metadataQueryFacade.querySequences(databaseName, schemaName).stream().map(each -> createSearchHit(databaseName, schemaName, each)).toList();
+        }
+        return metadataQueryFacade.querySchemas(databaseName).stream()
+                .flatMap(each -> metadataQueryFacade.querySequences(databaseName, each.getName()).stream().map(sequence -> createSearchHit(databaseName, each.getName(), sequence))).toList();
+    }
+    
+    private List<TableSearchScope> queryTables(final String databaseName, final String schemaName) {
+        if (!schemaName.isEmpty()) {
+            return metadataQueryFacade.queryTables(databaseName, schemaName).stream().map(each -> new TableSearchScope(schemaName, each)).toList();
+        }
+        return metadataQueryFacade.querySchemas(databaseName).stream()
+                .flatMap(each -> metadataQueryFacade.queryTables(databaseName, each.getName()).stream().map(table -> new TableSearchScope(each.getName(), table))).toList();
+    }
+    
+    private List<MetadataSearchHit> queryStorageUnitSearchHits(final String databaseName) {
+        List<MetadataSearchHit> result = new LinkedList<>();
+        for (Map<String, Object> each : governanceMetadataQueryService.queryStorageUnits(queryFacade, databaseName)) {
+            String storageUnitName = Objects.toString(each.get("name"), "");
+            if (!storageUnitName.isEmpty()) {
+                result.add(createSearchHit(databaseName, "", SupportedMCPMetadataObjectType.STORAGE_UNIT, "", "", storageUnitName));
+            }
+        }
+        return result;
     }
     
     @RequiredArgsConstructor(access = AccessLevel.PRIVATE)

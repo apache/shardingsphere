@@ -21,6 +21,9 @@ import lombok.Getter;
 import lombok.RequiredArgsConstructor;
 import org.apache.shardingsphere.infra.rule.ShardingSphereRule;
 
+/**
+ * Algorithm changed processor fixture rule.
+ */
 @RequiredArgsConstructor
 @Getter
 public final class AlgorithmChangedProcessorFixtureRule implements ShardingSphereRule {

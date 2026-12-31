@@ -43,8 +43,8 @@ import static org.mockito.Mockito.when;
 @ExtendWith(MockitoExtension.class)
 class DropDefaultShadowAlgorithmExecutorTest {
     
-    private final DropDefaultShadowAlgorithmExecutor executor = (DropDefaultShadowAlgorithmExecutor) TypedSPILoader.getService(
-            DatabaseRuleDefinitionExecutor.class, DropDefaultShadowAlgorithmStatement.class);
+    private final DropDefaultShadowAlgorithmExecutor executor = (DropDefaultShadowAlgorithmExecutor) TypedSPILoader.getService(DatabaseRuleDefinitionExecutor.class,
+            DropDefaultShadowAlgorithmStatement.class);
     
     @Mock
     private ShadowRuleConfiguration currentConfig;

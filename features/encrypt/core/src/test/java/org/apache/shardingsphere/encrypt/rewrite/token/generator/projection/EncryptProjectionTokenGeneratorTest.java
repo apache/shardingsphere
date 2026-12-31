@@ -190,8 +190,8 @@ class EncryptProjectionTokenGeneratorTest {
     
     @Test
     void assertGenerateSQLTokensWhenInsertSelectUsesActualColumnsForPhysicalTable() {
-        EncryptProjectionTokenGenerator actualGenerator = new EncryptProjectionTokenGenerator(
-                Collections.emptyList(), databaseType, mockEncryptRule(createEncryptColumnWithDerivedColumns()), identifierContext);
+        EncryptProjectionTokenGenerator actualGenerator = new EncryptProjectionTokenGenerator(Collections.emptyList(), databaseType, mockEncryptRule(createEncryptColumnWithDerivedColumns()),
+                identifierContext);
         SelectStatementContext sqlStatementContext = mockInsertSelectStatementContext(TableSourceType.PHYSICAL_TABLE, QuoteCharacter.QUOTE);
         Collection<SQLToken> actual = actualGenerator.generateSQLTokens(sqlStatementContext);
         assertThat(actual.size(), is(1));
@@ -204,8 +204,8 @@ class EncryptProjectionTokenGeneratorTest {
     
     @Test
     void assertGenerateSQLTokensWhenInsertSelectUsesDerivedColumnsForTemporaryTable() {
-        EncryptProjectionTokenGenerator actualGenerator = new EncryptProjectionTokenGenerator(
-                Collections.emptyList(), databaseType, mockEncryptRule(createEncryptColumnWithDerivedColumns()), identifierContext);
+        EncryptProjectionTokenGenerator actualGenerator = new EncryptProjectionTokenGenerator(Collections.emptyList(), databaseType, mockEncryptRule(createEncryptColumnWithDerivedColumns()),
+                identifierContext);
         SelectStatementContext sqlStatementContext = mockInsertSelectStatementContext(TableSourceType.TEMPORARY_TABLE, QuoteCharacter.BACK_QUOTE);
         Collection<SQLToken> actual = actualGenerator.generateSQLTokens(sqlStatementContext);
         assertThat(actual.size(), is(1));

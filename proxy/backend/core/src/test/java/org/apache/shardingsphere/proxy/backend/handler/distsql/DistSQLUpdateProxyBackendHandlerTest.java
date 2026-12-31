@@ -78,8 +78,7 @@ class DistSQLUpdateProxyBackendHandlerTest {
     void assertEmptyStorageUnit() {
         ResourceMetaData resourceMetaData = mock(ResourceMetaData.class);
         RuleMetaData ruleMetaData = mock(RuleMetaData.class);
-        ShardingSphereDatabase database = new ShardingSphereDatabase("foo_db", databaseType, resourceMetaData, ruleMetaData,
-                Collections.emptyList(), new ConfigurationProperties(new Properties()));
+        ShardingSphereDatabase database = new ShardingSphereDatabase("foo_db", databaseType, resourceMetaData, ruleMetaData, Collections.emptyList(), new ConfigurationProperties(new Properties()));
         when(contextManager.getDatabase("foo_db")).thenReturn(database);
         RefreshTableMetaDataStatement sqlStatement = new RefreshTableMetaDataStatement();
         DistSQLUpdateProxyBackendHandler backendHandler = new DistSQLUpdateProxyBackendHandler(sqlStatement, mockQueryContext(), mockConnectionSession(), contextManager);
@@ -93,8 +92,7 @@ class DistSQLUpdateProxyBackendHandlerTest {
         when(storageUnit.getStorageType()).thenReturn(databaseType);
         when(resourceMetaData.getStorageUnits()).thenReturn(Collections.singletonMap("ds_0", storageUnit));
         RuleMetaData ruleMetaData = mock(RuleMetaData.class);
-        ShardingSphereDatabase database = new ShardingSphereDatabase("foo_db", databaseType, resourceMetaData, ruleMetaData,
-                Collections.emptyList(), new ConfigurationProperties(new Properties()));
+        ShardingSphereDatabase database = new ShardingSphereDatabase("foo_db", databaseType, resourceMetaData, ruleMetaData, Collections.emptyList(), new ConfigurationProperties(new Properties()));
         when(contextManager.getDatabase("foo_db")).thenReturn(database);
         RefreshTableMetaDataStatement sqlStatement = new RefreshTableMetaDataStatement(new IdentifierValue("t_order"), "ds_1", null);
         DistSQLUpdateProxyBackendHandler backendHandler = new DistSQLUpdateProxyBackendHandler(sqlStatement, mockQueryContext(), mockConnectionSession(), contextManager);
@@ -108,8 +106,7 @@ class DistSQLUpdateProxyBackendHandlerTest {
         when(storageUnit.getStorageType()).thenReturn(databaseType);
         when(resourceMetaData.getStorageUnits()).thenReturn(Collections.singletonMap("ds_0", storageUnit));
         RuleMetaData ruleMetaData = mock(RuleMetaData.class);
-        ShardingSphereDatabase database = new ShardingSphereDatabase("foo_db", databaseType, resourceMetaData, ruleMetaData,
-                Collections.emptyList(), new ConfigurationProperties(new Properties()));
+        ShardingSphereDatabase database = new ShardingSphereDatabase("foo_db", databaseType, resourceMetaData, ruleMetaData, Collections.emptyList(), new ConfigurationProperties(new Properties()));
         when(contextManager.getDatabase("foo_db")).thenReturn(database);
         RefreshTableMetaDataStatement sqlStatement = new RefreshTableMetaDataStatement(new IdentifierValue("t_order"), "ds_0", new IdentifierValue("bar_db"));
         DistSQLUpdateProxyBackendHandler backendHandler = new DistSQLUpdateProxyBackendHandler(sqlStatement, mockQueryContext(), mockConnectionSession(), contextManager);
@@ -145,8 +142,7 @@ class DistSQLUpdateProxyBackendHandlerTest {
     
     @ParameterizedTest(name = "{0}")
     @MethodSource("provideLockClusterStatements")
-    void assertUpdateWithLockCluster(final String name, final LockClusterStatement sqlStatement,
-                                     final long expectedTimeoutMillis, final ShardingSphereState expectedState) throws SQLException {
+    void assertUpdateWithLockCluster(final String name, final LockClusterStatement sqlStatement, final long expectedTimeoutMillis, final ShardingSphereState expectedState) throws SQLException {
         when(contextManager.getComputeNodeInstanceContext().getModeConfiguration().isCluster()).thenReturn(true);
         when(contextManager.getStateContext().getState()).thenReturn(ShardingSphereState.OK);
         ExclusiveOperatorEngine exclusiveOperatorEngine = contextManager.getExclusiveOperatorEngine();

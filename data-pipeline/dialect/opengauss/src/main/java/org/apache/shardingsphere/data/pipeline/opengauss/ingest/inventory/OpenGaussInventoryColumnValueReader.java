@@ -42,7 +42,6 @@ public final class OpenGaussInventoryColumnValueReader implements DialectInvento
             return Optional.ofNullable(resultSet.getBigDecimal(columnIndex));
         }
         if (isBitType(metaData, columnIndex)) {
-            // openGauss JDBC driver can't parse bit(n) correctly when n > 1, so JDBC url already add bitToString, there just return string
             return Optional.ofNullable(resultSet.getString(columnIndex));
         }
         if (isBoolType(metaData, columnIndex)) {

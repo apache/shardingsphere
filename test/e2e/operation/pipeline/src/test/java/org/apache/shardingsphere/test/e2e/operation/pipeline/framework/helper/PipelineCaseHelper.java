@@ -35,6 +35,9 @@ import java.util.concurrent.ThreadLocalRandom;
 
 import static org.mockito.Mockito.mock;
 
+/**
+ * Utilities for pipeline test cases.
+ */
 @NoArgsConstructor(access = AccessLevel.PRIVATE)
 @Slf4j
 public final class PipelineCaseHelper {
@@ -68,12 +71,7 @@ public final class PipelineCaseHelper {
      * @return json string
      */
     public static String generateJsonString(final int length, final boolean useUnicodeCharacter) {
-        String value;
-        if (useUnicodeCharacter) {
-            value = Strings.repeat("{''中 } A'", Math.max(1, length / 10));
-        } else {
-            value = generateString(length);
-        }
+        String value = useUnicodeCharacter ? Strings.repeat("{''中 } A'", Math.max(1, length / 10)) : generateString(length);
         return JsonEngine.marshal(Collections.singletonMap("test", value));
     }
     

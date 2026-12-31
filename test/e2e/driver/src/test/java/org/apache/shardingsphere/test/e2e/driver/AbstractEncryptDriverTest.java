@@ -38,6 +38,9 @@ import java.util.Map.Entry;
 import java.util.Objects;
 import java.util.stream.Collectors;
 
+/**
+ * Base for JDBC encryption tests.
+ */
 public abstract class AbstractEncryptDriverTest extends AbstractDriverTest {
     
     private static ShardingSphereDataSource queryWithCipherDataSource;
@@ -55,13 +58,12 @@ public abstract class AbstractEncryptDriverTest extends AbstractDriverTest {
         queryWithCipherDataSource = (ShardingSphereDataSource) YamlShardingSphereDataSourceFactory.createDataSource(dataSource, getFile(CONFIG_FILE_WITH_QUERY_WITH_CIPHER));
     }
     
-    private static File getFile(final String fileName) {
-        return new File(Objects.requireNonNull(
-                Thread.currentThread().getContextClassLoader().getResource(fileName), String.format("File `%s` is not existed.", fileName)).getFile());
-    }
-    
     private static Map<String, DataSource> getDataSourceMap() {
         return getActualDataSources().entrySet().stream().filter(entry -> ACTUAL_DATA_SOURCE_NAMES.contains(entry.getKey())).collect(Collectors.toMap(Entry::getKey, Entry::getValue));
+    }
+    
+    private static File getFile(final String fileName) {
+        return new File(Objects.requireNonNull(Thread.currentThread().getContextClassLoader().getResource(fileName), String.format("File `%s` is not existed.", fileName)).getFile());
     }
     
     @BeforeEach

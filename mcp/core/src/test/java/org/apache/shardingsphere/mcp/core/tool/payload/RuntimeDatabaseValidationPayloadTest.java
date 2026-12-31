@@ -33,8 +33,8 @@ class RuntimeDatabaseValidationPayloadTest {
     
     @Test
     void assertReady() {
-        Map<String, Object> actual = RuntimeDatabaseValidationPayload.from(RuntimeDatabaseValidationResult.ready(
-                "logic_db", List.of(RuntimeDatabaseValidationCheckResult.passed("configuration", "Resolved the configured runtime database.")))).toPayload();
+        Map<String, Object> actual = RuntimeDatabaseValidationPayload.from(RuntimeDatabaseValidationResult.ready("logic_db",
+                List.of(RuntimeDatabaseValidationCheckResult.passed("configuration", "Resolved the configured runtime database.")))).toPayload();
         assertThat(actual, is(Map.of(
                 "response_mode", "validation",
                 "summary", "Runtime database `logic_db` passed validation.",
@@ -50,8 +50,8 @@ class RuntimeDatabaseValidationPayloadTest {
     
     @Test
     void assertFailed() {
-        Map<String, Object> actual = RuntimeDatabaseValidationPayload.from(RuntimeDatabaseValidationResult.failed(
-                "logic_db", List.of(RuntimeDatabaseValidationCheckResult.failed("configuration", "invalid_configuration", "Database is not configured.")),
+        Map<String, Object> actual = RuntimeDatabaseValidationPayload.from(RuntimeDatabaseValidationResult.failed("logic_db",
+                List.of(RuntimeDatabaseValidationCheckResult.failed("configuration", "invalid_configuration", "Database is not configured.")),
                 RuntimeDatabaseConnectionException.CATEGORY_INVALID_CONFIGURATION)).toPayload();
         assertThat(actual.get("summary"), is("Runtime database `logic_db` failed validation with category `invalid_configuration`."));
         assertThat(actual.get("status"), is("failed"));
@@ -66,8 +66,8 @@ class RuntimeDatabaseValidationPayloadTest {
     
     @Test
     void assertFailedWithoutDatabase() {
-        Map<String, Object> actual = RuntimeDatabaseValidationPayload.from(RuntimeDatabaseValidationResult.failed(
-                "", List.of(RuntimeDatabaseValidationCheckResult.failed("configuration", "invalid_configuration", "Database is required.")),
+        Map<String, Object> actual = RuntimeDatabaseValidationPayload.from(RuntimeDatabaseValidationResult.failed("",
+                List.of(RuntimeDatabaseValidationCheckResult.failed("configuration", "invalid_configuration", "Database is required.")),
                 RuntimeDatabaseConnectionException.CATEGORY_INVALID_CONFIGURATION)).toPayload();
         assertThat(actual.get("database"), is(""));
         assertFalse(((Map<?, ?>) actual.get("recovery")).containsKey("database"));
@@ -75,8 +75,8 @@ class RuntimeDatabaseValidationPayloadTest {
     
     @Test
     void assertStablePayload() {
-        RuntimeDatabaseValidationPayload response = RuntimeDatabaseValidationPayload.from(RuntimeDatabaseValidationResult.failed(
-                "logic_db", List.of(RuntimeDatabaseValidationCheckResult.failed("database_visibility", "database_not_visible", "Database is not visible.")),
+        RuntimeDatabaseValidationPayload response = RuntimeDatabaseValidationPayload.from(RuntimeDatabaseValidationResult.failed("logic_db",
+                List.of(RuntimeDatabaseValidationCheckResult.failed("database_visibility", "database_not_visible", "Database is not visible.")),
                 RuntimeDatabaseConnectionException.CATEGORY_DATABASE_NOT_VISIBLE));
         Map<String, Object> actual = response.toPayload();
         assertThat(response.toPayload(), is(actual));

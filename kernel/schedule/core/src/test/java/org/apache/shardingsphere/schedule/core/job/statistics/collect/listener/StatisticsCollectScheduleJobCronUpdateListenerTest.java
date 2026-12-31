@@ -28,7 +28,6 @@ import static org.hamcrest.Matchers.is;
 import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.mockConstruction;
-import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 
 @ExtendWith(MockitoExtension.class)
@@ -40,7 +39,7 @@ class StatisticsCollectScheduleJobCronUpdateListenerTest {
             StatisticsCollectScheduleJobCronUpdateListener listener = new StatisticsCollectScheduleJobCronUpdateListener();
             listener.updated();
             assertThat(mocked.constructed().size(), is(1));
-            verify(mocked.constructed().get(0), times(1)).updateJobConfiguration();
+            verify(mocked.constructed().get(0)).updateJobConfiguration();
         }
     }
     
@@ -52,7 +51,7 @@ class StatisticsCollectScheduleJobCronUpdateListenerTest {
             StatisticsCollectScheduleJobCronUpdateListener listener = new StatisticsCollectScheduleJobCronUpdateListener();
             assertDoesNotThrow(listener::updated);
             assertThat(mocked.constructed().size(), is(1));
-            verify(mocked.constructed().get(0), times(1)).updateJobConfiguration();
+            verify(mocked.constructed().get(0)).updateJobConfiguration();
         }
     }
 }

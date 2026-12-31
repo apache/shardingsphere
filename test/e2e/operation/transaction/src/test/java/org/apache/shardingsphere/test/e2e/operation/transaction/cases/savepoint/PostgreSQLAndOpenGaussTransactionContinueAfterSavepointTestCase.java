@@ -62,12 +62,16 @@ public final class PostgreSQLAndOpenGaussTransactionContinueAfterSavepointTestCa
     
     private void executeStatementFailureAndContinue(final Connection connection, final Savepoint savepoint) throws SQLException {
         executeUpdateWithLog(connection, "UPDATE account SET balance = 100 WHERE id = 1");
-        SQLException duplicatedKeyException = assertThrows(SQLException.class,
-                () -> executeUpdateWithLog(connection, "INSERT INTO account (id, balance, transaction_id) VALUES (1, 11, 11)"));
+        SQLException duplicatedKeyException = assertThrows(SQLException.class, () -> executeUpdateWithLog(connection, "INSERT INTO account (id, balance, transaction_id) VALUES (1, 11, 11)"));
         assertThat(duplicatedKeyException.getSQLState(), is("23505"));
         assertTransactionAborted(connection, "INSERT INTO account (id, balance, transaction_id) VALUES (2, 2, 2)");
         connection.rollback(savepoint);
         executeUpdateWithLog(connection, "INSERT INTO account (id, balance, transaction_id) VALUES (2, 2, 2)");
+    }
+    
+    private void assertTransactionAborted(final Connection connection, final String sql) {
+        SQLException actualException = assertThrows(SQLException.class, () -> executeUpdateWithLog(connection, sql));
+        assertThat(actualException.getClass(), is(SQLFeatureNotSupportedException.class));
     }
     
     private void assertContinueWithPreparedStatement() throws SQLException {
@@ -94,22 +98,17 @@ public final class PostgreSQLAndOpenGaussTransactionContinueAfterSavepointTestCa
         insertStatement.executeUpdate();
     }
     
+    private void setAccount(final PreparedStatement insertStatement, final int id, final int balance) throws SQLException {
+        insertStatement.setInt(1, id);
+        insertStatement.setInt(2, balance);
+        insertStatement.setInt(3, id);
+    }
+    
     private void prepareAccount() throws SQLException {
         try (Connection connection = getDataSource().getConnection()) {
             executeWithLog(connection, "DELETE FROM account");
             executeWithLog(connection, "INSERT INTO account (id, balance, transaction_id) VALUES (1, 1, 1)");
         }
-    }
-    
-    private void assertTransactionAborted(final Connection connection, final String sql) {
-        SQLException actualException = assertThrows(SQLException.class, () -> executeUpdateWithLog(connection, sql));
-        assertThat(actualException.getClass(), is(SQLFeatureNotSupportedException.class));
-    }
-    
-    private void setAccount(final PreparedStatement insertStatement, final int id, final int balance) throws SQLException {
-        insertStatement.setInt(1, id);
-        insertStatement.setInt(2, balance);
-        insertStatement.setInt(3, id);
     }
     
     private void assertCommittedBalances() throws SQLException {

@@ -63,8 +63,8 @@ public final class SQLStatementContextExtractor {
      * @param currentDatabaseName current database name
      * @return data-modifying statement base contexts
      */
-    public static Collection<SQLStatementContext> createDataModificationBaseContexts(final Collection<CommonTableExpressionSegment> segments,
-                                                                                     final ShardingSphereMetaData metaData, final String currentDatabaseName) {
+    public static Collection<SQLStatementContext> createDataModificationBaseContexts(final Collection<CommonTableExpressionSegment> segments, final ShardingSphereMetaData metaData,
+                                                                                     final String currentDatabaseName) {
         Collection<SQLStatementContext> result = Collections.emptyList();
         for (CommonTableExpressionSegment each : segments) {
             if (null != each.getDataModification()) {
@@ -93,9 +93,7 @@ public final class SQLStatementContextExtractor {
         if (sqlStatementContext instanceof UpdateStatementContext) {
             return ((UpdateStatementContext) sqlStatementContext).getBaseContext().getDataModificationBaseContexts();
         }
-        return sqlStatementContext instanceof DeleteStatementContext
-                ? ((DeleteStatementContext) sqlStatementContext).getBaseContext().getDataModificationBaseContexts()
-                : Collections.emptyList();
+        return sqlStatementContext instanceof DeleteStatementContext ? ((DeleteStatementContext) sqlStatementContext).getBaseContext().getDataModificationBaseContexts() : Collections.emptyList();
     }
     
     /**
@@ -106,9 +104,9 @@ public final class SQLStatementContextExtractor {
      * @return table names
      */
     public static Collection<String> getTableNames(final ShardingSphereDatabase database, final SQLStatementContext sqlStatementContext) {
-        Collection<String> tableNames = sqlStatementContext.getTablesContext().getTableNames();
-        if (!tableNames.isEmpty()) {
-            return tableNames;
+        Collection<String> result = sqlStatementContext.getTablesContext().getTableNames();
+        if (!result.isEmpty()) {
+            return result;
         }
         return sqlStatementContext.getSqlStatement().getAttributes().findAttribute(IndexSQLStatementAttribute.class)
                 .map(optional -> getTableNames(database, optional.getIndexes())).orElse(Collections.emptyList());

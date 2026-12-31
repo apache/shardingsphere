@@ -27,7 +27,7 @@ import java.util.List;
  */
 @RequiredArgsConstructor
 @Getter
-public class SQLTranslatorContext {
+public final class SQLTranslatorContext {
     
     private final String sql;
     

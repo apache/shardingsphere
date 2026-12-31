@@ -74,10 +74,7 @@ public final class MockSeataServer {
                     
                     @Override
                     public void initChannel(final SocketChannel socketChannel) {
-                        socketChannel.pipeline()
-                                .addLast(new ProtocolDecoderV1())
-                                .addLast(new ProtocolEncoderV1())
-                                .addLast(messageHandler);
+                        socketChannel.pipeline().addLast(new ProtocolDecoderV1()).addLast(new ProtocolEncoderV1()).addLast(messageHandler);
                     }
                 });
         ChannelFuture future = bootstrap.bind(port).sync();

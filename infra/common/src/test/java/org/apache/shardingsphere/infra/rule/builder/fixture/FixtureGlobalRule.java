@@ -22,6 +22,9 @@ import org.apache.shardingsphere.infra.rule.scope.GlobalRule;
 
 import static org.mockito.Mockito.mock;
 
+/**
+ * Global rule fixture.
+ */
 public final class FixtureGlobalRule implements GlobalRule {
     
     @Override

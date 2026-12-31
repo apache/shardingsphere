@@ -68,7 +68,7 @@ public final class MaskAlgorithmPropertiesChecker {
         try {
             int integerValue = Integer.parseInt(props.getProperty(propKey));
             ShardingSpherePreconditions.checkState(integerValue > 0, () -> new AlgorithmInitializationException(algorithm, "%s must be a positive integer.", propKey));
-        } catch (final NumberFormatException ex) {
+        } catch (final NumberFormatException ignored) {
             throw new AlgorithmInitializationException(algorithm, "%s must be a valid integer number", propKey);
         }
     }
@@ -86,7 +86,7 @@ public final class MaskAlgorithmPropertiesChecker {
         try {
             int integerValue = Integer.parseInt(props.getProperty(propKey));
             ShardingSpherePreconditions.checkState(integerValue >= 0, () -> new AlgorithmInitializationException(algorithm, "%s must be a not negative integer.", propKey));
-        } catch (final NumberFormatException ex) {
+        } catch (final NumberFormatException ignored) {
             throw new AlgorithmInitializationException(algorithm, "%s must be a valid integer number", propKey);
         }
     }

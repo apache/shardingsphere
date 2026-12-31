@@ -109,10 +109,8 @@ public final class WorkflowPlanningSupport {
      * @param <T> request type
      * @return prepared request
      */
-    public <T extends WorkflowRequest> T prepareSnapshot(final WorkflowContextSnapshot snapshot, final WorkflowKind workflowKind, final T request,
-                                                         final RuleWorkflowFeatureData featureData,
-                                                         final ClarifiedIntent clarifiedIntent, final String summary,
-                                                         final List<String> interactionSteps, final List<String> validationLayers) {
+    public <T extends WorkflowRequest> T prepareSnapshot(final WorkflowContextSnapshot snapshot, final WorkflowKind workflowKind, final T request, final RuleWorkflowFeatureData featureData,
+                                                         final ClarifiedIntent clarifiedIntent, final String summary, final List<String> interactionSteps, final List<String> validationLayers) {
         WorkflowKind existingWorkflowKind = snapshot.getWorkflowKind();
         ShardingSpherePreconditions.checkState(null == existingWorkflowKind || existingWorkflowKind.equals(workflowKind),
                 () -> new MCPInvalidRequestException(String.format("plan_id `%s` belongs to workflow kind `%s`; call the matching planning tool or omit plan_id to start `%s`.",
@@ -147,8 +145,7 @@ public final class WorkflowPlanningSupport {
      * @param snapshot workflow snapshot
      * @return whether lifecycle state is valid
      */
-    public boolean ensureLifecycleState(final String ruleLabel, final ClarifiedIntent clarifiedIntent,
-                                        final boolean ruleExists, final WorkflowContextSnapshot snapshot) {
+    public boolean ensureLifecycleState(final String ruleLabel, final ClarifiedIntent clarifiedIntent, final boolean ruleExists, final WorkflowContextSnapshot snapshot) {
         String actualOperationType = clarifiedIntent.getOperationType().toLowerCase(Locale.ENGLISH);
         if (WorkflowLifecycle.OPERATION_CREATE.equals(actualOperationType) && ruleExists) {
             snapshot.getIssues().add(new WorkflowIssue(WorkflowIssueCode.RULE_STATE_MISMATCH, "error", WorkflowLifecycle.STEP_DISCOVERING,
@@ -187,15 +184,13 @@ public final class WorkflowPlanningSupport {
             }
             clarifiedIntent.getClarificationMessages().add("Please provide operation_type.");
             snapshot.getIssues().add(new WorkflowIssue(WorkflowIssueCode.RULE_INPUT_REQUIRED, "error", WorkflowLifecycle.STEP_INTAKING,
-                    "Workflow operation type is required when natural_language_intent is provided.",
-                    String.format("Provide operation_type as one of: %s.", String.join(", ", supportedOperationTypes)), true,
-                    Map.of("missing_inputs", List.of(WorkflowFieldNames.OPERATION_TYPE), "supported_operation_types", supportedOperationTypes)));
+                    "Workflow operation type is required when natural_language_intent is provided.", String.format("Provide operation_type as one of: %s.", String.join(", ", supportedOperationTypes)),
+                    true, Map.of("missing_inputs", List.of(WorkflowFieldNames.OPERATION_TYPE), "supported_operation_types", supportedOperationTypes)));
             snapshot.setStatus(WorkflowLifecycle.STATUS_CLARIFYING);
             return false;
         }
-        snapshot.getIssues().add(new WorkflowIssue(WorkflowIssueCode.WORKFLOW_STATUS_INVALID, "error", WorkflowLifecycle.STEP_INTAKING,
-                "Unsupported workflow operation type.", String.format("Use one of: %s.", String.join(", ", supportedOperationTypes)), false,
-                Map.of("supported_operation_types", supportedOperationTypes)));
+        snapshot.getIssues().add(new WorkflowIssue(WorkflowIssueCode.WORKFLOW_STATUS_INVALID, "error", WorkflowLifecycle.STEP_INTAKING, "Unsupported workflow operation type.",
+                String.format("Use one of: %s.", String.join(", ", supportedOperationTypes)), false, Map.of("supported_operation_types", supportedOperationTypes)));
         clarifiedIntent.getInferredValues().remove(WorkflowFieldNames.OPERATION_TYPE);
         clarifiedIntent.setOperationType("");
         if (null != snapshot.getRequest()) {
@@ -238,8 +233,7 @@ public final class WorkflowPlanningSupport {
      * @param issueStage issue stage
      * @return whether all identifiers are supported
      */
-    public boolean ensureSupportedIdentifiers(final String fieldName, final Collection<String> identifiers, final WorkflowContextSnapshot snapshot,
-                                              final String issueStage) {
+    public boolean ensureSupportedIdentifiers(final String fieldName, final Collection<String> identifiers, final WorkflowContextSnapshot snapshot, final String issueStage) {
         return contextValidator.ensureSupportedIdentifiers(fieldName, identifiers, snapshot, issueStage);
     }
     
@@ -252,8 +246,7 @@ public final class WorkflowPlanningSupport {
      * @param issueStage issue stage
      * @return whether all present identifiers are supported
      */
-    public boolean ensureOptionalSupportedIdentifiers(final String fieldName, final Collection<String> identifiers, final WorkflowContextSnapshot snapshot,
-                                                      final String issueStage) {
+    public boolean ensureOptionalSupportedIdentifiers(final String fieldName, final Collection<String> identifiers, final WorkflowContextSnapshot snapshot, final String issueStage) {
         return contextValidator.ensureOptionalSupportedIdentifiers(fieldName, identifiers, snapshot, issueStage);
     }
     

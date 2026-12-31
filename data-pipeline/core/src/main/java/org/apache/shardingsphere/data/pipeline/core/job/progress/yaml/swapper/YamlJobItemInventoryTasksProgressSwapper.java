@@ -54,14 +54,11 @@ public final class YamlJobItemInventoryTasksProgressSwapper {
     }
     
     private String[] getFinished(final JobItemInventoryTasksProgress progress) {
-        return progress.getProgresses().entrySet().stream()
-                .filter(entry -> entry.getValue().getPosition() instanceof IngestFinishedPosition)
-                .map(Entry::getKey).toArray(String[]::new);
+        return progress.getProgresses().entrySet().stream().filter(entry -> entry.getValue().getPosition() instanceof IngestFinishedPosition).map(Entry::getKey).toArray(String[]::new);
     }
     
     private Map<String, String> getUnfinished(final JobItemInventoryTasksProgress progress) {
-        return progress.getProgresses().entrySet().stream()
-                .filter(entry -> !(entry.getValue().getPosition() instanceof IngestFinishedPosition))
+        return progress.getProgresses().entrySet().stream().filter(entry -> !(entry.getValue().getPosition() instanceof IngestFinishedPosition))
                 .collect(Collectors.toMap(Entry::getKey, entry -> entry.getValue().getPosition().toString()));
     }
     
@@ -82,7 +79,6 @@ public final class YamlJobItemInventoryTasksProgressSwapper {
     }
     
     private Function<Entry<String, String>, InventoryTaskProgress> getInventoryTaskProgressFunction() {
-        return entry -> new InventoryTaskProgress(
-                Strings.isNullOrEmpty(entry.getValue()) ? new IngestPlaceholderPosition() : UniqueKeyIngestPosition.decode(entry.getValue()));
+        return entry -> new InventoryTaskProgress(Strings.isNullOrEmpty(entry.getValue()) ? new IngestPlaceholderPosition() : UniqueKeyIngestPosition.decode(entry.getValue()));
     }
 }

@@ -132,6 +132,17 @@ public final class ShadowRuleWorkflowRequest extends WorkflowRequest {
         return result;
     }
     
+    private static ShadowRuleWorkflowRequest copyPreviousRequest(final WorkflowRequest previousRequest) {
+        if (previousRequest instanceof ShadowRuleWorkflowRequest request) {
+            return request.copy();
+        }
+        ShadowRuleWorkflowRequest result = new ShadowRuleWorkflowRequest();
+        if (null != previousRequest) {
+            copyFieldsTo(previousRequest, result);
+        }
+        return result;
+    }
+    
     private void overlayFeatureFieldsTo(final ShadowRuleWorkflowRequest target) {
         if (!ruleName.isEmpty()) {
             target.setRuleName(ruleName);
@@ -149,16 +160,5 @@ public final class ShadowRuleWorkflowRequest extends WorkflowRequest {
             target.setAlgorithmType(algorithmType);
         }
         target.algorithmProperties.putAll(algorithmProperties);
-    }
-    
-    private static ShadowRuleWorkflowRequest copyPreviousRequest(final WorkflowRequest previousRequest) {
-        if (previousRequest instanceof ShadowRuleWorkflowRequest request) {
-            return request.copy();
-        }
-        ShadowRuleWorkflowRequest result = new ShadowRuleWorkflowRequest();
-        if (null != previousRequest) {
-            copyFieldsTo(previousRequest, result);
-        }
-        return result;
     }
 }

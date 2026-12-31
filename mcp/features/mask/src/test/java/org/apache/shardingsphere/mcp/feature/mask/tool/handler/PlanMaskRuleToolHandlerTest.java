@@ -37,6 +37,7 @@ import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 import org.mockito.MockedConstruction;
 
+import java.util.Collection;
 import java.util.List;
 import java.util.Map;
 
@@ -60,11 +61,7 @@ class PlanMaskRuleToolHandlerTest {
             MaskWorkflowPlanningService planningService = mockedConstruction.constructed().getFirst();
             when(planningService.plan(any(), any(), any(), any())).thenReturn(createSnapshot("plan-1", "planned"));
             WorkflowContextFixture fixture = createWorkflowContextFixture();
-            MCPSuccessPayload actual = handler.handle(fixture.requestContext, Map.of(
-                    "database", "logic_db",
-                    "table", "orders",
-                    "column", "phone",
-                    "algorithm_type", "KEEP_FIRST_N_LAST_M"));
+            MCPSuccessPayload actual = handler.handle(fixture.requestContext, Map.of("database", "logic_db", "table", "orders", "column", "phone", "algorithm_type", "KEEP_FIRST_N_LAST_M"));
             assertThat(actual.toPayload().get("plan_id"), is("plan-1"));
             ArgumentCaptor<WorkflowRequest> requestCaptor = ArgumentCaptor.forClass(WorkflowRequest.class);
             verify(planningService).plan(eq(fixture.workflowSessionContext), eq(fixture.metadataQueryFacade), eq(fixture.queryFacade), requestCaptor.capture());
@@ -78,15 +75,12 @@ class PlanMaskRuleToolHandlerTest {
         try (MockedConstruction<MaskWorkflowPlanningService> mockedConstruction = mockConstruction(MaskWorkflowPlanningService.class)) {
             PlanMaskRuleToolHandler handler = new PlanMaskRuleToolHandler();
             when(mockedConstruction.constructed().getFirst().plan(any(), any(), any(), any())).thenReturn(createDetailedSnapshot());
-            MCPSuccessPayload actual = handler.handle(createWorkflowContextFixture().requestContext, Map.of(
-                    "database", "logic_db",
-                    "table", "orders",
-                    "column", "phone"));
+            MCPSuccessPayload actual = handler.handle(createWorkflowContextFixture().requestContext, Map.of("database", "logic_db", "table", "orders", "column", "phone"));
             Map<String, Object> actualPayload = actual.toPayload();
             assertThat(((Map<?, ?>) ((Map<?, ?>) actualPayload.get("masked_property_preview")).get("primary")).get("first-n"), is("3"));
             assertTrue(String.valueOf(((Map<?, ?>) ((List<?>) actualPayload.get("distsql_artifacts")).getFirst()).get("sql")).contains("keep_first_n_last_m"));
             List<?> actualResourcesToRead = (List<?>) actualPayload.get("resources_to_read");
-            List<String> actualResourceUris = extractResourceUris(actualResourcesToRead);
+            Collection<String> actualResourceUris = extractResourceUris(actualResourcesToRead);
             assertTrue(actualResourceUris.contains("shardingsphere://features/mask/algorithms"));
             assertTrue(actualResourceUris.contains("shardingsphere://features/mask/databases/logic_db/rules"));
             assertTrue(actualResourceUris.contains("shardingsphere://features/mask/databases/logic_db/tables/orders/rules"));
@@ -100,6 +94,22 @@ class PlanMaskRuleToolHandlerTest {
             assertThat(((Map<?, ?>) actualNextAction.get("arguments")).get("plan_id"), is("plan-1"));
             assertThat(((Map<?, ?>) actualNextAction.get("arguments")).get("execution_mode"), is("preview"));
         }
+    }
+    
+    private WorkflowContextSnapshot createDetailedSnapshot() {
+        WorkflowRequest request = new WorkflowRequest();
+        request.setDatabase("logic_db");
+        request.setSchema("public");
+        request.setTable("orders");
+        request.getPrimaryAlgorithmProperties().put("first-n", "3");
+        request.getPrimaryAlgorithmProperties().put("last-m", "2");
+        request.getPrimaryAlgorithmProperties().put("replace-char", "*");
+        WorkflowContextSnapshot result = createSnapshot("plan-1", "planned");
+        result.setRequest(request);
+        result.getPropertyRequirements().add(new AlgorithmPropertyRequirement("primary", "first-n", true, false, "from", ""));
+        result.getRuleArtifacts().add(new RuleArtifact("create", "CREATE MASK RULE `orders` (TYPE(NAME='keep_first_n_last_m'))"));
+        result.setInteractionPlan(createInteractionPlan());
+        return result;
     }
     
     @Test
@@ -134,22 +144,6 @@ class PlanMaskRuleToolHandlerTest {
         result.setStatus(status);
         result.setRequest(new WorkflowRequest());
         result.setClarifiedIntent(new ClarifiedIntent());
-        result.setInteractionPlan(createInteractionPlan());
-        return result;
-    }
-    
-    private WorkflowContextSnapshot createDetailedSnapshot() {
-        WorkflowRequest request = new WorkflowRequest();
-        request.setDatabase("logic_db");
-        request.setSchema("public");
-        request.setTable("orders");
-        request.getPrimaryAlgorithmProperties().put("first-n", "3");
-        request.getPrimaryAlgorithmProperties().put("last-m", "2");
-        request.getPrimaryAlgorithmProperties().put("replace-char", "*");
-        WorkflowContextSnapshot result = createSnapshot("plan-1", "planned");
-        result.setRequest(request);
-        result.getPropertyRequirements().add(new AlgorithmPropertyRequirement("primary", "first-n", true, false, "from", ""));
-        result.getRuleArtifacts().add(new RuleArtifact("create", "CREATE MASK RULE `orders` (TYPE(NAME='keep_first_n_last_m'))"));
         result.setInteractionPlan(createInteractionPlan());
         return result;
     }

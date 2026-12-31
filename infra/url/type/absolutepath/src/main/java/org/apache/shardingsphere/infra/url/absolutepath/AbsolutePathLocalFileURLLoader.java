@@ -38,8 +38,8 @@ public final class AbsolutePathLocalFileURLLoader implements ShardingSphereLocal
         return Files.readAllLines(getAbsoluteFile(configSubject).toPath(), StandardCharsets.UTF_8).stream().collect(Collectors.joining(System.lineSeparator()));
     }
     
-    private File getAbsoluteFile(final String configurationSubject) {
-        return new File(configurationSubject);
+    private File getAbsoluteFile(final String configSubject) {
+        return new File(configSubject);
     }
     
     @Override

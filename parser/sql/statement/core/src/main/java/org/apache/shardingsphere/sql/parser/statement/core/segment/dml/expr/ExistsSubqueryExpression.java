@@ -27,7 +27,7 @@ import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.expr.subq
  */
 @RequiredArgsConstructor
 @Getter
-public class ExistsSubqueryExpression implements ExpressionSegment {
+public final class ExistsSubqueryExpression implements ExpressionSegment {
     
     private final int startIndex;
     

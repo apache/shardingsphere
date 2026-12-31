@@ -65,7 +65,7 @@ class WorkflowContextSnapshotTest {
     }
     
     @Test
-    void assertClearPlanningStateRemovesTransientArtifacts() {
+    void assertClearPlanningState() {
         WorkflowContextSnapshot snapshot = createSnapshot();
         RuleWorkflowFeatureData featureData = snapshot.getFeatureData();
         assertThat(snapshot.getFeatureData(), is(featureData));

@@ -86,8 +86,7 @@ public final class E2ETestParameterGenerator {
         return result;
     }
     
-    private Collection<AssertionTestParameter> getAssertionTestParameter(final SQLE2ETestCaseContext testCaseContext,
-                                                                         final DatabaseType databaseType, final SQLCommandType sqlCommandType) {
+    private Collection<AssertionTestParameter> getAssertionTestParameter(final SQLE2ETestCaseContext testCaseContext, final DatabaseType databaseType, final SQLCommandType sqlCommandType) {
         Collection<AssertionTestParameter> result = new LinkedList<>();
         for (SQLExecuteType each : SQLExecuteType.values()) {
             if (!sqlCommandType.isLiteralOnly() || SQLExecuteType.LITERAL == each) {
@@ -97,8 +96,8 @@ public final class E2ETestParameterGenerator {
         return result;
     }
     
-    private Collection<AssertionTestParameter> getAssertionTestParameter(final SQLE2ETestCaseContext testCaseContext,
-                                                                         final DatabaseType databaseType, final SQLExecuteType sqlExecuteType, final SQLCommandType sqlCommandType) {
+    private Collection<AssertionTestParameter> getAssertionTestParameter(final SQLE2ETestCaseContext testCaseContext, final DatabaseType databaseType, final SQLExecuteType sqlExecuteType,
+                                                                         final SQLCommandType sqlCommandType) {
         Collection<AssertionTestParameter> result = new LinkedList<>();
         for (SQLE2ETestCaseAssertion each : testCaseContext.getTestCase().getAssertions()) {
             result.addAll(getAssertionTestParameter(testCaseContext, databaseType, sqlExecuteType, each, sqlCommandType));
@@ -106,8 +105,7 @@ public final class E2ETestParameterGenerator {
         return result;
     }
     
-    private Collection<AssertionTestParameter> getAssertionTestParameter(final SQLE2ETestCaseContext testCaseContext,
-                                                                         final DatabaseType databaseType, final SQLExecuteType sqlExecuteType,
+    private Collection<AssertionTestParameter> getAssertionTestParameter(final SQLE2ETestCaseContext testCaseContext, final DatabaseType databaseType, final SQLExecuteType sqlExecuteType,
                                                                          final SQLE2ETestCaseAssertion assertion, final SQLCommandType sqlCommandType) {
         Collection<AssertionTestParameter> result = new LinkedList<>();
         for (String each : getEnvAdapters(testCaseContext.getTestCase().getAdapters())) {
@@ -118,9 +116,8 @@ public final class E2ETestParameterGenerator {
         return result;
     }
     
-    private Collection<AssertionTestParameter> getAssertionTestParameter(final SQLE2ETestCaseContext testCaseContext, final SQLE2ETestCaseAssertion assertion,
-                                                                         final String adapter, final DatabaseType databaseType,
-                                                                         final SQLExecuteType sqlExecuteType, final SQLCommandType sqlCommandType) {
+    private Collection<AssertionTestParameter> getAssertionTestParameter(final SQLE2ETestCaseContext testCaseContext, final SQLE2ETestCaseAssertion assertion, final String adapter,
+                                                                         final DatabaseType databaseType, final SQLExecuteType sqlExecuteType, final SQLCommandType sqlCommandType) {
         Collection<String> scenarios = getScenarios(testCaseContext.getTestCase().getScenarioTypes());
         return envScenarios.stream().filter(each -> filterScenarios(each, scenarios, sqlCommandType.getSqlStatementClass()))
                 .map(each -> new AssertionTestParameter(testCaseContext, assertion, adapter, each, mode, databaseType, sqlExecuteType, sqlCommandType)).collect(Collectors.toList());
@@ -139,10 +136,10 @@ public final class E2ETestParameterGenerator {
     }
     
     private boolean filterScenarios(final String scenario, final Collection<String> scenarios, final Class<? extends SQLStatement> sqlStatementClass) {
-        if (sqlStatementClass == RALStatement.class) {
+        if (RALStatement.class == sqlStatementClass) {
             return "empty_rules".equals(scenario);
         }
-        if (sqlStatementClass == RDLStatement.class) {
+        if (RDLStatement.class == sqlStatementClass) {
             return scenarios.isEmpty() ? "distsql_rdl".equals(scenario) : scenarios.contains(scenario);
         }
         if ("distsql_rdl".equals(scenario) || "distsql_rdl_empty".equals(scenario)) {
@@ -189,8 +186,7 @@ public final class E2ETestParameterGenerator {
         return result;
     }
     
-    private Collection<E2ETestParameter> getCaseTestParameter(final SQLE2ETestCaseContext testCaseContext, final String adapter,
-                                                              final DatabaseType databaseType, final SQLCommandType sqlCommandType) {
+    private Collection<E2ETestParameter> getCaseTestParameter(final SQLE2ETestCaseContext testCaseContext, final String adapter, final DatabaseType databaseType, final SQLCommandType sqlCommandType) {
         if (null != testCaseContext.getTestCase().getAdapters() && !testCaseContext.getTestCase().getAdapters().contains(adapter)) {
             return Collections.emptyList();
         }

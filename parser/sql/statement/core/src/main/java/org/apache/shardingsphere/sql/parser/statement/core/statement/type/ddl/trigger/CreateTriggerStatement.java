@@ -29,6 +29,7 @@ import org.apache.shardingsphere.sql.parser.statement.core.segment.procedure.Pro
 import org.apache.shardingsphere.sql.parser.statement.core.segment.procedure.ProcedureCallNameSegment;
 import org.apache.shardingsphere.sql.parser.statement.core.segment.procedure.SQLStatementSegment;
 import org.apache.shardingsphere.sql.parser.statement.core.statement.attribute.SQLStatementAttributes;
+import org.apache.shardingsphere.sql.parser.statement.core.statement.attribute.type.PackageTypeNamesSQLStatementAttribute;
 import org.apache.shardingsphere.sql.parser.statement.core.statement.attribute.type.ProcedureCallNamesSQLStatementAttribute;
 import org.apache.shardingsphere.sql.parser.statement.core.statement.attribute.type.TableSQLStatementAttribute;
 import org.apache.shardingsphere.sql.parser.statement.core.statement.type.ddl.DDLStatement;
@@ -64,9 +65,12 @@ public final class CreateTriggerStatement extends DDLStatement {
     
     private final Collection<ColumnSegment> triggerPseudoColumns = new LinkedList<>();
     
+    private final Collection<ColumnSegment> updateColumns = new LinkedList<>();
+    
     private int disableClauseStartIndex = -1;
     
-    private final SQLStatementAttributes attributes = new SQLStatementAttributes(new TableSQLStatementAttribute(tables), new ProcedureCallNamesSQLStatementAttribute(procedureCallNames));
+    private final SQLStatementAttributes attributes = new SQLStatementAttributes(new TableSQLStatementAttribute(tables), new ProcedureCallNamesSQLStatementAttribute(procedureCallNames),
+            new PackageTypeNamesSQLStatementAttribute());
     
     public CreateTriggerStatement(final DatabaseType databaseType) {
         super(databaseType);

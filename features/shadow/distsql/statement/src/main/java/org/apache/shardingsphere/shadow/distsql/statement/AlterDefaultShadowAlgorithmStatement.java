@@ -27,7 +27,7 @@ import org.apache.shardingsphere.shadow.distsql.segment.ShadowAlgorithmSegment;
  */
 @RequiredArgsConstructor
 @Getter
-public class AlterDefaultShadowAlgorithmStatement extends AlterRuleStatement {
+public final class AlterDefaultShadowAlgorithmStatement extends AlterRuleStatement {
     
     private final ShadowAlgorithmSegment shadowAlgorithmSegment;
 }

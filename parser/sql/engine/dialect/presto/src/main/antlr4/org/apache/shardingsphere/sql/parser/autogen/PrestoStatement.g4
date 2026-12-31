@@ -17,21 +17,21 @@
 
 grammar PrestoStatement;
 
-import Comments, DMLStatement, DDLStatement, DALStatement;
+import Comments, PrestoDMLStatement, PrestoDDLStatement, PrestoDALStatement;
 
 // TODO correct presto SQL parsing according to official documentation
 execute
     : (select
-    | insert
-    | update
-    | delete
-    | createTable
-    | alterTable
-    | dropTable
-    | createView
-    | dropView
-    | explain
-    | show
-    ) (SEMI_ EOF? | EOF)
+      | insert
+      | update
+      | delete
+      | createTable
+      | alterTable
+      | dropTable
+      | createView
+      | dropView
+      | explain
+      | show
+      ) (SEMI_ EOF? | EOF)
     | EOF
     ;

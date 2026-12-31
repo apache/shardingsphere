@@ -54,10 +54,6 @@ public final class MySQLNegotiatePackageDecoder extends ByteToMessageDecoder {
         }
     }
     
-    private MySQLHandshakePacket decodeHandshakePacket(final MySQLPacketPayload payload) {
-        return new MySQLHandshakePacket(payload);
-    }
-    
     private MySQLPacket decodeResponsePacket(final MySQLPacketPayload payload) {
         int header = payload.getByteBuf().getByte(0) & 0xff;
         switch (header) {
@@ -72,5 +68,9 @@ public final class MySQLNegotiatePackageDecoder extends ByteToMessageDecoder {
             default:
                 throw new UnsupportedSQLOperationException(String.format("Unsupported negotiate response header: %X", header));
         }
+    }
+    
+    private MySQLHandshakePacket decodeHandshakePacket(final MySQLPacketPayload payload) {
+        return new MySQLHandshakePacket(payload);
     }
 }

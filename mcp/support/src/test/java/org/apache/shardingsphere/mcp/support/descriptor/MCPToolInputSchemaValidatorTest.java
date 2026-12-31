@@ -135,8 +135,7 @@ class MCPToolInputSchemaValidatorTest {
     }
     
     private MCPToolDescriptor createToolDescriptor(final Map<String, Object> inputSchema) {
-        Map<String, Object> outputSchema = Map.of("type", "object", "properties", Map.of("status", Map.of("type", "string", "description", "Status.")),
-                "examples", List.of(Map.of("status", "ok")));
+        Map<String, Object> outputSchema = Map.of("type", "object", "properties", Map.of("status", Map.of("type", "string", "description", "Status.")), "examples", List.of(Map.of("status", "ok")));
         MCPToolAnnotations annotations = MCPToolAnnotations.builder().title("Test Tool").readOnlyHint(true).destructiveHint(false).idempotentHint(true).openWorldHint(true).build();
         return new MCPToolDescriptor("database_gateway_test_tool", "Test Tool", "Run a test tool.", inputSchema, outputSchema, annotations, Map.of());
     }

@@ -57,7 +57,8 @@ class ShadowRuleStatementSupporterTest {
     @Test
     void assertGetRuleNamesBySegmentsWhenPresent() {
         Collection<ShadowRuleSegment> segments = Arrays.asList(
-                new ShadowRuleSegment("ds_0", "source_0", "shadow_0", Collections.emptyMap()), new ShadowRuleSegment("ds_1", "source_1", "shadow_1", Collections.emptyMap()));
+                new ShadowRuleSegment("ds_0", "source_0", "shadow_0", Collections.emptyMap()),
+                new ShadowRuleSegment("ds_1", "source_1", "shadow_1", Collections.emptyMap()));
         assertThat(ShadowRuleStatementSupporter.getRuleNames(segments), is(Arrays.asList("ds_0", "ds_1")));
     }
     
@@ -69,7 +70,8 @@ class ShadowRuleStatementSupporterTest {
     @Test
     void assertGetStorageUnitNamesWhenPresent() {
         Collection<ShadowRuleSegment> segments = Arrays.asList(
-                new ShadowRuleSegment("ds_0", "source_0", "shadow_0", Collections.emptyMap()), new ShadowRuleSegment("ds_1", null, "shadow_1", Collections.emptyMap()));
+                new ShadowRuleSegment("ds_0", "source_0", "shadow_0", Collections.emptyMap()),
+                new ShadowRuleSegment("ds_1", null, "shadow_1", Collections.emptyMap()));
         assertThat(ShadowRuleStatementSupporter.getStorageUnitNames(segments), is(Arrays.asList("source_0", "shadow_0", "shadow_1")));
     }
     

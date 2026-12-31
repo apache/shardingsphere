@@ -119,6 +119,42 @@ public final class MySQLRuntimeTestSupport {
         return result;
     }
     
+    private static void initializeProgrammaticDatabases(final GenericContainer<?> container) throws SQLException {
+        executeRootStatements(container,
+                "CREATE DATABASE IF NOT EXISTS logic_db",
+                "CREATE DATABASE IF NOT EXISTS analytics_db",
+                "CREATE DATABASE IF NOT EXISTS warehouse",
+                "CREATE USER IF NOT EXISTS 'mcp_logic'@'%' IDENTIFIED BY 'mcp'",
+                "CREATE USER IF NOT EXISTS 'mcp_analytics'@'%' IDENTIFIED BY 'mcp'",
+                "CREATE USER IF NOT EXISTS 'mcp_warehouse'@'%' IDENTIFIED BY 'mcp'",
+                "GRANT ALL PRIVILEGES ON logic_db.* TO 'mcp'@'%'",
+                "GRANT ALL PRIVILEGES ON analytics_db.* TO 'mcp'@'%'",
+                "GRANT ALL PRIVILEGES ON warehouse.* TO 'mcp'@'%'",
+                "GRANT ALL PRIVILEGES ON logic_db.* TO 'mcp_logic'@'%'",
+                "GRANT ALL PRIVILEGES ON analytics_db.* TO 'mcp_analytics'@'%'",
+                "GRANT ALL PRIVILEGES ON warehouse.* TO 'mcp_warehouse'@'%'",
+                "FLUSH PRIVILEGES");
+        initializeOrdersSchema(container, "logic_db");
+        executeStatements(container, "analytics_db",
+                "CREATE TABLE IF NOT EXISTS metrics (metric_id INT PRIMARY KEY, metric_name VARCHAR(32))",
+                "INSERT INTO metrics (metric_id, metric_name) VALUES (10, 'cpu') ON DUPLICATE KEY UPDATE metric_name = VALUES(metric_name)",
+                "INSERT INTO metrics (metric_id, metric_name) VALUES (20, 'memory') ON DUPLICATE KEY UPDATE metric_name = VALUES(metric_name)");
+        executeStatements(container, "warehouse",
+                "CREATE TABLE IF NOT EXISTS facts (fact_id INT PRIMARY KEY, total INT)",
+                "INSERT INTO facts (fact_id, total) VALUES (100, 1) ON DUPLICATE KEY UPDATE total = VALUES(total)",
+                "INSERT INTO facts (fact_id, total) VALUES (200, 2) ON DUPLICATE KEY UPDATE total = VALUES(total)");
+    }
+    
+    private static void executeRootStatements(final GenericContainer<?> container, final String... sqls) throws SQLException {
+        try (
+                Connection connection = DriverManager.getConnection(createJdbcUrl(container.getHost(), container.getMappedPort(3306), ""), "root", ROOT_PASSWORD);
+                Statement statement = connection.createStatement()) {
+            for (String each : sqls) {
+                statement.execute(each);
+            }
+        }
+    }
+    
     /**
      * Create LLM runtime fixture.
      *
@@ -150,32 +186,6 @@ public final class MySQLRuntimeTestSupport {
         initializeOrdersSchema(container, DATABASE_NAME);
     }
     
-    private static void initializeProgrammaticDatabases(final GenericContainer<?> container) throws SQLException {
-        executeRootStatements(container,
-                "CREATE DATABASE IF NOT EXISTS logic_db",
-                "CREATE DATABASE IF NOT EXISTS analytics_db",
-                "CREATE DATABASE IF NOT EXISTS warehouse",
-                "CREATE USER IF NOT EXISTS 'mcp_logic'@'%' IDENTIFIED BY 'mcp'",
-                "CREATE USER IF NOT EXISTS 'mcp_analytics'@'%' IDENTIFIED BY 'mcp'",
-                "CREATE USER IF NOT EXISTS 'mcp_warehouse'@'%' IDENTIFIED BY 'mcp'",
-                "GRANT ALL PRIVILEGES ON logic_db.* TO 'mcp'@'%'",
-                "GRANT ALL PRIVILEGES ON analytics_db.* TO 'mcp'@'%'",
-                "GRANT ALL PRIVILEGES ON warehouse.* TO 'mcp'@'%'",
-                "GRANT ALL PRIVILEGES ON logic_db.* TO 'mcp_logic'@'%'",
-                "GRANT ALL PRIVILEGES ON analytics_db.* TO 'mcp_analytics'@'%'",
-                "GRANT ALL PRIVILEGES ON warehouse.* TO 'mcp_warehouse'@'%'",
-                "FLUSH PRIVILEGES");
-        initializeOrdersSchema(container, "logic_db");
-        executeStatements(container, "analytics_db",
-                "CREATE TABLE IF NOT EXISTS metrics (metric_id INT PRIMARY KEY, metric_name VARCHAR(32))",
-                "INSERT INTO metrics (metric_id, metric_name) VALUES (10, 'cpu') ON DUPLICATE KEY UPDATE metric_name = VALUES(metric_name)",
-                "INSERT INTO metrics (metric_id, metric_name) VALUES (20, 'memory') ON DUPLICATE KEY UPDATE metric_name = VALUES(metric_name)");
-        executeStatements(container, "warehouse",
-                "CREATE TABLE IF NOT EXISTS facts (fact_id INT PRIMARY KEY, total INT)",
-                "INSERT INTO facts (fact_id, total) VALUES (100, 1) ON DUPLICATE KEY UPDATE total = VALUES(total)",
-                "INSERT INTO facts (fact_id, total) VALUES (200, 2) ON DUPLICATE KEY UPDATE total = VALUES(total)");
-    }
-    
     private static void initializeOrdersSchema(final GenericContainer<?> container, final String databaseName) throws SQLException {
         executeStatements(container, databaseName,
                 "CREATE TABLE IF NOT EXISTS orders (order_id INT PRIMARY KEY, status VARCHAR(32), amount INT)",
@@ -195,8 +205,7 @@ public final class MySQLRuntimeTestSupport {
      * @throws SQLException SQL exception
      */
     public static String detectSchema(final GenericContainer<?> container) throws SQLException {
-        try (
-                Connection connection = getConnection(container, DATABASE_NAME)) {
+        try (Connection connection = getConnection(container, DATABASE_NAME)) {
             DatabaseMetaData databaseMetaData = connection.getMetaData();
             try (ResultSet resultSet = databaseMetaData.getTables(null, null, "orders", new String[]{"TABLE"})) {
                 while (resultSet.next()) {
@@ -219,10 +228,7 @@ public final class MySQLRuntimeTestSupport {
      * @throws SQLException SQL exception
      */
     public static int querySingleInt(final GenericContainer<?> container, final String sql) throws SQLException {
-        try (
-                Connection connection = getConnection(container, DATABASE_NAME);
-                Statement statement = connection.createStatement();
-                ResultSet resultSet = statement.executeQuery(sql)) {
+        try (Connection connection = getConnection(container, DATABASE_NAME); Statement statement = connection.createStatement(); ResultSet resultSet = statement.executeQuery(sql)) {
             resultSet.next();
             return resultSet.getInt(1);
         }
@@ -237,19 +243,14 @@ public final class MySQLRuntimeTestSupport {
      * @throws SQLException SQL exception
      */
     public static String querySingleString(final GenericContainer<?> container, final String sql) throws SQLException {
-        try (
-                Connection connection = getConnection(container, DATABASE_NAME);
-                Statement statement = connection.createStatement();
-                ResultSet resultSet = statement.executeQuery(sql)) {
+        try (Connection connection = getConnection(container, DATABASE_NAME); Statement statement = connection.createStatement(); ResultSet resultSet = statement.executeQuery(sql)) {
             resultSet.next();
             return resultSet.getString(1);
         }
     }
     
     private static void executeStatements(final GenericContainer<?> container, final String databaseName, final String... sqls) throws SQLException {
-        try (
-                Connection connection = getConnection(container, databaseName);
-                Statement statement = connection.createStatement()) {
+        try (Connection connection = getConnection(container, databaseName); Statement statement = connection.createStatement()) {
             for (String each : sqls) {
                 try {
                     statement.execute(each);
@@ -288,8 +289,7 @@ public final class MySQLRuntimeTestSupport {
     }
     
     private static SQLException createJdbcReadyException(final Exception cause, final int attemptCount, final long elapsedMillis, final long jdbcReadyTimeoutMillis) {
-        String result = String.format("MySQL JDBC connection did not become ready after %d attempt(s), elapsedMillis=%d, timeoutMillis=%d.",
-                attemptCount, elapsedMillis, jdbcReadyTimeoutMillis);
+        String result = String.format("MySQL JDBC connection did not become ready after %d attempt(s), elapsedMillis=%d, timeoutMillis=%d.", attemptCount, elapsedMillis, jdbcReadyTimeoutMillis);
         return null == cause || null == cause.getMessage() || cause.getMessage().isBlank()
                 ? new SQLException(result)
                 : new SQLException(result + " Last readiness failure: " + cause.getMessage(), cause);
@@ -313,16 +313,6 @@ public final class MySQLRuntimeTestSupport {
         return new RuntimeDatabaseConfiguration(createJdbcUrl(container.getHost(), container.getMappedPort(3306), databaseName), username, password, "com.mysql.cj.jdbc.Driver");
     }
     
-    private static void executeRootStatements(final GenericContainer<?> container, final String... sqls) throws SQLException {
-        try (
-                Connection connection = DriverManager.getConnection(createJdbcUrl(container.getHost(), container.getMappedPort(3306), ""), "root", ROOT_PASSWORD);
-                Statement statement = connection.createStatement()) {
-            for (String each : sqls) {
-                statement.execute(each);
-            }
-        }
-    }
-    
     @RequiredArgsConstructor(access = AccessLevel.PRIVATE)
     private static final class ContainerStartupGuard implements AutoCloseable {
         
@@ -342,6 +332,9 @@ public final class MySQLRuntimeTestSupport {
         }
     }
     
+    /**
+     * LLM MySQL runtime fixture.
+     */
     @RequiredArgsConstructor(access = AccessLevel.PRIVATE)
     public static final class LLMMySQLRuntimeFixture implements AutoCloseable {
         

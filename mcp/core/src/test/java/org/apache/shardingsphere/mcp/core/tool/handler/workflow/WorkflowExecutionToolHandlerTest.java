@@ -65,8 +65,8 @@ class WorkflowExecutionToolHandlerTest {
             MCPSuccessPayload actual = handler.handle(fixture.requestContext(), Map.of(WorkflowFieldNames.PLAN_ID, "plan-1",
                     WorkflowFieldNames.APPROVED_STEPS, List.of("rule_distsql"), WorkflowFieldNames.EXECUTION_MODE, "manual-only"));
             WorkflowExecutionService executionService = mockedExecutionServices.constructed().getFirst();
-            verify(executionService).apply(fixture.workflowSessionContext(), fixture.queryFacade(), fixture.executionFacade(),
-                    workflowRuntimeHandler, workflowApplyArtifactValidator, "session-1", snapshot, List.of("rule_distsql"), "manual-only");
+            verify(executionService).apply(fixture.workflowSessionContext(), fixture.queryFacade(), fixture.executionFacade(), workflowRuntimeHandler, workflowApplyArtifactValidator, "session-1",
+                    snapshot, List.of("rule_distsql"), "manual-only");
             assertThat(actual.toPayload().get("status"), is("completed"));
         }
     }
@@ -86,8 +86,7 @@ class WorkflowExecutionToolHandlerTest {
         WorkflowContextSnapshot snapshot = WorkflowHandlerTestFixture.createSnapshot();
         WorkflowHandlerTestFixture.Context fixture = WorkflowHandlerTestFixture.createContext(snapshot);
         WorkflowExecutionToolHandler handler = new WorkflowExecutionToolHandler(new WorkflowRuntimeDefinitionRegistry(List.of(WorkflowHandlerTestFixture.createDefinition("encrypt.rule"))));
-        MCPInvalidRequestException actual = assertThrows(MCPInvalidRequestException.class,
-                () -> handler.handle(fixture.requestContext(), Map.of(WorkflowFieldNames.PLAN_ID, "plan-1")));
+        MCPInvalidRequestException actual = assertThrows(MCPInvalidRequestException.class, () -> handler.handle(fixture.requestContext(), Map.of(WorkflowFieldNames.PLAN_ID, "plan-1")));
         assertThat(actual.getMessage(), is("database_gateway_apply_workflow execution_mode is required."));
     }
     

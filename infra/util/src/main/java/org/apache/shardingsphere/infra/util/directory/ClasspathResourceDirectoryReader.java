@@ -21,6 +21,7 @@ import lombok.AccessLevel;
 import lombok.NoArgsConstructor;
 import lombok.SneakyThrows;
 
+import javax.annotation.Nullable;
 import java.io.IOException;
 import java.net.JarURLConnection;
 import java.net.URISyntaxException;
@@ -110,13 +111,9 @@ public final class ClasspathResourceDirectoryReader {
     @SneakyThrows(IOException.class)
     public static Stream<String> read(final ClassLoader classLoader, final String directory) {
         Enumeration<URL> directoryUrlEnumeration = classLoader.getResources(directory);
-        return Collections.list(directoryUrlEnumeration).stream().flatMap(directoryUrl -> {
-            if (JAR_URL_PROTOCOLS.contains(directoryUrl.getProtocol())) {
-                return readDirectoryInJar(directory, directoryUrl);
-            } else {
-                return readDirectoryInFileSystem(directory, directoryUrl);
-            }
-        });
+        return Collections.list(directoryUrlEnumeration).stream().flatMap(directoryUrl -> JAR_URL_PROTOCOLS.contains(directoryUrl.getProtocol())
+                ? readDirectoryInJar(directory, directoryUrl)
+                : readDirectoryInFileSystem(directory, directoryUrl));
     }
     
     private static Stream<String> readDirectoryInJar(final String directory, final URL directoryUrl) {
@@ -150,6 +147,7 @@ public final class ClasspathResourceDirectoryReader {
                 }, jar.size(), Spliterator.ORDERED | Spliterator.DISTINCT | Spliterator.IMMUTABLE | Spliterator.NONNULL), false);
     }
     
+    @Nullable
     @SneakyThrows(IOException.class)
     private static JarFile getJarFile(final URL url) {
         URL jarUrl = url;

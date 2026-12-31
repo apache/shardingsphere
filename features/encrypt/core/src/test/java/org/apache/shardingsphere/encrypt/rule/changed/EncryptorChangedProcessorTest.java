@@ -42,8 +42,8 @@ import static org.mockito.Mockito.when;
 class EncryptorChangedProcessorTest {
     
     @SuppressWarnings("unchecked")
-    private final RuleItemConfigurationChangedProcessor<EncryptRuleConfiguration, AlgorithmConfiguration> processor = TypedSPILoader.getService(
-            RuleItemConfigurationChangedProcessor.class, new RuleChangedItemType("encrypt", "encryptors"));
+    private final RuleItemConfigurationChangedProcessor<EncryptRuleConfiguration, AlgorithmConfiguration> processor = TypedSPILoader.getService(RuleItemConfigurationChangedProcessor.class,
+            new RuleChangedItemType("encrypt", "encryptors"));
     
     @SuppressWarnings("CollectionWithoutInitialCapacity")
     @Test

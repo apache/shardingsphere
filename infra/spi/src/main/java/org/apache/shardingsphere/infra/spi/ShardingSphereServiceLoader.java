@@ -46,9 +46,6 @@ public final class ShardingSphereServiceLoader {
         return (Collection<T>) getRegisteredSPI(serviceInterface).getServiceInstances();
     }
     
-    /*
-     * @see <a href="https://bugs.openjdk.java.net/browse/JDK-8161372">JDK-8161372</a>
-     */
     private static <T extends ShardingSphereSPI> RegisteredShardingSphereSPI<?> getRegisteredSPI(final Class<T> serviceInterface) {
         RegisteredShardingSphereSPI<?> result = REGISTERED_SERVICES.get(serviceInterface);
         if (null != result) {

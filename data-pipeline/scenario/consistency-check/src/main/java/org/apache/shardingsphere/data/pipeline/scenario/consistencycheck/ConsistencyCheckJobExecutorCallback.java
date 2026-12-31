@@ -35,9 +35,8 @@ public final class ConsistencyCheckJobExecutorCallback
             DistributedPipelineJobExecutorCallback<ConsistencyCheckJobConfiguration, ConsistencyCheckJobItemContext, ConsistencyCheckJobItemProgress> {
     
     @Override
-    public ConsistencyCheckJobItemContext buildJobItemContext(final ConsistencyCheckJobConfiguration jobConfig, final int shardingItem,
-                                                              final ConsistencyCheckJobItemProgress jobItemProgress, final TransmissionProcessContext jobProcessContext,
-                                                              final PipelineDataSourceManager dataSourceManager) {
+    public ConsistencyCheckJobItemContext buildJobItemContext(final ConsistencyCheckJobConfiguration jobConfig, final int shardingItem, final ConsistencyCheckJobItemProgress jobItemProgress,
+                                                              final TransmissionProcessContext jobProcessContext, final PipelineDataSourceManager dataSourceManager) {
         return new ConsistencyCheckJobItemContext(jobConfig, shardingItem, JobStatus.RUNNING, jobItemProgress);
     }
     

@@ -26,8 +26,8 @@ import org.apache.shardingsphere.sql.parser.statement.core.segment.generic.table
 import org.apache.shardingsphere.sql.parser.statement.core.statement.type.dml.SelectStatement;
 import org.apache.shardingsphere.sql.parser.statement.core.util.SQLUtils;
 
+import java.util.Collection;
 import java.util.Collections;
-import java.util.List;
 import java.util.Optional;
 
 /**
@@ -52,18 +52,24 @@ public final class TopProjectionExtractor {
     }
     
     private static Optional<TopProjectionSegment> findTopProjection0(final SelectStatement selectStatement) {
+        Optional<TopProjectionSegment> result = findTopProjectionInSelectList(selectStatement);
+        if (result.isPresent()) {
+            return result;
+        }
+        Collection<SubqueryTableSegment> subqueryTableSegments = selectStatement.getFrom().map(SQLUtils::getSubqueryTableSegmentFromTableSegment).orElse(Collections.emptyList());
+        for (SubqueryTableSegment each : subqueryTableSegments) {
+            result = findTopProjectionInSelectList(each.getSubquery().getSelect());
+            if (result.isPresent()) {
+                return result;
+            }
+        }
+        return Optional.empty();
+    }
+    
+    private static Optional<TopProjectionSegment> findTopProjectionInSelectList(final SelectStatement selectStatement) {
         for (ProjectionSegment each : selectStatement.getProjections().getProjections()) {
             if (each instanceof TopProjectionSegment) {
                 return Optional.of((TopProjectionSegment) each);
-            }
-        }
-        List<SubqueryTableSegment> subqueryTableSegments = selectStatement.getFrom().map(SQLUtils::getSubqueryTableSegmentFromTableSegment).orElse(Collections.emptyList());
-        for (SubqueryTableSegment subquery : subqueryTableSegments) {
-            SelectStatement subquerySelect = subquery.getSubquery().getSelect();
-            for (ProjectionSegment each : subquerySelect.getProjections().getProjections()) {
-                if (each instanceof TopProjectionSegment) {
-                    return Optional.of((TopProjectionSegment) each);
-                }
             }
         }
         return Optional.empty();

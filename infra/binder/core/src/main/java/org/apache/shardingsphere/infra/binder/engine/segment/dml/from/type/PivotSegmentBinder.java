@@ -46,14 +46,13 @@ public final class PivotSegmentBinder {
      * @param outerTableBinderContexts outer table binder contexts
      * @return bound pivot segment
      */
-    public static PivotSegment bind(final PivotSegment segment, final SQLStatementBinderContext binderContext,
-                                    final Multimap<CaseInsensitiveString, TableSegmentBinderContext> tableBinderContexts,
+    public static PivotSegment bind(final PivotSegment segment, final SQLStatementBinderContext binderContext, final Multimap<CaseInsensitiveString, TableSegmentBinderContext> tableBinderContexts,
                                     final Multimap<CaseInsensitiveString, TableSegmentBinderContext> outerTableBinderContexts) {
         PivotSegment result = segment.isUnPivot()
                 ? new PivotSegment(segment.getStartIndex(), segment.getStopIndex(), copy(segment.getPivotForColumns()),
                         bind(segment.getPivotInColumns(), binderContext, tableBinderContexts, outerTableBinderContexts), true)
-                : new PivotSegment(segment.getStartIndex(), segment.getStopIndex(),
-                        bind(segment.getPivotForColumns(), binderContext, tableBinderContexts, outerTableBinderContexts), copy(segment.getPivotInColumns()));
+                : new PivotSegment(segment.getStartIndex(), segment.getStopIndex(), bind(segment.getPivotForColumns(), binderContext, tableBinderContexts, outerTableBinderContexts),
+                        copy(segment.getPivotInColumns()));
         result.getPivotAggregationColumns().addAll(bind(segment.getPivotAggregationColumns(), binderContext, tableBinderContexts, outerTableBinderContexts));
         result.setXml(segment.isXml());
         if (null != segment.getUnpivotColumns()) {

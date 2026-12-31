@@ -19,6 +19,7 @@ package org.apache.shardingsphere.sharding.route.engine.checker.ddl;
 
 import lombok.RequiredArgsConstructor;
 import org.apache.shardingsphere.infra.config.props.ConfigurationProperties;
+import org.apache.shardingsphere.infra.exception.ShardingSpherePreconditions;
 import org.apache.shardingsphere.infra.metadata.database.ShardingSphereDatabase;
 import org.apache.shardingsphere.infra.route.context.RouteContext;
 import org.apache.shardingsphere.infra.session.query.QueryContext;
@@ -39,9 +40,7 @@ public final class ShardingCreateViewRouteContextChecker implements ShardingRout
     @Override
     public void check(final ShardingRule shardingRule, final QueryContext queryContext, final ShardingSphereDatabase database, final ConfigurationProperties props, final RouteContext routeContext) {
         SelectStatement selectStatement = ((CreateViewStatement) queryContext.getSqlStatementContext().getSqlStatement()).getSelect();
-        if (isContainsNotSupportedViewStatement(selectStatement, routeContext)) {
-            throw new UnsupportedCreateViewException();
-        }
+        ShardingSpherePreconditions.checkState(!isContainsNotSupportedViewStatement(selectStatement, routeContext), UnsupportedCreateViewException::new);
     }
     
     private boolean isContainsNotSupportedViewStatement(final SelectStatement selectStatement, final RouteContext routeContext) {
@@ -52,7 +51,7 @@ public final class ShardingCreateViewRouteContextChecker implements ShardingRout
     }
     
     private boolean hasGroupBy(final SelectStatement selectStatement) {
-        return selectStatement.getGroupBy().map(groupBySegment -> !groupBySegment.getGroupByItems().isEmpty()).orElse(false);
+        return selectStatement.getGroupBy().map(optional -> !optional.getGroupByItems().isEmpty()).orElse(false);
     }
     
     private boolean hasAggregation(final SelectStatement selectStatement) {

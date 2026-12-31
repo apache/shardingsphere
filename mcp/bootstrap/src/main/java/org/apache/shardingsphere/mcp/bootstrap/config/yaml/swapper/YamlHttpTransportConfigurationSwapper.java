@@ -24,6 +24,7 @@ import org.apache.shardingsphere.mcp.bootstrap.config.yaml.config.YamlHttpTransp
 import org.apache.shardingsphere.mcp.bootstrap.config.yaml.config.YamlSessionAttributionSourceConfiguration;
 import org.apache.shardingsphere.mcp.support.configuration.MCPConfigurationValidator;
 
+import javax.annotation.Nullable;
 import java.util.Objects;
 
 /**
@@ -53,6 +54,7 @@ public final class YamlHttpTransportConfigurationSwapper implements YamlConfigur
         return result;
     }
     
+    @Nullable
     private YamlSessionAttributionSourceConfiguration swapToYamlConfiguration(final SessionAttributionSourceConfiguration data) {
         if (null == data) {
             return null;
@@ -74,6 +76,7 @@ public final class YamlHttpTransportConfigurationSwapper implements YamlConfigur
                 getValueOrDefault(yamlConfig.getEndpointPath(), DEFAULT_ENDPOINT_PATH), swapToObject(yamlConfig.getSessionAttributionSource()));
     }
     
+    @Nullable
     private SessionAttributionSourceConfiguration swapToObject(final YamlSessionAttributionSourceConfiguration yamlConfig) {
         if (null == yamlConfig) {
             return null;

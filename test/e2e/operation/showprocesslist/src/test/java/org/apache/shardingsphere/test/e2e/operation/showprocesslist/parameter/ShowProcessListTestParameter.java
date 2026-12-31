@@ -23,6 +23,9 @@ import lombok.ToString;
 import org.apache.shardingsphere.database.connector.core.type.DatabaseType;
 import org.apache.shardingsphere.test.e2e.env.runtime.type.ArtifactEnvironment.Mode;
 
+/**
+ * Show process list test parameter.
+ */
 @RequiredArgsConstructor
 @Getter
 @ToString

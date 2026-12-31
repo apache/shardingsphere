@@ -58,9 +58,8 @@ public final class DeleteStatement extends DMLStatement {
     private final SQLStatementAttributes attributes;
     
     @Builder
-    private DeleteStatement(final DatabaseType databaseType, final TableSegment table, final WhereSegment where,
-                            final OrderBySegment orderBy, final LimitSegment limit, final WithSegment with, final ReturningSegment returning,
-                            final ErrorLoggingSegment errorLogging, final OutputSegment output) {
+    private DeleteStatement(final DatabaseType databaseType, final TableSegment table, final WhereSegment where, final OrderBySegment orderBy, final LimitSegment limit, final WithSegment with,
+                            final ReturningSegment returning, final ErrorLoggingSegment errorLogging, final OutputSegment output) {
         super(databaseType);
         this.table = table;
         this.where = where;

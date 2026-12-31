@@ -40,8 +40,8 @@ class MCPToolElicitationFallbackResponseFactoryTest extends AbstractMCPToolSpeci
     
     @Test
     void assertCreateStructuredFallback() {
-        MCPSuccessPayload actual = factory.create(Map.of(WorkflowFieldNames.PLAN_ID, "plan-1", "status", "clarifying"),
-                MCPToolElicitationFallbackReason.AMBIGUOUS_FIELD_BINDING, createClientCapabilities(McpSchema.ClientCapabilities.builder().elicitation().build()));
+        MCPSuccessPayload actual = factory.create(Map.of(WorkflowFieldNames.PLAN_ID, "plan-1", "status", "clarifying"), MCPToolElicitationFallbackReason.AMBIGUOUS_FIELD_BINDING,
+                createClientCapabilities(McpSchema.ClientCapabilities.builder().elicitation().build()));
         Map<String, Object> actualPayload = actual.toPayload();
         assertThat(actualPayload.get("fallback_reason"), is("ambiguous_field_binding"));
         Map<?, ?> actualSupport = (Map<?, ?>) actualPayload.get("elicitation_support");
@@ -68,8 +68,7 @@ class MCPToolElicitationFallbackResponseFactoryTest extends AbstractMCPToolSpeci
         assertFalse(actualQuestion.containsKey(MCPPayloadFieldNames.DISPLAY_MESSAGE));
         Map<?, ?> actualNextAction = (Map<?, ?>) ((List<?>) actualPayload.get(MCPPayloadFieldNames.NEXT_ACTIONS)).get(0);
         assertThat(actualNextAction.get("type"), is("terminal"));
-        assertThat(actualNextAction.get(MCPPayloadFieldNames.REASON),
-                is("MCP form elicitation is limited to non-sensitive STDIO continuations; URL mode is not implemented by the MCP runtime."));
+        assertThat(actualNextAction.get(MCPPayloadFieldNames.REASON), is("MCP form elicitation is limited to non-sensitive STDIO continuations; URL mode is not implemented by the MCP runtime."));
         assertFalse(String.valueOf(actualPayload).contains("Provide access token."));
     }
     

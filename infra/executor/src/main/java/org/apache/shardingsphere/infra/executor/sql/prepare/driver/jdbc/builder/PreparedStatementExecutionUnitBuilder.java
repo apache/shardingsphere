@@ -41,9 +41,8 @@ public final class PreparedStatementExecutionUnitBuilder implements JDBCExecutio
         return new JDBCExecutionUnit(executionUnit, connectionMode, preparedStatement);
     }
     
-    private PreparedStatement createPreparedStatement(final ExecutionUnit executionUnit, final ExecutorJDBCStatementManager statementManager, final Connection connection,
-                                                      final int connectionOffset, final ConnectionMode connectionMode, final StatementOption option,
-                                                      final DatabaseType databaseType) throws SQLException {
+    private PreparedStatement createPreparedStatement(final ExecutionUnit executionUnit, final ExecutorJDBCStatementManager statementManager, final Connection connection, final int connectionOffset,
+                                                      final ConnectionMode connectionMode, final StatementOption option, final DatabaseType databaseType) throws SQLException {
         return (PreparedStatement) statementManager.createStorageResource(executionUnit, connection, connectionOffset, connectionMode, option, databaseType);
     }
     

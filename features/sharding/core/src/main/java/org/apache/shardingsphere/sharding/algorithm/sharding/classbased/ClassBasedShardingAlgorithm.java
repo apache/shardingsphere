@@ -63,8 +63,7 @@ public final class ClassBasedShardingAlgorithm implements StandardShardingAlgori
         ShardingSpherePreconditions.checkNotEmpty(strategy,
                 () -> new AlgorithmInitializationException(this, "Properties `%s` can not be null or empty when uses class based sharding strategy", STRATEGY_KEY));
         String shardingAlgorithmStrategyType = strategy.toUpperCase().trim();
-        ShardingSpherePreconditions.checkState(
-                Arrays.stream(ClassBasedShardingAlgorithmStrategyType.values()).anyMatch(each -> each.name().equals(shardingAlgorithmStrategyType)),
+        ShardingSpherePreconditions.checkState(Arrays.stream(ClassBasedShardingAlgorithmStrategyType.values()).anyMatch(each -> each.name().equals(shardingAlgorithmStrategyType)),
                 () -> new AlgorithmInitializationException(this, "Unsupported sharding strategy `%s`", strategy));
         return ClassBasedShardingAlgorithmStrategyType.valueOf(shardingAlgorithmStrategyType);
     }

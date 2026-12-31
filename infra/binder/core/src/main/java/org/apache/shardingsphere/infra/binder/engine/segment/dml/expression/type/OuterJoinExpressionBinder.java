@@ -43,8 +43,8 @@ public final class OuterJoinExpressionBinder {
      * @param outerTableBinderContexts outer table binder contexts
      * @return bound outer join expression
      */
-    public static OuterJoinExpression bind(final OuterJoinExpression segment, final SegmentType parentSegmentType,
-                                           final SQLStatementBinderContext binderContext, final Multimap<CaseInsensitiveString, TableSegmentBinderContext> tableBinderContexts,
+    public static OuterJoinExpression bind(final OuterJoinExpression segment, final SegmentType parentSegmentType, final SQLStatementBinderContext binderContext,
+                                           final Multimap<CaseInsensitiveString, TableSegmentBinderContext> tableBinderContexts,
                                            final Multimap<CaseInsensitiveString, TableSegmentBinderContext> outerTableBinderContexts) {
         ColumnSegment boundColumnName = ColumnSegmentBinder.bind(segment.getColumnName(), parentSegmentType, binderContext, tableBinderContexts, outerTableBinderContexts);
         return new OuterJoinExpression(segment.getStartIndex(), segment.getStopIndex(), boundColumnName, segment.getJoinOperator(), segment.getText());

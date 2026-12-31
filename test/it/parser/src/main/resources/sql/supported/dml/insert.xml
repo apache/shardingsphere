@@ -167,6 +167,8 @@
     <sql-case id="insert_returning_expressions" value="INSERT INTO t2 (id) VALUES (2),(3) RETURNING id,t&amp;t" db-types="MySQL,Firebird" />
     <sql-case id="insert_default_firebird" value="INSERT INTO t_order (id) VALUES (DEFAULT)" db-types="Firebird"/>
     <sql-case id="insert_select_with_returning_firebird" value="INSERT INTO t_order (order_id, user_id) SELECT order_id, user_id FROM t_order WHERE order_id = 1 ORDER BY order_id RETURNING order_id, user_id" db-types="Firebird"/>
+    <sql-case id="insert_octets_varying_column_with_parameters_firebird" value="INSERT INTO t_octets (id, vo) VALUES (?, ?)" db-types="Firebird" case-types="Placeholder"/>
+    <sql-case id="insert_octets_text_column_with_parameters_firebird" value="INSERT INTO t_octets (id, co) VALUES (?, ?)" db-types="Firebird" case-types="Placeholder"/>
     <sql-case id="insert_alternative_quoted_literal_with_apostrophe_firebird" value="INSERT INTO t_order (status) VALUES (q'{it's}')" db-types="Firebird"/>
     <sql-case id="insert_alternative_quoted_literal_with_consecutive_apostrophes_firebird" value="INSERT INTO t_order (status) VALUES (q'{it''s}')" db-types="Firebird"/>
     <sql-case id="insert_with_geom_collection_function" value="INSERT INTO t1 VALUES (GEOMCOLLECTION(POINT(0, 0)))" db-types="MySQL" />
