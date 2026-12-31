@@ -111,7 +111,7 @@ class ShardingSphereDatabaseTest {
     void assertContainsSchema(final String name, final String schemaName, final boolean expectedContainsSchema) {
         ShardingSphereDatabase database = new ShardingSphereDatabase("foo_db", databaseType, mock(ResourceMetaData.class), new RuleMetaData(Collections.emptyList()),
                 Collections.singleton(new ShardingSphereSchema("foo_schema", databaseType)), new ConfigurationProperties(new Properties()));
-        assertThat(database.containsSchema(schemaName), is(expectedContainsSchema));
+        assertTrue(database.containsSchema(schemaName) == expectedContainsSchema);
     }
     
     @Test
@@ -145,7 +145,7 @@ class ShardingSphereDatabaseTest {
         ShardingSphereDatabase database = new ShardingSphereDatabase("foo_db", databaseType, mock(ResourceMetaData.class), new RuleMetaData(Collections.emptyList()),
                 Collections.singleton(new ShardingSphereSchema("foo_schema", databaseType)), new ConfigurationProperties(new Properties()));
         database.dropSchema(schemaName);
-        assertThat(database.containsSchema("foo_schema"), is(expectedSchemaRetained));
+        assertTrue(database.containsSchema("foo_schema") == expectedSchemaRetained);
     }
     
     @Test
@@ -154,8 +154,7 @@ class ShardingSphereDatabaseTest {
         ShardingSphereSchema expectedRemovedSchema = createSchema("FOO_SCHEMA", postgresqlDatabaseType);
         ShardingSphereDatabase database = createDatabase(postgresqlDatabaseType, expectedRemainingSchema);
         database.addSchema(expectedRemovedSchema);
-        Optional<ShardingSphereSchema> droppedSchema = database.dropSchemaByActualName("FOO_SCHEMA");
-        assertThat(droppedSchema, is(Optional.of(expectedRemovedSchema)));
+        assertThat(database.dropSchemaByActualName("FOO_SCHEMA"), is(Optional.of(expectedRemovedSchema)));
         assertThat(database.getAllSchemas(), contains(sameInstance(expectedRemainingSchema)));
     }
     
