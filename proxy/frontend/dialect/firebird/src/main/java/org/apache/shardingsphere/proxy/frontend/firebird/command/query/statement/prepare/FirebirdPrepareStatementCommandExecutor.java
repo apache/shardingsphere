@@ -19,6 +19,7 @@ package org.apache.shardingsphere.proxy.frontend.firebird.command.query.statemen
 
 import com.google.common.base.Suppliers;
 import lombok.RequiredArgsConstructor;
+import org.apache.shardingsphere.database.connector.core.metadata.database.enums.QuoteCharacter;
 import org.apache.shardingsphere.database.connector.core.type.DatabaseType;
 import org.apache.shardingsphere.database.connector.firebird.metadata.data.FirebirdBlobInfoRegistry;
 import org.apache.shardingsphere.database.connector.firebird.metadata.data.FirebirdNonFixedLengthColumnSizeRegistry;
@@ -69,6 +70,7 @@ import org.apache.shardingsphere.sql.parser.statement.core.enums.TableSourceType
 import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.ReturningSegment;
 import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.assignment.ColumnAssignmentSegment;
 import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.column.ColumnSegment;
+import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.column.InsertColumnsSegment;
 import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.expr.BinaryOperationExpression;
 import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.expr.ExpressionSegment;
 import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.expr.FunctionSegment;
@@ -379,7 +381,7 @@ public final class FirebirdPrepareStatementCommandExecutor implements CommandExe
                                         final Supplier<Optional<ShardingSphereSchema>> schema, final Collection<FirebirdReturnColumnPacket> describeColumns,
                                         final Collection<FirebirdSQLInfoPacketType> requestedItems) {
         Collection<String> tableNames = getTableNames(sqlStatementContext);
-        Collection<String> affectedColumns = new LinkedList<>();
+        Collection<IdentifierValue> affectedColumns = new LinkedList<>();
         for (InsertValueContext each : sqlStatementContext.getInsertValueContexts()) {
             affectedColumns.addAll(processInsertValueContext(sqlStatementContext, each));
         }
@@ -390,20 +392,36 @@ public final class FirebirdPrepareStatementCommandExecutor implements CommandExe
         }
     }
     
-    private Collection<String> processInsertValueContext(final InsertStatementContext context, final InsertValueContext valueContext) {
-        Collection<String> result = new LinkedList<>();
+    private Collection<IdentifierValue> processInsertValueContext(final InsertStatementContext context, final InsertValueContext valueContext) {
+        List<IdentifierValue> columns = getInsertColumns(context);
+        Collection<IdentifierValue> result = new LinkedList<>();
         for (int i = 0; i < valueContext.getValueExpressions().size(); i++) {
             if (valueContext.getValueExpressions().get(i) instanceof ParameterMarkerExpressionSegment) {
-                result.add(context.getColumnNames().get(i));
+                result.add(columns.get(i));
             }
         }
         return result;
     }
     
+    private List<IdentifierValue> getInsertColumns(final InsertStatementContext context) {
+        List<IdentifierValue> result = new LinkedList<>();
+        Optional<InsertColumnsSegment> insertColumns = context.getSqlStatement().getInsertColumns();
+        if (insertColumns.isPresent() && !insertColumns.get().getColumns().isEmpty()) {
+            for (ColumnSegment each : insertColumns.get().getColumns()) {
+                result.add(each.getIdentifier());
+            }
+            return result;
+        }
+        for (String each : context.getColumnNames()) {
+            result.add(new IdentifierValue(each, QuoteCharacter.NONE));
+        }
+        return result;
+    }
+    
     private int processInsertColumns(final Collection<FirebirdReturnColumnPacket> describeColumns, final Collection<FirebirdSQLInfoPacketType> requestedItems, final ShardingSphereTable table,
-                                     final Collection<String> affectedColumns, final int offset) {
+                                     final Collection<IdentifierValue> affectedColumns, final int offset) {
         int result = offset;
-        for (String each : affectedColumns) {
+        for (IdentifierValue each : affectedColumns) {
             ShardingSphereColumn column = table.getColumn(each);
             processColumn(describeColumns, requestedItems, table, column, null, null, ++result);
         }

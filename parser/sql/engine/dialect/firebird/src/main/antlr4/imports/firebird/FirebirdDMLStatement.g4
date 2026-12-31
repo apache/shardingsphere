@@ -29,11 +29,15 @@ insertValuesClause
     ;
 
 updateOrInsertValuesClause
-    : (LP_ columnName (COMMA_ columnName)* RP_)? VALUES LP_ updateOrInsertValue (COMMA_ updateOrInsertValue)* RP_
+    : LP_ columnName (COMMA_ columnName)* RP_ VALUES LP_ updateOrInsertValue (COMMA_ updateOrInsertValue)* RP_
     ;
 
 updateOrInsertValue
-    : parameterMarker | stringLiterals | numberLiterals | booleanLiterals | nullValueLiterals
+    : parameterMarker | updateOrInsertStringLiteral | numberLiterals | booleanLiterals | nullValueLiterals
+    ;
+
+updateOrInsertStringLiteral
+    : UNDERSCORE_CHARSET? STRING_+
     ;
 
 insertSelectClause

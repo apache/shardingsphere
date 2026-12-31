@@ -23,7 +23,6 @@ import org.apache.shardingsphere.infra.binder.context.statement.type.CommonSQLSt
 import org.apache.shardingsphere.infra.checker.SupportedSQLCheckEngine;
 import org.apache.shardingsphere.infra.config.props.ConfigurationProperties;
 import org.apache.shardingsphere.infra.config.props.ConfigurationPropertyKey;
-import org.apache.shardingsphere.infra.datanode.DataNode;
 import org.apache.shardingsphere.infra.exception.generic.UnsupportedSQLOperationException;
 import org.apache.shardingsphere.infra.executor.sql.context.ExecutionContext;
 import org.apache.shardingsphere.infra.executor.sql.log.SQLLogger;
@@ -35,8 +34,8 @@ import org.apache.shardingsphere.infra.metadata.database.resource.unit.StorageUn
 import org.apache.shardingsphere.infra.metadata.database.rule.RuleMetaData;
 import org.apache.shardingsphere.infra.rule.ShardingSphereRule;
 import org.apache.shardingsphere.infra.rule.attribute.RuleAttributes;
-import org.apache.shardingsphere.infra.rule.attribute.datanode.DataNodeRuleAttribute;
 import org.apache.shardingsphere.infra.rule.attribute.datasource.aggregate.AggregatedDataSourceRuleAttribute;
+import org.apache.shardingsphere.infra.rule.attribute.table.TableMapperRuleAttribute;
 import org.apache.shardingsphere.infra.session.connection.ConnectionContext;
 import org.apache.shardingsphere.infra.session.query.QueryContext;
 import org.apache.shardingsphere.infra.spi.type.typed.TypedSPILoader;
@@ -129,38 +128,30 @@ class KernelProcessorTest {
     }
     
     @Test
-    void assertGenerateExecutionContextWithUpdateOrInsertOnDistributedTableWhenSkipMetadataValidate() {
-        QueryContext queryContext = createUpdateOrInsertQueryContext(mockDataNodeRuleAttribute(2, false, true), true, "");
+    void assertGenerateExecutionContextWithUpdateOrInsertOnEnhancedTableWhenSkipMetadataValidate() {
+        QueryContext queryContext = createUpdateOrInsertQueryContext(mockTableMapperRuleAttribute(true), true, "");
         assertThrows(UnsupportedSQLOperationException.class, () -> new KernelProcessor().generateExecutionContext(queryContext, createRuleMetaData(), createProps(false)));
     }
     
     @Test
-    void assertGenerateExecutionContextWithUpdateOrInsertOnDistributedTableWithDataSourceHint() {
-        QueryContext queryContext = createUpdateOrInsertQueryContext(mockDataNodeRuleAttribute(2, false, true), false, "ds_0");
+    void assertGenerateExecutionContextWithUpdateOrInsertOnEnhancedTableWithDataSourceHint() {
+        QueryContext queryContext = createUpdateOrInsertQueryContext(mockTableMapperRuleAttribute(true), false, "ds_0");
         assertThrows(UnsupportedSQLOperationException.class, () -> new KernelProcessor().generateExecutionContext(queryContext, createRuleMetaData(), createProps(false)));
     }
     
     @Test
-    void assertGenerateExecutionContextWithUpdateOrInsertOnReplicaBasedTable() {
-        QueryContext queryContext = createUpdateOrInsertQueryContext(mockDataNodeRuleAttribute(2, true, true), true, "");
+    void assertGenerateExecutionContextWithUpdateOrInsertOnNonEnhancedTable() {
+        QueryContext queryContext = createUpdateOrInsertQueryContext(mockTableMapperRuleAttribute(false), true, "");
         assertThat(new KernelProcessor().generateExecutionContext(queryContext, createRuleMetaData(), createProps(false)).getExecutionUnits().size(), is(1));
     }
     
-    @Test
-    void assertGenerateExecutionContextWithUpdateOrInsertOnNonAccumulatedTable() {
-        QueryContext queryContext = createUpdateOrInsertQueryContext(mockDataNodeRuleAttribute(1, false, false), true, "");
-        assertThat(new KernelProcessor().generateExecutionContext(queryContext, createRuleMetaData(), createProps(false)).getExecutionUnits().size(), is(1));
-    }
-    
-    private DataNodeRuleAttribute mockDataNodeRuleAttribute(final int dataNodeCount, final boolean replicaBased, final boolean needAccumulate) {
-        DataNodeRuleAttribute result = mock(DataNodeRuleAttribute.class);
-        when(result.getDataNodesByTableName("t_order")).thenReturn(Collections.nCopies(dataNodeCount, mock(DataNode.class)));
-        when(result.isReplicaBasedDistribution()).thenReturn(replicaBased);
-        when(result.isNeedAccumulate(Collections.singleton("t_order"))).thenReturn(needAccumulate);
+    private TableMapperRuleAttribute mockTableMapperRuleAttribute(final boolean enhanced) {
+        TableMapperRuleAttribute result = mock(TableMapperRuleAttribute.class);
+        when(result.getEnhancedTableNames()).thenReturn(enhanced ? Collections.singleton("t_order") : Collections.emptySet());
         return result;
     }
     
-    private QueryContext createUpdateOrInsertQueryContext(final DataNodeRuleAttribute dataNodeRuleAttribute, final boolean skipMetadataValidate, final String dataSourceName) {
+    private QueryContext createUpdateOrInsertQueryContext(final TableMapperRuleAttribute tableMapperRuleAttribute, final boolean skipMetadataValidate, final String dataSourceName) {
         HintValueContext hintValueContext = new HintValueContext();
         hintValueContext.setSkipMetadataValidate(skipMetadataValidate);
         hintValueContext.setDataSourceName(dataSourceName);
@@ -170,7 +161,7 @@ class KernelProcessorTest {
         ResourceMetaData resourceMetaData = mock(ResourceMetaData.class, RETURNS_DEEP_STUBS);
         when(resourceMetaData.getStorageUnits()).thenReturn(Collections.singletonMap("ds_0", mock(StorageUnit.class, RETURNS_DEEP_STUBS)));
         ShardingSphereRule dataNodeRule = mock(ShardingSphereRule.class);
-        when(dataNodeRule.getAttributes()).thenReturn(new RuleAttributes(dataNodeRuleAttribute));
+        when(dataNodeRule.getAttributes()).thenReturn(new RuleAttributes(tableMapperRuleAttribute));
         ShardingSphereDatabase database = new ShardingSphereDatabase("foo_db", databaseType, resourceMetaData,
                 new RuleMetaData(Arrays.asList(mockSQLTranslatorRule(), mockAggregatedDataSourceRule(), dataNodeRule)), Collections.emptyList(), new ConfigurationProperties(new Properties()));
         when(metaData.getDatabase("foo_db")).thenReturn(database);

@@ -32,14 +32,12 @@ import org.apache.shardingsphere.infra.rewrite.SQLRewriteEntry;
 import org.apache.shardingsphere.infra.rewrite.engine.result.SQLRewriteResult;
 import org.apache.shardingsphere.infra.route.context.RouteContext;
 import org.apache.shardingsphere.infra.route.engine.SQLRouteEngine;
-import org.apache.shardingsphere.infra.rule.attribute.datanode.DataNodeRuleAttribute;
+import org.apache.shardingsphere.infra.rule.attribute.table.TableMapperRuleAttribute;
 import org.apache.shardingsphere.infra.session.query.QueryContext;
 import org.apache.shardingsphere.sql.parser.statement.core.statement.SQLStatement;
 import org.apache.shardingsphere.sql.parser.statement.core.statement.type.ddl.table.CreateTableStatement;
 import org.apache.shardingsphere.sql.parser.statement.core.statement.type.ddl.table.DropTableStatement;
 import org.apache.shardingsphere.sql.parser.statement.core.statement.type.dml.InsertStatement;
-
-import java.util.Collections;
 
 /**
  * Kernel processor.
@@ -88,15 +86,11 @@ public final class KernelProcessor {
         SQLStatement sqlStatement = queryContext.getSqlStatementContext().getSqlStatement();
         if (sqlStatement instanceof InsertStatement && ((InsertStatement) sqlStatement).isUpdateOrInsert()) {
             String tableName = ((InsertStatement) sqlStatement).getTable().get().getTableName().getIdentifier().getValue();
-            for (DataNodeRuleAttribute each : queryContext.getUsedDatabase().getRuleMetaData().getAttributes(DataNodeRuleAttribute.class)) {
-                ShardingSpherePreconditions.checkState(!isDistributedTable(each, tableName), () -> new UnsupportedSQLOperationException("UPDATE OR INSERT on a table distributed across data nodes"));
+            for (TableMapperRuleAttribute each : queryContext.getUsedDatabase().getRuleMetaData().getAttributes(TableMapperRuleAttribute.class)) {
+                ShardingSpherePreconditions.checkState(!each.getEnhancedTableNames().contains(tableName),
+                        () -> new UnsupportedSQLOperationException("UPDATE OR INSERT on a table with sharding or encrypt rule"));
             }
         }
-    }
-    
-    private boolean isDistributedTable(final DataNodeRuleAttribute dataNodeRuleAttribute, final String tableName) {
-        return !dataNodeRuleAttribute.getDataNodesByTableName(tableName).isEmpty() && !dataNodeRuleAttribute.isReplicaBasedDistribution()
-                && dataNodeRuleAttribute.isNeedAccumulate(Collections.singleton(tableName));
     }
     
     private RouteContext route(final QueryContext queryContext, final RuleMetaData globalRuleMetaData, final ConfigurationProperties props) {

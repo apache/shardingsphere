@@ -32,6 +32,8 @@ import org.apache.shardingsphere.proxy.backend.session.ServerPreparedStatement;
 @Getter
 public final class FirebirdServerPreparedStatement implements ServerPreparedStatement {
     
+    private static final ExecutionRecordCounts ZERO_RECORD_COUNTS = new ExecutionRecordCounts(0L, 0L);
+    
     private final String sql;
     
     private final SQLStatementContext sqlStatementContext;
@@ -42,5 +44,5 @@ public final class FirebirdServerPreparedStatement implements ServerPreparedStat
     private long affectedRows;
     
     @Setter
-    private ExecutionRecordCounts executionRecordCounts = new ExecutionRecordCounts(0L, 0L);
+    private ExecutionRecordCounts executionRecordCounts = ZERO_RECORD_COUNTS;
 }

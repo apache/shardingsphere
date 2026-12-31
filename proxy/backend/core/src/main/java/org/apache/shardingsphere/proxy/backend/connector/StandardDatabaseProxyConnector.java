@@ -83,6 +83,7 @@ import org.apache.shardingsphere.sql.parser.statement.core.statement.attribute.t
 import org.apache.shardingsphere.sql.parser.statement.core.statement.type.ddl.CloseStatement;
 import org.apache.shardingsphere.sql.parser.statement.core.statement.type.ddl.DDLStatement;
 import org.apache.shardingsphere.sql.parser.statement.core.statement.type.dml.DMLStatement;
+import org.apache.shardingsphere.sql.parser.statement.core.statement.type.dml.InsertStatement;
 import org.apache.shardingsphere.sql.parser.statement.core.statement.type.dml.SelectStatement;
 import org.apache.shardingsphere.sqlfederation.context.SQLFederationContext;
 import org.apache.shardingsphere.transaction.api.TransactionType;
@@ -126,7 +127,7 @@ public final class StandardDatabaseProxyConnector implements DatabaseProxyConnec
     
     private final Collection<ResultSet> cachedResultSets = Collections.newSetFromMap(new ConcurrentHashMap<>());
     
-    private final Map<UpdateResult, ExecutionRecordCounts> updateResultRecordCounts = new ConcurrentHashMap<>();
+    private final Map<UpdateResult, ExecutionRecordCounts> updateResultRecordCounts;
     
     private List<QueryHeader> queryHeaders;
     
@@ -147,6 +148,11 @@ public final class StandardDatabaseProxyConnector implements DatabaseProxyConnec
             prepareCursorStatementContext(sqlStatementContext);
         }
         proxySQLExecutor = new ProxySQLExecutor(driverType, databaseConnectionManager, this, sqlStatementContext);
+        updateResultRecordCounts = isUpdateOrInsert(sqlStatementContext) ? new ConcurrentHashMap<>() : Collections.emptyMap();
+    }
+    
+    private boolean isUpdateOrInsert(final SQLStatementContext sqlStatementContext) {
+        return sqlStatementContext.getSqlStatement() instanceof InsertStatement && ((InsertStatement) sqlStatementContext.getSqlStatement()).isUpdateOrInsert();
     }
     
     private void checkBackendReady(final SQLStatementContext sqlStatementContext) {
@@ -423,6 +429,9 @@ public final class StandardDatabaseProxyConnector implements DatabaseProxyConnec
     }
     
     private Optional<ExecutionRecordCounts> createExecutionRecordCounts(final Collection<UpdateResult> updateResults, final boolean needAccumulate) {
+        if (updateResultRecordCounts.isEmpty()) {
+            return Optional.empty();
+        }
         if (!needAccumulate) {
             return Optional.ofNullable(updateResultRecordCounts.get(updateResults.iterator().next()));
         }

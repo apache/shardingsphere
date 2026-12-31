@@ -65,6 +65,7 @@ import org.apache.shardingsphere.sql.parser.autogen.FirebirdStatementParser.Tabl
 import org.apache.shardingsphere.sql.parser.autogen.FirebirdStatementParser.TableReferenceContext;
 import org.apache.shardingsphere.sql.parser.autogen.FirebirdStatementParser.TableReferencesContext;
 import org.apache.shardingsphere.sql.parser.autogen.FirebirdStatementParser.UpdateContext;
+import org.apache.shardingsphere.sql.parser.autogen.FirebirdStatementParser.UpdateOrInsertStringLiteralContext;
 import org.apache.shardingsphere.sql.parser.autogen.FirebirdStatementParser.UpdateOrInsertValueContext;
 import org.apache.shardingsphere.sql.parser.autogen.FirebirdStatementParser.UpdateOrInsertValuesClauseContext;
 import org.apache.shardingsphere.sql.parser.autogen.FirebirdStatementParser.WhereClauseContext;
@@ -120,6 +121,7 @@ import org.apache.shardingsphere.sql.parser.statement.core.value.collection.Coll
 import org.apache.shardingsphere.sql.parser.statement.core.value.identifier.IdentifierValue;
 import org.apache.shardingsphere.sql.parser.statement.core.value.literal.impl.BooleanLiteralValue;
 import org.apache.shardingsphere.sql.parser.statement.core.value.literal.impl.NumberLiteralValue;
+import org.apache.shardingsphere.sql.parser.statement.core.value.literal.impl.StringLiteralValue;
 import org.apache.shardingsphere.sql.parser.statement.core.value.parametermarker.ParameterMarkerValue;
 
 import java.util.Collection;
@@ -171,16 +173,11 @@ public final class FirebirdDMLStatementVisitor extends FirebirdStatementVisitor 
     
     @Override
     public ASTNode visitUpdateOrInsertValuesClause(final UpdateOrInsertValuesClauseContext ctx) {
-        InsertColumnsSegment insertColumns;
-        if (ctx.columnName().isEmpty()) {
-            insertColumns = new InsertColumnsSegment(ctx.start.getStartIndex() - 1, ctx.start.getStartIndex() - 1, Collections.emptyList());
-        } else {
-            Collection<ColumnSegment> columnSegments = new LinkedList<>();
-            for (ColumnNameContext each : ctx.columnName()) {
-                columnSegments.add((ColumnSegment) visit(each));
-            }
-            insertColumns = new InsertColumnsSegment(ctx.start.getStartIndex(), ctx.RP_(0).getSymbol().getStopIndex(), columnSegments);
+        Collection<ColumnSegment> columnSegments = new LinkedList<>();
+        for (ColumnNameContext each : ctx.columnName()) {
+            columnSegments.add((ColumnSegment) visit(each));
         }
+        InsertColumnsSegment insertColumns = new InsertColumnsSegment(ctx.start.getStartIndex(), ctx.RP_(0).getSymbol().getStopIndex(), columnSegments);
         List<ExpressionSegment> valueSegments = new LinkedList<>();
         for (UpdateOrInsertValueContext each : ctx.updateOrInsertValue()) {
             valueSegments.add((ExpressionSegment) visit(each));
@@ -200,6 +197,11 @@ public final class FirebirdDMLStatementVisitor extends FirebirdStatementVisitor 
         ParameterMarkerExpressionSegment result = new ParameterMarkerExpressionSegment(startIndex, stopIndex, parameterMarker.getValue(), parameterMarker.getType());
         getParameterMarkerSegments().add(result);
         return result;
+    }
+    
+    @Override
+    public ASTNode visitUpdateOrInsertStringLiteral(final UpdateOrInsertStringLiteralContext ctx) {
+        return new StringLiteralValue(ctx.STRING_().stream().map(each -> new StringLiteralValue(getSingleQuotedText(each.getText()))).collect(Collectors.toList()));
     }
     
     @Override

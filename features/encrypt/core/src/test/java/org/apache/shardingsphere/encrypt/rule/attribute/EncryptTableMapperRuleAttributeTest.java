@@ -24,6 +24,7 @@ import java.util.LinkedList;
 
 import static org.hamcrest.MatcherAssert.assertThat;
 import static org.hamcrest.Matchers.is;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class EncryptTableMapperRuleAttributeTest {
     
@@ -42,5 +43,10 @@ class EncryptTableMapperRuleAttributeTest {
     @Test
     void assertGetEnhancedTableMapper() {
         assertThat(new LinkedList<>(ruleAttribute.getEnhancedTableNames()), is(Collections.singletonList("foo_tbl")));
+    }
+    
+    @Test
+    void assertGetEnhancedTableMapperWithDifferentCase() {
+        assertTrue(ruleAttribute.getEnhancedTableNames().contains("FOO_TBL"));
     }
 }

@@ -513,6 +513,39 @@ class FirebirdPrepareStatementCommandExecutorTest {
     }
     
     @Test
+    void assertDescribeInsertParameterWithUpperCaseQuotedColumn() throws Exception {
+        addCaseSensitiveColumnsTable();
+        FirebirdPrepareStatementReturnPacket actual = describeBind("INSERT INTO case_tbl (\"NAME\") VALUES (?)");
+        assertThat(actual.getDescribeBind().size(), is(1));
+        assertParameterType(actual.getDescribeBind().get(0), FirebirdBinaryColumnType.VARYING);
+    }
+    
+    @Test
+    void assertDescribeInsertParameterWithLowerCaseQuotedColumn() throws Exception {
+        addCaseSensitiveColumnsTable();
+        FirebirdPrepareStatementReturnPacket actual = describeBind("INSERT INTO case_tbl (\"name\") VALUES (?)");
+        assertThat(actual.getDescribeBind().size(), is(1));
+        assertParameterType(actual.getDescribeBind().get(0), FirebirdBinaryColumnType.LONG);
+    }
+    
+    @Test
+    void assertDescribeUpdateOrInsertParameterWithUpperCaseQuotedColumn() throws Exception {
+        addCaseSensitiveColumnsTable();
+        FirebirdPrepareStatementReturnPacket actual = describeBind("UPDATE OR INSERT INTO case_tbl (\"NAME\") VALUES (?)");
+        assertThat(actual.getDescribeBind().size(), is(1));
+        assertParameterType(actual.getDescribeBind().get(0), FirebirdBinaryColumnType.VARYING);
+    }
+    
+    private void addCaseSensitiveColumnsTable() {
+        ShardingSphereDatabase database = ProxyContext.getInstance().getContextManager().getDatabase("foo_db");
+        ShardingSphereColumn lowerCaseColumn = new ShardingSphereColumn("name", Types.INTEGER, false, false, true, true, false, true);
+        ShardingSphereColumn upperCaseColumn = new ShardingSphereColumn("NAME", Types.VARCHAR, false, false, true, true, false, true);
+        ShardingSphereTable table = new ShardingSphereTable("case_tbl", Arrays.asList(lowerCaseColumn, upperCaseColumn), Collections.emptyList(), Collections.emptyList());
+        database.addSchema(new ShardingSphereSchema("foo_db", databaseType, Collections.singleton(table), Collections.emptyList()));
+        when(database.findDefaultSchema()).thenCallRealMethod();
+    }
+    
+    @Test
     void assertDescribeOctetsColumns() throws Exception {
         addOctetsTable();
         when(packet.getSQL()).thenReturn("SELECT vo, co FROM octets_tbl");

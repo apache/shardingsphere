@@ -33,6 +33,7 @@
     <sql-case id="unsupported_firebird_update_or_insert_with_column_list_without_closing_parenthesis" value="UPDATE OR INSERT INTO t_order (id VALUES (1)" db-types="Firebird" case-types="literal" />
     <sql-case id="unsupported_firebird_update_or_insert_with_column_list_without_opening_parenthesis" value="UPDATE OR INSERT INTO t_order id) VALUES (1)" db-types="Firebird" case-types="literal" />
     <sql-case id="unsupported_firebird_update_or_insert_with_empty_values" value="UPDATE OR INSERT INTO t_order VALUES ()" db-types="Firebird" case-types="literal" />
+    <sql-case id="unsupported_firebird_update_or_insert_without_column_list" value="UPDATE OR INSERT INTO t_order VALUES (1, 2)" db-types="Firebird" case-types="literal" />
     <sql-case id="unsupported_firebird_update_or_insert_with_matching" value="UPDATE OR INSERT INTO t_order (id, status) VALUES (1, 2) MATCHING (id)" db-types="Firebird" case-types="literal" />
     <sql-case id="unsupported_firebird_update_or_insert_with_cast_value" value="UPDATE OR INSERT INTO t_order (id, status) VALUES (?, CAST(? AS INTEGER))" db-types="Firebird" case-types="literal" />
     <sql-case id="unsupported_firebird_update_or_insert_with_case_value" value="UPDATE OR INSERT INTO t_order (id, status) VALUES (?, CASE WHEN 1 = 1 THEN CAST(? AS INTEGER) ELSE 2 END)" db-types="Firebird" case-types="literal" />
@@ -46,6 +47,8 @@
     <sql-case id="unsupported_firebird_update_or_insert_with_odd_length_hex_string_value" value="UPDATE OR INSERT INTO t_order (id, status) VALUES (1, X'ABC')" db-types="Firebird" case-types="literal" />
     <sql-case id="unsupported_firebird_update_or_insert_with_hex_integer_value" value="UPDATE OR INSERT INTO t_order (id, status) VALUES (1, 0x12)" db-types="Firebird" case-types="literal" />
     <sql-case id="unsupported_firebird_update_or_insert_with_bit_value" value="UPDATE OR INSERT INTO t_order (id, status) VALUES (1, B'101')" db-types="Firebird" case-types="literal" />
+    <sql-case id="unsupported_firebird_update_or_insert_with_invalid_collate_value" value="UPDATE OR INSERT INTO t_order (id, status) VALUES (1, 'x' COLLATE = 'bogus')" db-types="Firebird" case-types="literal" />
+    <sql-case id="unsupported_firebird_update_or_insert_with_collate_value" value="UPDATE OR INSERT INTO t_order (id, status) VALUES (1, 'x' COLLATE UNICODE)" db-types="Firebird" case-types="literal" />
     <sql-case id="unsupported_firebird_blob_subtype_with_negative_exponent" value="CREATE TABLE t_blob (payload BLOB SUB_TYPE -1e+2)" db-types="Firebird" case-types="literal" />
     <sql-case id="unsupported_show_table_metadata_with_single_quoted_table_name" value="SHOW TABLE METADATA 'T_ORDER'" db-types="ShardingSphere" />
     <sql-case id="unsupported_refresh_table_metadata_with_single_quoted_table_name" value="REFRESH TABLE METADATA 'T_ORDER'" db-types="ShardingSphere" />
