@@ -110,7 +110,8 @@ The following code of conduct is based on full compliance with the [Apache Softw
 - Assertions must directly express the tested contract. Use `not` or `containsString` only when the contract requires inequality or substring matching; do not use them when an exact value or a more specific matcher is available.
 - Default to direct Mockito mocks. Use a private helper only for repeated local setup and a standalone fixture only for a stable external or packaged test boundary. Give fixtures the narrowest practical visibility, keep them in the nearest owning test package or module, and do not create cross-module test APIs for convenience. Delete or inline thin mock wrappers.
 - Data assertion standards should follow:
-    - Boolean assertions must use `assertTrue` or `assertFalse`;
+    - When the expected value is a boolean literal or constant, assertions must use `assertTrue` or `assertFalse`.
+    - When the expected value is a boolean variable, assertions must use `assertThat(actual, is(expected))`.
     - Null value assertions should use `assertNull` and `assertNotNull`;
     - Non-boolean, non-null value equality assertions must use `assertThat(actual, is(expected))`;
     - Type assertions must use `assertThat(actual, isA(ExpectedType.class))`;
