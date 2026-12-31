@@ -38,6 +38,7 @@ import org.apache.shardingsphere.proxy.backend.context.ProxyContext;
 import org.apache.shardingsphere.proxy.backend.session.ConnectionSession;
 import org.apache.shardingsphere.proxy.frontend.command.executor.CommandExecutor;
 import org.apache.shardingsphere.proxy.frontend.postgresql.command.PortalContext;
+import org.apache.shardingsphere.proxy.frontend.postgresql.command.query.PostgreSQLColumnDescriptionBuilder;
 import org.apache.shardingsphere.proxy.frontend.postgresql.command.query.extended.PostgreSQLPreparedStatementMetadataFactory;
 import org.apache.shardingsphere.proxy.frontend.postgresql.command.query.extended.PostgreSQLPreparedStatementParameterTypeResolver;
 import org.apache.shardingsphere.proxy.frontend.postgresql.command.query.extended.PostgreSQLServerPreparedStatement;
@@ -105,7 +106,7 @@ public final class PostgreSQLComDescribeExecutor implements CommandExecutor {
         if (preparedStatement.getSqlStatementContext().getSqlStatement() instanceof InsertStatement) {
             describeInsertStatementByDatabaseMetaData(preparedStatement);
         } else {
-            tryDescribePreparedStatementByJDBC(preparedStatement);
+            tryDescribePreparedStatementByJdbc(preparedStatement);
         }
     }
     
@@ -117,9 +118,7 @@ public final class PostgreSQLComDescribeExecutor implements CommandExecutor {
         }
         String logicTableName = insertStatement.getTable().map(optional -> optional.getTableName().getIdentifier().getValue()).orElse("");
         ShardingSphereTable table = getTableFromMetaData(connectionSession.getUsedDatabaseName(), insertStatement, logicTableName);
-        preparedStatement.setRowDescription(returningSegment.isPresent()
-                ? describeReturning(returningSegment.get(), table, preparedStatement)
-                : PostgreSQLNoDataPacket.getInstance());
+        preparedStatement.setRowDescription(returningSegment.isPresent() ? describeReturning(returningSegment.get(), table, preparedStatement) : PostgreSQLNoDataPacket.getInstance());
         PostgreSQLPreparedStatementParameterTypeResolver.resolveInsertParameterTypes(connectionSession, preparedStatement);
     }
     
@@ -182,16 +181,17 @@ public final class PostgreSQLComDescribeExecutor implements CommandExecutor {
         return new PostgreSQLColumnDescription(columnName, 0, Types.VARCHAR, estimateColumnLength(Types.VARCHAR), "");
     }
     
-    private int estimateColumnLength(final int jdbcType) {
-        switch (jdbcType) {
-            case Types.SMALLINT:
-                return 2;
-            case Types.INTEGER:
-                return 4;
-            case Types.BIGINT:
-                return 8;
-            default:
-                return -1;
+    private void applyColumnTypeOIDs(final List<PostgreSQLColumnDescription> columnDescriptions, final Map<Integer, Integer> columnTypeOIDs) {
+        if (columnTypeOIDs.isEmpty()) {
+            return;
+        }
+        for (int columnIndex = 1; columnIndex <= columnDescriptions.size(); columnIndex++) {
+            Integer typeOID = columnTypeOIDs.get(columnIndex);
+            if (null != typeOID) {
+                PostgreSQLColumnDescription columnDescription = columnDescriptions.get(columnIndex - 1);
+                columnDescriptions.set(columnIndex - 1, new PostgreSQLColumnDescription(columnDescription.getColumnName(), columnDescription.getColumnIndex(), typeOID, -1,
+                        columnDescription.getDataFormat()));
+            }
         }
     }
     
@@ -204,7 +204,11 @@ public final class PostgreSQLComDescribeExecutor implements CommandExecutor {
         }
     }
     
-    private void tryDescribePreparedStatementByJDBC(final PostgreSQLServerPreparedStatement logicPreparedStatement) throws SQLException {
+    private int estimateColumnLength(final int jdbcType) {
+        return PostgreSQLColumnDescriptionBuilder.getTypeLength(jdbcType, "");
+    }
+    
+    private void tryDescribePreparedStatementByJdbc(final PostgreSQLServerPreparedStatement logicPreparedStatement) throws SQLException {
         try (PreparedStatement actualPreparedStatement = PostgreSQLPreparedStatementMetadataFactory.load(connectionSession, logicPreparedStatement, Collections.emptyList())) {
             PostgreSQLPreparedStatementParameterTypeResolver.resolveParameterTypes(logicPreparedStatement, actualPreparedStatement);
             populateColumnTypes(logicPreparedStatement, actualPreparedStatement);
@@ -229,27 +233,13 @@ public final class PostgreSQLComDescribeExecutor implements CommandExecutor {
         for (int columnIndex = 1; columnIndex <= columnCount; columnIndex++) {
             String columnName = resultSetMetaData.getColumnName(columnIndex);
             int columnType = resultSetMetaData.getColumnType(columnIndex);
-            int columnLength = resultSetMetaData.getColumnDisplaySize(columnIndex);
             String columnTypeName = resultSetMetaData.getColumnTypeName(columnIndex);
+            int columnLength = PostgreSQLColumnDescriptionBuilder.getTypeLength(columnType, columnTypeName);
             Integer typeOID = columnTypeOIDs.get(columnIndex);
             columnDescriptions.add(null == typeOID
                     ? new PostgreSQLColumnDescription(columnName, columnIndex, columnType, columnLength, columnTypeName)
-                    : new PostgreSQLColumnDescription(columnName, columnIndex, typeOID, columnLength, PostgreSQLValueFormat.TEXT.getCode()));
+                    : new PostgreSQLColumnDescription(columnName, columnIndex, typeOID, -1, PostgreSQLValueFormat.TEXT.getCode()));
         }
         logicPreparedStatement.setRowDescription(new PostgreSQLRowDescriptionPacket(columnDescriptions));
-    }
-    
-    private void applyColumnTypeOIDs(final List<PostgreSQLColumnDescription> columnDescriptions, final Map<Integer, Integer> columnTypeOIDs) {
-        if (columnTypeOIDs.isEmpty()) {
-            return;
-        }
-        for (int columnIndex = 1; columnIndex <= columnDescriptions.size(); columnIndex++) {
-            Integer typeOID = columnTypeOIDs.get(columnIndex);
-            if (null != typeOID) {
-                PostgreSQLColumnDescription columnDescription = columnDescriptions.get(columnIndex - 1);
-                columnDescriptions.set(columnIndex - 1, new PostgreSQLColumnDescription(
-                        columnDescription.getColumnName(), columnDescription.getColumnIndex(), typeOID, columnDescription.getColumnLength(), columnDescription.getDataFormat()));
-            }
-        }
     }
 }

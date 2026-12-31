@@ -43,11 +43,6 @@ public final class SetComputeNodeStateExecutor implements DistSQLUpdateExecutor<
         clusterPersistServiceFacade.getComputeNodeService().updateState(sqlStatement.getInstanceId(), "DISABLE".equals(sqlStatement.getState()) ? InstanceState.CIRCUIT_BREAK : InstanceState.OK);
     }
     
-    private void checkEnablingIsValid(final ContextManager contextManager, final String instanceId) {
-        ShardingSpherePreconditions.checkState(contextManager.getComputeNodeInstanceContext().getClusterInstanceRegistry().find(instanceId).isPresent(),
-                () -> new UnsupportedSQLOperationException(String.format("`%s` does not exist", instanceId)));
-    }
-    
     private void checkDisablingIsValid(final ContextManager contextManager, final String instanceId) {
         ShardingSpherePreconditions.checkState(!contextManager.getComputeNodeInstanceContext().getInstance().getMetaData().getId().equals(instanceId),
                 () -> new UnsupportedSQLOperationException(String.format("`%s` is the currently in use instance and cannot be disabled", instanceId)));
@@ -56,6 +51,11 @@ public final class SetComputeNodeStateExecutor implements DistSQLUpdateExecutor<
         ShardingSpherePreconditions.checkState(
                 InstanceState.CIRCUIT_BREAK != contextManager.getComputeNodeInstanceContext().getClusterInstanceRegistry().find(instanceId).get().getState().getCurrentState(),
                 () -> new UnsupportedSQLOperationException(String.format("`%s` compute node has been disabled", instanceId)));
+    }
+    
+    private void checkEnablingIsValid(final ContextManager contextManager, final String instanceId) {
+        ShardingSpherePreconditions.checkState(contextManager.getComputeNodeInstanceContext().getClusterInstanceRegistry().find(instanceId).isPresent(),
+                () -> new UnsupportedSQLOperationException(String.format("`%s` does not exist", instanceId)));
     }
     
     @Override

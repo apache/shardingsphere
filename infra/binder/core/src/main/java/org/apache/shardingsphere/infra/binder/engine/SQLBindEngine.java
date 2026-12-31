@@ -58,6 +58,10 @@ public final class SQLBindEngine {
         return SQLStatementContextFactory.newInstance(metaData, boundSQLStatement, currentDatabaseName);
     }
     
+    private boolean isNeedBind() {
+        return !hintValueContext.findHintDataSourceName().isPresent() && !HintManager.getDataSourceName().isPresent();
+    }
+    
     private SQLStatement bindSQLStatement(final SQLStatement sqlStatement) {
         SQLStatementBinderContext binderContext = new SQLStatementBinderContext(metaData, currentDatabaseName, hintValueContext, sqlStatement);
         Optional<DialectSQLBindEngine> dialectSQLBindEngine = DatabaseTypedSPILoader.findService(DialectSQLBindEngine.class, sqlStatement.getDatabaseType());
@@ -77,9 +81,5 @@ public final class SQLBindEngine {
             return new DALStatementBindEngine().bind((DALStatement) sqlStatement, binderContext);
         }
         return sqlStatement;
-    }
-    
-    private boolean isNeedBind() {
-        return !hintValueContext.findHintDataSourceName().isPresent() && !HintManager.getDataSourceName().isPresent();
     }
 }

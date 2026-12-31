@@ -27,7 +27,6 @@ import org.apache.shardingsphere.infra.binder.context.extractor.SQLStatementCont
 import org.apache.shardingsphere.infra.exception.ShardingSpherePreconditions;
 import org.apache.shardingsphere.infra.metadata.database.ShardingSphereDatabase;
 import org.apache.shardingsphere.infra.metadata.database.schema.model.ShardingSphereTable;
-import org.apache.shardingsphere.infra.metadata.identifier.ShardingSphereIdentifier;
 import org.apache.shardingsphere.infra.rule.attribute.column.ShardingColumnRuleAttribute;
 import org.apache.shardingsphere.proxy.backend.context.ProxyContext;
 import org.apache.shardingsphere.proxy.backend.session.ConnectionSession;
@@ -178,7 +177,7 @@ public final class PostgreSQLPreparedStatementParameterTypeResolver {
             return;
         }
         ShardingSphereTable table = database.getSchema(schemaName).getTable(logicTableName);
-        Collection<ShardingSphereIdentifier> columnNamesOfInsert = getColumnNamesOfInsertStatement(insertStatement, table);
+        Collection<String> columnNamesOfInsert = getColumnNamesOfInsertStatement(insertStatement, table);
         for (InsertValuesSegment each : insertStatement.getValues()) {
             putInsertValueColumnTypes(database, each, table, columnNamesOfInsert, parameterMarkerColumnTypes);
         }
@@ -192,25 +191,25 @@ public final class PostgreSQLPreparedStatementParameterTypeResolver {
         return insertStatement.getTable().map(optional -> optional.getTableName().getIdentifier().getValue()).orElse("");
     }
     
-    private static List<ShardingSphereIdentifier> getColumnNamesOfInsertStatement(final InsertStatement insertStatement, final ShardingSphereTable table) {
+    private static List<String> getColumnNamesOfInsertStatement(final InsertStatement insertStatement, final ShardingSphereTable table) {
         if (insertStatement.getColumns().isEmpty()) {
             return table.getColumnNames();
         }
-        List<ShardingSphereIdentifier> result = new ArrayList<>(insertStatement.getColumns().size());
+        List<String> result = new ArrayList<>(insertStatement.getColumns().size());
         for (ColumnSegment each : insertStatement.getColumns()) {
-            result.add(new ShardingSphereIdentifier(each.getIdentifier().getValue()));
+            result.add(each.getIdentifier().getValue());
         }
         return result;
     }
     
     private static void putInsertValueColumnTypes(final ShardingSphereDatabase database, final InsertValuesSegment insertValuesSegment, final ShardingSphereTable table,
-                                                  final Collection<ShardingSphereIdentifier> columnNamesOfInsert, final Map<Integer, Collection<Integer>> parameterMarkerColumnTypes) {
-        Iterator<ShardingSphereIdentifier> columnNames = columnNamesOfInsert.iterator();
+                                                  final Collection<String> columnNamesOfInsert, final Map<Integer, Collection<Integer>> parameterMarkerColumnTypes) {
+        Iterator<String> columnNames = columnNamesOfInsert.iterator();
         for (ExpressionSegment each : insertValuesSegment.getValues()) {
             if (!columnNames.hasNext()) {
                 return;
             }
-            String columnName = columnNames.next().toString();
+            String columnName = columnNames.next();
             if (each instanceof ParameterMarkerExpressionSegment && table.containsColumn(columnName) && isShardingColumn(database, columnName, table.getName())) {
                 putParameterColumnType((ParameterMarkerExpressionSegment) each, table.getColumn(columnName).getDataType(), parameterMarkerColumnTypes);
             }
@@ -470,14 +469,14 @@ public final class PostgreSQLPreparedStatementParameterTypeResolver {
         ShardingSphereDatabase database = ProxyContext.getInstance().getContextManager().getDatabase(connectionSession.getUsedDatabaseName());
         String logicTableName = getTableNameOfInsertStatement(insertStatement);
         ShardingSphereTable table = database.getSchema(getSchemaNameOfInsertStatement(database, insertStatement)).getTable(logicTableName);
-        List<ShardingSphereIdentifier> columnNamesOfInsert = getColumnNamesOfInsertStatement(insertStatement, table);
+        List<String> columnNamesOfInsert = getColumnNamesOfInsertStatement(insertStatement, table);
         for (InsertValuesSegment each : insertStatement.getValues()) {
             resolveInsertValuesParameterTypes(preparedStatement, each, logicTableName, table, columnNamesOfInsert);
         }
     }
     
     private static void resolveInsertValuesParameterTypes(final PostgreSQLServerPreparedStatement preparedStatement, final InsertValuesSegment insertValuesSegment,
-                                                          final String logicTableName, final ShardingSphereTable table, final List<ShardingSphereIdentifier> columnNamesOfInsert) {
+                                                          final String logicTableName, final ShardingSphereTable table, final List<String> columnNamesOfInsert) {
         for (int i = 0; i < insertValuesSegment.getValues().size(); i++) {
             ExpressionSegment value = insertValuesSegment.getValues().get(i);
             if (!(value instanceof ParameterMarkerExpressionSegment)) {
@@ -487,7 +486,7 @@ public final class PostgreSQLPreparedStatementParameterTypeResolver {
             if (PostgreSQLBinaryColumnType.UNSPECIFIED != preparedStatement.getParameterTypes().get(parameterIndex)) {
                 continue;
             }
-            String columnName = columnNamesOfInsert.get(i).toString();
+            String columnName = columnNamesOfInsert.get(i);
             ShardingSpherePreconditions.checkState(table.containsColumn(columnName), () -> new ColumnNotFoundException(logicTableName, columnName));
             preparedStatement.getParameterTypes().set(parameterIndex, PostgreSQLBinaryColumnType.valueOfJDBCType(table.getColumn(columnName).getDataType()));
         }

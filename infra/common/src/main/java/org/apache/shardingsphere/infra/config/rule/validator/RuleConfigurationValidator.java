@@ -75,8 +75,16 @@ public final class RuleConfigurationValidator {
         } catch (final ValidationException ex) {
             throw new RuleConfigurationValidationException(ruleType, ex);
         }
-        ShardingSpherePreconditions.checkMustEmpty(violations, () -> new InvalidRuleConfigurationException(
-                ruleType, violations.stream().map(RuleConfigurationValidator::formatViolation).sorted().collect(Collectors.joining("; "))));
+        ShardingSpherePreconditions.checkMustEmpty(violations, () -> new InvalidRuleConfigurationException(ruleType,
+                violations.stream().map(RuleConfigurationValidator::formatViolation).sorted().collect(Collectors.joining("; "))));
+    }
+    
+    private static String formatViolation(final ConstraintViolation<?> violation) {
+        if (violation.getPropertyPath().toString().isEmpty()) {
+            return violation.getMessage();
+        }
+        String message = violation.getMessage();
+        return String.format("Property `%s` %s%s", violation.getPropertyPath(), message, message.endsWith(".") ? "" : ".");
     }
     
     /**
@@ -87,13 +95,5 @@ public final class RuleConfigurationValidator {
      */
     public static void validateRuleItem(final RuleConfiguration ruleConfig, final Object ruleItemConfig) {
         validate(ruleItemConfig, ruleConfig.getClass().getSimpleName());
-    }
-    
-    private static String formatViolation(final ConstraintViolation<?> violation) {
-        if (violation.getPropertyPath().toString().isEmpty()) {
-            return violation.getMessage();
-        }
-        String message = violation.getMessage();
-        return String.format("Property `%s` %s%s", violation.getPropertyPath(), message, message.endsWith(".") ? "" : ".");
     }
 }

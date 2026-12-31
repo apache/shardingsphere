@@ -28,6 +28,7 @@ import org.apache.shardingsphere.database.exception.core.exception.syntax.databa
 import org.apache.shardingsphere.database.exception.core.exception.syntax.sql.DialectSQLParsingException;
 import org.apache.shardingsphere.database.exception.core.exception.syntax.table.TableExistsException;
 import org.apache.shardingsphere.database.exception.core.mapper.SQLDialectExceptionMapper;
+import org.apache.shardingsphere.database.exception.firebird.exception.FirebirdSQLException;
 import org.apache.shardingsphere.database.exception.firebird.exception.connection.LoginErrorException;
 import org.apache.shardingsphere.database.exception.firebird.exception.protocol.BatchAlreadyOpenedException;
 import org.apache.shardingsphere.database.exception.firebird.exception.protocol.BatchParametersRequiredException;
@@ -37,6 +38,7 @@ import org.apache.shardingsphere.database.exception.firebird.exception.protocol.
 import org.apache.shardingsphere.database.exception.firebird.exception.protocol.InvalidBatchHandleException;
 import org.apache.shardingsphere.database.exception.firebird.exception.protocol.InvalidBatchMessageFormatException;
 import org.apache.shardingsphere.database.exception.firebird.exception.protocol.InvalidBatchParameterVersionException;
+import org.apache.shardingsphere.database.exception.firebird.exception.protocol.InvalidBatchStatementTypeException;
 import org.apache.shardingsphere.database.exception.firebird.exception.protocol.InvalidSegstrHandleException;
 import org.apache.shardingsphere.database.exception.firebird.exception.protocol.InvalidSegstrIdException;
 import org.apache.shardingsphere.database.exception.firebird.exception.protocol.InvalidSegstrTypeException;
@@ -52,6 +54,8 @@ import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
 
 import java.sql.SQLException;
+import java.util.Arrays;
+import java.util.Locale;
 import java.util.stream.Stream;
 
 import static org.hamcrest.MatcherAssert.assertThat;
@@ -70,7 +74,8 @@ class FirebirdDialectExceptionMapperTest {
         SQLException actual = mapper.convert(sqlDialectException);
         assertThat(actual.getSQLState(), is(vendorError.getSqlState().getValue()));
         assertThat(actual.getErrorCode(), is(vendorError.getVendorCode()));
-        assertThat(actual.getMessage(), is(String.format(vendorError.getReason(), messageArgs)));
+        assertThat(actual.getMessage(), is(String.format(Locale.ROOT, vendorError.getReason(), messageArgs)));
+        assertThat(((FirebirdSQLException) actual).getMessageArguments(), is(Arrays.asList(messageArgs)));
     }
     
     @Test
@@ -79,6 +84,14 @@ class FirebirdDialectExceptionMapperTest {
         assertThat(actual.getSQLState(), is("28000"));
         assertThat(actual.getErrorCode(), is(ISCConstants.isc_login_error));
         assertThat(actual.getMessage(), is(""));
+    }
+    
+    @Test
+    void assertConvertWithInvalidBatchStatementType() {
+        SQLException actual = mapper.convert(new InvalidBatchStatementTypeException());
+        assertThat(actual.getSQLState(), is("07003"));
+        assertThat(actual.getErrorCode(), is(ISCConstants.isc_batch_type));
+        assertThat(actual.getMessage(), is("Invalid type of statement used in batch"));
     }
     
     @Test

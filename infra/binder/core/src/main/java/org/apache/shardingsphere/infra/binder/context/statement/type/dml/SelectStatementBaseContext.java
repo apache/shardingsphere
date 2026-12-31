@@ -22,6 +22,7 @@ import lombok.Getter;
 import lombok.Setter;
 import org.apache.shardingsphere.database.exception.core.exception.syntax.database.NoDatabaseSelectedException;
 import org.apache.shardingsphere.database.exception.core.exception.syntax.database.UnknownDatabaseException;
+import org.apache.shardingsphere.infra.binder.context.extractor.SQLStatementContextExtractor;
 import org.apache.shardingsphere.infra.binder.context.segment.select.groupby.GroupByContext;
 import org.apache.shardingsphere.infra.binder.context.segment.select.groupby.engine.GroupByContextEngine;
 import org.apache.shardingsphere.infra.binder.context.segment.select.orderby.OrderByContext;
@@ -90,6 +91,8 @@ public final class SelectStatementBaseContext implements SQLStatementContext {
     
     private final SelectStatement sqlStatement;
     
+    private final Collection<SQLStatementContext> dataModificationBaseContexts;
+    
     private final TablesContext tablesContext;
     
     private final ProjectionsContext projectionsContext;
@@ -114,6 +117,9 @@ public final class SelectStatementBaseContext implements SQLStatementContext {
     
     public SelectStatementBaseContext(final SelectStatement sqlStatement, final ShardingSphereMetaData metaData, final String currentDatabaseName, final Collection<TableSegment> inheritedTables) {
         this.sqlStatement = sqlStatement;
+        dataModificationBaseContexts = sqlStatement.getWith().isPresent()
+                ? SQLStatementContextExtractor.createDataModificationBaseContexts(sqlStatement.getWith().get().getCommonTableExpressions(), metaData, currentDatabaseName)
+                : Collections.emptyList();
         whereSegments = createWhereSegments(sqlStatement);
         columnSegments = ColumnExtractor.extractColumnSegments(whereSegments);
         Collection<TableSegment> tableSegments = getAllTableSegments(inheritedTables);
@@ -168,10 +174,8 @@ public final class SelectStatementBaseContext implements SQLStatementContext {
     
     private boolean isContainsEnhancedTable(final ShardingSphereMetaData metaData, final String databaseName, final Collection<String> tableNames) {
         for (TableMapperRuleAttribute each : getTableMapperRuleAttributes(metaData, databaseName)) {
-            for (String tableName : tableNames) {
-                if (each.getEnhancedTableNames().contains(tableName)) {
-                    return true;
-                }
+            if (containsEnhancedTable(each, tableNames)) {
+                return true;
             }
         }
         return false;
@@ -185,6 +189,15 @@ public final class SelectStatementBaseContext implements SQLStatementContext {
         ShardingSphereDatabase database = metaData.getDatabase(databaseName);
         ShardingSpherePreconditions.checkNotNull(database, () -> new UnknownDatabaseException(databaseName));
         return database.getRuleMetaData().getAttributes(TableMapperRuleAttribute.class);
+    }
+    
+    private boolean containsEnhancedTable(final TableMapperRuleAttribute attribute, final Collection<String> tableNames) {
+        for (String each : tableNames) {
+            if (attribute.getEnhancedTableNames().contains(each)) {
+                return true;
+            }
+        }
+        return false;
     }
     
     private Map<Integer, SelectStatementContext> createSubqueryContexts(final ShardingSphereMetaData metaData, final String currentDatabaseName, final Collection<TableSegment> tableSegments) {
@@ -298,11 +311,15 @@ public final class SelectStatementBaseContext implements SQLStatementContext {
             String columnLabel = SQLUtils.getExactlyValue(each.getAlias().map(IdentifierValue::getValue).orElse(each.getColumnName()));
             Preconditions.checkState(columnLabelIndexMap.containsKey(columnLabel), "Can't find index: %s, please add alias for aggregate selections", each);
             each.setIndex(columnLabelIndexMap.get(columnLabel));
-            for (AggregationProjection derived : each.getDerivedAggregationProjections()) {
-                String derivedColumnLabel = SQLUtils.getExactlyValue(derived.getAlias().map(IdentifierValue::getValue).orElse(each.getColumnName()));
-                Preconditions.checkState(columnLabelIndexMap.containsKey(derivedColumnLabel), "Can't find index: %s", derived);
-                derived.setIndex(columnLabelIndexMap.get(derivedColumnLabel));
-            }
+            setDerivedAggregationIndexes(columnLabelIndexMap, each);
+        }
+    }
+    
+    private void setDerivedAggregationIndexes(final Map<String, Integer> columnLabelIndexMap, final AggregationProjection projection) {
+        for (AggregationProjection each : projection.getDerivedAggregationProjections()) {
+            String derivedColumnLabel = SQLUtils.getExactlyValue(each.getAlias().map(IdentifierValue::getValue).orElse(projection.getColumnName()));
+            Preconditions.checkState(columnLabelIndexMap.containsKey(derivedColumnLabel), "Can't find index: %s", each);
+            each.setIndex(columnLabelIndexMap.get(derivedColumnLabel));
         }
     }
     

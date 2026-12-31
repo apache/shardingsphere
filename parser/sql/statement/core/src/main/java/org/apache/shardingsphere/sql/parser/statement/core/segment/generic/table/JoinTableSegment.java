@@ -31,6 +31,9 @@ import java.util.LinkedList;
 import java.util.List;
 import java.util.Optional;
 
+/**
+ * Joined table segment.
+ */
 @Getter
 @Setter
 public final class JoinTableSegment implements TableSegment {

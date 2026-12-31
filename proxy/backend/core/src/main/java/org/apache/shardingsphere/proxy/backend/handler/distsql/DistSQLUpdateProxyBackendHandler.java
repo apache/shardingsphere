@@ -39,9 +39,8 @@ public final class DistSQLUpdateProxyBackendHandler implements DistSQLProxyBacke
     
     public DistSQLUpdateProxyBackendHandler(final DistSQLStatement sqlStatement, final QueryContext queryContext, final ConnectionSession connectionSession, final ContextManager contextManager) {
         this.sqlStatement = sqlStatement;
-        DistSQLConnectionContext distsqlConnectionContext = new DistSQLConnectionContext(queryContext,
-                connectionSession.getDatabaseConnectionManager().getConnectionSize(), connectionSession.getProtocolType(),
-                connectionSession.getDatabaseConnectionManager(), connectionSession.getStatementManager());
+        DistSQLConnectionContext distsqlConnectionContext = new DistSQLConnectionContext(queryContext, connectionSession.getDatabaseConnectionManager().getConnectionSize(),
+                connectionSession.getProtocolType(), connectionSession.getDatabaseConnectionManager(), connectionSession.getStatementManager());
         engine = new DistSQLUpdateExecuteEngine(sqlStatement, connectionSession.getUsedDatabaseName(), contextManager, distsqlConnectionContext);
     }
     

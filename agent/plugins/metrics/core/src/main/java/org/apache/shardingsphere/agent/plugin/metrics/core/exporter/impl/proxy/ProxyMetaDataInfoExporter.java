@@ -33,9 +33,9 @@ import java.util.Optional;
  */
 public final class ProxyMetaDataInfoExporter implements MetricsExporter {
     
-    private final MetricConfiguration config = new MetricConfiguration("proxy_meta_data_info",
-            MetricCollectorType.GAUGE_METRIC_FAMILY, "Meta data information of ShardingSphere-Proxy. database_count is logic number of databases; storage_unit_count is number of storage units",
-            Collections.singletonList("name"), Collections.emptyMap());
+    private final MetricConfiguration config = new MetricConfiguration("proxy_meta_data_info", MetricCollectorType.GAUGE_METRIC_FAMILY,
+            "Meta data information of ShardingSphere-Proxy. database_count is logic number of databases; storage_unit_count is number of storage units", Collections.singletonList("name"),
+            Collections.emptyMap());
     
     @Override
     public Optional<GaugeMetricFamilyMetricsCollector> export(final String pluginType) {

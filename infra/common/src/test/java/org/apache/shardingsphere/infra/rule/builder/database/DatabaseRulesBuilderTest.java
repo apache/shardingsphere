@@ -67,8 +67,8 @@ class DatabaseRulesBuilderTest {
     @ParameterizedTest(name = "{0}")
     @MethodSource("buildWithRuleConfigurationsArguments")
     void assertBuildWithRuleConfigurations(final String name, final Collection<RuleConfiguration> ruleConfigs, final Collection<Class<?>> expectedRuleTypes) {
-        List<ShardingSphereRule> actual = new ArrayList<>(DatabaseRulesBuilder.build("foo_db", null,
-                new DataSourceProvidedDatabaseConfiguration(Collections.emptyMap(), ruleConfigs), null, EMPTY_RESOURCE_META_DATA));
+        Collection<ShardingSphereRule> actual = new ArrayList<>(DatabaseRulesBuilder.build("foo_db", null, new DataSourceProvidedDatabaseConfiguration(Collections.emptyMap(), ruleConfigs), null,
+                EMPTY_RESOURCE_META_DATA));
         assertThat(actual.size(), is(expectedRuleTypes.size()));
         for (Class<?> each : expectedRuleTypes) {
             assertTrue(actual.stream().anyMatch(each::isInstance));
@@ -87,8 +87,8 @@ class DatabaseRulesBuilderTest {
         try (MockedStatic<OrderedSPILoader> mockedLoader = mockStatic(OrderedSPILoader.class, CALLS_REAL_METHODS)) {
             mockedLoader.when(() -> OrderedSPILoader.getServicesByClass(DatabaseRuleConfigurationChecker.class,
                     Collections.singleton(FixtureDatabaseRuleConfiguration.class))).thenReturn(Collections.singletonMap(FixtureDatabaseRuleConfiguration.class, checker));
-            List<ShardingSphereRule> actual = new ArrayList<>(DatabaseRulesBuilder.build("foo_db", null,
-                    new DataSourceProvidedDatabaseConfiguration(Collections.emptyMap(), Collections.emptyList()), null, EMPTY_RESOURCE_META_DATA));
+            List<ShardingSphereRule> actual = new ArrayList<>(DatabaseRulesBuilder.build("foo_db", null, new DataSourceProvidedDatabaseConfiguration(Collections.emptyMap(), Collections.emptyList()),
+                    null, EMPTY_RESOURCE_META_DATA));
             assertThat(actual.size(), is(1));
             assertThat(actual.get(0), isA(FixtureRule.class));
             verify(checker).check(eq("foo_db"), argThat(FixtureDatabaseRuleConfiguration.class::isInstance), eq(EMPTY_RESOURCE_META_DATA.getDataSourceMap()), anyCollection());
@@ -129,8 +129,8 @@ class DatabaseRulesBuilderTest {
     void assertBuildWithRuleConfigurationValidatedOnce() {
         ToggleFixtureDatabaseRuleConfiguration ruleConfig = new ToggleFixtureDatabaseRuleConfiguration(false);
         try (MockedStatic<RuleConfigurationValidator> mockedValidator = mockStatic(RuleConfigurationValidator.class, CALLS_REAL_METHODS)) {
-            Collection<ShardingSphereRule> actual = DatabaseRulesBuilder.build("foo_db", null,
-                    new DataSourceProvidedDatabaseConfiguration(Collections.emptyMap(), Collections.singleton(ruleConfig)), null, EMPTY_RESOURCE_META_DATA);
+            Collection<ShardingSphereRule> actual = DatabaseRulesBuilder.build("foo_db", null, new DataSourceProvidedDatabaseConfiguration(Collections.emptyMap(), Collections.singleton(ruleConfig)),
+                    null, EMPTY_RESOURCE_META_DATA);
             assertTrue(actual.stream().anyMatch(ToggleFixtureRule.class::isInstance));
             mockedValidator.verify(() -> RuleConfigurationValidator.validate(ruleConfig));
         }
@@ -145,8 +145,7 @@ class DatabaseRulesBuilderTest {
         DefaultDatabaseRuleConfigurationBuilder<FixtureDatabaseRuleConfiguration, ?> defaultBuilder = mock(DefaultDatabaseRuleConfigurationBuilder.class);
         when(defaultBuilder.build()).thenReturn(ruleConfig);
         try (MockedStatic<OrderedSPILoader> mockedLoader = mockStatic(OrderedSPILoader.class, CALLS_REAL_METHODS)) {
-            mockedLoader.when(() -> OrderedSPILoader.getServices(eq(DefaultDatabaseRuleConfigurationBuilder.class), anyCollection()))
-                    .thenReturn(Collections.singletonMap(ruleBuilder, defaultBuilder));
+            mockedLoader.when(() -> OrderedSPILoader.getServices(eq(DefaultDatabaseRuleConfigurationBuilder.class), anyCollection())).thenReturn(Collections.singletonMap(ruleBuilder, defaultBuilder));
             assertThrows(InvalidRuleConfigurationException.class, () -> DatabaseRulesBuilder.build("foo_db", null,
                     new DataSourceProvidedDatabaseConfiguration(Collections.emptyMap(), Collections.emptyList()), null, EMPTY_RESOURCE_META_DATA));
             verifyNoInteractions(ruleBuilder);
@@ -162,8 +161,7 @@ class DatabaseRulesBuilderTest {
     void assertBuildSingleRuleWithInvalidRuleConfiguration() {
         FixtureDatabaseRuleConfiguration ruleConfig = new FixtureDatabaseRuleConfiguration();
         ruleConfig.setName("");
-        assertThrows(InvalidRuleConfigurationException.class,
-                () -> DatabaseRulesBuilder.build("foo_db", null, Collections.emptyList(), ruleConfig, null, EMPTY_RESOURCE_META_DATA));
+        assertThrows(InvalidRuleConfigurationException.class, () -> DatabaseRulesBuilder.build("foo_db", null, Collections.emptyList(), ruleConfig, null, EMPTY_RESOURCE_META_DATA));
     }
     
     @Test

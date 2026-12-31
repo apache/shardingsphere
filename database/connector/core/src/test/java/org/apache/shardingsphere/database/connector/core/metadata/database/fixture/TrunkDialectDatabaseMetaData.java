@@ -25,6 +25,9 @@ import org.apache.shardingsphere.database.connector.core.metadata.database.metad
 import org.apache.shardingsphere.database.connector.core.metadata.database.metadata.option.schema.DialectSchemaOption;
 import org.apache.shardingsphere.database.connector.core.metadata.database.metadata.option.schema.DialectSchemaSemantics;
 
+/**
+ * Trunk dialect database metadata.
+ */
 public final class TrunkDialectDatabaseMetaData implements DialectDatabaseMetaData {
     
     @Override

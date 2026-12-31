@@ -25,6 +25,9 @@ import java.util.Collection;
 import java.util.Locale;
 import java.util.Properties;
 
+/**
+ * Execution condition for MCP end-to-end tests.
+ */
 @NoArgsConstructor(access = AccessLevel.PRIVATE)
 public final class MCPE2ECondition {
     

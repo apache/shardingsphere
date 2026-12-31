@@ -54,6 +54,12 @@ public final class FunctionSegment implements ComplexExpressionSegment {
     @Setter
     private ExpressionSegment filter;
     
+    @Setter
+    private boolean ignoreNulls;
+    
+    @Setter
+    private boolean versionDependent;
+    
     /**
      * Get window.
      *

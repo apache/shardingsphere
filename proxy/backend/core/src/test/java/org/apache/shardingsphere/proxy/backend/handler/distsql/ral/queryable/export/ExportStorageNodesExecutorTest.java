@@ -122,8 +122,8 @@ class ExportStorageNodesExecutorTest {
     
     private ContextManager mockEmptyContextManager() {
         ContextManager result = mock(ContextManager.class, RETURNS_DEEP_STUBS);
-        ShardingSphereMetaData metaData = new ShardingSphereMetaData(
-                Collections.emptyList(), new ResourceMetaData(Collections.emptyMap()), new RuleMetaData(Collections.emptyList()), new ConfigurationProperties(new Properties()));
+        ShardingSphereMetaData metaData = new ShardingSphereMetaData(Collections.emptyList(), new ResourceMetaData(Collections.emptyMap()), new RuleMetaData(Collections.emptyList()),
+                new ConfigurationProperties(new Properties()));
         when(result.getMetaDataContexts()).thenReturn(new MetaDataContexts(metaData, new ShardingSphereStatistics()));
         when(result.getAllDatabaseNames()).thenReturn(Collections.singleton("empty_metadata"));
         return result;
@@ -191,17 +191,6 @@ class ExportStorageNodesExecutorTest {
         when(database.getRuleMetaData().getConfigurations()).thenReturn(Collections.singleton(createShardingRuleConfiguration()));
     }
     
-    private ContextManager mockContextManager(final ShardingSphereDatabase... databases) {
-        ContextManager result = mock(ContextManager.class, RETURNS_DEEP_STUBS);
-        ShardingSphereMetaData metaData = new ShardingSphereMetaData(Arrays.asList(databases),
-                new ResourceMetaData(Collections.emptyMap()),
-                new RuleMetaData(Collections.singleton(new AuthorityRule(new DefaultAuthorityRuleConfigurationBuilder().build()))),
-                new ConfigurationProperties(PropertiesBuilder.build(new Property(ConfigurationPropertyKey.SQL_SHOW.getKey(), "true"))));
-        MetaDataContexts metaDataContexts = new MetaDataContexts(metaData, ShardingSphereStatisticsFactory.create(metaData, new ShardingSphereStatistics()));
-        when(result.getMetaDataContexts()).thenReturn(metaDataContexts);
-        return result;
-    }
-    
     private Map<String, StorageUnit> createStorageUnits() {
         StorageUnit storageUnit1 = mock(StorageUnit.class, RETURNS_DEEP_STUBS);
         when(storageUnit1.getDataSource()).thenReturn(createDataSource("ds_0"));
@@ -220,6 +209,16 @@ class ExportStorageNodesExecutorTest {
         result.setPassword("test");
         result.setMaxPoolSize(50);
         result.setMinPoolSize(1);
+        return result;
+    }
+    
+    private ContextManager mockContextManager(final ShardingSphereDatabase... databases) {
+        ContextManager result = mock(ContextManager.class, RETURNS_DEEP_STUBS);
+        ShardingSphereMetaData metaData = new ShardingSphereMetaData(Arrays.asList(databases), new ResourceMetaData(Collections.emptyMap()),
+                new RuleMetaData(Collections.singleton(new AuthorityRule(new DefaultAuthorityRuleConfigurationBuilder().build()))),
+                new ConfigurationProperties(PropertiesBuilder.build(new Property(ConfigurationPropertyKey.SQL_SHOW.getKey(), "true"))));
+        MetaDataContexts metaDataContexts = new MetaDataContexts(metaData, ShardingSphereStatisticsFactory.create(metaData, new ShardingSphereStatistics()));
+        when(result.getMetaDataContexts()).thenReturn(metaDataContexts);
         return result;
     }
     

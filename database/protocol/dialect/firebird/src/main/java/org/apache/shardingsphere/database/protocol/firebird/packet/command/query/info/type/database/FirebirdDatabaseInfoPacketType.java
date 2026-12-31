@@ -62,7 +62,6 @@ public enum FirebirdDatabaseInfoPacketType implements FirebirdInfoPacketType {
     ODS_VERSION(32),
     ODS_MINOR_VERSION(33),
     NO_RESERVE(34),
-    /* Begin deprecated WAL and JOURNAL items. */
     LOGFILE(35),
     CUR_LOGFILE_NAME(36),
     CUR_LOG_PART_OFFSET(37),
@@ -79,7 +78,6 @@ public enum FirebirdDatabaseInfoPacketType implements FirebirdInfoPacketType {
     WAL_AVG_IO_SIZE(49),
     WAL_NUM_COMMITS(50),
     WAL_AVG_GRPC_SIZE(51),
-    /* End deprecated WAL and JOURNAL items. */
     FORCED_WRITES(52),
     USER_NAMES(53),
     PAGE_ERRORS(54),
@@ -93,8 +91,6 @@ public enum FirebirdDatabaseInfoPacketType implements FirebirdInfoPacketType {
     DB_SQL_DIALECT(62),
     DB_READ_ONLY(63),
     DB_SIZE_IN_PAGES(64),
-    
-    /* Values 65-100 unused to avoid conflict with InterBase */
     
     ATT_CHARSET(101),
     DB_CLASS(102),
@@ -120,7 +116,6 @@ public enum FirebirdDatabaseInfoPacketType implements FirebirdInfoPacketType {
     PIP_WARNS(123),
     PAGES_USED(124),
     PAGES_FREE(125),
-    // codes 126 and 127 are used for special purposes do not use them here
     SES_IDLE_TIMEOUT_DB(129),
     SES_IDLE_TIMEOUT_ATT(130),
     SES_IDLE_TIMEOUT_RUN(131),
@@ -133,7 +128,6 @@ public enum FirebirdDatabaseInfoPacketType implements FirebirdInfoPacketType {
     CRYPT_PLUGIN(138),
     CREATION_TIMESTAMP_TZ(139),
     WIRE_CRYPT(140),
-    // Return list of features supported by provider of current connection
     FEATURES(141),
     NEXT_ATTACHMENT(142),
     NEXT_STATEMENT(143),

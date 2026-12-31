@@ -23,6 +23,7 @@ import lombok.SneakyThrows;
 import org.apache.shardingsphere.database.connector.core.type.DatabaseType;
 import org.apache.shardingsphere.infra.spi.type.typed.TypedSPILoader;
 import org.apache.shardingsphere.transaction.api.TransactionType;
+import org.apache.shardingsphere.transaction.spi.ShardingSphereDistributedTransactionManager;
 import org.apache.shardingsphere.transaction.xa.fixture.DataSourceUtils;
 import org.apache.shardingsphere.transaction.xa.jta.datasource.XATransactionDataSource;
 import org.junit.jupiter.api.AfterEach;
@@ -48,13 +49,22 @@ import static org.mockito.Mockito.mock;
 
 class XAShardingSphereTransactionManagerTest {
     
-    private final XAShardingSphereTransactionManager xaTransactionManager = new XAShardingSphereTransactionManager();
+    private final XAShardingSphereTransactionManager xaTransactionManager =
+            (XAShardingSphereTransactionManager) TypedSPILoader.getService(ShardingSphereDistributedTransactionManager.class, TransactionType.XA.name());
     
     @BeforeEach
     void setUp() {
         Map<String, DataSource> dataSources = createDataSources(TypedSPILoader.getService(DatabaseType.class, "H2"));
         Map<String, DatabaseType> databaseTypes = createDatabaseTypes(TypedSPILoader.getService(DatabaseType.class, "H2"));
         xaTransactionManager.init(databaseTypes, dataSources, "Atomikos");
+    }
+    
+    private Map<String, DataSource> createDataSources(final DatabaseType databaseType) {
+        Map<String, DataSource> result = new LinkedHashMap<>(3, 1F);
+        result.put("sharding_db.ds_0", DataSourceUtils.build(HikariDataSource.class, databaseType, "demo_ds_0"));
+        result.put("sharding_db.ds_1", DataSourceUtils.build(HikariDataSource.class, databaseType, "demo_ds_1"));
+        result.put("sharding_db.ds_2", DataSourceUtils.build(AtomikosDataSourceBean.class, databaseType, "demo_ds_2"));
+        return result;
     }
     
     @AfterEach
@@ -106,6 +116,12 @@ class XAShardingSphereTransactionManagerTest {
         assertTrue(transactions.get().isEmpty());
     }
     
+    @SneakyThrows(ReflectiveOperationException.class)
+    @SuppressWarnings("unchecked")
+    private ThreadLocal<Map<Transaction, Connection>> getEnlistedTransactions(final XATransactionDataSource transactionDataSource) {
+        return (ThreadLocal<Map<Transaction, Connection>>) Plugins.getMemberAccessor().get(XATransactionDataSource.class.getDeclaredField("enlistedTransactions"), transactionDataSource);
+    }
+    
     private void executeNestedTransaction(final ThreadLocal<Map<Transaction, Connection>> transactions) throws SQLException {
         xaTransactionManager.begin();
         xaTransactionManager.getConnection("sharding_db", "ds_1", mock());
@@ -152,20 +168,6 @@ class XAShardingSphereTransactionManagerTest {
     @SuppressWarnings("unchecked")
     private Map<String, XATransactionDataSource> getCachedDataSources() {
         return (Map<String, XATransactionDataSource>) Plugins.getMemberAccessor().get(XAShardingSphereTransactionManager.class.getDeclaredField("cachedDataSources"), xaTransactionManager);
-    }
-    
-    @SneakyThrows(ReflectiveOperationException.class)
-    @SuppressWarnings("unchecked")
-    private ThreadLocal<Map<Transaction, Connection>> getEnlistedTransactions(final XATransactionDataSource transactionDataSource) {
-        return (ThreadLocal<Map<Transaction, Connection>>) Plugins.getMemberAccessor().get(XATransactionDataSource.class.getDeclaredField("enlistedTransactions"), transactionDataSource);
-    }
-    
-    private Map<String, DataSource> createDataSources(final DatabaseType databaseType) {
-        Map<String, DataSource> result = new LinkedHashMap<>(3, 1F);
-        result.put("sharding_db.ds_0", DataSourceUtils.build(HikariDataSource.class, databaseType, "demo_ds_0"));
-        result.put("sharding_db.ds_1", DataSourceUtils.build(HikariDataSource.class, databaseType, "demo_ds_1"));
-        result.put("sharding_db.ds_2", DataSourceUtils.build(AtomikosDataSourceBean.class, databaseType, "demo_ds_2"));
-        return result;
     }
     
     private Map<String, DatabaseType> createDatabaseTypes(final DatabaseType databaseType) {

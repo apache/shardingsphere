@@ -32,8 +32,8 @@ import java.util.Collections;
  */
 public abstract class AbstractExecuteErrorsCountAdvice extends AbstractInstanceMethodAdvice {
     
-    private final MetricConfiguration config = new MetricConfiguration("jdbc_statement_execute_errors_total", MetricCollectorType.COUNTER,
-            "Total number of statement execute error", Collections.singletonList("statement_type"));
+    private final MetricConfiguration config = new MetricConfiguration("jdbc_statement_execute_errors_total", MetricCollectorType.COUNTER, "Total number of statement execute error",
+            Collections.singletonList("statement_type"));
     
     @Override
     public void onThrowing(final TargetAdviceObject target, final TargetAdviceMethod method, final Object[] args, final Throwable throwable, final String pluginType) {

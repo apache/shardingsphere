@@ -34,8 +34,8 @@ import static org.mockito.Mockito.mock;
 
 class AbstractTransactionsCountAdviceTest {
     
-    private final MetricConfiguration config = new MetricConfiguration("jdbc_transactions_total", MetricCollectorType.COUNTER,
-            "Total transactions of ShardingSphere-JDBC", Collections.singletonList("type"));
+    private final MetricConfiguration config = new MetricConfiguration("jdbc_transactions_total", MetricCollectorType.COUNTER, "Total transactions of ShardingSphere-JDBC",
+            Collections.singletonList("type"));
     
     @AfterEach
     void reset() {

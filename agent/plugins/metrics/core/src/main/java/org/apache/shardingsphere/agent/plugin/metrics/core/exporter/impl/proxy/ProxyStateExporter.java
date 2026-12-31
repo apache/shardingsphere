@@ -33,8 +33,8 @@ import java.util.Optional;
  */
 public final class ProxyStateExporter implements MetricsExporter {
     
-    private final MetricConfiguration config = new MetricConfiguration("proxy_state",
-            MetricCollectorType.GAUGE_METRIC_FAMILY, "State of ShardingSphere-Proxy. 0 is OK; 1 is CIRCUIT BREAK", Collections.emptyList(), Collections.emptyMap());
+    private final MetricConfiguration config = new MetricConfiguration("proxy_state", MetricCollectorType.GAUGE_METRIC_FAMILY, "State of ShardingSphere-Proxy. 0 is OK; 1 is CIRCUIT BREAK",
+            Collections.emptyList(), Collections.emptyMap());
     
     @Override
     public Optional<GaugeMetricFamilyMetricsCollector> export(final String pluginType) {

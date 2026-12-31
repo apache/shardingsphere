@@ -35,6 +35,7 @@ import org.apache.shardingsphere.infra.binder.context.statement.type.dml.UpdateS
 import org.apache.shardingsphere.infra.metadata.ShardingSphereMetaData;
 import org.apache.shardingsphere.sql.parser.statement.core.statement.SQLStatement;
 import org.apache.shardingsphere.sql.parser.statement.core.statement.attribute.type.CursorSQLStatementAttribute;
+import org.apache.shardingsphere.sql.parser.statement.core.statement.attribute.type.InternalSQLStatementsSQLStatementAttribute;
 import org.apache.shardingsphere.sql.parser.statement.core.statement.attribute.type.TableSQLStatementAttribute;
 import org.apache.shardingsphere.sql.parser.statement.core.statement.type.dal.DALStatement;
 import org.apache.shardingsphere.sql.parser.statement.core.statement.type.dal.ExplainStatement;
@@ -51,6 +52,7 @@ import org.apache.shardingsphere.sql.parser.statement.core.statement.type.dml.Se
 import org.apache.shardingsphere.sql.parser.statement.core.statement.type.dml.UpdateStatement;
 
 import java.util.Collections;
+import java.util.Optional;
 
 /**
  * SQL statement context factory.
@@ -92,10 +94,10 @@ public final class SQLStatementContextFactory {
             return new SelectStatementContext((SelectStatement) sqlStatement, metaData, currentDatabaseName, Collections.emptyList());
         }
         if (sqlStatement instanceof UpdateStatement) {
-            return new UpdateStatementContext((UpdateStatement) sqlStatement);
+            return new UpdateStatementContext((UpdateStatement) sqlStatement, metaData, currentDatabaseName);
         }
         if (sqlStatement instanceof DeleteStatement) {
-            return new DeleteStatementContext((DeleteStatement) sqlStatement);
+            return new DeleteStatementContext((DeleteStatement) sqlStatement, metaData, currentDatabaseName);
         }
         if (sqlStatement instanceof InsertStatement) {
             return new InsertStatementContext((InsertStatement) sqlStatement, metaData, currentDatabaseName);
@@ -115,6 +117,10 @@ public final class SQLStatementContextFactory {
         }
         if (sqlStatement instanceof CursorStatement) {
             return new CursorStatementContext(metaData, (CursorStatement) sqlStatement, currentDatabaseName);
+        }
+        Optional<InternalSQLStatementsSQLStatementAttribute> internalStatements = sqlStatement.getAttributes().findAttribute(InternalSQLStatementsSQLStatementAttribute.class);
+        if (internalStatements.isPresent()) {
+            return new CreateDatabaseObjectStatementContext(sqlStatement, internalStatements.get().getSqlStatements(), currentDatabaseName, metaData);
         }
         if (sqlStatement.getAttributes().findAttribute(CursorSQLStatementAttribute.class).isPresent()) {
             return new CursorHeldSQLStatementContext(sqlStatement);

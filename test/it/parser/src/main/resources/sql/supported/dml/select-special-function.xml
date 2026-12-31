@@ -42,9 +42,12 @@
     <sql-case id="select_weight_string" value="SELECT WEIGHT_STRING('bar')" db-types="MySQL,Doris,Hive" />
     <sql-case id="select_values" value="SELECT VALUES(order_id) FROM t_order" db-types="MySQL,Presto,Doris,Hive" />
     <sql-case id="select_current_user_brackets" value="SELECT CURRENT_USER()" db-types="MySQL,Doris,Hive" />
-    <sql-case id="select_extract_function" value="SELECT EXTRACT(YEAR FROM TIMESTAMP '2001-02-16 20:38:40')" db-types="PostgreSQL,openGauss" />
-    <sql-case id="select_extract_function_week" value="SELECT EXTRACT(WEEK FROM TIMESTAMP '2001-02-16 20:38:40')" db-types="PostgreSQL,openGauss" />
-    <sql-case id="select_extract_function_quarter" value="SELECT EXTRACT(QUARTER FROM TIMESTAMP '2001-02-16 20:38:40')" db-types="PostgreSQL,openGauss" />
+    <sql-case id="select_extract_function" value="SELECT EXTRACT(YEAR FROM TIMESTAMP '2001-02-16 20:38:40')" db-types="openGauss" />
+    <sql-case id="select_extract_function_postgresql" value="SELECT EXTRACT(YEAR FROM TIMESTAMP '2001-02-16 20:38:40')" db-types="PostgreSQL" />
+    <sql-case id="select_extract_function_week" value="SELECT EXTRACT(WEEK FROM TIMESTAMP '2001-02-16 20:38:40')" db-types="openGauss" />
+    <sql-case id="select_extract_function_week_postgresql" value="SELECT EXTRACT(WEEK FROM TIMESTAMP '2001-02-16 20:38:40')" db-types="PostgreSQL" />
+    <sql-case id="select_extract_function_quarter" value="SELECT EXTRACT(QUARTER FROM TIMESTAMP '2001-02-16 20:38:40')" db-types="openGauss" />
+    <sql-case id="select_extract_function_quarter_postgresql" value="SELECT EXTRACT(QUARTER FROM TIMESTAMP '2001-02-16 20:38:40')" db-types="PostgreSQL" />
     <sql-case id="select_extract_function_for_oracle" value="SELECT EXTRACT(YEAR FROM TIMESTAMP '2001-02-16 20:38:40') FROM DUAL" db-types="Oracle" />
     <sql-case id="select_extract_function_doris" value="SELECT EXTRACT(YEAR FROM '2020-01-01')" db-types="Doris" />
     <sql-case id="select_mod_function" value="SELECT MOD(order_id, 1) from t_order" db-types="PostgreSQL,openGauss" />
@@ -418,6 +421,9 @@
     <sql-case id="select_postgresql_xml_table_columns" value="SELECT * FROM XMLTABLE('/foo' PASSING ? COLUMNS foo_id int PATH '@id' DEFAULT ? NOT NULL, foo_ord FOR ORDINALITY) AS foo" db-types="PostgreSQL" case-types="placeholder" />
     <sql-case id="select_postgresql_xml_table_namespaces" value="SELECT * FROM XMLTABLE(XMLNAMESPACES('urn:foo' AS foo_namespace), '/foo:root' PASSING BY VALUE ? BY REF COLUMNS foo_value text PATH '.') AS foo" db-types="PostgreSQL" case-types="placeholder" />
     <sql-case id="select_postgresql_rows_from_functions" value="SELECT * FROM ROWS FROM (foo_values(?), generate_series(1, ?) AS (foo_number int)) WITH ORDINALITY AS foo" db-types="PostgreSQL" case-types="placeholder" />
+    <sql-case id="select_regexp_split_to_table" value="SELECT regexp_split_to_table('hello world', '\s+')" db-types="PostgreSQL,openGauss" />
+    <sql-case id="select_from_regexp_split_to_table" value="SELECT foo FROM regexp_split_to_table('the quick brown fox', '\s+') AS foo" db-types="PostgreSQL,openGauss" />
+    <sql-case id="select_regexp_split_to_table_with_column" value="SELECT order_id, regexp_split_to_table(status, ',') AS status FROM t_order" db-types="PostgreSQL,openGauss" />
 
     <sql-case id="select_postgresql_json_value_returning_typmod" value="SELECT JSON_VALUE(?, '$' RETURNING numeric(10,2))" db-types="PostgreSQL" case-types="placeholder" />
     <sql-case id="select_postgresql_json_table_typmod_nested" value="SELECT * FROM JSON_TABLE(?, '$' COLUMNS (NESTED '$.items' COLUMNS (foo_value numeric(10,2) PATH '$'))) AS foo" db-types="PostgreSQL" case-types="placeholder" />
@@ -448,4 +454,5 @@
     <sql-case id="select_leading_decimal_alias" value="SELECT .0$p, .1a20, .2_" db-types="MySQL,Doris" />
     <sql-case id="select_qualified_scientific_identifier" value="SELECT event.1e1a20 FROM event" db-types="MySQL,Doris" />
     <sql-case id="select_leading_scientific_alias" value="SELECT .1e1a20" db-types="MySQL,Doris" />
+    <sql-case id="select_count_from_remote_table_in_subquery_oracle" value="SELECT (SELECT COUNT(r.id) FROM t_order@db_link r) FROM dual" db-types="Oracle" />
 </sql-cases>

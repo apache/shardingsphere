@@ -17,6 +17,7 @@
 
 package org.apache.shardingsphere.proxy.backend.mysql.handler.admin;
 
+import org.apache.shardingsphere.database.connector.core.spi.DatabaseTypedSPILoader;
 import org.apache.shardingsphere.database.connector.core.type.DatabaseType;
 import org.apache.shardingsphere.infra.binder.context.statement.SQLStatementContext;
 import org.apache.shardingsphere.infra.binder.context.statement.type.CommonSQLStatementContext;
@@ -33,6 +34,7 @@ import org.apache.shardingsphere.mode.manager.ContextManager;
 import org.apache.shardingsphere.mode.metadata.MetaDataContexts;
 import org.apache.shardingsphere.proxy.backend.context.ProxyContext;
 import org.apache.shardingsphere.proxy.backend.handler.admin.executor.DatabaseAdminExecutor;
+import org.apache.shardingsphere.proxy.backend.handler.admin.executor.DatabaseAdminExecutorCreator;
 import org.apache.shardingsphere.proxy.backend.handler.admin.executor.DatabaseMetaDataExecutor;
 import org.apache.shardingsphere.proxy.backend.mysql.handler.admin.executor.MySQLSetVariableAdminExecutor;
 import org.apache.shardingsphere.proxy.backend.mysql.handler.admin.executor.MySQLSystemVariableQueryExecutor;
@@ -95,11 +97,13 @@ class MySQLAdminExecutorCreatorTest {
     
     private final DatabaseType databaseType = TypedSPILoader.getService(DatabaseType.class, "MySQL");
     
+    private final DatabaseAdminExecutorCreator creator = DatabaseTypedSPILoader.getService(DatabaseAdminExecutorCreator.class, databaseType);
+    
     @Test
     void assertCreateWithMySQLShowFunctionStatus() {
         MySQLShowFunctionStatusStatement sqlStatement = new MySQLShowFunctionStatusStatement(databaseType, null);
         SQLStatementContext sqlStatementContext = new CommonSQLStatementContext(sqlStatement);
-        Optional<DatabaseAdminExecutor> actual = new MySQLAdminExecutorCreator().create(sqlStatementContext, "", "", Collections.emptyList());
+        Optional<DatabaseAdminExecutor> actual = creator.create(sqlStatementContext, "", "", Collections.emptyList());
         assertTrue(actual.isPresent());
         assertThat(actual.get(), isA(MySQLShowFunctionStatusExecutor.class));
     }
@@ -108,7 +112,7 @@ class MySQLAdminExecutorCreatorTest {
     void assertCreateWithShowProcedureStatus() {
         MySQLShowProcedureStatusStatement sqlStatement = new MySQLShowProcedureStatusStatement(databaseType, null);
         SQLStatementContext sqlStatementContext = new CommonSQLStatementContext(sqlStatement);
-        Optional<DatabaseAdminExecutor> actual = new MySQLAdminExecutorCreator().create(sqlStatementContext, "", "", Collections.emptyList());
+        Optional<DatabaseAdminExecutor> actual = creator.create(sqlStatementContext, "", "", Collections.emptyList());
         assertTrue(actual.isPresent());
         assertThat(actual.get(), isA(MySQLShowProcedureStatusExecutor.class));
     }
@@ -117,7 +121,7 @@ class MySQLAdminExecutorCreatorTest {
     void assertCreateWithShowTables() {
         MySQLShowTablesStatement sqlStatement = new MySQLShowTablesStatement(databaseType, null, null, false);
         SQLStatementContext sqlStatementContext = new CommonSQLStatementContext(sqlStatement);
-        Optional<DatabaseAdminExecutor> actual = new MySQLAdminExecutorCreator().create(sqlStatementContext, "", "", Collections.emptyList());
+        Optional<DatabaseAdminExecutor> actual = creator.create(sqlStatementContext, "", "", Collections.emptyList());
         assertTrue(actual.isPresent());
         assertThat(actual.get(), isA(MySQLShowTablesExecutor.class));
     }
@@ -126,7 +130,7 @@ class MySQLAdminExecutorCreatorTest {
     void assertCreateWithUse() {
         MySQLUseStatement sqlStatement = new MySQLUseStatement(databaseType, null);
         SQLStatementContext sqlStatementContext = new CommonSQLStatementContext(sqlStatement);
-        Optional<DatabaseAdminExecutor> actual = new MySQLAdminExecutorCreator().create(sqlStatementContext, "use db", "", Collections.emptyList());
+        Optional<DatabaseAdminExecutor> actual = creator.create(sqlStatementContext, "use db", "", Collections.emptyList());
         assertTrue(actual.isPresent());
         assertThat(actual.get(), isA(MySQLUseDatabaseExecutor.class));
     }
@@ -135,7 +139,7 @@ class MySQLAdminExecutorCreatorTest {
     void assertCreateWithShowDatabasesStatement() {
         MySQLShowDatabasesStatement sqlStatement = new MySQLShowDatabasesStatement(databaseType, null);
         SQLStatementContext sqlStatementContext = new CommonSQLStatementContext(sqlStatement);
-        Optional<DatabaseAdminExecutor> actual = new MySQLAdminExecutorCreator().create(sqlStatementContext, "", "", Collections.emptyList());
+        Optional<DatabaseAdminExecutor> actual = creator.create(sqlStatementContext, "", "", Collections.emptyList());
         assertTrue(actual.isPresent());
         assertThat(actual.get(), isA(MySQLShowDatabasesExecutor.class));
     }
@@ -144,7 +148,7 @@ class MySQLAdminExecutorCreatorTest {
     void assertCreateWithMySQLShowProcessListStatement() {
         MySQLShowProcessListStatement sqlStatement = new MySQLShowProcessListStatement(databaseType, false);
         SQLStatementContext sqlStatementContext = new CommonSQLStatementContext(sqlStatement);
-        Optional<DatabaseAdminExecutor> actual = new MySQLAdminExecutorCreator().create(sqlStatementContext, "", "", Collections.emptyList());
+        Optional<DatabaseAdminExecutor> actual = creator.create(sqlStatementContext, "", "", Collections.emptyList());
         assertTrue(actual.isPresent());
         assertThat(actual.get(), isA(MySQLShowProcessListExecutor.class));
     }
@@ -153,7 +157,7 @@ class MySQLAdminExecutorCreatorTest {
     void assertCreateWithMySQLShowCreateDatabaseStatement() {
         MySQLShowCreateDatabaseStatement sqlStatement = new MySQLShowCreateDatabaseStatement(databaseType, null);
         SQLStatementContext sqlStatementContext = new CommonSQLStatementContext(sqlStatement);
-        Optional<DatabaseAdminExecutor> actual = new MySQLAdminExecutorCreator().create(sqlStatementContext, "", "", Collections.emptyList());
+        Optional<DatabaseAdminExecutor> actual = creator.create(sqlStatementContext, "", "", Collections.emptyList());
         assertTrue(actual.isPresent());
         assertThat(actual.get(), isA(MySQLShowCreateDatabaseExecutor.class));
     }
@@ -162,7 +166,7 @@ class MySQLAdminExecutorCreatorTest {
     void assertCreateWithSetStatement() {
         SetStatement sqlStatement = new SetStatement(databaseType, Collections.emptyList());
         SQLStatementContext sqlStatementContext = new CommonSQLStatementContext(sqlStatement);
-        Optional<DatabaseAdminExecutor> actual = new MySQLAdminExecutorCreator().create(sqlStatementContext, "", "", Collections.emptyList());
+        Optional<DatabaseAdminExecutor> actual = creator.create(sqlStatementContext, "", "", Collections.emptyList());
         assertTrue(actual.isPresent());
         assertThat(actual.get(), isA(MySQLSetVariableAdminExecutor.class));
     }
@@ -176,7 +180,7 @@ class MySQLAdminExecutorCreatorTest {
         when(projectionsSegment.getProjections()).thenReturn(Collections.singletonList(new ExpressionProjectionSegment(0, 10, "CONNECTION_ID()")));
         when(selectStatement.getProjections()).thenReturn(projectionsSegment);
         when(sqlStatementContext.getSqlStatement()).thenReturn(selectStatement);
-        Optional<DatabaseAdminExecutor> actual = new MySQLAdminExecutorCreator().create(sqlStatementContext, "SELECT CONNECTION_ID()", "", Collections.emptyList());
+        Optional<DatabaseAdminExecutor> actual = creator.create(sqlStatementContext, "SELECT CONNECTION_ID()", "", Collections.emptyList());
         assertTrue(actual.isPresent());
         assertThat(actual.get(), isA(ShowConnectionIdExecutor.class));
     }
@@ -190,7 +194,7 @@ class MySQLAdminExecutorCreatorTest {
         when(projectionsSegment.getProjections()).thenReturn(Collections.singletonList(new ExpressionProjectionSegment(0, 10, "version()")));
         when(selectStatement.getProjections()).thenReturn(projectionsSegment);
         when(sqlStatementContext.getSqlStatement()).thenReturn(selectStatement);
-        Optional<DatabaseAdminExecutor> actual = new MySQLAdminExecutorCreator().create(sqlStatementContext, "SELECT version()", "", Collections.emptyList());
+        Optional<DatabaseAdminExecutor> actual = creator.create(sqlStatementContext, "SELECT version()", "", Collections.emptyList());
         assertTrue(actual.isPresent());
         assertThat(actual.get(), isA(ShowVersionExecutor.class));
     }
@@ -204,7 +208,7 @@ class MySQLAdminExecutorCreatorTest {
         when(projectionsSegment.getProjections()).thenReturn(Collections.singletonList(new ExpressionProjectionSegment(0, 10, "CURRENT_USER()")));
         when(selectStatement.getProjections()).thenReturn(projectionsSegment);
         when(sqlStatementContext.getSqlStatement()).thenReturn(selectStatement);
-        Optional<DatabaseAdminExecutor> actual = new MySQLAdminExecutorCreator().create(sqlStatementContext, "SELECT CURRENT_USER()", "", Collections.emptyList());
+        Optional<DatabaseAdminExecutor> actual = creator.create(sqlStatementContext, "SELECT CURRENT_USER()", "", Collections.emptyList());
         assertTrue(actual.isPresent());
         assertThat(actual.get(), isA(ShowCurrentUserExecutor.class));
     }
@@ -220,7 +224,7 @@ class MySQLAdminExecutorCreatorTest {
         when(selectStatement.getProjections()).thenReturn(projectionsSegment);
         SelectStatementContext sqlStatementContext = mock(SelectStatementContext.class);
         when(sqlStatementContext.getSqlStatement()).thenReturn(selectStatement);
-        Optional<DatabaseAdminExecutor> actual = new MySQLAdminExecutorCreator().create(sqlStatementContext, "SELECT @@session.transaction_read_only", "", Collections.emptyList());
+        Optional<DatabaseAdminExecutor> actual = creator.create(sqlStatementContext, "SELECT @@session.transaction_read_only", "", Collections.emptyList());
         assertTrue(actual.isPresent());
         assertThat(actual.get(), isA(MySQLSystemVariableQueryExecutor.class));
     }
@@ -236,7 +240,7 @@ class MySQLAdminExecutorCreatorTest {
         when(selectStatement.getProjections()).thenReturn(projectionsSegment);
         SelectStatementContext sqlStatementContext = mock(SelectStatementContext.class);
         when(sqlStatementContext.getSqlStatement()).thenReturn(selectStatement);
-        Optional<DatabaseAdminExecutor> actual = new MySQLAdminExecutorCreator().create(sqlStatementContext, "SELECT @@session.transaction_isolation", "", Collections.emptyList());
+        Optional<DatabaseAdminExecutor> actual = creator.create(sqlStatementContext, "SELECT @@session.transaction_isolation", "", Collections.emptyList());
         assertTrue(actual.isPresent());
         assertThat(actual.get(), isA(MySQLSystemVariableQueryExecutor.class));
     }
@@ -251,7 +255,7 @@ class MySQLAdminExecutorCreatorTest {
         when(selectStatement.getProjections()).thenReturn(projectionsSegment);
         SelectStatementContext sqlStatementContext = mock(SelectStatementContext.class);
         when(sqlStatementContext.getSqlStatement()).thenReturn(selectStatement);
-        Optional<DatabaseAdminExecutor> actual = new MySQLAdminExecutorCreator().create(sqlStatementContext, "SELECT DATABASE()", "", Collections.emptyList());
+        Optional<DatabaseAdminExecutor> actual = creator.create(sqlStatementContext, "SELECT DATABASE()", "", Collections.emptyList());
         assertTrue(actual.isPresent());
         assertThat(actual.get(), isA(ShowCurrentDatabaseExecutor.class));
     }
@@ -266,7 +270,7 @@ class MySQLAdminExecutorCreatorTest {
         when(selectStatement.getProjections()).thenReturn(projectionsSegment);
         SelectStatementContext sqlStatementContext = mock(SelectStatementContext.class);
         when(sqlStatementContext.getSqlStatement()).thenReturn(selectStatement);
-        Optional<DatabaseAdminExecutor> actual = new MySQLAdminExecutorCreator().create(sqlStatementContext, "SELECT DATABASE ()", "", Collections.emptyList());
+        Optional<DatabaseAdminExecutor> actual = creator.create(sqlStatementContext, "SELECT DATABASE ()", "", Collections.emptyList());
         assertTrue(actual.isPresent());
         assertThat(actual.get(), isA(ShowCurrentDatabaseExecutor.class));
     }
@@ -281,7 +285,7 @@ class MySQLAdminExecutorCreatorTest {
         when(selectStatement.getProjections()).thenReturn(projectionsSegment);
         SelectStatementContext sqlStatementContext = mock(SelectStatementContext.class);
         when(sqlStatementContext.getSqlStatement()).thenReturn(selectStatement);
-        Optional<DatabaseAdminExecutor> actual = new MySQLAdminExecutorCreator().create(sqlStatementContext, "SELECT CURRENT_DATE()", null, Collections.emptyList());
+        Optional<DatabaseAdminExecutor> actual = creator.create(sqlStatementContext, "SELECT CURRENT_DATE()", null, Collections.emptyList());
         assertTrue(actual.isPresent());
         assertThat(actual.get(), isA(NoResourceShowExecutor.class));
     }
@@ -301,7 +305,7 @@ class MySQLAdminExecutorCreatorTest {
         when(selectStatement.getProjections()).thenReturn(projectionsSegment);
         SelectStatementContext sqlStatementContext = mock(SelectStatementContext.class);
         when(sqlStatementContext.getSqlStatement()).thenReturn(selectStatement);
-        Optional<DatabaseAdminExecutor> actual = new MySQLAdminExecutorCreator().create(sqlStatementContext, "SELECT CURRENT_DATE()", "test_db", Collections.emptyList());
+        Optional<DatabaseAdminExecutor> actual = creator.create(sqlStatementContext, "SELECT CURRENT_DATE()", "test_db", Collections.emptyList());
         assertThat(actual, is(Optional.empty()));
     }
     
@@ -320,7 +324,7 @@ class MySQLAdminExecutorCreatorTest {
         when(selectStatement.getProjections()).thenReturn(projectionsSegment);
         SelectStatementContext sqlStatementContext = mock(SelectStatementContext.class);
         when(sqlStatementContext.getSqlStatement()).thenReturn(selectStatement);
-        Optional<DatabaseAdminExecutor> actual = new MySQLAdminExecutorCreator().create(sqlStatementContext, "SELECT CURRENT_DATE()", null, Collections.emptyList());
+        Optional<DatabaseAdminExecutor> actual = creator.create(sqlStatementContext, "SELECT CURRENT_DATE()", null, Collections.emptyList());
         assertTrue(actual.isPresent());
         assertThat(actual.get(), isA(UnicastResourceShowExecutor.class));
     }
@@ -337,7 +341,7 @@ class MySQLAdminExecutorCreatorTest {
         when(selectStatement.getFrom()).thenReturn(Optional.of(tableSegment));
         SelectStatementContext sqlStatementContext = mock(SelectStatementContext.class);
         when(sqlStatementContext.getSqlStatement()).thenReturn(selectStatement);
-        Optional<DatabaseAdminExecutor> actual = new MySQLAdminExecutorCreator().create(sqlStatementContext, "SELECT ENGINE from ENGINES", "information_schema", Collections.emptyList());
+        Optional<DatabaseAdminExecutor> actual = creator.create(sqlStatementContext, "SELECT ENGINE from ENGINES", "information_schema", Collections.emptyList());
         assertTrue(actual.isPresent());
         assertThat(actual.get(), isA(DatabaseMetaDataExecutor.class));
     }
@@ -347,7 +351,6 @@ class MySQLAdminExecutorCreatorTest {
         ShardingSphereDatabase database = mock(ShardingSphereDatabase.class);
         when(database.getName()).thenReturn("information_schema");
         when(database.getProtocolType()).thenReturn(databaseType);
-        when(database.isComplete()).thenReturn(false);
         initProxyContext(Collections.singleton(database));
         SimpleTableSegment tableSegment = new SimpleTableSegment(new TableNameSegment(10, 13, new IdentifierValue("SCHEMATA")));
         tableSegment.setOwner(new OwnerSegment(7, 8, new IdentifierValue("information_schema")));
@@ -355,7 +358,7 @@ class MySQLAdminExecutorCreatorTest {
         when(selectStatement.getFrom()).thenReturn(Optional.of(tableSegment));
         SelectStatementContext sqlStatementContext = mock(SelectStatementContext.class);
         when(sqlStatementContext.getSqlStatement()).thenReturn(selectStatement);
-        Optional<DatabaseAdminExecutor> actual = new MySQLAdminExecutorCreator().create(sqlStatementContext, "SELECT SCHEMA_NAME FROM SCHEMATA", "information_schema", Collections.emptyList());
+        Optional<DatabaseAdminExecutor> actual = creator.create(sqlStatementContext, "SELECT SCHEMA_NAME FROM SCHEMATA", "information_schema", Collections.emptyList());
         assertTrue(actual.isPresent());
         assertThat(actual.get(), isA(SelectInformationSchemataExecutor.class));
     }
@@ -373,7 +376,7 @@ class MySQLAdminExecutorCreatorTest {
         when(selectStatement.getFrom()).thenReturn(Optional.of(tableSegment));
         SelectStatementContext sqlStatementContext = mock(SelectStatementContext.class);
         when(sqlStatementContext.getSqlStatement()).thenReturn(selectStatement);
-        Optional<DatabaseAdminExecutor> actual = new MySQLAdminExecutorCreator().create(sqlStatementContext, "SELECT SCHEMA_NAME FROM SCHEMATA", "information_schema", Collections.emptyList());
+        Optional<DatabaseAdminExecutor> actual = creator.create(sqlStatementContext, "SELECT SCHEMA_NAME FROM SCHEMATA", "information_schema", Collections.emptyList());
         assertFalse(actual.isPresent());
     }
     
@@ -386,7 +389,7 @@ class MySQLAdminExecutorCreatorTest {
         SelectStatementContext sqlStatementContext = mock(SelectStatementContext.class);
         when(selectStatement.getFrom()).thenReturn(Optional.of(tableSegment));
         when(sqlStatementContext.getSqlStatement()).thenReturn(selectStatement);
-        Optional<DatabaseAdminExecutor> actual = new MySQLAdminExecutorCreator().create(sqlStatementContext, "SELECT CHARACTER_SET_NAME FROM CHARACTER_SETS", "", Collections.emptyList());
+        Optional<DatabaseAdminExecutor> actual = creator.create(sqlStatementContext, "SELECT CHARACTER_SET_NAME FROM CHARACTER_SETS", "", Collections.emptyList());
         assertFalse(actual.isPresent());
     }
     
@@ -399,7 +402,7 @@ class MySQLAdminExecutorCreatorTest {
         when(selectStatement.getFrom()).thenReturn(Optional.of(tableSegment));
         SelectStatementContext sqlStatementContext = mock(SelectStatementContext.class);
         when(sqlStatementContext.getSqlStatement()).thenReturn(selectStatement);
-        Optional<DatabaseAdminExecutor> actual = new MySQLAdminExecutorCreator().create(sqlStatementContext, "SELECT * FROM accounts", "", Collections.emptyList());
+        Optional<DatabaseAdminExecutor> actual = creator.create(sqlStatementContext, "SELECT * FROM accounts", "", Collections.emptyList());
         assertFalse(actual.isPresent());
     }
     
@@ -415,7 +418,7 @@ class MySQLAdminExecutorCreatorTest {
     void assertCreateWithDMLStatement() {
         DeleteStatement sqlStatement = DeleteStatement.builder().databaseType(databaseType).build();
         SQLStatementContext sqlStatementContext = new CommonSQLStatementContext(sqlStatement);
-        Optional<DatabaseAdminExecutor> actual = new MySQLAdminExecutorCreator().create(sqlStatementContext, "DELETE FROM t", "", Collections.emptyList());
+        Optional<DatabaseAdminExecutor> actual = creator.create(sqlStatementContext, "DELETE FROM t", "", Collections.emptyList());
         assertThat(actual, is(Optional.empty()));
     }
     
@@ -425,7 +428,6 @@ class MySQLAdminExecutorCreatorTest {
         ShardingSphereDatabase database =
                 new ShardingSphereDatabase("db_0", databaseType, resourceMetaData, mock(RuleMetaData.class), Collections.emptyList(), new ConfigurationProperties(new Properties()));
         initProxyContext(Collections.singleton(database));
-        
         SelectStatement selectStatement = mock(SelectStatement.class);
         when(selectStatement.getFrom()).thenReturn(Optional.empty());
         ProjectionsSegment projectionsSegment = mock(ProjectionsSegment.class);
@@ -436,9 +438,7 @@ class MySQLAdminExecutorCreatorTest {
         when(selectStatement.getProjections()).thenReturn(projectionsSegment);
         SelectStatementContext sqlStatementContext = mock(SelectStatementContext.class);
         when(sqlStatementContext.getSqlStatement()).thenReturn(selectStatement);
-        
-        Optional<DatabaseAdminExecutor> actual =
-                new MySQLAdminExecutorCreator().create(sqlStatementContext, "SELECT database(),schema(),left(user(),instr(concat(user(),'@'),'@')-1)", null, Collections.emptyList());
+        Optional<DatabaseAdminExecutor> actual = creator.create(sqlStatementContext, "SELECT database(),schema(),left(user(),instr(concat(user(),'@'),'@')-1)", null, Collections.emptyList());
         assertThat(actual, is(Optional.empty()));
     }
     
@@ -454,12 +454,9 @@ class MySQLAdminExecutorCreatorTest {
                 new ExpressionProjectionSegment(0, 10, "@@session.version", v1),
                 new ExpressionProjectionSegment(0, 10, "@@session.transaction_isolation", v2)));
         when(selectStatement.getProjections()).thenReturn(projectionsSegment);
-        
         SelectStatementContext sqlStatementContext = mock(SelectStatementContext.class);
         when(sqlStatementContext.getSqlStatement()).thenReturn(selectStatement);
-        
-        Optional<DatabaseAdminExecutor> actual = new MySQLAdminExecutorCreator().create(
-                sqlStatementContext, "SELECT @@session.version, @@session.transaction_isolation", null, Collections.emptyList());
+        Optional<DatabaseAdminExecutor> actual = creator.create(sqlStatementContext, "SELECT @@session.version, @@session.transaction_isolation", null, Collections.emptyList());
         assertTrue(actual.isPresent());
         assertThat(actual.get(), isA(MySQLSystemVariableQueryExecutor.class));
     }

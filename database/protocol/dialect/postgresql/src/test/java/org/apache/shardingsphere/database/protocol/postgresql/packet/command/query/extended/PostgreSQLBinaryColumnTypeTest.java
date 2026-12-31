@@ -33,19 +33,19 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 class PostgreSQLBinaryColumnTypeTest {
     
     @ParameterizedTest(name = "{0}")
-    @MethodSource("assertValueOfJDBCTypeArguments")
+    @MethodSource("assertValueOfJdbcTypeArguments")
     void assertValueOfJDBCType(final String name, final int jdbcType, final PostgreSQLBinaryColumnType expectedColumnType) {
         assertThat(PostgreSQLBinaryColumnType.valueOfJDBCType(jdbcType), is(expectedColumnType));
     }
     
     @Test
-    void assertValueOfJDBCTypeThrowsIllegalArgumentException() {
+    void assertValueOfJdbcTypeThrowsIllegalArgumentException() {
         assertThrows(IllegalArgumentException.class, () -> PostgreSQLBinaryColumnType.valueOfJDBCType(Types.REF_CURSOR));
     }
     
     @ParameterizedTest(name = "{0}")
-    @MethodSource("assertValueOfJDBCTypeWithColumnTypeNameArguments")
-    void assertValueOfJDBCTypeWithColumnTypeName(final String name, final int jdbcType, final String columnTypeName, final PostgreSQLBinaryColumnType expectedColumnType) {
+    @MethodSource("assertValueOfJdbcTypeWithColumnTypeNameArguments")
+    void assertValueOfJdbcTypeWithColumnTypeName(final String name, final int jdbcType, final String columnTypeName, final PostgreSQLBinaryColumnType expectedColumnType) {
         assertThat(PostgreSQLBinaryColumnType.valueOfJDBCType(jdbcType, columnTypeName), is(expectedColumnType));
     }
     
@@ -62,7 +62,7 @@ class PostgreSQLBinaryColumnTypeTest {
     }
     
     @ParameterizedTest(name = "{0}")
-    @MethodSource("assertIsUUIDArguments")
+    @MethodSource("assertIsUuidArguments")
     void assertIsUUID(final String name, final int jdbcType, final String columnTypeName, final boolean expected) {
         assertThat(PostgreSQLBinaryColumnType.isUUID(jdbcType, columnTypeName), is(expected));
     }
@@ -77,7 +77,7 @@ class PostgreSQLBinaryColumnTypeTest {
         assertThrows(DatabaseProtocolException.class, () -> PostgreSQLBinaryColumnType.valueOf(9999));
     }
     
-    private static Stream<Arguments> assertValueOfJDBCTypeArguments() {
+    private static Stream<Arguments> assertValueOfJdbcTypeArguments() {
         return Stream.of(
                 Arguments.of("tinyint", Types.TINYINT, PostgreSQLBinaryColumnType.INT2),
                 Arguments.of("smallint", Types.SMALLINT, PostgreSQLBinaryColumnType.INT2),
@@ -101,7 +101,7 @@ class PostgreSQLBinaryColumnTypeTest {
                 Arguments.of("array", Types.ARRAY, PostgreSQLBinaryColumnType.TEXT_ARRAY));
     }
     
-    private static Stream<Arguments> assertValueOfJDBCTypeWithColumnTypeNameArguments() {
+    private static Stream<Arguments> assertValueOfJdbcTypeWithColumnTypeNameArguments() {
         return Stream.of(
                 Arguments.of("bit override", Types.BIT, "bit", PostgreSQLBinaryColumnType.BIT),
                 Arguments.of("bool override", Types.BIT, "bool", PostgreSQLBinaryColumnType.BOOL),
@@ -125,7 +125,7 @@ class PostgreSQLBinaryColumnTypeTest {
                 Arguments.of("non bit jdbc type", Types.BOOLEAN, "bool", false));
     }
     
-    private static Stream<Arguments> assertIsUUIDArguments() {
+    private static Stream<Arguments> assertIsUuidArguments() {
         return Stream.of(
                 Arguments.of("uuid exact", Types.OTHER, "uuid", true),
                 Arguments.of("uuid ignore case", Types.OTHER, "UUID", true),

@@ -43,7 +43,7 @@ public final class IntPkLargeOrderDAO {
     
     public IntPkLargeOrderDAO(final DataSource dataSource, final DatabaseType databaseType, final String qualifiedTableName) {
         this.dataSource = dataSource;
-        this.sqlBuilder = DatabaseTypedSPILoader.getService(IntPkLargeOrderSQLBuilder.class, databaseType);
+        sqlBuilder = DatabaseTypedSPILoader.getService(IntPkLargeOrderSQLBuilder.class, databaseType);
         this.qualifiedTableName = qualifiedTableName;
     }
     

@@ -33,6 +33,9 @@ import java.sql.SQLException;
 import java.util.Objects;
 import java.util.concurrent.TimeUnit;
 
+/**
+ * Abstract migration end-to-end test.
+ */
 @Getter
 @Slf4j
 public abstract class AbstractMigrationE2EIT {
@@ -78,7 +81,6 @@ public abstract class AbstractMigrationE2EIT {
             try {
                 containerComposer.sourceExecuteWithLog(String.format("CREATE SCHEMA %s", schemaName));
             } catch (final SQLException ex) {
-                // only used for native mode.
                 if (ex instanceof PSQLException && "42P06".equals(ex.getSQLState())) {
                     log.info("Schema {} already exists.", schemaName);
                 } else {

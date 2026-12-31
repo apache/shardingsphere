@@ -111,8 +111,8 @@ class PushDownMetaDataRefreshEngineTest {
         when(SchemaRefreshUtils.getActualSchemaName(database, sqlStatementContext)).thenReturn("foo_schema");
         PushDownMetaDataRefresher<SQLStatement> refresher = mock(PushDownMetaDataRefresher.class);
         when(TypedSPILoader.findService(PushDownMetaDataRefresher.class, sqlStatement.getClass())).thenReturn(Optional.of(refresher));
-        new PushDownMetaDataRefreshEngine(sqlStatementContext).refresh(
-                metaDataManagerPersistService, database, props, Collections.singleton(new RouteUnit(new RouteMapper("logic_ds", "actual_ds"), Collections.emptyList())));
+        new PushDownMetaDataRefreshEngine(sqlStatementContext).refresh(metaDataManagerPersistService, database, props,
+                Collections.singleton(new RouteUnit(new RouteMapper("logic_ds", "actual_ds"), Collections.emptyList())));
         verify(refresher).refresh(metaDataManagerPersistService, database, "logic_ds", "foo_schema", storageType, sqlStatement, props);
     }
     
@@ -151,8 +151,7 @@ class PushDownMetaDataRefreshEngineTest {
     
     private ShardingSphereDatabase createDatabase() {
         ShardingSphereSchema schema = new ShardingSphereSchema("Foo_Schema", databaseType,
-                Collections.singletonList(new ShardingSphereTable("Foo_Tbl", Collections.emptyList(), Collections.emptyList(), Collections.emptyList())),
-                Collections.emptyList());
+                Collections.singletonList(new ShardingSphereTable("Foo_Tbl", Collections.emptyList(), Collections.emptyList(), Collections.emptyList())), Collections.emptyList());
         ShardingSphereDatabase result = mock(ShardingSphereDatabase.class);
         when(result.getIdentifierContext()).thenReturn(new DatabaseIdentifierContext(IdentifierCasePolicyFactory.newInsensitivePolicySet()));
         when(result.getAllSchemas()).thenReturn(Collections.singleton(schema));

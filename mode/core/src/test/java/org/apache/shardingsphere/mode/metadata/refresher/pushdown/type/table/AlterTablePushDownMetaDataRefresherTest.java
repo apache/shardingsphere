@@ -26,6 +26,7 @@ import org.apache.shardingsphere.infra.metadata.database.schema.model.ShardingSp
 import org.apache.shardingsphere.infra.metadata.database.schema.model.ShardingSphereTable;
 import org.apache.shardingsphere.infra.spi.type.typed.TypedSPILoader;
 import org.apache.shardingsphere.mode.metadata.refresher.pushdown.PushDownMetaDataManagerPersistServiceFixture;
+import org.apache.shardingsphere.mode.metadata.refresher.pushdown.PushDownMetaDataRefresher;
 import org.apache.shardingsphere.sql.parser.statement.core.segment.generic.table.SimpleTableSegment;
 import org.apache.shardingsphere.sql.parser.statement.core.segment.generic.table.TableNameSegment;
 import org.apache.shardingsphere.sql.parser.statement.core.statement.type.ddl.table.AlterTableStatement;
@@ -52,6 +53,8 @@ class AlterTablePushDownMetaDataRefresherTest {
     
     private final DatabaseType databaseType = TypedSPILoader.getService(DatabaseType.class, "H2");
     
+    private final AlterTablePushDownMetaDataRefresher refresher = (AlterTablePushDownMetaDataRefresher) TypedSPILoader.getService(PushDownMetaDataRefresher.class, AlterTableStatement.class);
+    
     @Test
     void assertRefreshRenameTableUsesActualDroppedName() throws SQLException {
         JdbcDataSource dataSource = createDataSource("rename_table");
@@ -61,8 +64,7 @@ class AlterTablePushDownMetaDataRefresherTest {
         AlterTableStatement sqlStatement = AlterTableStatement.builder().databaseType(databaseType)
                 .table(new SimpleTableSegment(new TableNameSegment(0, 0, new IdentifierValue("\"Foo_Old_Tbl\""))))
                 .renameTable(new SimpleTableSegment(new TableNameSegment(0, 0, new IdentifierValue("\"Foo_New_Tbl\"")))).build();
-        new AlterTablePushDownMetaDataRefresher().refresh(persistService, database, LOGIC_DATA_SOURCE_NAME, SCHEMA_NAME,
-                databaseType, sqlStatement, new ConfigurationProperties(new Properties()));
+        refresher.refresh(persistService, database, LOGIC_DATA_SOURCE_NAME, SCHEMA_NAME, databaseType, sqlStatement, new ConfigurationProperties(new Properties()));
         assertThat(persistService.getAlteredTableSchemaName(), is(SCHEMA_NAME));
         assertThat(persistService.getAlteredTables().iterator().next().getName(), is("Foo_New_Tbl"));
         assertThat(persistService.getDroppedTableNames(), contains("Foo_Old_Tbl"));
@@ -76,8 +78,7 @@ class AlterTablePushDownMetaDataRefresherTest {
         ShardingSphereDatabase database = createDatabase(dataSource, "Foo_Old_Tbl");
         AlterTableStatement sqlStatement = AlterTableStatement.builder().databaseType(databaseType)
                 .table(new SimpleTableSegment(new TableNameSegment(0, 0, new IdentifierValue("\"Foo_Old_Tbl\"")))).build();
-        new AlterTablePushDownMetaDataRefresher().refresh(persistService, database, LOGIC_DATA_SOURCE_NAME, SCHEMA_NAME,
-                databaseType, sqlStatement, new ConfigurationProperties(new Properties()));
+        refresher.refresh(persistService, database, LOGIC_DATA_SOURCE_NAME, SCHEMA_NAME, databaseType, sqlStatement, new ConfigurationProperties(new Properties()));
         assertThat(persistService.getAlteredTableSchemaName(), is(SCHEMA_NAME));
         assertThat(persistService.getAlteredTables().iterator().next().getName(), is("Foo_Old_Tbl"));
         assertTrue(persistService.getDroppedTableNames().isEmpty());
@@ -86,8 +87,8 @@ class AlterTablePushDownMetaDataRefresherTest {
     private ShardingSphereDatabase createDatabase(final JdbcDataSource dataSource, final String currentTableName) {
         ShardingSphereSchema schema = new ShardingSphereSchema(SCHEMA_NAME, databaseType,
                 Collections.singleton(new ShardingSphereTable(currentTableName, Collections.emptyList(), Collections.emptyList(), Collections.emptyList())), Collections.emptyList());
-        return new ShardingSphereDatabase("foo_db", databaseType, new ResourceMetaData(Collections.singletonMap(LOGIC_DATA_SOURCE_NAME, dataSource)),
-                new RuleMetaData(Collections.emptyList()), Collections.singleton(schema), new ConfigurationProperties(new Properties()));
+        return new ShardingSphereDatabase("foo_db", databaseType, new ResourceMetaData(Collections.singletonMap(LOGIC_DATA_SOURCE_NAME, dataSource)), new RuleMetaData(Collections.emptyList()),
+                Collections.singleton(schema), new ConfigurationProperties(new Properties()));
     }
     
     private JdbcDataSource createDataSource(final String databaseName) {
@@ -99,9 +100,7 @@ class AlterTablePushDownMetaDataRefresherTest {
     }
     
     private void executeUpdate(final JdbcDataSource dataSource, final String... sqls) throws SQLException {
-        try (
-                Connection connection = dataSource.getConnection();
-                Statement statement = connection.createStatement()) {
+        try (Connection connection = dataSource.getConnection(); Statement statement = connection.createStatement()) {
             for (String each : sqls) {
                 statement.execute(each);
             }

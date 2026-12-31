@@ -38,8 +38,6 @@ import org.apache.shardingsphere.sql.parser.statement.core.segment.generic.table
 import org.apache.shardingsphere.sql.parser.statement.core.segment.generic.table.TableNameSegment;
 import org.apache.shardingsphere.sql.parser.statement.core.statement.type.dml.InsertStatement;
 import org.apache.shardingsphere.sql.parser.statement.core.value.identifier.IdentifierValue;
-import org.junit.jupiter.api.AfterAll;
-import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.MockedConstruction;
@@ -62,23 +60,7 @@ import static org.mockito.Mockito.when;
 
 class EncryptInsertOnUpdateTokenGeneratorTest {
     
-    private static MockedConstruction<DatabaseTypeRegistry> registryConstruction;
-    
     private EncryptInsertOnUpdateTokenGenerator generator;
-    
-    @BeforeAll
-    static void beforeAll() {
-        registryConstruction = mockConstruction(DatabaseTypeRegistry.class, (mock, mockContext) -> {
-            DialectDatabaseMetaData dialectDatabaseMetaData = mock(DialectDatabaseMetaData.class);
-            when(dialectDatabaseMetaData.getQuoteCharacter()).thenReturn(QuoteCharacter.NONE);
-            when(mock.getDialectDatabaseMetaData()).thenReturn(dialectDatabaseMetaData);
-        });
-    }
-    
-    @AfterAll
-    static void afterAll() {
-        registryConstruction.close();
-    }
     
     @BeforeEach
     void setup() {
@@ -139,11 +121,32 @@ class EncryptInsertOnUpdateTokenGeneratorTest {
         when(insertStatement.getOnDuplicateKeyColumns()).thenReturn(Optional.of(onDuplicateKeyColumnsSegment));
         when(insertStatementContext.getSqlStatement()).thenReturn(insertStatement);
         when(insertStatement.getOnDuplicateKeyColumns()).thenReturn(Optional.of(onDuplicateKeyColumnsSegment));
-        Iterator<SQLToken> actual = generator.generateSQLTokens(insertStatementContext).iterator();
+        Iterator<SQLToken> actual = generateSQLTokens(insertStatementContext).iterator();
         assertEncryptAssignmentToken((EncryptAssignmentToken) actual.next(), "cipher_mobile = ?");
         assertEncryptAssignmentToken((EncryptAssignmentToken) actual.next(), "cipher_mobile = VALUES(cipher_mobile)");
         assertEncryptAssignmentToken((EncryptAssignmentToken) actual.next(), "cipher_mobile = 'encryptValue'");
         assertFalse(actual.hasNext());
+    }
+    
+    private Collection<ColumnAssignmentSegment> buildAssignmentSegment() {
+        ColumnSegment columnSegment = new ColumnSegment(0, 0, new IdentifierValue("mobile"));
+        List<ColumnSegment> columnSegments = Collections.singletonList(columnSegment);
+        ColumnAssignmentSegment assignmentSegment1 = new ColumnAssignmentSegment(0, 0, columnSegments, new ParameterMarkerExpressionSegment(0, 0, 0));
+        FunctionSegment functionSegment = new FunctionSegment(0, 0, "VALUES", "VALUES (0)");
+        functionSegment.getParameters().add(columnSegment);
+        ColumnAssignmentSegment assignmentSegment2 = new ColumnAssignmentSegment(0, 0, columnSegments, functionSegment);
+        ColumnAssignmentSegment assignmentSegment3 = new ColumnAssignmentSegment(0, 0, columnSegments, new LiteralExpressionSegment(0, 0, 0));
+        return Arrays.asList(assignmentSegment1, assignmentSegment2, assignmentSegment3);
+    }
+    
+    private Collection<SQLToken> generateSQLTokens(final InsertStatementContext insertStatementContext) {
+        try (MockedConstruction<DatabaseTypeRegistry> ignored = mockConstruction(DatabaseTypeRegistry.class, (mock, context) -> {
+            DialectDatabaseMetaData dialectDatabaseMetaData = mock(DialectDatabaseMetaData.class);
+            when(dialectDatabaseMetaData.getQuoteCharacter()).thenReturn(QuoteCharacter.NONE);
+            when(mock.getDialectDatabaseMetaData()).thenReturn(dialectDatabaseMetaData);
+        })) {
+            return generator.generateSQLTokens(insertStatementContext);
+        }
     }
     
     @Test
@@ -159,22 +162,11 @@ class EncryptInsertOnUpdateTokenGeneratorTest {
         when(insertStatementContext.getTablesContext().getSchemaName()).thenReturn(Optional.empty());
         InsertStatement insertStatement = mock(InsertStatement.class, RETURNS_DEEP_STUBS);
         when(insertStatement.getTable()).thenReturn(Optional.of(new SimpleTableSegment(new TableNameSegment(0, 0, new IdentifierValue("t_user")))));
-        ColumnAssignmentSegment assignmentSegment = new ColumnAssignmentSegment(
-                0, 0, Collections.singletonList(new ColumnSegment(0, 0, new IdentifierValue("mobile"))), new LiteralExpressionSegment(0, 0, 0));
+        ColumnAssignmentSegment assignmentSegment = new ColumnAssignmentSegment(0, 0, Collections.singletonList(new ColumnSegment(0, 0, new IdentifierValue("mobile"))),
+                new LiteralExpressionSegment(0, 0, 0));
         when(insertStatement.getOnDuplicateKeyColumns()).thenReturn(Optional.of(new OnDuplicateKeyColumnsSegment(0, 0, Collections.singletonList(assignmentSegment))));
         when(insertStatementContext.getSqlStatement()).thenReturn(insertStatement);
-        assertThat(generator.generateSQLTokens(insertStatementContext).iterator().next().toString(), is("cipher_mobile = 'defaultEncryptValue'"));
-    }
-    
-    private Collection<ColumnAssignmentSegment> buildAssignmentSegment() {
-        ColumnSegment columnSegment = new ColumnSegment(0, 0, new IdentifierValue("mobile"));
-        List<ColumnSegment> columnSegments = Collections.singletonList(columnSegment);
-        ColumnAssignmentSegment assignmentSegment1 = new ColumnAssignmentSegment(0, 0, columnSegments, new ParameterMarkerExpressionSegment(0, 0, 0));
-        FunctionSegment functionSegment = new FunctionSegment(0, 0, "VALUES", "VALUES (0)");
-        functionSegment.getParameters().add(columnSegment);
-        ColumnAssignmentSegment assignmentSegment2 = new ColumnAssignmentSegment(0, 0, columnSegments, functionSegment);
-        ColumnAssignmentSegment assignmentSegment3 = new ColumnAssignmentSegment(0, 0, columnSegments, new LiteralExpressionSegment(0, 0, 0));
-        return Arrays.asList(assignmentSegment1, assignmentSegment2, assignmentSegment3);
+        assertThat(generateSQLTokens(insertStatementContext).iterator().next().toString(), is("cipher_mobile = 'defaultEncryptValue'"));
     }
     
     private void assertEncryptAssignmentToken(final EncryptAssignmentToken actual, final String expectedValue) {

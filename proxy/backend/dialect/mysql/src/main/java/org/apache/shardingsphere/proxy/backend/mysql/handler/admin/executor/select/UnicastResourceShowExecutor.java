@@ -84,8 +84,8 @@ public final class UnicastResourceShowExecutor implements DatabaseAdminQueryExec
         try {
             connectionSession.setCurrentDatabaseName(databaseName);
             SQLStatementContext sqlStatementContext = new SQLBindEngine(metaData, connectionSession.getCurrentDatabaseName(), hintValueContext).bind(sqlStatement);
-            databaseProxyConnector = DatabaseProxyConnectorFactory.newInstance(new QueryContext(
-                    sqlStatementContext, sql, Collections.emptyList(), hintValueContext, connectionSession.getConnectionContext(), metaData), connectionSession.getDatabaseConnectionManager(), false);
+            databaseProxyConnector = DatabaseProxyConnectorFactory.newInstance(new QueryContext(sqlStatementContext, sql, Collections.emptyList(), hintValueContext,
+                    connectionSession.getConnectionContext(), metaData), connectionSession.getDatabaseConnectionManager(), false);
             responseHeader = databaseProxyConnector.execute();
             mergedResult = new TransparentMergedResult(createQueryResult());
         } finally {
@@ -96,9 +96,7 @@ public final class UnicastResourceShowExecutor implements DatabaseAdminQueryExec
     
     private String getFirstDatabaseName(final ShardingSphereMetaData metaData) {
         Collection<ShardingSphereDatabase> databases = metaData.getAllDatabases();
-        if (databases.isEmpty()) {
-            throw new NoDatabaseSelectedException();
-        }
+        ShardingSpherePreconditions.checkNotEmpty(databases, NoDatabaseSelectedException::new);
         Optional<ShardingSphereDatabase> result = databases.stream().filter(ShardingSphereDatabase::containsDataSource).findFirst();
         ShardingSpherePreconditions.checkState(result.isPresent(), EmptyStorageUnitException::new);
         return result.get().getName();
@@ -107,8 +105,7 @@ public final class UnicastResourceShowExecutor implements DatabaseAdminQueryExec
     @Override
     public QueryResultMetaData getQueryResultMetaData() {
         List<RawQueryResultColumnMetaData> columns = ((QueryResponseHeader) responseHeader).getQueryHeaders().stream().map(QueryHeader::getColumnLabel)
-                .map(each -> new RawQueryResultColumnMetaData("", each, each, Types.VARCHAR, "VARCHAR", 100, 0))
-                .collect(Collectors.toList());
+                .map(each -> new RawQueryResultColumnMetaData("", each, each, Types.VARCHAR, "VARCHAR", 100, 0)).collect(Collectors.toList());
         return new RawQueryResultMetaData(columns);
     }
     

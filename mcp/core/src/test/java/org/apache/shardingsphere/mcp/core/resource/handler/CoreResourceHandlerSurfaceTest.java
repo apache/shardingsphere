@@ -102,14 +102,19 @@ class CoreResourceHandlerSurfaceTest {
         }
     }
     
+    private <T extends MCPRequestContext> MCPSuccessPayload handle(final MCPResourceHandler<T> handler, final MCPFeatureRuntimeRequestContext requestContext,
+                                                                   final MCPResourceURIVariables uriVariables) {
+        return handler.handle(handler.getContextType().cast(requestContext), uriVariables);
+    }
+    
     @Test
     void assertHandleWithoutIndexMetadata() {
         try (RequestContextFixture requestContextFixture = ResourceTestDataFactory.createRequestContextFixture(runtimeContext, ResourceTestDataFactory.createDatabaseMetadata())) {
             MCPFeatureRuntimeRequestContext requestContext = requestContextFixture.getRequestContext();
             MCPSuccessPayload actual = new MetadataResourceHandler(
                     "shardingsphere://databases/{database}/schemas/{schema}/tables/{table}/indexes",
-                    (featureContext, uriVariables) -> featureContext.getMetadataQueryFacade().queryIndexes(
-                            uriVariables.getValue("database"), uriVariables.getValue("schema"), uriVariables.getValue("table")))
+                    (featureContext, uriVariables) -> featureContext.getMetadataQueryFacade().queryIndexes(uriVariables.getValue("database"), uriVariables.getValue("schema"),
+                            uriVariables.getValue("table")))
                     .handle(requestContext,
                             parseUriVariables("shardingsphere://databases/{database}/schemas/{schema}/tables/{table}/indexes",
                                     "shardingsphere://databases/warehouse/schemas/warehouse/tables/facts/indexes"));
@@ -126,8 +131,7 @@ class CoreResourceHandlerSurfaceTest {
         MCPFeatureRuntimeRequestContext requestContext = new MCPFeatureRuntimeRequestContext(runtimeContext, new MCPSessionIdentity("session-1", "", "", Map.of()));
         MCPUnsupportedException actual = assertThrows(MCPUnsupportedException.class, () -> new MetadataResourceHandler(
                 "shardingsphere://databases/{database}/schemas/{schema}/sequences",
-                (featureContext, uriVariables) -> featureContext.getMetadataQueryFacade().querySequences(
-                        uriVariables.getValue("database"), uriVariables.getValue("schema")))
+                (featureContext, uriVariables) -> featureContext.getMetadataQueryFacade().querySequences(uriVariables.getValue("database"), uriVariables.getValue("schema")))
                 .handle(requestContext,
                         parseUriVariables("shardingsphere://databases/{database}/schemas/{schema}/sequences",
                                 "shardingsphere://databases/warehouse/schemas/warehouse/sequences")));
@@ -148,11 +152,6 @@ class CoreResourceHandlerSurfaceTest {
     
     private MCPResourceURIVariables parseUriVariables(final String uriTemplate, final String resourceUri) {
         return new MCPUriTemplate(uriTemplate).parse(resourceUri).orElseThrow();
-    }
-    
-    private <T extends MCPRequestContext> MCPSuccessPayload handle(final MCPResourceHandler<T> handler,
-                                                                   final MCPFeatureRuntimeRequestContext requestContext, final MCPResourceURIVariables uriVariables) {
-        return handler.handle(handler.getContextType().cast(requestContext), uriVariables);
     }
     
     private void assertMetadataResponse(final HandlerCase handlerCase, final MCPSuccessPayload actual, final Map<String, Object> actualPayload) {
@@ -182,7 +181,7 @@ class CoreResourceHandlerSurfaceTest {
         String prefix = "shardingsphere://";
         String path = resourceUri.substring(prefix.length());
         int lastSeparatorIndex = path.lastIndexOf('/');
-        return 0 > lastSeparatorIndex ? "" : prefix + path.substring(0, lastSeparatorIndex);
+        return lastSeparatorIndex < 0 ? "" : prefix + path.substring(0, lastSeparatorIndex);
     }
     
     private void assertNextResources(final String resourceUri, final Map<String, Object> actualPayload) {
@@ -212,6 +211,11 @@ class CoreResourceHandlerSurfaceTest {
         return result;
     }
     
+    @SuppressWarnings("unchecked")
+    private List<Object> getMetadataItems(final Map<String, Object> payload) {
+        return (List<Object>) payload.get("items");
+    }
+    
     private String extractMetadataName(final Map<?, ?> metadata) {
         for (String each : List.of("sequence", "index", "column", "view", "table", "schema", "database")) {
             if (metadata.containsKey(each)) {
@@ -225,11 +229,6 @@ class CoreResourceHandlerSurfaceTest {
             return String.valueOf(metadata.get("table_name"));
         }
         return metadata.containsKey("storage_unit_name") ? String.valueOf(metadata.get("storage_unit_name")) : "";
-    }
-    
-    @SuppressWarnings("unchecked")
-    private List<Object> getMetadataItems(final Map<String, Object> payload) {
-        return (List<Object>) payload.get("items");
     }
     
     private static Stream<HandlerCase> handlerCases() {
@@ -279,80 +278,76 @@ class CoreResourceHandlerSurfaceTest {
                         "shardingsphere://databases/{database}/schemas",
                         "shardingsphere://databases/logic_db/schemas", HandlerResultType.METADATA, "", List.of("public")),
                 new HandlerCase("database schema sequences", new MetadataResourceHandler("shardingsphere://databases/{database}/schemas/{schema}/sequences",
-                        (requestContext, uriVariables) -> requestContext.getMetadataQueryFacade().querySequences(
-                                uriVariables.getValue("database"), uriVariables.getValue("schema"))),
+                        (requestContext, uriVariables) -> requestContext.getMetadataQueryFacade().querySequences(uriVariables.getValue("database"), uriVariables.getValue("schema"))),
                         "shardingsphere://databases/{database}/schemas/{schema}/sequences",
                         "shardingsphere://databases/runtime_db/schemas/public/sequences", HandlerResultType.METADATA, "", List.of("order_seq")),
                 new HandlerCase("database schema sequence", new MetadataResourceHandler("shardingsphere://databases/{database}/schemas/{schema}/sequences/{sequence}",
-                        (requestContext, uriVariables) -> requestContext.getMetadataQueryFacade().querySequence(
-                                uriVariables.getValue("database"), uriVariables.getValue("schema"), uriVariables.getValue("sequence"))
+                        (requestContext, uriVariables) -> requestContext.getMetadataQueryFacade().querySequence(uriVariables.getValue("database"), uriVariables.getValue("schema"),
+                                uriVariables.getValue("sequence"))
                                 .map(CoreResourceHandlerSurfaceTest::createSingletonList).orElse(Collections.emptyList())),
                         "shardingsphere://databases/{database}/schemas/{schema}/sequences/{sequence}",
                         "shardingsphere://databases/runtime_db/schemas/public/sequences/order_seq", HandlerResultType.METADATA, "", List.of("order_seq")),
                 new HandlerCase("database schema", new MetadataResourceHandler("shardingsphere://databases/{database}/schemas/{schema}",
-                        (requestContext, uriVariables) -> requestContext.getMetadataQueryFacade().querySchema(
-                                uriVariables.getValue("database"), uriVariables.getValue("schema"))
+                        (requestContext, uriVariables) -> requestContext.getMetadataQueryFacade().querySchema(uriVariables.getValue("database"), uriVariables.getValue("schema"))
                                 .map(CoreResourceHandlerSurfaceTest::createSingletonList).orElse(Collections.emptyList())),
                         "shardingsphere://databases/{database}/schemas/{schema}",
                         "shardingsphere://databases/logic_db/schemas/public", HandlerResultType.METADATA, "", List.of("public")),
                 new HandlerCase("database schema tables", new MetadataResourceHandler("shardingsphere://databases/{database}/schemas/{schema}/tables",
-                        (requestContext, uriVariables) -> requestContext.getMetadataQueryFacade().queryTables(
-                                uriVariables.getValue("database"), uriVariables.getValue("schema"))),
+                        (requestContext, uriVariables) -> requestContext.getMetadataQueryFacade().queryTables(uriVariables.getValue("database"), uriVariables.getValue("schema"))),
                         "shardingsphere://databases/{database}/schemas/{schema}/tables",
                         "shardingsphere://databases/logic_db/schemas/public/tables", HandlerResultType.METADATA, "", List.of("order_items", "orders")),
                 new HandlerCase("database schema views", new MetadataResourceHandler("shardingsphere://databases/{database}/schemas/{schema}/views",
-                        (requestContext, uriVariables) -> requestContext.getMetadataQueryFacade().queryViews(
-                                uriVariables.getValue("database"), uriVariables.getValue("schema"))),
+                        (requestContext, uriVariables) -> requestContext.getMetadataQueryFacade().queryViews(uriVariables.getValue("database"), uriVariables.getValue("schema"))),
                         "shardingsphere://databases/{database}/schemas/{schema}/views",
                         "shardingsphere://databases/logic_db/schemas/public/views", HandlerResultType.METADATA, "", List.of("orders_view")),
                 new HandlerCase("database schema table", new MetadataResourceHandler("shardingsphere://databases/{database}/schemas/{schema}/tables/{table}",
-                        (requestContext, uriVariables) -> requestContext.getMetadataQueryFacade().queryTable(
-                                uriVariables.getValue("database"), uriVariables.getValue("schema"), uriVariables.getValue("table"))
+                        (requestContext, uriVariables) -> requestContext.getMetadataQueryFacade().queryTable(uriVariables.getValue("database"), uriVariables.getValue("schema"),
+                                uriVariables.getValue("table"))
                                 .map(CoreResourceHandlerSurfaceTest::createSingletonList).orElse(Collections.emptyList())),
                         "shardingsphere://databases/{database}/schemas/{schema}/tables/{table}",
                         "shardingsphere://databases/logic_db/schemas/public/tables/orders", HandlerResultType.METADATA, "", List.of("orders")),
                 new HandlerCase("database schema table columns", new MetadataResourceHandler(
                         "shardingsphere://databases/{database}/schemas/{schema}/tables/{table}/columns",
-                        (requestContext, uriVariables) -> requestContext.getMetadataQueryFacade().queryTableColumns(
-                                uriVariables.getValue("database"), uriVariables.getValue("schema"), uriVariables.getValue("table"))),
+                        (requestContext, uriVariables) -> requestContext.getMetadataQueryFacade().queryTableColumns(uriVariables.getValue("database"), uriVariables.getValue("schema"),
+                                uriVariables.getValue("table"))),
                         "shardingsphere://databases/{database}/schemas/{schema}/tables/{table}/columns",
                         "shardingsphere://databases/logic_db/schemas/public/tables/orders/columns", HandlerResultType.METADATA, "", List.of("order_id")),
                 new HandlerCase("database schema table column", new MetadataResourceHandler(
                         "shardingsphere://databases/{database}/schemas/{schema}/tables/{table}/columns/{column}",
-                        (requestContext, uriVariables) -> requestContext.getMetadataQueryFacade().queryTableColumn(
-                                uriVariables.getValue("database"), uriVariables.getValue("schema"), uriVariables.getValue("table"), uriVariables.getValue("column"))
+                        (requestContext, uriVariables) -> requestContext.getMetadataQueryFacade().queryTableColumn(uriVariables.getValue("database"), uriVariables.getValue("schema"),
+                                uriVariables.getValue("table"), uriVariables.getValue("column"))
                                 .map(CoreResourceHandlerSurfaceTest::createSingletonList).orElse(Collections.emptyList())),
                         "shardingsphere://databases/{database}/schemas/{schema}/tables/{table}/columns/{column}",
                         "shardingsphere://databases/logic_db/schemas/public/tables/orders/columns/order_id", HandlerResultType.METADATA, "", List.of("order_id")),
                 new HandlerCase("database schema view", new MetadataResourceHandler("shardingsphere://databases/{database}/schemas/{schema}/views/{view}",
-                        (requestContext, uriVariables) -> requestContext.getMetadataQueryFacade().queryView(
-                                uriVariables.getValue("database"), uriVariables.getValue("schema"), uriVariables.getValue("view"))
+                        (requestContext, uriVariables) -> requestContext.getMetadataQueryFacade().queryView(uriVariables.getValue("database"), uriVariables.getValue("schema"),
+                                uriVariables.getValue("view"))
                                 .map(CoreResourceHandlerSurfaceTest::createSingletonList).orElse(Collections.emptyList())),
                         "shardingsphere://databases/{database}/schemas/{schema}/views/{view}",
                         "shardingsphere://databases/logic_db/schemas/public/views/orders_view", HandlerResultType.METADATA, "", List.of("orders_view")),
                 new HandlerCase("database schema view columns", new MetadataResourceHandler(
                         "shardingsphere://databases/{database}/schemas/{schema}/views/{view}/columns",
-                        (requestContext, uriVariables) -> requestContext.getMetadataQueryFacade().queryViewColumns(
-                                uriVariables.getValue("database"), uriVariables.getValue("schema"), uriVariables.getValue("view"))),
+                        (requestContext, uriVariables) -> requestContext.getMetadataQueryFacade().queryViewColumns(uriVariables.getValue("database"), uriVariables.getValue("schema"),
+                                uriVariables.getValue("view"))),
                         "shardingsphere://databases/{database}/schemas/{schema}/views/{view}/columns",
                         "shardingsphere://databases/logic_db/schemas/public/views/orders_view/columns", HandlerResultType.METADATA, "", List.of("order_id")),
                 new HandlerCase("database schema view column", new MetadataResourceHandler(
                         "shardingsphere://databases/{database}/schemas/{schema}/views/{view}/columns/{column}",
-                        (requestContext, uriVariables) -> requestContext.getMetadataQueryFacade().queryViewColumn(
-                                uriVariables.getValue("database"), uriVariables.getValue("schema"), uriVariables.getValue("view"), uriVariables.getValue("column"))
+                        (requestContext, uriVariables) -> requestContext.getMetadataQueryFacade().queryViewColumn(uriVariables.getValue("database"), uriVariables.getValue("schema"),
+                                uriVariables.getValue("view"), uriVariables.getValue("column"))
                                 .map(CoreResourceHandlerSurfaceTest::createSingletonList).orElse(Collections.emptyList())),
                         "shardingsphere://databases/{database}/schemas/{schema}/views/{view}/columns/{column}",
                         "shardingsphere://databases/logic_db/schemas/public/views/orders_view/columns/order_id", HandlerResultType.METADATA, "", List.of("order_id")),
                 new HandlerCase("database schema table indexes", new MetadataResourceHandler(
                         "shardingsphere://databases/{database}/schemas/{schema}/tables/{table}/indexes",
-                        (requestContext, uriVariables) -> requestContext.getMetadataQueryFacade().queryIndexes(
-                                uriVariables.getValue("database"), uriVariables.getValue("schema"), uriVariables.getValue("table"))),
+                        (requestContext, uriVariables) -> requestContext.getMetadataQueryFacade().queryIndexes(uriVariables.getValue("database"), uriVariables.getValue("schema"),
+                                uriVariables.getValue("table"))),
                         "shardingsphere://databases/{database}/schemas/{schema}/tables/{table}/indexes",
                         "shardingsphere://databases/logic_db/schemas/public/tables/orders/indexes", HandlerResultType.METADATA, "", List.of("order_idx")),
                 new HandlerCase("database schema table index", new MetadataResourceHandler(
                         "shardingsphere://databases/{database}/schemas/{schema}/tables/{table}/indexes/{index}",
-                        (requestContext, uriVariables) -> requestContext.getMetadataQueryFacade().queryIndex(
-                                uriVariables.getValue("database"), uriVariables.getValue("schema"), uriVariables.getValue("table"), uriVariables.getValue("index"))
+                        (requestContext, uriVariables) -> requestContext.getMetadataQueryFacade().queryIndex(uriVariables.getValue("database"), uriVariables.getValue("schema"),
+                                uriVariables.getValue("table"), uriVariables.getValue("index"))
                                 .map(CoreResourceHandlerSurfaceTest::createSingletonList).orElse(Collections.emptyList())),
                         "shardingsphere://databases/{database}/schemas/{schema}/tables/{table}/indexes/{index}",
                         "shardingsphere://databases/logic_db/schemas/public/tables/orders/indexes/order_idx", HandlerResultType.METADATA, "", List.of("order_idx")));

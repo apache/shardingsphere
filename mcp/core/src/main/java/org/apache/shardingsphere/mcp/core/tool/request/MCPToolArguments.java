@@ -18,6 +18,7 @@
 package org.apache.shardingsphere.mcp.core.tool.request;
 
 import lombok.RequiredArgsConstructor;
+import org.apache.shardingsphere.infra.exception.ShardingSpherePreconditions;
 import org.apache.shardingsphere.mcp.api.exception.MCPInvalidRequestException;
 import org.apache.shardingsphere.mcp.core.protocol.exception.MCPInvalidMetadataObjectTypesException;
 import org.apache.shardingsphere.mcp.support.database.capability.SupportedMCPMetadataObjectType;
@@ -38,7 +39,7 @@ import java.util.Set;
 @RequiredArgsConstructor
 public final class MCPToolArguments {
     
-    private final Map<String, Object> arguments;
+    private final Map<String, Object> args;
     
     /**
      * Get object types.
@@ -48,13 +49,11 @@ public final class MCPToolArguments {
      * @throws MCPInvalidRequestException object types is malformed or unsupported
      */
     public Set<SupportedMCPMetadataObjectType> getObjectTypes(final Set<SupportedMCPMetadataObjectType> supportedObjectTypes) {
-        Object rawValue = arguments.get("object_types");
+        Object rawValue = args.get("object_types");
         if (null == rawValue) {
             return Collections.emptySet();
         }
-        if (!(rawValue instanceof Collection)) {
-            throw new MCPInvalidRequestException("object_types must be an array.");
-        }
+        ShardingSpherePreconditions.checkState(rawValue instanceof Collection, () -> new MCPInvalidRequestException("object_types must be an array."));
         Collection<?> objectTypes = (Collection<?>) rawValue;
         if (objectTypes.isEmpty()) {
             return Collections.emptySet();
@@ -92,7 +91,7 @@ public final class MCPToolArguments {
      * @return argument value
      */
     public String getStringArgument(final String name) {
-        return Objects.toString(arguments.get(name), "").trim();
+        return Objects.toString(args.get(name), "").trim();
     }
     
     /**
@@ -106,7 +105,7 @@ public final class MCPToolArguments {
      * @throws MCPInvalidRequestException when value is not an integer or is outside the accepted range
      */
     public int getIntegerArgument(final String name, final int defaultValue, final int minValue, final int maxValue) {
-        Object value = arguments.get(name);
+        Object value = args.get(name);
         int result = parseIntegerArgument(name, value, defaultValue);
         if (result < minValue || result > maxValue) {
             throw new MCPInvalidRequestException(String.format("%s must be an integer between %d and %d.", name, minValue, maxValue));
@@ -118,7 +117,7 @@ public final class MCPToolArguments {
         if (null == value) {
             return defaultValue;
         }
-        String actualValue = Objects.toString(value, "").trim();
+        String actualValue = value.toString().trim();
         if (actualValue.isEmpty()) {
             return defaultValue;
         }
@@ -136,7 +135,7 @@ public final class MCPToolArguments {
      * @return string collection
      */
     public List<String> getStringCollectionArgument(final String name) {
-        Object rawValue = arguments.get(name);
+        Object rawValue = args.get(name);
         if (!(rawValue instanceof Collection)) {
             return Collections.emptyList();
         }

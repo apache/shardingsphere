@@ -114,6 +114,11 @@ class RegisterCenterMetaDataContextsInitFactoryTest {
         return result;
     }
     
+    private ShardingSphereDatabase createDatabase(final String databaseName, final Collection<ShardingSphereSchema> schemas) {
+        return new ShardingSphereDatabase(databaseName, databaseType, new ResourceMetaData(Collections.emptyMap(), Collections.emptyMap()), new RuleMetaData(Collections.emptyList()), schemas,
+                new ConfigurationProperties(new Properties()));
+    }
+    
     private Map<String, DatabaseConfiguration> createDatabaseConfigsWithAndWithoutStorageUnits() {
         DatabaseConfiguration withUnits = mock(DatabaseConfiguration.class, RETURNS_DEEP_STUBS);
         when(withUnits.getStorageUnits()).thenReturn(Collections.singletonMap("with_units", mock(StorageUnit.class)));
@@ -131,11 +136,6 @@ class RegisterCenterMetaDataContextsInitFactoryTest {
         when(result.getDataSources()).thenReturn(Collections.emptyMap());
         when(result.getRuleConfigurations()).thenReturn(Collections.emptyList());
         return result;
-    }
-    
-    private ShardingSphereDatabase createDatabase(final String databaseName, final Collection<ShardingSphereSchema> schemas) {
-        return new ShardingSphereDatabase(databaseName,
-                databaseType, new ResourceMetaData(Collections.emptyMap(), Collections.emptyMap()), new RuleMetaData(Collections.emptyList()), schemas, new ConfigurationProperties(new Properties()));
     }
     
     private ContextManagerBuilderParameter createContextManagerBuilderParameter(final Map<String, DatabaseConfiguration> databaseConfigs) {

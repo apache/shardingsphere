@@ -198,8 +198,7 @@ public final class ShardingRouteEngineFixtureBuilder {
         shardingRuleConfig.getShardingAlgorithms().put("t_user_inline", new AlgorithmConfiguration("INLINE", PropertiesBuilder.build(new Property("algorithm-expression", "t_user_${user_id % 2}"))));
         shardingRuleConfig.getShardingAlgorithms().put("core_hint_fixture", new AlgorithmConfiguration("CORE.HINT.FIXTURE", new Properties()));
         return new ShardingRule(shardingRuleConfig, ImmutableMap.of("ds_0", new MockedDataSource(), "ds_1", new MockedDataSource(), "main", new MockedDataSource()),
-                mock(ComputeNodeInstanceContext.class),
-                Collections.emptyList());
+                mock(ComputeNodeInstanceContext.class), Collections.emptyList());
     }
     
     /**
@@ -209,8 +208,8 @@ public final class ShardingRouteEngineFixtureBuilder {
      */
     public static ShardingRule createIntervalTableShardingRule() {
         ShardingRuleConfiguration shardingRuleConfig = new ShardingRuleConfiguration();
-        shardingRuleConfig.getTables().add(createTableRuleConfiguration("t_interval_test", "ds_0.t_interval_test_202101,ds_1.t_interval_test_202102",
-                null, new StandardShardingStrategyConfiguration("create_at", "interval_test")));
+        shardingRuleConfig.getTables().add(createTableRuleConfiguration("t_interval_test", "ds_0.t_interval_test_202101,ds_1.t_interval_test_202102", null,
+                new StandardShardingStrategyConfiguration("create_at", "interval_test")));
         Properties props = PropertiesBuilder.build(
                 new Property("datetime-pattern", "yyyy-MM-dd HH:mm:ss"),
                 new Property("datetime-lower", "2021-01-01 00:00:00"),
@@ -222,10 +221,10 @@ public final class ShardingRouteEngineFixtureBuilder {
         return new ShardingRule(shardingRuleConfig, createDataSources(), mock(ComputeNodeInstanceContext.class), Collections.emptyList());
     }
     
-    private static ShardingTableRuleConfiguration createInlineTableRuleConfiguration(final String tableName,
-                                                                                     final String actualDataNodes, final String algorithmExpression, final String dsAlgorithmExpression) {
-        return createTableRuleConfiguration(tableName, actualDataNodes,
-                createStandardShardingStrategyConfiguration("ds_inline", dsAlgorithmExpression), createStandardShardingStrategyConfiguration(tableName + "_inline", algorithmExpression));
+    private static ShardingTableRuleConfiguration createInlineTableRuleConfiguration(final String tableName, final String actualDataNodes, final String algorithmExpression,
+                                                                                     final String dsAlgorithmExpression) {
+        return createTableRuleConfiguration(tableName, actualDataNodes, createStandardShardingStrategyConfiguration("ds_inline", dsAlgorithmExpression),
+                createStandardShardingStrategyConfiguration(tableName + "_inline", algorithmExpression));
     }
     
     private static StandardShardingStrategyConfiguration createStandardShardingStrategyConfiguration(final String algorithmName, final String algorithmExpression) {
@@ -316,15 +315,6 @@ public final class ShardingRouteEngineFixtureBuilder {
         return result;
     }
     
-    /**
-     * Create time service rule.
-     *
-     * @return created time service rule
-     */
-    public static TimestampServiceRule createTimeServiceRule() {
-        return new TimestampServiceRule(new TimestampServiceRuleConfiguration("System", new Properties()));
-    }
-    
     @SneakyThrows(SQLException.class)
     private static Map<String, DataSource> createDataSourceMap() {
         Map<String, DataSource> result = new HashMap<>(3, 1F);
@@ -334,5 +324,14 @@ public final class ShardingRouteEngineFixtureBuilder {
         result.put("ds_1", new MockedDataSource(connection));
         result.put("main", new MockedDataSource(connection));
         return result;
+    }
+    
+    /**
+     * Create time service rule.
+     *
+     * @return created time service rule
+     */
+    public static TimestampServiceRule createTimeServiceRule() {
+        return new TimestampServiceRule(new TimestampServiceRuleConfiguration("System", new Properties()));
     }
 }

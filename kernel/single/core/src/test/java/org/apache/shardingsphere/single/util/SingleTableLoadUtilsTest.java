@@ -68,8 +68,8 @@ class SingleTableLoadUtilsTest {
     
     @ParameterizedTest(name = "{0}")
     @MethodSource("getFeatureRequiredSingleTablesArguments")
-    void assertGetFeatureRequiredSingleTables(final String name, final Collection<String> enhancedTableNames,
-                                              final Collection<String> distributedTableNames, final Collection<String> expectedTableNames) {
+    void assertGetFeatureRequiredSingleTables(final String name, final Collection<String> enhancedTableNames, final Collection<String> distributedTableNames,
+                                              final Collection<String> expectedTableNames) {
         ShardingSphereRule builtRule1 = mock(ShardingSphereRule.class);
         TableMapperRuleAttribute tableMapperRuleAttribute = mock(TableMapperRuleAttribute.class);
         when(tableMapperRuleAttribute.getEnhancedTableNames()).thenReturn(enhancedTableNames);

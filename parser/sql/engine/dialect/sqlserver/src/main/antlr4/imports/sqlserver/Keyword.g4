@@ -499,7 +499,6 @@ SQL
     : S Q L
     ;
 
-
 CASCADED
     : C A S C A D E D
     ;
@@ -781,11 +780,11 @@ JSON_ARRAY
     ;
 
 FIRST_VALUE
-    :F I R S T UL_ V A L U E
+    : F I R S T UL_ V A L U E
     ;
 
 LAST_VALUE
-    :L A S T UL_ V A L U E
+    : L A S T UL_ V A L U E
     ;
 
 APPROX_PERCENTILE_CONT

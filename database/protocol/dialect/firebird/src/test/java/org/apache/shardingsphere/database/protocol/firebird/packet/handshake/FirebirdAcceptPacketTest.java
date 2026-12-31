@@ -30,6 +30,7 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.InOrder;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
@@ -42,6 +43,8 @@ import java.util.stream.Stream;
 import static org.hamcrest.MatcherAssert.assertThat;
 import static org.hamcrest.Matchers.is;
 import static org.hamcrest.Matchers.isA;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
@@ -59,6 +62,18 @@ class FirebirdAcceptPacketTest {
         assertThat(packet.getOpCode(), is(FirebirdCommandPacketType.ACCEPT));
         assertThat(packet.getProtocol().getArch(), is(expectedArch));
         assertThat(packet.getProtocol().getWeight(), is(expectedWeight));
+    }
+    
+    @ParameterizedTest(name = "{0}")
+    @ValueSource(ints = {5, 7, 0x105})
+    void assertIsLazySendWithLazySendType(final int maxType) {
+        assertTrue(new FirebirdAcceptPacket(new LinkedList<>(Collections.singletonList(createProtocol(FirebirdArchType.ARCH_GENERIC, maxType, 1)))).isLazySend());
+    }
+    
+    @ParameterizedTest(name = "{0}")
+    @ValueSource(ints = {1, 3, 4, 0x104})
+    void assertIsLazySendWithoutLazySendType(final int maxType) {
+        assertFalse(new FirebirdAcceptPacket(new LinkedList<>(Collections.singletonList(createProtocol(FirebirdArchType.ARCH_GENERIC, maxType, 1)))).isLazySend());
     }
     
     @Test

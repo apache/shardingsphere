@@ -105,13 +105,6 @@ class YamlTableSwapperTest {
         assertThat(actual.getAllConstraints().size(), is(2));
     }
     
-    private ShardingSphereTable createShardingSphereTable() {
-        return new ShardingSphereTable("foo_tbl",
-                Collections.singleton(new ShardingSphereColumn("foo_col", 0, true, false, false, true, false, false)),
-                Collections.singleton(new ShardingSphereIndex("PRIMARY", Collections.emptyList(), false)),
-                Collections.singleton(new ShardingSphereConstraint("foo_constraint", "foo_tbl")), null);
-    }
-    
     private Map<String, YamlShardingSphereColumn> createYamlColumns() {
         Map<String, YamlShardingSphereColumn> result = new LinkedHashMap<>(2, 1F);
         result.put("Foo_Col", createYamlColumn("Foo_Col", 0, true));
@@ -130,6 +123,11 @@ class YamlTableSwapperTest {
         result.setUnsigned(false);
         result.setNullable(false);
         return result;
+    }
+    
+    private ShardingSphereTable createShardingSphereTable() {
+        return new ShardingSphereTable("foo_tbl", Collections.singleton(new ShardingSphereColumn("foo_col", 0, true, false, false, true, false, false)),
+                Collections.singleton(new ShardingSphereIndex("PRIMARY", Collections.emptyList(), false)), Collections.singleton(new ShardingSphereConstraint("foo_constraint", "foo_tbl")), null);
     }
     
     private Map<String, YamlShardingSphereIndex> createYamlIndexes() {

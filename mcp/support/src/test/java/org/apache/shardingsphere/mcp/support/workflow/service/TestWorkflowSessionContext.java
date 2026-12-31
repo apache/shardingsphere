@@ -49,10 +49,6 @@ final class TestWorkflowSessionContext implements WorkflowSessionContext {
         contexts.put(snapshot.getPlanId(), snapshot.copy());
     }
     
-    private Optional<WorkflowContextSnapshot> find(final String planId) {
-        return Optional.ofNullable(contexts.get(planId)).map(WorkflowContextSnapshot::copy);
-    }
-    
     @Override
     public List<WorkflowContextSnapshot> list() {
         return contexts.values().stream().map(WorkflowContextSnapshot::copy).toList();
@@ -71,5 +67,9 @@ final class TestWorkflowSessionContext implements WorkflowSessionContext {
     @Override
     public WorkflowContextSnapshot getRequired(final String planId) {
         return find(planId).orElseThrow(() -> new MCPInvalidRequestException(String.format("Unknown plan_id `%s`.", planId)));
+    }
+    
+    private Optional<WorkflowContextSnapshot> find(final String planId) {
+        return Optional.ofNullable(contexts.get(planId)).map(WorkflowContextSnapshot::copy);
     }
 }

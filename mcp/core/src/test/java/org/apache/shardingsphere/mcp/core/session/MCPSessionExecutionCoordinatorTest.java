@@ -87,9 +87,9 @@ class MCPSessionExecutionCoordinatorTest {
         }
     }
     
-    private String recordExecutionStarted(final CountDownLatch executionStarted, final String result) {
+    private String recordExecutionStarted(final CountDownLatch executionStarted, final String response) {
         executionStarted.countDown();
-        return result;
+        return response;
     }
     
     @Test
@@ -116,10 +116,10 @@ class MCPSessionExecutionCoordinatorTest {
         }
     }
     
-    private String executeConcurrently(final CountDownLatch executionsStarted, final CountDownLatch releaseExecutions, final String result) {
+    private String executeConcurrently(final CountDownLatch executionsStarted, final CountDownLatch releaseExecutions, final String response) {
         executionsStarted.countDown();
         awaitLatch(releaseExecutions);
-        return result;
+        return response;
     }
     
     @Test

@@ -841,6 +841,8 @@ public enum SQLVisitorRule {
     
     CLUSTER("Cluster", SQLStatementType.DDL),
     
+    REPACK("Repack", SQLStatementType.DDL),
+    
     CREATE_ACCESS_METHOD("CreateAccessMethod", SQLStatementType.DDL),
     
     DO("DoStatement", SQLStatementType.DML),
@@ -938,10 +940,6 @@ public enum SQLVisitorRule {
     @Getter
     private final SQLStatementType type;
     
-    private String getContextName() {
-        return name + "Context";
-    }
-    
     /**
      * Value of visitor rule.
      *
@@ -957,5 +955,9 @@ public enum SQLVisitorRule {
             }
         }
         throw new SQLASTVisitorException(parseTreeClass);
+    }
+    
+    private String getContextName() {
+        return name + "Context";
     }
 }

@@ -41,8 +41,7 @@ public final class SearchMetadataToolService {
     
     private static final int LARGE_RESULT_THRESHOLD = 100;
     
-    private static final Map<String, Integer> OBJECT_TYPE_ORDERS = Map.of(
-            "database", 0, "schema", 1, "storage_unit", 2, "table", 3, "view", 4, "column", 5, "index", 6, "sequence", 7);
+    private static final Map<String, Integer> OBJECT_TYPE_ORDERS = Map.of("database", 0, "schema", 1, "storage_unit", 2, "table", 3, "view", 4, "column", 5, "index", 6, "sequence", 7);
     
     private final MetadataSearchCollector collector;
     
@@ -76,13 +75,37 @@ public final class SearchMetadataToolService {
         return createSearchResult(collector.collectDatabases(), request, searchObjectTypes, true);
     }
     
-    private MetadataSearchResult createSearchResult(final List<MetadataSearchHit> metadataItems, final MetadataSearchRequest request,
-                                                    final Set<SupportedMCPMetadataObjectType> searchObjectTypes, final boolean broadSearchGuarded) {
+    private MetadataSearchResult createSearchResult(final List<MetadataSearchHit> metadataItems, final MetadataSearchRequest request, final Set<SupportedMCPMetadataObjectType> searchObjectTypes,
+                                                    final boolean broadSearchGuarded) {
         List<MetadataSearchHit> filteredItems = matcher.filterByQuery(metadataItems, request.getQuery());
         filteredItems.sort(this::compareSearchHits);
         List<MetadataSearchHit> returnedItems = pageSearchResult(filteredItems, request);
         return new MetadataSearchResult(returnedItems, createSearchContext(request, searchObjectTypes, broadSearchGuarded), filteredItems.size(), returnedItems.size(),
                 request.getOffset() + returnedItems.size() < filteredItems.size(), LARGE_RESULT_THRESHOLD);
+    }
+    
+    private int compareSearchHits(final MetadataSearchHit left, final MetadataSearchHit right) {
+        int result = left.getDatabase().compareTo(right.getDatabase());
+        if (0 != result) {
+            return result;
+        }
+        result = left.getSchema().compareTo(right.getSchema());
+        if (0 != result) {
+            return result;
+        }
+        result = Integer.compare(getObjectTypeOrder(left.getObjectType()), getObjectTypeOrder(right.getObjectType()));
+        if (0 != result) {
+            return result;
+        }
+        result = left.getTable().compareTo(right.getTable());
+        if (0 != result) {
+            return result;
+        }
+        result = left.getView().compareTo(right.getView());
+        if (0 != result) {
+            return result;
+        }
+        return left.getName().compareTo(right.getName());
     }
     
     private List<MetadataSearchHit> pageSearchResult(final List<MetadataSearchHit> items, final MetadataSearchRequest request) {
@@ -114,30 +137,6 @@ public final class SearchMetadataToolService {
     
     private int compareObjectTypeNames(final String left, final String right) {
         return Integer.compare(getObjectTypeOrder(left), getObjectTypeOrder(right));
-    }
-    
-    private int compareSearchHits(final MetadataSearchHit left, final MetadataSearchHit right) {
-        int result = left.getDatabase().compareTo(right.getDatabase());
-        if (0 != result) {
-            return result;
-        }
-        result = left.getSchema().compareTo(right.getSchema());
-        if (0 != result) {
-            return result;
-        }
-        result = Integer.compare(getObjectTypeOrder(left.getObjectType()), getObjectTypeOrder(right.getObjectType()));
-        if (0 != result) {
-            return result;
-        }
-        result = left.getTable().compareTo(right.getTable());
-        if (0 != result) {
-            return result;
-        }
-        result = left.getView().compareTo(right.getView());
-        if (0 != result) {
-            return result;
-        }
-        return left.getName().compareTo(right.getName());
     }
     
     private int getObjectTypeOrder(final String objectType) {

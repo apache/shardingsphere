@@ -20,6 +20,7 @@ package org.apache.shardingsphere.mcp.feature.mask.tool.service;
 import org.apache.shardingsphere.mcp.support.workflow.model.AlgorithmPropertyRequirement;
 import org.junit.jupiter.api.Test;
 
+import java.util.Collection;
 import java.util.List;
 
 import static org.hamcrest.MatcherAssert.assertThat;
@@ -47,7 +48,7 @@ class MaskAlgorithmPropertyTemplateServiceTest {
     
     @Test
     void assertFindRequirementsWithUnknownAlgorithm() {
-        List<AlgorithmPropertyRequirement> actual = service.findRequirements("UNKNOWN");
+        Collection<AlgorithmPropertyRequirement> actual = service.findRequirements("UNKNOWN");
         assertTrue(actual.isEmpty());
     }
     

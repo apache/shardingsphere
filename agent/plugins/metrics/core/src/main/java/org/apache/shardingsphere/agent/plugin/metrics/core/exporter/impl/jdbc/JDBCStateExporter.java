@@ -34,8 +34,8 @@ import java.util.Optional;
  */
 public final class JDBCStateExporter implements MetricsExporter {
     
-    private final MetricConfiguration config = new MetricConfiguration("jdbc_state", MetricCollectorType.GAUGE_METRIC_FAMILY,
-            "State of ShardingSphere-JDBC. 0 is OK; 1 is CIRCUIT BREAK", Arrays.asList("driver_instance", "database"));
+    private final MetricConfiguration config = new MetricConfiguration("jdbc_state", MetricCollectorType.GAUGE_METRIC_FAMILY, "State of ShardingSphere-JDBC. 0 is OK; 1 is CIRCUIT BREAK",
+            Arrays.asList("driver_instance", "database"));
     
     @Override
     public Optional<GaugeMetricFamilyMetricsCollector> export(final String pluginType) {

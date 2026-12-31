@@ -34,6 +34,8 @@ public final class FirebirdFetchStatementPacket extends FirebirdCommandPacket {
     
     private final List<FirebirdBinaryColumnType> parameterTypes;
     
+    private final FirebirdBlrRowMetadata outputMetadata;
+    
     private final int message;
     
     private final int fetchSize;
@@ -41,7 +43,8 @@ public final class FirebirdFetchStatementPacket extends FirebirdCommandPacket {
     public FirebirdFetchStatementPacket(final FirebirdPacketPayload payload) {
         payload.skipReserved(4);
         statementId = payload.readInt4();
-        parameterTypes = FirebirdBlrRowMetadata.parseBLR(payload.readBuffer()).getColumnTypes();
+        outputMetadata = FirebirdBlrRowMetadata.parseBLR(payload.readBuffer());
+        parameterTypes = outputMetadata.getColumnTypes();
         message = payload.readInt4();
         fetchSize = payload.readInt4();
     }

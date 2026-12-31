@@ -37,7 +37,6 @@ import java.sql.SQLException;
 import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.anyString;
-import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -68,7 +67,7 @@ class MySQLPipelineDatabaseVariableCheckerTest {
         when(resultSet.getString(1)).thenReturn("LOG_BIN", "BINLOG_FORMAT", "BINLOG_ROW_IMAGE");
         when(resultSet.getString(2)).thenReturn("ON", "ROW", "FULL");
         assertDoesNotThrow(() -> variableChecker.check(dataSource));
-        verify(preparedStatement, times(1)).executeQuery();
+        verify(preparedStatement).executeQuery();
     }
     
     @Test

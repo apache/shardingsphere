@@ -44,14 +44,14 @@ public final class IteratorStreamMergedResult extends StreamMergedResult {
             return false;
         }
         setCurrentQueryResult(queryResults.next());
-        boolean hasNext = getCurrentQueryResult().next();
-        if (hasNext) {
+        boolean result = getCurrentQueryResult().next();
+        if (result) {
             return true;
         }
-        while (!hasNext && queryResults.hasNext()) {
+        while (!result && queryResults.hasNext()) {
             setCurrentQueryResult(queryResults.next());
-            hasNext = getCurrentQueryResult().next();
+            result = getCurrentQueryResult().next();
         }
-        return hasNext;
+        return result;
     }
 }

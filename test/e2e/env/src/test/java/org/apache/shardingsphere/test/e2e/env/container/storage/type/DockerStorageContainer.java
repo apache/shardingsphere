@@ -143,8 +143,7 @@ public final class DockerStorageContainer extends DockerE2EContainer implements 
         }
         try (
                 Connection connection = createConnection(option.getConnectOption(), option.getConnectOption().getURL("localhost", getMappedPort()),
-                        option.getCreateOption().getDefaultUserWhenUnsupportedDockerEntrypoint().orElse(""),
-                        option.getCreateOption().getDefaultPasswordWhenUnsupportedDockerEntrypoint().orElse(""))) {
+                        option.getCreateOption().getDefaultUserWhenUnsupportedDockerEntrypoint().orElse(""), option.getCreateOption().getDefaultPasswordWhenUnsupportedDockerEntrypoint().orElse(""))) {
             for (String each : new MountSQLResourceGenerator(option.getType(), option.getCreateOption()).generate(majorVersion, scenario).keySet()) {
                 SQLScriptUtils.execute(connection, each);
             }
@@ -167,7 +166,7 @@ public final class DockerStorageContainer extends DockerE2EContainer implements 
     }
     
     private Map<String, DataSource> createAccessDataSources(final Collection<String> databaseNames) {
-        return databaseNames.stream().distinct().collect(Collectors.toMap(Function.identity(), this::createAccessDataSource, (previous, current) -> previous, LinkedHashMap::new));
+        return databaseNames.stream().distinct().collect(Collectors.toMap(Function.identity(), this::createAccessDataSource, (oldValue, currentValue) -> oldValue, LinkedHashMap::new));
     }
     
     /**
@@ -230,10 +229,14 @@ public final class DockerStorageContainer extends DockerE2EContainer implements 
     public Map<String, String> getLinkReplacements() {
         Map<String, String> result = new HashMap<>();
         for (String each : getNetworkAliases()) {
-            for (Integer exposedPort : getExposedPorts()) {
-                result.put(each + ":" + exposedPort, getHost() + ":" + getMappedPort(exposedPort));
-            }
+            addLinkReplacements(result, each);
         }
         return result;
+    }
+    
+    private void addLinkReplacements(final Map<String, String> replacements, final String alias) {
+        for (Integer each : getExposedPorts()) {
+            replacements.put(alias + ":" + each, getHost() + ":" + getMappedPort(each));
+        }
     }
 }

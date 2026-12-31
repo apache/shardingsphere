@@ -91,8 +91,8 @@ class JDBCBackendDataSourceTest {
     
     private ContextManager mockContextManager() {
         ContextManager result = mock(ContextManager.class, RETURNS_DEEP_STUBS);
-        ShardingSphereMetaData metaData = new ShardingSphereMetaData(Collections.singleton(mockDatabase()),
-                mock(ResourceMetaData.class), new RuleMetaData(Collections.singleton(mock(TransactionRule.class, RETURNS_DEEP_STUBS))), new ConfigurationProperties(new Properties()));
+        ShardingSphereMetaData metaData = new ShardingSphereMetaData(Collections.singleton(mockDatabase()), mock(ResourceMetaData.class),
+                new RuleMetaData(Collections.singleton(mock(TransactionRule.class, RETURNS_DEEP_STUBS))), new ConfigurationProperties(new Properties()));
         MetaDataContexts metaDataContexts = new MetaDataContexts(metaData, ShardingSphereStatisticsFactory.create(metaData, new ShardingSphereStatistics()));
         when(result.getMetaDataContexts()).thenReturn(metaDataContexts);
         return result;
@@ -117,7 +117,7 @@ class JDBCBackendDataSourceTest {
     @Test
     void assertGetConnectionsSucceed() throws SQLException {
         TransactionOptionReplayCallback transactionOptionReplayCallback = mock(TransactionOptionReplayCallback.class);
-        List<Connection> actual = new JDBCBackendDataSource().getConnections("schema", String.format(DATA_SOURCE_PATTERN, 1), 5, ConnectionMode.MEMORY_STRICTLY, transactionOptionReplayCallback);
+        Collection<Connection> actual = new JDBCBackendDataSource().getConnections("schema", String.format(DATA_SOURCE_PATTERN, 1), 5, ConnectionMode.MEMORY_STRICTLY, transactionOptionReplayCallback);
         assertThat(actual.size(), is(5));
         verify(transactionOptionReplayCallback, times(5)).replay(any(Connection.class));
     }
@@ -134,13 +134,13 @@ class JDBCBackendDataSourceTest {
         assertThat(assertThrows(SQLException.class, () -> new JDBCBackendDataSource().getConnections("schema", String.format(DATA_SOURCE_PATTERN, 1), 1, ConnectionMode.MEMORY_STRICTLY, connection -> {
             throw expectedException;
         })), is(expectedException));
-        List<Connection> actual = new JDBCBackendDataSource().getConnections("schema", String.format(DATA_SOURCE_PATTERN, 1), 5, ConnectionMode.MEMORY_STRICTLY, mock());
+        Collection<Connection> actual = new JDBCBackendDataSource().getConnections("schema", String.format(DATA_SOURCE_PATTERN, 1), 5, ConnectionMode.MEMORY_STRICTLY, mock());
         assertThat(actual.size(), is(5));
     }
     
     @Test
     void assertGetConnectionsWithConnectionStrictlyMode() throws SQLException {
-        List<Connection> actual = new JDBCBackendDataSource().getConnections("schema", String.format(DATA_SOURCE_PATTERN, 0), 2, ConnectionMode.CONNECTION_STRICTLY, mock());
+        Collection<Connection> actual = new JDBCBackendDataSource().getConnections("schema", String.format(DATA_SOURCE_PATTERN, 0), 2, ConnectionMode.CONNECTION_STRICTLY, mock());
         assertThat(actual.size(), is(2));
     }
     
@@ -166,7 +166,7 @@ class JDBCBackendDataSourceTest {
         GlobalDataSourceRegistry.getInstance().getCachedDataSources().put("cached", dataSource);
         try {
             when(ProxyContext.getInstance().getContextManager()).thenReturn(contextManager);
-            List<Connection> actual = new JDBCBackendDataSource().getConnections("schema", "cached.ds1", 1, ConnectionMode.CONNECTION_STRICTLY, transactionOptionReplayCallback);
+            Collection<Connection> actual = new JDBCBackendDataSource().getConnections("schema", "cached.ds1", 1, ConnectionMode.CONNECTION_STRICTLY, transactionOptionReplayCallback);
             assertThat(actual.size(), is(1));
             verify(distributedTransactionManager).getConnection("schema", "cached.ds1", transactionOptionReplayCallback);
             verify(connection).setCatalog("ds1");

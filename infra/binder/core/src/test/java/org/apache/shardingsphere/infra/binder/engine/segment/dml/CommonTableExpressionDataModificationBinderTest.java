@@ -160,8 +160,8 @@ class CommonTableExpressionDataModificationBinderTest {
     
     private ReturningSegment createReturning() {
         ColumnSegment source = new ColumnSegment(30, 35, new IdentifierValue("foo_column"));
-        source.setColumnBoundInfo(new ColumnSegmentBoundInfo(new TableSegmentBoundInfo(new IdentifierValue("foo_db"), new IdentifierValue("foo_schema")),
-                new IdentifierValue("foo_table"), new IdentifierValue("foo_column"), TableSourceType.PHYSICAL_TABLE));
+        source.setColumnBoundInfo(new ColumnSegmentBoundInfo(new TableSegmentBoundInfo(new IdentifierValue("foo_db"), new IdentifierValue("foo_schema")), new IdentifierValue("foo_table"),
+                new IdentifierValue("foo_column"), TableSourceType.PHYSICAL_TABLE));
         ColumnProjectionSegment projection = new ColumnProjectionSegment(source);
         projection.setAlias(new AliasSegment(40, 53, new IdentifierValue("returned_value")));
         ShorthandProjectionSegment wildcard = new ShorthandProjectionSegment(29, 29);

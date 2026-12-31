@@ -70,6 +70,7 @@ import java.sql.Statement;
 import java.time.Duration;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Collection;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
@@ -132,8 +133,8 @@ public final class PipelineContainerComposer implements AutoCloseable {
         }
         containerComposer.start();
         sourceDataSource = StorageContainerUtils.generateDataSource(getActualJdbcUrlTemplate(DS_0, false), username, password, 2);
-        proxyDataSource = StorageContainerUtils.generateDataSource(
-                appendExtraParameter(containerComposer.getProxyJdbcUrl(PROXY_DATABASE)), ProxyContainerConstants.USER, ProxyContainerConstants.PASSWORD, 2);
+        proxyDataSource = StorageContainerUtils.generateDataSource(appendExtraParameter(containerComposer.getProxyJdbcUrl(PROXY_DATABASE)), ProxyContainerConstants.USER,
+                ProxyContainerConstants.PASSWORD, 2);
         init();
     }
     
@@ -143,7 +144,7 @@ public final class PipelineContainerComposer implements AutoCloseable {
         try (Connection connection = DriverManager.getConnection(jdbcUrl, ProxyContainerConstants.USER, ProxyContainerConstants.PASSWORD)) {
             cleanUpPipelineJobs(connection);
             cleanUpProxyDatabase(connection);
-            // Compatible with "drop database if exists sharding_db;" failed for now
+            // TODO Remove the second cleanup once DROP DATABASE IF EXISTS succeeds on the first attempt.
             cleanUpProxyDatabase(connection);
             createProxyDatabase(connection);
         }
@@ -176,17 +177,6 @@ public final class PipelineContainerComposer implements AutoCloseable {
         }
     }
     
-    private String getOperationType(final PipelineJobType<?> jobType, final String status) {
-        if (isSupportCommitRollback(jobType)) {
-            return JobStatus.FINISHED.name().equals(status) ? "COMMIT" : "ROLLBACK";
-        }
-        return "DROP";
-    }
-    
-    private boolean isSupportCommitRollback(final PipelineJobType<?> jobType) {
-        return !(jobType instanceof CDCJobType);
-    }
-    
     private List<Map<String, Object>> queryJobs(final Connection connection, final String jobTypeName) {
         String sql = String.format("SHOW %s LIST", jobTypeName);
         try (Statement statement = connection.createStatement()) {
@@ -196,6 +186,17 @@ public final class PipelineContainerComposer implements AutoCloseable {
             log.warn("{} execute failed, message {}", sql, ex.getMessage());
             return Collections.emptyList();
         }
+    }
+    
+    private String getOperationType(final PipelineJobType<?> jobType, final String status) {
+        if (isSupportCommitRollback(jobType)) {
+            return JobStatus.FINISHED.name().equals(status) ? "COMMIT" : "ROLLBACK";
+        }
+        return "DROP";
+    }
+    
+    private boolean isSupportCommitRollback(final PipelineJobType<?> jobType) {
+        return !(jobType instanceof CDCJobType);
     }
     
     private void cleanUpProxyDatabase(final Connection connection) {
@@ -239,7 +240,6 @@ public final class PipelineContainerComposer implements AutoCloseable {
         if (seconds <= 0) {
             return;
         }
-        // Awaitility: WaitConstraint defaultWaitConstraint = AtMostWaitConstraint.TEN_SECONDS
         Awaitility.waitAtMost(seconds + 1, TimeUnit.SECONDS).pollDelay(seconds, TimeUnit.SECONDS).until(() -> true);
     }
     
@@ -333,9 +333,7 @@ public final class PipelineContainerComposer implements AutoCloseable {
         if (!new DatabaseTypeRegistry(databaseType).getDialectDatabaseMetaData().getSchemaOption().isSchemaAvailable()) {
             return;
         }
-        try (
-                Connection connection = dataSource.getConnection();
-                Statement statement = connection.createStatement()) {
+        try (Connection connection = dataSource.getConnection(); Statement statement = connection.createStatement()) {
             statement.execute(String.format("CREATE SCHEMA %s", SCHEMA_NAME));
         }
         sleepSeconds(seconds);
@@ -386,9 +384,7 @@ public final class PipelineContainerComposer implements AutoCloseable {
      */
     public void sourceExecuteWithLog(final String sql) throws SQLException {
         log.info("source execute :{}", sql);
-        try (
-                Connection connection = sourceDataSource.getConnection();
-                Statement statement = connection.createStatement()) {
+        try (Connection connection = sourceDataSource.getConnection(); Statement statement = connection.createStatement()) {
             statement.execute(sql);
         }
     }
@@ -413,7 +409,7 @@ public final class PipelineContainerComposer implements AutoCloseable {
      * @throws SQLException SQL exception
      */
     public void proxyExecute(final String sql, final int sleepSeconds) throws SQLException {
-        List<String> sqlList = Splitter.on(";").trimResults().omitEmptyStrings().splitToList(sql);
+        Collection<String> sqlList = Splitter.on(";").trimResults().omitEmptyStrings().splitToList(sql);
         try (Connection connection = proxyDataSource.getConnection()) {
             for (String each : sqlList) {
                 try (Statement statement = connection.createStatement()) {
@@ -433,9 +429,7 @@ public final class PipelineContainerComposer implements AutoCloseable {
      */
     public void proxyExecuteOneSQLWithLog(final String sql, final int sleepSeconds) throws SQLException {
         log.info("proxy execute: {}", sql);
-        try (
-                Connection connection = proxyDataSource.getConnection();
-                Statement statement = connection.createStatement()) {
+        try (Connection connection = proxyDataSource.getConnection(); Statement statement = connection.createStatement()) {
             statement.execute(sql);
         }
         Awaitility.await().timeout(Duration.ofMinutes(1L)).pollDelay(Math.max(sleepSeconds, 0L), TimeUnit.SECONDS).until(() -> true);
@@ -462,9 +456,7 @@ public final class PipelineContainerComposer implements AutoCloseable {
      */
     public List<Map<String, Object>> queryForListWithLog(final DataSource dataSource, final String sql) {
         log.info("Query SQL: {}", sql);
-        try (
-                Connection connection = dataSource.getConnection();
-                Statement statement = connection.createStatement()) {
+        try (Connection connection = dataSource.getConnection(); Statement statement = connection.createStatement()) {
             statement.execute(sql);
             return transformResultSetToList(statement.getResultSet());
         } catch (final SQLException ex) {
@@ -484,11 +476,15 @@ public final class PipelineContainerComposer implements AutoCloseable {
         int columnCount = resultSetMetaData.getColumnCount();
         List<Map<String, Object>> result = new ArrayList<>();
         while (resultSet.next()) {
-            Map<String, Object> row = new HashMap<>(columnCount, 1F);
-            for (int i = 1; i <= columnCount; i++) {
-                row.put(resultSetMetaData.getColumnLabel(i).toLowerCase(), resultSet.getObject(i));
-            }
-            result.add(row);
+            result.add(readRow(resultSet, resultSetMetaData, columnCount));
+        }
+        return result;
+    }
+    
+    private Map<String, Object> readRow(final ResultSet resultSet, final ResultSetMetaData resultSetMetaData, final int columnCount) throws SQLException {
+        Map<String, Object> result = new HashMap<>(columnCount, 1F);
+        for (int i = 1; i <= columnCount; i++) {
+            result.put(resultSetMetaData.getColumnLabel(i).toLowerCase(), resultSet.getObject(i));
         }
         return result;
     }
@@ -511,12 +507,9 @@ public final class PipelineContainerComposer implements AutoCloseable {
      * @param orderId order id
      */
     public void assertRecordExists(final DataSource dataSource, final String tableName, final Object orderId) {
-        String sql;
-        if (orderId instanceof String) {
-            sql = String.format("SELECT 1 FROM %s WHERE order_id = '%s' AND user_id>0", tableName, orderId);
-        } else {
-            sql = String.format("SELECT 1 FROM %s WHERE order_id = %s AND user_id>0", tableName, orderId);
-        }
+        String sql = orderId instanceof String
+                ? String.format("SELECT 1 FROM %s WHERE order_id = '%s' AND user_id>0", tableName, orderId)
+                : String.format("SELECT 1 FROM %s WHERE order_id = %s AND user_id>0", tableName, orderId);
         assertRecordExists(dataSource, sql);
     }
     
@@ -527,8 +520,7 @@ public final class PipelineContainerComposer implements AutoCloseable {
      * @param sql SQL
      */
     public void assertRecordExists(final DataSource dataSource, final String sql) {
-        Awaitility.waitAtMost(30L, TimeUnit.SECONDS).pollDelay(0L, TimeUnit.SECONDS).pollInterval(2L, TimeUnit.SECONDS)
-                .until(() -> !queryForListWithLog(dataSource, sql).isEmpty());
+        Awaitility.waitAtMost(30L, TimeUnit.SECONDS).pollDelay(0L, TimeUnit.SECONDS).pollInterval(2L, TimeUnit.SECONDS).until(() -> !queryForListWithLog(dataSource, sql).isEmpty());
     }
     
     /**

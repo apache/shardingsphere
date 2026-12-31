@@ -40,6 +40,9 @@ import java.util.stream.Stream;
 
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
+/**
+ * Internal parser test for unsupported SQL statements.
+ */
 public abstract class InternalUnsupportedSQLParserIT {
     
     private static final SQLCases SQL_CASES = UnsupportedSQLCasesRegistry.getInstance().getCases();
@@ -56,7 +59,7 @@ public abstract class InternalUnsupportedSQLParserIT {
     private static final class TestCaseArgumentsProvider implements ArgumentsProvider {
         
         @Override
-        public Stream<? extends Arguments> provideArguments(final ParameterDeclarations parameters, final ExtensionContext context) {
+        public Stream<? extends Arguments> provideArguments(final ParameterDeclarations params, final ExtensionContext context) {
             InternalSQLParserITSettings settings = context.getRequiredTestClass().getAnnotation(InternalSQLParserITSettings.class);
             Preconditions.checkNotNull(settings, "Annotation InternalSQLParserITSettings is required.");
             return getTestParameters(Arrays.asList(settings.value())).stream();

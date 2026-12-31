@@ -20,6 +20,7 @@ package org.apache.shardingsphere.sharding.route.engine.type.unicast;
 import com.google.common.collect.Sets;
 import lombok.RequiredArgsConstructor;
 import org.apache.shardingsphere.infra.datanode.DataNode;
+import org.apache.shardingsphere.infra.exception.ShardingSpherePreconditions;
 import org.apache.shardingsphere.infra.route.context.RouteContext;
 import org.apache.shardingsphere.infra.route.context.RouteMapper;
 import org.apache.shardingsphere.infra.route.context.RouteUnit;
@@ -104,9 +105,7 @@ public final class ShardingUnicastRouteEngine implements ShardingRouteEngine {
                 availableDataSourceNames = Sets.intersection(availableDataSourceNames, currentDataSourceNames);
             }
         }
-        if (availableDataSourceNames.isEmpty()) {
-            throw new DataSourceIntersectionNotFoundException(logicTables);
-        }
+        ShardingSpherePreconditions.checkNotEmpty(availableDataSourceNames, () -> new DataSourceIntersectionNotFoundException(logicTables));
         String dataSourceName = getDataSourceName(availableDataSourceNames);
         routeContext.getRouteUnits().add(new RouteUnit(new RouteMapper(dataSourceName, dataSourceName), tableMappers));
     }

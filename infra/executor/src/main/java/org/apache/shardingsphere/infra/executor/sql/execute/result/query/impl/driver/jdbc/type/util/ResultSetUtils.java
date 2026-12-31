@@ -26,6 +26,7 @@ import org.apache.shardingsphere.infra.annotation.HighFrequencyInvocation;
 import org.apache.shardingsphere.infra.exception.ShardingSpherePreconditions;
 import org.apache.shardingsphere.infra.exception.kernel.data.UnsupportedDataTypeConversionException;
 
+import javax.annotation.Nullable;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.net.MalformedURLException;
@@ -114,45 +115,6 @@ public final class ResultSetUtils {
         }
     }
     
-    private static Optional<Object> convertStringValue(final String value, final Class<?> convertType) {
-        if (byte[].class.equals(convertType)) {
-            return Optional.of(value.getBytes(StandardCharsets.UTF_8));
-        }
-        if (Timestamp.class.equals(convertType)) {
-            TemporalAccessor temporalAccessor = LOOSE_DATE_TIME_FORMATTER.parseBest(value, LocalDateTime::from, LocalDate::from);
-            LocalDateTime localDateTime = (temporalAccessor instanceof LocalDateTime) ? (LocalDateTime) temporalAccessor : ((LocalDate) temporalAccessor).atStartOfDay();
-            return Optional.of(Timestamp.valueOf(localDateTime));
-        }
-        if (java.sql.Date.class.equals(convertType)) {
-            return Optional.of(java.sql.Date.valueOf(LocalDate.from(LOOSE_DATE_TIME_FORMATTER.parse(value))));
-        }
-        if (Time.class.equals(convertType)) {
-            return Optional.of(Time.valueOf(LocalTime.from(LOOSE_DATE_TIME_FORMATTER.parse(value))));
-        }
-        return Optional.empty();
-    }
-    
-    private static Object convertNullValue(final Class<?> convertType) {
-        switch (convertType.getName()) {
-            case "boolean":
-                return false;
-            case "byte":
-                return (byte) 0;
-            case "short":
-                return (short) 0;
-            case "int":
-                return 0;
-            case "long":
-                return 0L;
-            case "float":
-                return 0.0F;
-            case "double":
-                return 0.0D;
-            default:
-                return null;
-        }
-    }
-    
     private static Object convertLocalDateTimeValue(final LocalDateTime value, final Class<?> convertType) {
         if (Timestamp.class.equals(convertType)) {
             return Timestamp.valueOf(value);
@@ -203,6 +165,90 @@ public final class ResultSetUtils {
         }
     }
     
+    private static Object convertDateValue(final Date value, final Class<?> convertType) {
+        switch (convertType.getName()) {
+            case "java.sql.Date":
+                return new java.sql.Date(value.getTime());
+            case "java.sql.Time":
+                return new Time(value.getTime());
+            case "java.sql.Timestamp":
+                return new Timestamp(value.getTime());
+            case "java.time.LocalDate":
+                return new java.sql.Date(value.getTime()).toLocalDate();
+            case "java.lang.String":
+                return value.toString();
+            default:
+                throw new UnsupportedDataTypeConversionException(convertType, value);
+        }
+    }
+    
+    private static Object convertByteArrayValue(final byte[] value, final Class<?> convertType) {
+        switch (value.length) {
+            case 1:
+                return convertNumberValue(value[0], convertType);
+            case Shorts.BYTES:
+                return convertNumberValue(Shorts.fromByteArray(value), convertType);
+            case Ints.BYTES:
+                return convertNumberValue(Ints.fromByteArray(value), convertType);
+            case Longs.BYTES:
+                return convertNumberValue(Longs.fromByteArray(value), convertType);
+            default:
+                return value;
+        }
+    }
+    
+    private static Optional<Object> convertStringValue(final String value, final Class<?> convertType) {
+        if (byte[].class.equals(convertType)) {
+            return Optional.of(value.getBytes(StandardCharsets.UTF_8));
+        }
+        if (Timestamp.class.equals(convertType)) {
+            TemporalAccessor temporalAccessor = LOOSE_DATE_TIME_FORMATTER.parseBest(value, LocalDateTime::from, LocalDate::from);
+            LocalDateTime localDateTime = (temporalAccessor instanceof LocalDateTime) ? (LocalDateTime) temporalAccessor : ((LocalDate) temporalAccessor).atStartOfDay();
+            return Optional.of(Timestamp.valueOf(localDateTime));
+        }
+        if (java.sql.Date.class.equals(convertType)) {
+            return Optional.of(java.sql.Date.valueOf(LocalDate.from(LOOSE_DATE_TIME_FORMATTER.parse(value))));
+        }
+        if (Time.class.equals(convertType)) {
+            return Optional.of(Time.valueOf(LocalTime.from(LOOSE_DATE_TIME_FORMATTER.parse(value))));
+        }
+        return Optional.empty();
+    }
+    
+    private static Object convertBooleanValue(final Object value) {
+        if (value instanceof Boolean) {
+            return value;
+        }
+        String stringVal = value.toString();
+        if (stringVal.isEmpty()) {
+            return false;
+        }
+        int firstChar = Character.toLowerCase(stringVal.charAt(0));
+        return 't' == firstChar || 'y' == firstChar || '1' == firstChar || "-1".equals(stringVal);
+    }
+    
+    @Nullable
+    private static Object convertNullValue(final Class<?> convertType) {
+        switch (convertType.getName()) {
+            case "boolean":
+                return false;
+            case "byte":
+                return (byte) 0;
+            case "short":
+                return (short) 0;
+            case "int":
+                return 0;
+            case "long":
+                return 0L;
+            case "float":
+                return 0.0F;
+            case "double":
+                return 0.0D;
+            default:
+                return null;
+        }
+    }
+    
     private static Object convertNumberValue(final Object value, final Class<?> convertType) {
         Number number = (Number) value;
         switch (convertType.getName()) {
@@ -239,50 +285,6 @@ public final class ResultSetUtils {
     
     private static Boolean longToBoolean(final long longVal) {
         return -1L == longVal || longVal > 0L;
-    }
-    
-    private static Object convertDateValue(final Date value, final Class<?> convertType) {
-        switch (convertType.getName()) {
-            case "java.sql.Date":
-                return new java.sql.Date(value.getTime());
-            case "java.sql.Time":
-                return new Time(value.getTime());
-            case "java.sql.Timestamp":
-                return new Timestamp(value.getTime());
-            case "java.time.LocalDate":
-                return new java.sql.Date(value.getTime()).toLocalDate();
-            case "java.lang.String":
-                return value.toString();
-            default:
-                throw new UnsupportedDataTypeConversionException(convertType, value);
-        }
-    }
-    
-    private static Object convertByteArrayValue(final byte[] value, final Class<?> convertType) {
-        switch (value.length) {
-            case 1:
-                return convertNumberValue(value[0], convertType);
-            case Shorts.BYTES:
-                return convertNumberValue(Shorts.fromByteArray(value), convertType);
-            case Ints.BYTES:
-                return convertNumberValue(Ints.fromByteArray(value), convertType);
-            case Longs.BYTES:
-                return convertNumberValue(Longs.fromByteArray(value), convertType);
-            default:
-                return value;
-        }
-    }
-    
-    private static Object convertBooleanValue(final Object value) {
-        if (value instanceof Boolean) {
-            return value;
-        }
-        String stringVal = value.toString();
-        if (stringVal.isEmpty()) {
-            return false;
-        }
-        int firstChar = Character.toLowerCase(stringVal.charAt(0));
-        return 't' == firstChar || 'y' == firstChar || '1' == firstChar || "-1".equals(stringVal);
     }
     
     /**
@@ -336,7 +338,7 @@ public final class ResultSetUtils {
         if (needScale) {
             try {
                 return value.setScale(scale, RoundingMode.UNNECESSARY);
-            } catch (final ArithmeticException ex) {
+            } catch (final ArithmeticException ignored) {
                 return value.setScale(scale, RoundingMode.HALF_UP);
             }
         }

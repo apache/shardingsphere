@@ -68,7 +68,7 @@ public final class UpdateStatementAssert {
         assertLimitClause(assertContext, actual, expected);
         assertOptionHint(assertContext, actual, expected);
         assertOutputClause(assertContext, actual, expected);
-        ErrorLoggingClauseAssert.assertIs(assertContext, actual.getErrorLogging(), expected.getErrorLoggingClause());
+        ErrorLoggingClauseAssert.assertIs(assertContext, actual.getErrorLogging().orElse(null), expected.getErrorLoggingClause());
     }
     
     private static void assertTable(final SQLCaseAssertContext assertContext, final UpdateStatement actual, final UpdateStatementTestCase expected) {

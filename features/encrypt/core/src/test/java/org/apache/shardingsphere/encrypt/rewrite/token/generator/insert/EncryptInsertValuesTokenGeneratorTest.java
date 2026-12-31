@@ -95,12 +95,6 @@ class EncryptInsertValuesTokenGeneratorTest {
         assertThat(generator.generateSQLToken(createLiteralInsertStatementContext()).toString(), is("(1, 'Tom', 0, 'encryptValue', 'assistedEncryptValue', 'likeEncryptValue')"));
     }
     
-    @Test
-    void assertGenerateSQLTokenWithTemporalLiteralValue() {
-        generator.setPreviousSQLTokens(Collections.emptyList());
-        assertThat(generator.generateSQLToken(createTemporalLiteralInsertStatementContext()).toString(), is("(1, 'Tom', 0, 'encryptValue', 'assistedEncryptValue', 'likeEncryptValue')"));
-    }
-    
     private InsertStatementContext createLiteralInsertStatementContext() {
         ShardingSphereDatabase database = EncryptGeneratorFixtureBuilder.createDatabase();
         InsertColumnsSegment insertColumnsSegment = new InsertColumnsSegment(0, 0, Arrays.asList(
@@ -119,6 +113,12 @@ class EncryptInsertValuesTokenGeneratorTest {
         ShardingSphereMetaData metaData = new ShardingSphereMetaData(Collections.singleton(database), new ResourceMetaData(Collections.emptyMap(), Collections.emptyMap()),
                 new RuleMetaData(Collections.emptyList()), new ConfigurationProperties(new Properties()));
         return new InsertStatementContext(insertStatement, metaData, "foo_db");
+    }
+    
+    @Test
+    void assertGenerateSQLTokenWithTemporalLiteralValue() {
+        generator.setPreviousSQLTokens(Collections.emptyList());
+        assertThat(generator.generateSQLToken(createTemporalLiteralInsertStatementContext()).toString(), is("(1, 'Tom', 0, 'encryptValue', 'assistedEncryptValue', 'likeEncryptValue')"));
     }
     
     private InsertStatementContext createTemporalLiteralInsertStatementContext() {

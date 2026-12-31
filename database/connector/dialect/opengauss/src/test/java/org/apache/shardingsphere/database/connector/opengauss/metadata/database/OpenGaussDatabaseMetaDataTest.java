@@ -30,9 +30,9 @@ import org.apache.shardingsphere.database.connector.core.metadata.database.metad
 import org.apache.shardingsphere.database.connector.core.spi.DatabaseTypedSPILoader;
 import org.apache.shardingsphere.database.connector.core.type.DatabaseType;
 import org.apache.shardingsphere.database.connector.opengauss.metadata.database.option.OpenGaussDataTypeOption;
+import org.apache.shardingsphere.database.connector.opengauss.metadata.database.option.OpenGaussSQLOption;
 import org.apache.shardingsphere.database.connector.opengauss.metadata.database.option.OpenGaussSchemaOption;
 import org.apache.shardingsphere.database.connector.postgresql.metadata.database.option.PostgreSQLFunctionOption;
-import org.apache.shardingsphere.database.connector.postgresql.metadata.database.option.PostgreSQLSQLOption;
 import org.apache.shardingsphere.infra.spi.type.typed.TypedSPILoader;
 import org.junit.jupiter.api.Test;
 
@@ -74,12 +74,12 @@ class OpenGaussDatabaseMetaDataTest {
     void assertGetDriverQuerySystemCatalogOption() {
         Optional<DialectDriverQuerySystemCatalogOption> actual = dialectDatabaseMetaData.getDriverQuerySystemCatalogOption();
         assertTrue(actual.isPresent());
-        assertTrue(actual.map(each -> each.isSystemCatalogQueryExpressions("version()")).orElse(false));
-        assertTrue(actual.map(each -> each.isSystemCatalogQueryExpressions("VERSION()")).orElse(false));
-        assertTrue(actual.map(each -> each.isSystemTable("PG_DATABASE")).orElse(false));
-        assertTrue(actual.map(each -> each.isDatabaseDataTable("PG_DATABASE")).orElse(false));
-        assertTrue(actual.map(each -> each.isTableDataTable("PG_TABLES")).orElse(false));
-        assertTrue(actual.map(each -> each.isRoleDataTable("PG_ROLES")).orElse(false));
+        assertTrue(actual.map(optional -> optional.isSystemCatalogQueryExpressions("version()")).orElse(false));
+        assertTrue(actual.map(optional -> optional.isSystemCatalogQueryExpressions("VERSION()")).orElse(false));
+        assertTrue(actual.map(optional -> optional.isSystemTable("PG_DATABASE")).orElse(false));
+        assertTrue(actual.map(optional -> optional.isDatabaseDataTable("PG_DATABASE")).orElse(false));
+        assertTrue(actual.map(optional -> optional.isTableDataTable("PG_TABLES")).orElse(false));
+        assertTrue(actual.map(optional -> optional.isRoleDataTable("PG_ROLES")).orElse(false));
         assertThat(actual.map(DialectDriverQuerySystemCatalogOption::getDatCompatibility).orElse(""), is("PG"));
     }
     
@@ -116,8 +116,14 @@ class OpenGaussDatabaseMetaDataTest {
     
     @Test
     void assertGetSQLOption() {
-        assertThat(dialectDatabaseMetaData.getSQLOption(), isA(PostgreSQLSQLOption.class));
+        assertThat(dialectDatabaseMetaData.getSQLOption(), isA(OpenGaussSQLOption.class));
         assertTrue(dialectDatabaseMetaData.getSQLOption().isSupportWholeRowProjection());
+        assertThat(dialectDatabaseMetaData.getSQLOption().getInsertConflictProposedRowAlias(), is(Optional.empty()));
+    }
+    
+    @Test
+    void assertSupportCTENameShadowing() {
+        assertTrue(dialectDatabaseMetaData.getSQLOption().isSupportCTENameShadowing());
     }
     
     @Test

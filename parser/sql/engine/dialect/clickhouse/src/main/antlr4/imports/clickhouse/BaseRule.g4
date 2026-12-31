@@ -84,14 +84,15 @@ unreservedWord
     ;
 
 interval
-    : SECOND 
-    | MINUTE 
-    | HOUR 
-    | DAY 
-    | WEEK 
-    | MONTH 
-    | QUARTER 
-    | YEAR;
+    : SECOND
+    | MINUTE
+    | HOUR
+    | DAY
+    | WEEK
+    | MONTH
+    | QUARTER
+    | YEAR
+    ;
 
 variable
     : (AT_? AT_)? (GLOBAL | LOCAL)? DOT_? identifier
@@ -269,7 +270,6 @@ overClause
 regularFunctionName
     : identifier | IF  | LOCALTIME | LOCALTIMESTAMP | INTERVAL
     ;
-
 
 caseExpression
     : CASE simpleExpr? caseWhen+ caseElse? END

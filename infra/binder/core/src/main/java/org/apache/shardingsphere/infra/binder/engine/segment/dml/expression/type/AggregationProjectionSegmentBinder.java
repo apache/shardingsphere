@@ -43,14 +43,14 @@ public final class AggregationProjectionSegmentBinder {
      * @param outerTableBinderContexts outer table binder contexts
      * @return bound aggregation projection segment
      */
-    public static AggregationProjectionSegment bind(final AggregationProjectionSegment segment, final SegmentType parentSegmentType,
-                                                    final SQLStatementBinderContext binderContext, final Multimap<CaseInsensitiveString, TableSegmentBinderContext> tableBinderContexts,
+    public static AggregationProjectionSegment bind(final AggregationProjectionSegment segment, final SegmentType parentSegmentType, final SQLStatementBinderContext binderContext,
+                                                    final Multimap<CaseInsensitiveString, TableSegmentBinderContext> tableBinderContexts,
                                                     final Multimap<CaseInsensitiveString, TableSegmentBinderContext> outerTableBinderContexts) {
-        AggregationProjectionSegment result = new AggregationProjectionSegment(
-                segment.getStartIndex(), segment.getStopIndex(), segment.getType(), segment.getExpression(), segment.getSeparator().orElse(null));
+        AggregationProjectionSegment result = new AggregationProjectionSegment(segment.getStartIndex(), segment.getStopIndex(), segment.getType(), segment.getExpression(),
+                segment.getSeparator().orElse(null));
         segment.getParameters().forEach(each -> result.getParameters().add(ExpressionSegmentBinder.bind(each, parentSegmentType, binderContext, tableBinderContexts, outerTableBinderContexts)));
         segment.getWindow().ifPresent(optional -> result.setWindow(WindowItemSegmentBinder.bind(optional, parentSegmentType, binderContext, tableBinderContexts, outerTableBinderContexts)));
-        segment.getFilter().ifPresent(filter -> result.setFilter(ExpressionSegmentBinder.bind(filter, parentSegmentType, binderContext, tableBinderContexts, outerTableBinderContexts)));
+        segment.getFilter().ifPresent(optional -> result.setFilter(ExpressionSegmentBinder.bind(optional, parentSegmentType, binderContext, tableBinderContexts, outerTableBinderContexts)));
         return result;
     }
 }

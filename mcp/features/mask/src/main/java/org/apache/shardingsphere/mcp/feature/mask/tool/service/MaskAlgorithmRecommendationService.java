@@ -40,8 +40,7 @@ public final class MaskAlgorithmRecommendationService {
      * @param issues workflow issues
      * @return selected candidates
      */
-    public List<AlgorithmCandidate> recommendMaskAlgorithms(final WorkflowRequest request, final List<Map<String, Object>> algorithms,
-                                                            final List<WorkflowIssue> issues) {
+    public List<AlgorithmCandidate> recommendMaskAlgorithms(final WorkflowRequest request, final List<Map<String, Object>> algorithms, final List<WorkflowIssue> issues) {
         String actualAlgorithmType = WorkflowAlgorithmUtils.normalizeAlgorithmType(request.getAlgorithmType());
         if (!actualAlgorithmType.isEmpty()) {
             if (WorkflowAlgorithmUtils.containsAlgorithm(algorithms, actualAlgorithmType)) {
@@ -54,8 +53,8 @@ public final class MaskAlgorithmRecommendationService {
         }
         String recommendedType = resolveRecommendedAlgorithm(algorithms);
         if (recommendedType.isEmpty()) {
-            issues.add(new WorkflowIssue(WorkflowIssueCode.ALGORITHM_NOT_FOUND, "error", WorkflowLifecycle.STEP_SELECTING_ALGORITHM,
-                    "No mask algorithm is available from the current Proxy.", "Install or register at least one visible mask algorithm.", false, Map.of()));
+            issues.add(new WorkflowIssue(WorkflowIssueCode.ALGORITHM_NOT_FOUND, "error", WorkflowLifecycle.STEP_SELECTING_ALGORITHM, "No mask algorithm is available from the current Proxy.",
+                    "Install or register at least one visible mask algorithm.", false, Map.of()));
             return List.of();
         }
         return List.of(AlgorithmCandidate.builder().algorithmRole("primary").algorithmType(recommendedType).recommendationScore(100)

@@ -139,7 +139,7 @@ class MCPNextActionUtilsTest {
     }
     
     @Test
-    void assertDependsOnCopiesAction() {
+    void assertDependsOn() {
         Map<String, Object> action = Map.of("type", "tool_call");
         Map<String, Object> actual = MCPNextActionUtils.dependsOn(action, 1);
         assertThat(actual.get("depends_on"), is(List.of(1)));

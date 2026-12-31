@@ -21,6 +21,8 @@ import lombok.AccessLevel;
 import lombok.NoArgsConstructor;
 import org.apache.shardingsphere.database.protocol.firebird.constant.protocol.FirebirdProtocolVersion;
 import org.apache.shardingsphere.database.protocol.firebird.packet.command.admin.FirebirdUnsupportedCommandPacket;
+import org.apache.shardingsphere.database.protocol.firebird.packet.command.query.arrays.FirebirdGetSliceCommandPacket;
+import org.apache.shardingsphere.database.protocol.firebird.packet.command.query.arrays.FirebirdPutSliceCommandPacket;
 import org.apache.shardingsphere.database.protocol.firebird.packet.command.query.batch.FirebirdBatchCancelCommandPacket;
 import org.apache.shardingsphere.database.protocol.firebird.packet.command.query.batch.FirebirdBatchCreateCommandPacket;
 import org.apache.shardingsphere.database.protocol.firebird.packet.command.query.batch.FirebirdBatchExecuteCommandPacket;
@@ -47,6 +49,8 @@ import org.apache.shardingsphere.database.protocol.firebird.packet.command.query
 import org.apache.shardingsphere.database.protocol.firebird.packet.command.query.transaction.FirebirdCommitTransactionPacket;
 import org.apache.shardingsphere.database.protocol.firebird.packet.command.query.transaction.FirebirdRollbackTransactionPacket;
 import org.apache.shardingsphere.database.protocol.firebird.packet.command.query.transaction.FirebirdStartTransactionPacket;
+import org.apache.shardingsphere.database.protocol.firebird.packet.handshake.FirebirdAttachPacket;
+import org.apache.shardingsphere.database.protocol.firebird.packet.handshake.FirebirdConnectPacket;
 import org.apache.shardingsphere.database.protocol.firebird.payload.FirebirdPacketPayload;
 
 /**
@@ -91,6 +95,10 @@ public final class FirebirdCommandPacketFactory {
                 return new FirebirdCancelBlobCommandPacket(payload);
             case CLOSE_BLOB:
                 return new FirebirdCloseBlobCommandPacket(payload);
+            case GET_SLICE:
+                return new FirebirdGetSliceCommandPacket(payload);
+            case PUT_SLICE:
+                return new FirebirdPutSliceCommandPacket(payload);
             case ALLOCATE_STATEMENT:
                 return new FirebirdAllocateStatementPacket(payload);
             case PREPARE_STATEMENT:
@@ -136,6 +144,10 @@ public final class FirebirdCommandPacketFactory {
      */
     public static int getExpectedLength(final FirebirdCommandPacketType commandPacketType, final FirebirdPacketPayload payload, final FirebirdProtocolVersion protocolVersion, final int connectionId) {
         switch (commandPacketType) {
+            case CONNECT:
+                return FirebirdConnectPacket.getLength(payload);
+            case ATTACH:
+                return FirebirdAttachPacket.getLength(payload);
             case INFO_DATABASE:
             case INFO_SQL:
             case INFO_BLOB:
@@ -160,6 +172,10 @@ public final class FirebirdCommandPacketFactory {
                 return FirebirdCancelBlobCommandPacket.getLength();
             case CLOSE_BLOB:
                 return FirebirdCloseBlobCommandPacket.getLength();
+            case GET_SLICE:
+                return FirebirdGetSliceCommandPacket.getLength(payload);
+            case PUT_SLICE:
+                return FirebirdPutSliceCommandPacket.getLength(payload);
             case ALLOCATE_STATEMENT:
                 return FirebirdAllocateStatementPacket.getLength();
             case PREPARE_STATEMENT:

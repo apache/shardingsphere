@@ -400,8 +400,8 @@ class MCPSQLExecutionFacadeTest {
         datetime.getProjections().add(new DatetimeProjectionSegment(0, 0, createCurrentFunction("foo_datetime"),
                 new ExpressionProjectionSegment(0, 0, "'UTC'", new LiteralExpressionSegment(0, 0, "UTC")), "AT TIME ZONE"));
         ProjectionsSegment interval = new ProjectionsSegment(0, 0);
-        IntervalExpressionProjection intervalProjection = new IntervalExpressionProjection(0, 0, createCurrentFunction("foo_interval_left"), null,
-                createCurrentFunction("foo_interval_right"), "INTERVAL DAY TO SECOND");
+        IntervalExpressionProjection intervalProjection = new IntervalExpressionProjection(0, 0, createCurrentFunction("foo_interval_left"), null, createCurrentFunction("foo_interval_right"),
+                "INTERVAL DAY TO SECOND");
         intervalProjection.setDayToSecondExpression(new IntervalDayToSecondExpression(0, 0, "DAY", "TO", "SECOND"));
         interval.getProjections().add(intervalProjection);
         DatabaseType postgresql = TypedSPILoader.getService(DatabaseType.class, "PostgreSQL");
@@ -527,8 +527,8 @@ class MCPSQLExecutionFacadeTest {
         insertClause.setAndExpr(createCurrentFunction("foo_unmatched"));
         insertClause.setInsert(InsertStatement.builder().databaseType(sqlserver).values(List.of(new InsertValuesSegment(0, 0, List.of(createCurrentFunction("foo_insert"))))).build());
         DatabaseType postgresql = TypedSPILoader.getService(DatabaseType.class, "PostgreSQL");
-        CombineSegment combine = new CombineSegment(0, 0, new SubquerySegment(0, 0, selectExpression(postgresql, createCurrentFunction("foo_left")), "SELECT logic_db.foo_left()"),
-                CombineType.UNION, new SubquerySegment(0, 0, selectExpression(postgresql, createCurrentFunction("foo_right")), "SELECT logic_db.foo_right()"));
+        CombineSegment combine = new CombineSegment(0, 0, new SubquerySegment(0, 0, selectExpression(postgresql, createCurrentFunction("foo_left")), "SELECT logic_db.foo_left()"), CombineType.UNION,
+                new SubquerySegment(0, 0, selectExpression(postgresql, createCurrentFunction("foo_right")), "SELECT logic_db.foo_right()"));
         HierarchicalQuerySegment hierarchical = new HierarchicalQuerySegment(0, 0);
         hierarchical.setStartWith(createCurrentFunction("foo_start"));
         hierarchical.setConnectBy(createCurrentFunction("foo_connect"));
@@ -544,7 +544,14 @@ class MCPSQLExecutionFacadeTest {
                         + "WHEN NOT MATCHED AND logic_db.foo_unmatched()=1 THEN INSERT (foo_value) VALUES (logic_db.foo_insert()) OUTPUT logic_db.foo_output()",
                         MergeStatement.builder().databaseType(sqlserver).target(target).source(source).expression(new ExpressionWithParamsSegment(0, 0, createCurrentFunction("foo_on")))
                                 .whenAndThens(List.of(updateClause, insertClause)).output(output("foo_output")).build(),
-                        Set.of("logic_db.foo_orders", "logic_db.foo_source", "logic_db.foo_on", "logic_db.foo_matched", "logic_db.foo_unmatched", "logic_db.foo_update", "logic_db.foo_insert",
+                        Set.of(
+                                "logic_db.foo_orders",
+                                "logic_db.foo_source",
+                                "logic_db.foo_on",
+                                "logic_db.foo_matched",
+                                "logic_db.foo_unmatched",
+                                "logic_db.foo_update",
+                                "logic_db.foo_insert",
                                 "logic_db.foo_output")),
                 Arguments.of("combined selects", "PostgreSQL", "SELECT logic_db.foo_left() UNION SELECT logic_db.foo_right()",
                         SelectStatement.builder().databaseType(postgresql).projections(expressionProjection(createCurrentFunction("foo_left"))).combine(combine).build(),
@@ -825,8 +832,7 @@ class MCPSQLExecutionFacadeTest {
         MCPJdbcTransactionStatementExecutor transactionExecutor = mock(MCPJdbcTransactionStatementExecutor.class);
         MCPJdbcStatementExecutor statementExecutor = mock(MCPJdbcStatementExecutor.class);
         SQLExecutionRequest request = createExecutionRequest("SELECT 1");
-        ClassificationResult classification = new ClassificationResult(SupportedMCPStatement.QUERY, "SELECT", "SELECT 1", "",
-                List.of(SQLStatementObjectName.fromNormalizedName("orders")), false);
+        ClassificationResult classification = new ClassificationResult(SupportedMCPStatement.QUERY, "SELECT", "SELECT 1", "", List.of(SQLStatementObjectName.fromNormalizedName("orders")), false);
         MCPSQLExecutionFacade facade = createFacade(capabilityProvider, coordinator, transactionExecutor, statementExecutor, createMCPStatementAnalyzer(classification));
         MCPDatabaseCapability capability = createCapability(Set.of(SupportedMCPStatement.DML));
         mockSessionLock(coordinator);
@@ -862,8 +868,7 @@ class MCPSQLExecutionFacadeTest {
         MCPSessionExecutionCoordinator coordinator = mock(MCPSessionExecutionCoordinator.class);
         MCPJdbcStatementExecutor statementExecutor = mock(MCPJdbcStatementExecutor.class);
         MCPDatabaseCapability capability = createCapability(Set.of(SupportedMCPStatement.QUERY));
-        ClassificationResult classification = new ClassificationResult(SupportedMCPStatement.QUERY, "SELECT", "SELECT 1", "",
-                List.of(SQLStatementObjectName.fromNormalizedName("orders")), false);
+        ClassificationResult classification = new ClassificationResult(SupportedMCPStatement.QUERY, "SELECT", "SELECT 1", "", List.of(SQLStatementObjectName.fromNormalizedName("orders")), false);
         SQLExecutionResult expectedResult = mock(SQLExecutionResult.class);
         mockSessionLock(coordinator);
         when(capabilityProvider.provide("logic_db")).thenReturn(Optional.of(capability));
@@ -1026,8 +1031,7 @@ class MCPSQLExecutionFacadeTest {
         MCPSessionExecutionCoordinator coordinator = mock(MCPSessionExecutionCoordinator.class);
         MCPDatabaseCapability capability = createCapability(Set.of(SupportedMCPStatement.QUERY));
         SQLExecutionRequest request = createExecutionRequest("SELECT 1");
-        ClassificationResult classification = new ClassificationResult(SupportedMCPStatement.QUERY, "SELECT", "SELECT 1", "",
-                List.of(SQLStatementObjectName.fromNormalizedName("orders")), false);
+        ClassificationResult classification = new ClassificationResult(SupportedMCPStatement.QUERY, "SELECT", "SELECT 1", "", List.of(SQLStatementObjectName.fromNormalizedName("orders")), false);
         mockSessionLock(coordinator);
         when(capabilityProvider.provide("logic_db")).thenReturn(Optional.of(capability));
         MCPJdbcStatementExecutor statementExecutor = mock(MCPJdbcStatementExecutor.class);
@@ -1164,7 +1168,8 @@ class MCPSQLExecutionFacadeTest {
     private static Stream<Arguments> assertExecuteWithNonMatchingCurrentDatabaseIdentifierCases() {
         return Stream.of(
                 Arguments.of("case-sensitive unquoted identifier", "SELECT * FROM Logic_DB.orders", IdentifierCasePolicyFactory.newSensitivePolicySet()),
-                Arguments.of("quoted identifier exact match", "SELECT * FROM \"Logic_DB\".orders", IdentifierCasePolicyFactory.newInsensitivePolicySet()));
+                Arguments.of("quoted identifier exact match", "SELECT * FROM \"Logic_DB\".orders", IdentifierCasePolicyFactory.newInsensitivePolicySet()),
+                Arguments.of("case-sensitive quoted identifier", "SELECT * FROM \"Logic_DB\".orders", IdentifierCasePolicyFactory.newSensitivePolicySet()));
     }
     
     private static Stream<Arguments> assertExecuteWithQualifiedCurrentDatabaseCases() {

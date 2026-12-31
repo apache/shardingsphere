@@ -92,12 +92,6 @@ class SQLStatementCompilerIT {
                 EnumerableConvention.INSTANCE);
     }
     
-    private Collection<SqlOperatorTable> getOperatorTables() {
-        SqlOperatorTable operatorTable =
-                SqlLibraryOperatorTableFactory.INSTANCE.getOperatorTable(Arrays.asList(SqlLibrary.STANDARD, SqlLibrary.MYSQL));
-        return Arrays.asList(new MySQLOperatorTable(), operatorTable);
-    }
-    
     private ShardingSphereTable createOrderFederationTableMetaData() {
         ShardingSphereColumn orderIdColumn = new ShardingSphereColumn("order_id", Types.VARCHAR, true, false, false, true, false, false);
         ShardingSphereColumn userIdColumn = new ShardingSphereColumn("user_id", Types.VARCHAR, false, false, false, true, false, false);
@@ -118,8 +112,8 @@ class SQLStatementCompilerIT {
         ShardingSphereColumn merchantIdColumn = new ShardingSphereColumn("merchant_id", Types.INTEGER, false, false, false, true, false, false);
         ShardingSphereColumn remarkColumn = new ShardingSphereColumn("remark", Types.VARCHAR, false, false, false, true, false, false);
         ShardingSphereColumn creationDateColumn = new ShardingSphereColumn("creation_date", Types.DATE, false, false, false, true, false, false);
-        return new ShardingSphereTable("t_order", Arrays.asList(orderIdColumn, userIdColumn, statusColumn, merchantIdColumn, remarkColumn, creationDateColumn),
-                Collections.emptyList(), Collections.emptyList());
+        return new ShardingSphereTable("t_order", Arrays.asList(orderIdColumn, userIdColumn, statusColumn, merchantIdColumn, remarkColumn, creationDateColumn), Collections.emptyList(),
+                Collections.emptyList());
     }
     
     private ShardingSphereTable createTOrderItemTableMetaData() {
@@ -129,8 +123,8 @@ class SQLStatementCompilerIT {
         ShardingSphereColumn productIdColumn = new ShardingSphereColumn("product_id", Types.INTEGER, false, false, false, true, false, false);
         ShardingSphereColumn quantityColumn = new ShardingSphereColumn("quantity", Types.INTEGER, false, false, false, true, false, false);
         ShardingSphereColumn creationDateColumn = new ShardingSphereColumn("creation_date", Types.DATE, false, false, false, true, false, false);
-        return new ShardingSphereTable("t_order_item", Arrays.asList(itemIdColumn, orderIdColumn, userIdColumn, productIdColumn, quantityColumn, creationDateColumn),
-                Collections.emptyList(), Collections.emptyList());
+        return new ShardingSphereTable("t_order_item", Arrays.asList(itemIdColumn, orderIdColumn, userIdColumn, productIdColumn, quantityColumn, creationDateColumn), Collections.emptyList(),
+                Collections.emptyList());
     }
     
     private ShardingSphereTable createTSingleTableMetaData() {
@@ -153,8 +147,8 @@ class SQLStatementCompilerIT {
         ShardingSphereColumn userIdColumn = new ShardingSphereColumn("user_id", Types.INTEGER, false, false, false, true, false, false);
         ShardingSphereColumn statusColumn = new ShardingSphereColumn("status", Types.VARCHAR, false, false, false, true, false, false);
         ShardingSphereColumn remarksColumn = new ShardingSphereColumn("remarks", Types.VARCHAR, false, false, false, true, false, false);
-        return new ShardingSphereTable("t_order_item_federate_sharding", Arrays.asList(itemIdColumn, orderIdColumn, userIdColumn, statusColumn, remarksColumn),
-                Collections.emptyList(), Collections.emptyList());
+        return new ShardingSphereTable("t_order_item_federate_sharding", Arrays.asList(itemIdColumn, orderIdColumn, userIdColumn, statusColumn, remarksColumn), Collections.emptyList(),
+                Collections.emptyList());
     }
     
     private ShardingSphereTable createTMerchantMetaData() {
@@ -168,15 +162,6 @@ class SQLStatementCompilerIT {
                 Collections.emptyList(), Collections.emptyList());
     }
     
-    private ShardingSphereTable createTProductDetailMetaData() {
-        ShardingSphereColumn detailIdColumn = new ShardingSphereColumn("detail_id", Types.INTEGER, true, false, false, true, false, false);
-        ShardingSphereColumn productIdColumn = new ShardingSphereColumn("product_id", Types.INTEGER, false, false, false, true, false, false);
-        ShardingSphereColumn descriptionColumn = new ShardingSphereColumn("description", Types.VARCHAR, false, false, false, true, false, false);
-        ShardingSphereColumn creationDateColumn = new ShardingSphereColumn("creation_date", Types.DATE, false, false, false, true, false, false);
-        return new ShardingSphereTable("t_product_detail", Arrays.asList(detailIdColumn, productIdColumn, descriptionColumn, creationDateColumn),
-                Collections.emptyList(), Collections.emptyList());
-    }
-    
     private ShardingSphereTable createTProductMetaData() {
         ShardingSphereColumn productIdColumn = new ShardingSphereColumn("product_id", Types.INTEGER, true, false, false, true, false, false);
         ShardingSphereColumn productNameColumn = new ShardingSphereColumn("product_name", Types.VARCHAR, false, false, false, true, false, false);
@@ -184,8 +169,16 @@ class SQLStatementCompilerIT {
         ShardingSphereColumn priceColumn = new ShardingSphereColumn("price", Types.DECIMAL, false, false, false, true, false, false);
         ShardingSphereColumn statusColumn = new ShardingSphereColumn("status", Types.VARCHAR, false, false, false, true, false, false);
         ShardingSphereColumn creationDateColumn = new ShardingSphereColumn("creation_date", Types.DATE, false, false, false, true, false, false);
-        return new ShardingSphereTable("t_product", Arrays.asList(productIdColumn, productNameColumn, categoryIdColumn, priceColumn, statusColumn, creationDateColumn),
-                Collections.emptyList(), Collections.emptyList());
+        return new ShardingSphereTable("t_product", Arrays.asList(productIdColumn, productNameColumn, categoryIdColumn, priceColumn, statusColumn, creationDateColumn), Collections.emptyList(),
+                Collections.emptyList());
+    }
+    
+    private ShardingSphereTable createTProductDetailMetaData() {
+        ShardingSphereColumn detailIdColumn = new ShardingSphereColumn("detail_id", Types.INTEGER, true, false, false, true, false, false);
+        ShardingSphereColumn productIdColumn = new ShardingSphereColumn("product_id", Types.INTEGER, false, false, false, true, false, false);
+        ShardingSphereColumn descriptionColumn = new ShardingSphereColumn("description", Types.VARCHAR, false, false, false, true, false, false);
+        ShardingSphereColumn creationDateColumn = new ShardingSphereColumn("creation_date", Types.DATE, false, false, false, true, false, false);
+        return new ShardingSphereTable("t_product_detail", Arrays.asList(detailIdColumn, productIdColumn, descriptionColumn, creationDateColumn), Collections.emptyList(), Collections.emptyList());
     }
     
     private ShardingSphereTable createMultiTypesFirstTableMetaData() {
@@ -244,6 +237,11 @@ class SQLStatementCompilerIT {
                 Collections.emptyList(), Collections.emptyList());
     }
     
+    private Collection<SqlOperatorTable> getOperatorTables() {
+        SqlOperatorTable operatorTable = SqlLibraryOperatorTableFactory.INSTANCE.getOperatorTable(Arrays.asList(SqlLibrary.STANDARD, SqlLibrary.MYSQL));
+        return Arrays.asList(new MySQLOperatorTable(), operatorTable);
+    }
+    
     @Test
     void assertCompileWhenCorrelatedInSubqueryProjectsOuterColumn() {
         SQLStatement sqlStatement = sqlParserRule.getSQLParserEngine(TypedSPILoader.getService(DatabaseType.class, "MySQL"))
@@ -263,7 +261,7 @@ class SQLStatementCompilerIT {
     private static final class TestCaseArgumentsProvider implements ArgumentsProvider {
         
         @Override
-        public Stream<? extends Arguments> provideArguments(final ParameterDeclarations parameters, final ExtensionContext context) throws IOException {
+        public Stream<? extends Arguments> provideArguments(final ParameterDeclarations params, final ExtensionContext context) throws IOException {
             return TestCasesLoader.getInstance().generate().stream().map(Arguments::of);
         }
     }

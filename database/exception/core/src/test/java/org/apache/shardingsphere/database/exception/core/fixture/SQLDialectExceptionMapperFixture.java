@@ -22,6 +22,9 @@ import org.apache.shardingsphere.database.exception.core.mapper.SQLDialectExcept
 
 import java.sql.SQLException;
 
+/**
+ * SQL dialect exception mapper fixture.
+ */
 public final class SQLDialectExceptionMapperFixture implements SQLDialectExceptionMapper {
     
     @Override

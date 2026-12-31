@@ -68,7 +68,7 @@ class DriverExecuteQueryExecutorTest {
     }
     
     @Test
-    void assertExecuteQueryWithJDBCPushDown() throws SQLException {
+    void assertExecuteQueryWithJdbcPushDown() throws SQLException {
         ShardingSphereDatabase database = mock(ShardingSphereDatabase.class, RETURNS_DEEP_STUBS);
         when(database.getRuleMetaData().getAttributes(RawExecutionRuleAttribute.class)).thenReturn(Collections.emptyList());
         QueryContext queryContext = mock(QueryContext.class, RETURNS_DEEP_STUBS);

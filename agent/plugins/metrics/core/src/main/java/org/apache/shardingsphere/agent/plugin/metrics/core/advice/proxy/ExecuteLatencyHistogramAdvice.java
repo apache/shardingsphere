@@ -35,9 +35,8 @@ import java.util.Collections;
  */
 public final class ExecuteLatencyHistogramAdvice extends AbstractInstanceMethodAdvice {
     
-    private final MetricConfiguration config = new MetricConfiguration("proxy_execute_latency_millis",
-            MetricCollectorType.HISTOGRAM, "Execute latency millis histogram of ShardingSphere-Proxy", Collections.emptyList(),
-            Collections.singletonMap("buckets", HistogramBucketUtils.getBucketsMap()));
+    private final MetricConfiguration config = new MetricConfiguration("proxy_execute_latency_millis", MetricCollectorType.HISTOGRAM, "Execute latency millis histogram of ShardingSphere-Proxy",
+            Collections.emptyList(), Collections.singletonMap("buckets", HistogramBucketUtils.getBucketsMap()));
     
     private final MethodTimeRecorder methodTimeRecorder = new MethodTimeRecorder(ExecuteLatencyHistogramAdvice.class);
     

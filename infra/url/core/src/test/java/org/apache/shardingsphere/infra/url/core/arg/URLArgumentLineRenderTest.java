@@ -17,10 +17,11 @@
 
 package org.apache.shardingsphere.infra.url.core.arg;
 
-import org.junit.jupiter.api.AfterAll;
-import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
+import javax.annotation.Nullable;
 import java.io.File;
 import java.io.IOException;
 import java.net.URISyntaxException;
@@ -38,16 +39,30 @@ class URLArgumentLineRenderTest {
     
     private static final String FIXTURE_USERNAME_KEY = "fixture.config.driver.username";
     
-    @BeforeAll
-    static void beforeAll() {
+    private String previousJdbcUrl;
+    
+    private String previousUsername;
+    
+    @BeforeEach
+    void setUp() {
+        previousJdbcUrl = System.getProperty(FIXTURE_JDBC_URL_KEY);
+        previousUsername = System.getProperty(FIXTURE_USERNAME_KEY);
         System.setProperty(FIXTURE_JDBC_URL_KEY, "jdbc:h2:mem:foo_ds_1;DB_CLOSE_DELAY=-1;DATABASE_TO_UPPER=false;MODE=MySQL");
         System.setProperty(FIXTURE_USERNAME_KEY, "sa");
     }
     
-    @AfterAll
-    static void afterAll() {
-        System.clearProperty(FIXTURE_JDBC_URL_KEY);
-        System.clearProperty(FIXTURE_USERNAME_KEY);
+    @AfterEach
+    void tearDown() {
+        restoreProperty(FIXTURE_JDBC_URL_KEY, previousJdbcUrl);
+        restoreProperty(FIXTURE_USERNAME_KEY, previousUsername);
+    }
+    
+    private void restoreProperty(final String key, @Nullable final String value) {
+        if (null == value) {
+            System.clearProperty(key);
+        } else {
+            System.setProperty(key, value);
+        }
     }
     
     @Test

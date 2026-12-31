@@ -52,6 +52,7 @@ import org.apache.shardingsphere.sql.parser.statement.postgresql.dal.PostgreSQLL
 import org.apache.shardingsphere.sql.parser.statement.postgresql.dal.PostgreSQLResetParameterStatement;
 import org.apache.shardingsphere.sql.parser.statement.postgresql.dal.PostgreSQLVacuumStatement;
 
+import javax.annotation.Nullable;
 import java.util.Collections;
 import java.util.LinkedList;
 import java.util.List;
@@ -101,6 +102,7 @@ public final class OpenGaussDALStatementVisitor extends OpenGaussStatementVisito
                 new VariableSegment(ctx.varName().start.getStartIndex(), ctx.varName().stop.getStopIndex(), ctx.varName().getText()), getAssignValue(ctx));
     }
     
+    @Nullable
     private String getAssignValue(final ConfigurationParameterClauseContext ctx) {
         if (null != ctx.varList()) {
             return ctx.varList().getText();

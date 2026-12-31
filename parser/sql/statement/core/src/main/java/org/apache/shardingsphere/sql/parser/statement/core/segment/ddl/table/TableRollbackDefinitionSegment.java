@@ -39,10 +39,20 @@ public final class TableRollbackDefinitionSegment implements AlterDefinitionSegm
     
     private final LiteralExpressionSegment snapshotId;
     
+    /**
+     * Get the rollback timestamp.
+     *
+     * @return rollback timestamp
+     */
     public Optional<LiteralExpressionSegment> getTimestamp() {
         return Optional.ofNullable(timestamp);
     }
     
+    /**
+     * Get the rollback snapshot ID.
+     *
+     * @return rollback snapshot ID
+     */
     public Optional<LiteralExpressionSegment> getSnapshotId() {
         return Optional.ofNullable(snapshotId);
     }

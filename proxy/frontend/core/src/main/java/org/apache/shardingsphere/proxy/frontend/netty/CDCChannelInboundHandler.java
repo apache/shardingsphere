@@ -159,15 +159,6 @@ public final class CDCChannelInboundHandler extends ChannelInboundHandlerAdapter
         log.info("Process login success, request id: {}", request.getRequestId());
     }
     
-    private void checkPrivileges(final String requestId, final Grantee grantee, final String currentDatabase) {
-        AuthorityRule authorityRule = ProxyContext.getInstance().getContextManager().getMetaDataContexts().getMetaData().getGlobalRuleMetaData().findSingleRule(AuthorityRule.class)
-                .orElseThrow(() -> new CDCExceptionWrapper(requestId, new MissingRequiredRuleException("authority")));
-        ShardingSpherePrivileges privileges = authorityRule.findPrivileges(grantee)
-                .orElseThrow(() -> new CDCExceptionWrapper(requestId, new AccessDeniedException(grantee.getUsername(), grantee.getHostname(), false)));
-        ShardingSpherePreconditions.checkState(privileges.hasPrivileges(currentDatabase),
-                () -> new CDCExceptionWrapper(requestId, new UnknownDatabaseException(currentDatabase)));
-    }
-    
     private String getHostAddress(final ChannelHandlerContext context) {
         SocketAddress socketAddress = context.channel().remoteAddress();
         return socketAddress instanceof InetSocketAddress ? ((InetSocketAddress) socketAddress).getAddress().getHostAddress() : socketAddress.toString();
@@ -200,6 +191,17 @@ public final class CDCChannelInboundHandler extends ChannelInboundHandlerAdapter
         backendHandler.processAck(requestBody);
     }
     
+    private void processStopStreamingRequest(final ChannelHandlerContext ctx, final CDCRequest request, final CDCConnectionContext connectionContext) {
+        StopStreamingRequestBody requestBody = request.getStopStreamingRequestBody();
+        String database = backendHandler.getDatabaseNameByJobId(requestBody.getStreamingId());
+        checkPrivileges(request.getRequestId(), connectionContext.getCurrentUser().getGrantee(), database);
+        backendHandler.stopStreaming(requestBody.getStreamingId(), ctx.channel().id());
+        if (Objects.equals(connectionContext.getJobId(), requestBody.getStreamingId())) {
+            connectionContext.setJobId(null);
+        }
+        ctx.writeAndFlush(CDCResponseUtils.succeed(request.getRequestId()));
+    }
+    
     private void processStartStreamingRequest(final ChannelHandlerContext ctx, final CDCRequest request, final CDCConnectionContext connectionContext) {
         if (!request.hasStartStreamingRequestBody()) {
             throw new CDCExceptionWrapper(request.getRequestId(), new PipelineInvalidParameterException("Start streaming request body is empty"));
@@ -214,15 +216,12 @@ public final class CDCChannelInboundHandler extends ChannelInboundHandlerAdapter
         ctx.writeAndFlush(CDCResponseUtils.succeed(request.getRequestId()));
     }
     
-    private void processStopStreamingRequest(final ChannelHandlerContext ctx, final CDCRequest request, final CDCConnectionContext connectionContext) {
-        StopStreamingRequestBody requestBody = request.getStopStreamingRequestBody();
-        String database = backendHandler.getDatabaseNameByJobId(requestBody.getStreamingId());
-        checkPrivileges(request.getRequestId(), connectionContext.getCurrentUser().getGrantee(), database);
-        backendHandler.stopStreaming(requestBody.getStreamingId(), ctx.channel().id());
-        if (Objects.equals(connectionContext.getJobId(), requestBody.getStreamingId())) {
-            connectionContext.setJobId(null);
-        }
-        ctx.writeAndFlush(CDCResponseUtils.succeed(request.getRequestId()));
+    private void checkPrivileges(final String requestId, final Grantee grantee, final String currentDatabase) {
+        AuthorityRule authorityRule = ProxyContext.getInstance().getContextManager().getMetaDataContexts().getMetaData().getGlobalRuleMetaData().findSingleRule(AuthorityRule.class)
+                .orElseThrow(() -> new CDCExceptionWrapper(requestId, new MissingRequiredRuleException("authority")));
+        ShardingSpherePrivileges privileges = authorityRule.findPrivileges(grantee)
+                .orElseThrow(() -> new CDCExceptionWrapper(requestId, new AccessDeniedException(grantee.getUsername(), grantee.getHostname(), false)));
+        ShardingSpherePreconditions.checkState(privileges.hasPrivileges(currentDatabase), () -> new CDCExceptionWrapper(requestId, new UnknownDatabaseException(currentDatabase)));
     }
     
     private void processDropStreamingRequest(final ChannelHandlerContext ctx, final CDCRequest request, final CDCConnectionContext connectionContext) {

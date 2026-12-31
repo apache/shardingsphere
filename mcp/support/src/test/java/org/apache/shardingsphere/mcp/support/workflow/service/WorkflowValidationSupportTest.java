@@ -113,7 +113,7 @@ class WorkflowValidationSupportTest {
     }
     
     @Test
-    void assertResolveOverallStatusReturnsFailedWhenAnySectionFails() {
+    void assertResolveOverallStatus() {
         String actualStatus = validationSupport.resolveOverallStatus(
                 new ValidationSection("passed", List.of(), ""),
                 new ValidationSection("failed", List.of(), ""),
@@ -197,29 +197,6 @@ class WorkflowValidationSupportTest {
         assertFalse(actualNextAction.containsKey("tool_name"));
     }
     
-    @Test
-    void assertCreateMismatchBuildsExpectedPayload() {
-        Map<String, Object> actualMismatch = validationSupport.createMismatch("code", "rule", "expected", "actual", "impact", "fix it");
-        assertThat(actualMismatch.get("code"), is("code"));
-        assertThat(actualMismatch.get("layer"), is("rule"));
-        assertThat(actualMismatch.get("expected"), is("expected"));
-        assertThat(actualMismatch.get("actual"), is("actual"));
-        assertThat(actualMismatch.get("impact"), is("impact"));
-        assertThat(actualMismatch.get("remediation"), is("fix it"));
-    }
-    
-    @Test
-    void assertCreateSQLExecutabilityIssueBuildsExpectedPayload() {
-        assertThat(validationSupport.createSQLExecutabilityIssue("invalid DistSQL", "CREATE RULE test"), is(Map.of(
-                "code", WorkflowIssueCode.SQL_EXECUTABILITY_FAILED,
-                "severity", "error",
-                "stage", "review",
-                "message", "invalid DistSQL",
-                "user_action", "Regenerate the workflow artifact through the feature planner before approval.",
-                "retryable", true,
-                "details", Map.of("sql", "CREATE RULE test"))));
-    }
-    
     private WorkflowContextSnapshot createSnapshot() {
         WorkflowContextSnapshot result = new WorkflowContextSnapshot();
         result.setSessionId("session-1");
@@ -231,5 +208,28 @@ class WorkflowValidationSupportTest {
         request.setColumn("phone");
         result.setRequest(request);
         return result;
+    }
+    
+    @Test
+    void assertCreateMismatch() {
+        Map<String, Object> actualMismatch = validationSupport.createMismatch("code", "rule", "expected", "actual", "impact", "fix it");
+        assertThat(actualMismatch.get("code"), is("code"));
+        assertThat(actualMismatch.get("layer"), is("rule"));
+        assertThat(actualMismatch.get("expected"), is("expected"));
+        assertThat(actualMismatch.get("actual"), is("actual"));
+        assertThat(actualMismatch.get("impact"), is("impact"));
+        assertThat(actualMismatch.get("remediation"), is("fix it"));
+    }
+    
+    @Test
+    void assertCreateSQLExecutabilityIssue() {
+        assertThat(validationSupport.createSQLExecutabilityIssue("invalid DistSQL", "CREATE RULE test"), is(Map.of(
+                "code", WorkflowIssueCode.SQL_EXECUTABILITY_FAILED,
+                "severity", "error",
+                "stage", "review",
+                "message", "invalid DistSQL",
+                "user_action", "Regenerate the workflow artifact through the feature planner before approval.",
+                "retryable", true,
+                "details", Map.of("sql", "CREATE RULE test"))));
     }
 }

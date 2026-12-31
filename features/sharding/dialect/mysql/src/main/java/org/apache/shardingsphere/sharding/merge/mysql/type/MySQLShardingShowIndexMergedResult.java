@@ -50,19 +50,24 @@ public final class MySQLShardingShowIndexMergedResult extends MemoryMergedResult
                                               final SQLStatementContext sqlStatementContext, final List<QueryResult> queryResults) throws SQLException {
         List<MemoryQueryResultRow> result = new LinkedList<>();
         for (QueryResult each : queryResults) {
-            while (each.next()) {
-                MemoryQueryResultRow memoryResultSetRow = new MemoryQueryResultRow(each);
-                String actualTableName = memoryResultSetRow.getCell(1).toString();
-                Optional<ShardingTable> shardingTable = shardingRule.findShardingTable(sqlStatementContext.getTablesContext().getTableNames().iterator().next());
-                if (shardingTable.isPresent()) {
-                    String logicTableName = shardingTable.get().getLogicTable();
-                    memoryResultSetRow.setCell(1, logicTableName);
-                    memoryResultSetRow.setCell(3, findLogicIndexName(memoryResultSetRow.getCell(3).toString(), actualTableName, schema.getTable(logicTableName)));
-                }
-                result.add(memoryResultSetRow);
-            }
+            appendIndexRows(shardingRule, schema, sqlStatementContext, each, result);
         }
         return result;
+    }
+    
+    private void appendIndexRows(final ShardingRule shardingRule, final ShardingSphereSchema schema, final SQLStatementContext sqlStatementContext, final QueryResult queryResult,
+                                 final Collection<MemoryQueryResultRow> rows) throws SQLException {
+        while (queryResult.next()) {
+            MemoryQueryResultRow memoryResultSetRow = new MemoryQueryResultRow(queryResult);
+            String actualTableName = memoryResultSetRow.getCell(1).toString();
+            Optional<ShardingTable> shardingTable = shardingRule.findShardingTable(sqlStatementContext.getTablesContext().getTableNames().iterator().next());
+            if (shardingTable.isPresent()) {
+                String logicTableName = shardingTable.get().getLogicTable();
+                memoryResultSetRow.setCell(1, logicTableName);
+                memoryResultSetRow.setCell(3, findLogicIndexName(memoryResultSetRow.getCell(3).toString(), actualTableName, schema.getTable(logicTableName)));
+            }
+            rows.add(memoryResultSetRow);
+        }
     }
     
     private String findLogicIndexName(final String actualIndexName, final String actualTableName, final ShardingSphereTable logicTable) {

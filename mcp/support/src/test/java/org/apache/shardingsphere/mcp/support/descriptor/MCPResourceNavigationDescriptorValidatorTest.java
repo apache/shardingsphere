@@ -40,22 +40,6 @@ class MCPResourceNavigationDescriptorValidatorTest {
         assertThat(actual.getMessage(), is(expectedMessage));
     }
     
-    private static Collection<Arguments> invalidNavigations() {
-        MCPResourceNavigationDescriptor navigation = new MCPResourceNavigationDescriptor("database_gateway_test_tool", "database_gateway_test_tool", List.of(), List.of(), "Read test tool.");
-        return List.of(
-                Arguments.of("unknown source", List.of(new MCPResourceNavigationDescriptor("missing", "database_gateway_test_tool", List.of(), List.of(), "Read test tool.")),
-                        "Resource navigation references unknown source `missing`."),
-                Arguments.of("unknown target", List.of(new MCPResourceNavigationDescriptor("database_gateway_test_tool", "missing", List.of(), List.of(), "Read test tool.")),
-                        "Resource navigation references unknown target `missing`."),
-                Arguments.of("duplicate required arguments", List.of(new MCPResourceNavigationDescriptor("database_gateway_test_tool", "database_gateway_test_tool",
-                        List.of("database", "database"), List.of(), "Read test tool.")),
-                        "Resource navigation `database_gateway_test_tool` to `database_gateway_test_tool` must not contain duplicate required arguments."),
-                Arguments.of("duplicate carried arguments", List.of(new MCPResourceNavigationDescriptor("database_gateway_test_tool", "database_gateway_test_tool",
-                        List.of(), List.of("database", "database"), "Read test tool.")),
-                        "Resource navigation `database_gateway_test_tool` to `database_gateway_test_tool` must not contain duplicate carried arguments."),
-                Arguments.of("duplicate endpoints", List.of(navigation, navigation), "Duplicate MCP resource navigation `database_gateway_test_tool` to `database_gateway_test_tool`."));
-    }
-    
     private MCPDescriptorCatalog createCatalog() {
         MCPToolDescriptor toolDescriptor = new MCPToolDescriptor("database_gateway_test_tool", "Test Tool", "Run a test tool.",
                 Map.of("type", "object", "properties", Map.of("query", Map.of("type", "string", "description", "Query.")),
@@ -64,5 +48,21 @@ class MCPResourceNavigationDescriptorValidatorTest {
                 MCPToolAnnotations.builder().title("Test Tool").readOnlyHint(true).destructiveHint(false).idempotentHint(true).openWorldHint(true).build(), Map.of());
         return new MCPDescriptorCatalog(new MCPProtocolDescriptorCatalog(List.of(), List.of(), List.of(toolDescriptor), List.of()),
                 new MCPShardingSphereDescriptorCatalog(List.of(), List.of(), List.of(), List.of(), List.of()));
+    }
+    
+    private static Collection<Arguments> invalidNavigations() {
+        MCPResourceNavigationDescriptor navigation = new MCPResourceNavigationDescriptor("database_gateway_test_tool", "database_gateway_test_tool", List.of(), List.of(), "Read test tool.");
+        return List.of(
+                Arguments.of("unknown source", List.of(new MCPResourceNavigationDescriptor("missing", "database_gateway_test_tool", List.of(), List.of(), "Read test tool.")),
+                        "Resource navigation references unknown source `missing`."),
+                Arguments.of("unknown target", List.of(new MCPResourceNavigationDescriptor("database_gateway_test_tool", "missing", List.of(), List.of(), "Read test tool.")),
+                        "Resource navigation references unknown target `missing`."),
+                Arguments.of("duplicate required arguments", List.of(new MCPResourceNavigationDescriptor("database_gateway_test_tool", "database_gateway_test_tool", List.of("database", "database"),
+                        List.of(), "Read test tool.")),
+                        "Resource navigation `database_gateway_test_tool` to `database_gateway_test_tool` must not contain duplicate required arguments."),
+                Arguments.of("duplicate carried arguments", List.of(new MCPResourceNavigationDescriptor("database_gateway_test_tool", "database_gateway_test_tool", List.of(),
+                        List.of("database", "database"), "Read test tool.")),
+                        "Resource navigation `database_gateway_test_tool` to `database_gateway_test_tool` must not contain duplicate carried arguments."),
+                Arguments.of("duplicate endpoints", List.of(navigation, navigation), "Duplicate MCP resource navigation `database_gateway_test_tool` to `database_gateway_test_tool`."));
     }
 }

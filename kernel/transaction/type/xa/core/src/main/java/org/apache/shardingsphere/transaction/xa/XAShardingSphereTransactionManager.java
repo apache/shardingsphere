@@ -59,8 +59,7 @@ public final class XAShardingSphereTransactionManager implements ShardingSphereD
     @Override
     public void init(final Map<String, DatabaseType> databaseTypes, final Map<String, DataSource> dataSources, final String providerType) {
         for (Entry<String, DataSource> entry : dataSources.entrySet()) {
-            DatabaseTypedSPILoader.findService(DialectDatabasePrivilegeChecker.class, databaseTypes.get(entry.getKey()))
-                    .ifPresent(optional -> optional.check(entry.getValue(), PrivilegeCheckType.XA));
+            DatabaseTypedSPILoader.findService(DialectDatabasePrivilegeChecker.class, databaseTypes.get(entry.getKey())).ifPresent(optional -> optional.check(entry.getValue(), PrivilegeCheckType.XA));
         }
         xaTransactionManagerProvider = TypedSPILoader.getService(XATransactionManagerProvider.class, providerType);
         xaTransactionManagerProvider.init();

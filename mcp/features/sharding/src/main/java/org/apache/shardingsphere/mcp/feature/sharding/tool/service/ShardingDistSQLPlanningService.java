@@ -88,8 +88,7 @@ public final class ShardingDistSQLPlanningService {
         if (WorkflowLifecycle.OPERATION_DROP.equalsIgnoreCase(operationType)) {
             return new RuleArtifact(WorkflowLifecycle.OPERATION_DROP, String.format("DROP SHARDING KEY GENERATOR %s", format(request.getKeyGeneratorName())));
         }
-        return new RuleArtifact(WorkflowLifecycle.OPERATION_CREATE,
-                String.format("CREATE SHARDING KEY GENERATOR %s(%s)", format(request.getKeyGeneratorName()), createKeyGeneratorFragment(request)));
+        return new RuleArtifact(WorkflowLifecycle.OPERATION_CREATE, String.format("CREATE SHARDING KEY GENERATOR %s(%s)", format(request.getKeyGeneratorName()), createKeyGeneratorFragment(request)));
     }
     
     /**
@@ -124,6 +123,10 @@ public final class ShardingDistSQLPlanningService {
             default:
                 return new RuleArtifact(WorkflowLifecycle.OPERATION_DROP, "");
         }
+    }
+    
+    private String normalizeComponentType(final String componentType) {
+        return componentType.trim().toLowerCase(Locale.ENGLISH).replace('_', '-');
     }
     
     private String createTableRuleBody(final ShardingWorkflowRequest request) {
@@ -179,17 +182,15 @@ public final class ShardingDistSQLPlanningService {
     }
     
     private String createKeyGenerateAlgorithmDefinition(final ShardingWorkflowRequest request) {
-        return request.getKeyGeneratorName().isEmpty()
-                ? createKeyGeneratorFragment(request)
-                : String.format("GENERATOR=%s", format(request.getKeyGeneratorName()));
+        return request.getKeyGeneratorName().isEmpty() ? createKeyGeneratorFragment(request) : String.format("GENERATOR=%s", format(request.getKeyGeneratorName()));
     }
     
     private String createKeyGeneratorFragment(final ShardingWorkflowRequest request) {
         return createAlgorithmFragment(request.getKeyGeneratorType(), request.getKeyGeneratorProperties());
     }
     
-    private String createAlgorithmFragment(final String algorithmType, final Map<String, String> properties) {
-        return WorkflowSQLUtils.createAlgorithmFragment(algorithmType, properties);
+    private String createAlgorithmFragment(final String algorithmType, final Map<String, String> props) {
+        return WorkflowSQLUtils.createAlgorithmFragment(algorithmType, props);
     }
     
     private String createAuditAlgorithms(final Collection<String> auditorNames) {
@@ -209,10 +210,6 @@ public final class ShardingDistSQLPlanningService {
     
     private String joinIdentifiers(final Collection<String> identifiers) {
         return identifiers.stream().map(this::format).reduce((left, right) -> left + ", " + right).orElse("");
-    }
-    
-    private String normalizeComponentType(final String componentType) {
-        return componentType.trim().toLowerCase(Locale.ENGLISH).replace('_', '-');
     }
     
     private String normalizeStrategyType(final ShardingWorkflowRequest request) {

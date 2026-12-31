@@ -39,8 +39,8 @@ import static org.mockito.Mockito.when;
 class KeyGeneratorChangedProcessorTest {
     
     @SuppressWarnings("unchecked")
-    private final RuleItemConfigurationChangedProcessor<ShardingRuleConfiguration, AlgorithmConfiguration> processor = TypedSPILoader.getService(
-            RuleItemConfigurationChangedProcessor.class, new RuleChangedItemType("sharding", "key_generators"));
+    private final RuleItemConfigurationChangedProcessor<ShardingRuleConfiguration, AlgorithmConfiguration> processor = TypedSPILoader.getService(RuleItemConfigurationChangedProcessor.class,
+            new RuleChangedItemType("sharding", "key_generators"));
     
     @Test
     void assertFindRuleConfigurationWhenAbsent() {

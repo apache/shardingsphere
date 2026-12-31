@@ -273,7 +273,6 @@ class PostgreSQLAuthenticationEngineTest {
         AuthorityRule authorityRule = mock(AuthorityRule.class);
         ShardingSphereUser user = new ShardingSphereUser(USERNAME, PASSWORD, "");
         ShardingSpherePrivileges privileges = mock(ShardingSpherePrivileges.class);
-        when(privileges.hasPrivileges(DATABASE_NAME)).thenReturn(false);
         when(authorityRule.findUser(any(Grantee.class))).thenReturn(Optional.of(user));
         when(authorityRule.findPrivileges(any(Grantee.class))).thenReturn(Optional.of(privileges));
         when(authorityRule.getAuthenticatorType(user)).thenReturn(PostgreSQLAuthenticationMethod.MD5.getMethodName());
@@ -350,20 +349,20 @@ class PostgreSQLAuthenticationEngineTest {
     }
     
     private PostgreSQLPacketPayload createStartupPayload(final String username, final String databaseName, final String clientEncoding) {
-        PostgreSQLPacketPayload payload = new PostgreSQLPacketPayload(createByteBuf(32, 256), StandardCharsets.UTF_8);
-        payload.writeInt4(64);
-        payload.writeInt4(196608);
-        payload.writeStringNul("user");
-        payload.writeStringNul(username);
+        PostgreSQLPacketPayload result = new PostgreSQLPacketPayload(createByteBuf(32, 256), StandardCharsets.UTF_8);
+        result.writeInt4(64);
+        result.writeInt4(196608);
+        result.writeStringNul("user");
+        result.writeStringNul(username);
         if (null != databaseName) {
-            payload.writeStringNul("database");
-            payload.writeStringNul(databaseName);
+            result.writeStringNul("database");
+            result.writeStringNul(databaseName);
         }
         if (null != clientEncoding) {
-            payload.writeStringNul("client_encoding");
-            payload.writeStringNul(clientEncoding);
+            result.writeStringNul("client_encoding");
+            result.writeStringNul(clientEncoding);
         }
-        return payload;
+        return result;
     }
     
     private PostgreSQLPacketPayload createStartupPayloadWithConnectionAttributes() {
@@ -374,11 +373,11 @@ class PostgreSQLAuthenticationEngineTest {
     }
     
     private PostgreSQLPacketPayload createPasswordMessage(final String digest) {
-        PostgreSQLPacketPayload payload = new PostgreSQLPacketPayload(createByteBuf(16, 128), StandardCharsets.UTF_8);
-        payload.writeInt1('p');
-        payload.writeInt4(4 + digest.length() + 1);
-        payload.writeStringNul(digest);
-        return payload;
+        PostgreSQLPacketPayload result = new PostgreSQLPacketPayload(createByteBuf(16, 128), StandardCharsets.UTF_8);
+        result.writeInt1('p');
+        result.writeInt4(4 + digest.length() + 1);
+        result.writeStringNul(digest);
+        return result;
     }
     
     private ContextManager mockContextManager(final MetaDataContexts metaDataContexts) {
@@ -395,16 +394,16 @@ class PostgreSQLAuthenticationEngineTest {
     }
     
     private ShardingSphereDatabase createDatabase(final String databaseName) {
-        ShardingSphereDatabase database = mock(ShardingSphereDatabase.class, RETURNS_DEEP_STUBS);
-        when(database.getName()).thenReturn(databaseName);
-        when(database.getProtocolType()).thenReturn(TypedSPILoader.getService(DatabaseType.class, "PostgreSQL"));
-        when(database.getRuleMetaData()).thenReturn(new RuleMetaData(Collections.emptyList()));
-        return database;
+        ShardingSphereDatabase result = mock(ShardingSphereDatabase.class, RETURNS_DEEP_STUBS);
+        when(result.getName()).thenReturn(databaseName);
+        when(result.getProtocolType()).thenReturn(TypedSPILoader.getService(DatabaseType.class, "PostgreSQL"));
+        when(result.getRuleMetaData()).thenReturn(new RuleMetaData(Collections.emptyList()));
+        return result;
     }
     
     private AuthorityRule createAuthorityRule(final UserConfiguration userConfig, final Map<String, AlgorithmConfiguration> authenticators, final String defaultAuthenticator) {
-        AuthorityRuleConfiguration ruleConfig = new AuthorityRuleConfiguration(
-                Collections.singleton(userConfig), new AlgorithmConfiguration("ALL_PERMITTED", new Properties()), authenticators, defaultAuthenticator);
+        AuthorityRuleConfiguration ruleConfig = new AuthorityRuleConfiguration(Collections.singleton(userConfig), new AlgorithmConfiguration("ALL_PERMITTED", new Properties()), authenticators,
+                defaultAuthenticator);
         return new AuthorityRuleBuilder().build(ruleConfig, Collections.emptyList(), mock(ConfigurationProperties.class));
     }
     
@@ -435,16 +434,6 @@ class PostgreSQLAuthenticationEngineTest {
         assertThat(actualClientEncoding, is("UTF8"));
     }
     
-    private Collection<PostgreSQLParameterStatusPacket> extractParameterStatusPackets(final List<Object> packets) {
-        Collection<PostgreSQLParameterStatusPacket> result = new LinkedList<>();
-        for (Object each : packets) {
-            if (each instanceof PostgreSQLParameterStatusPacket) {
-                result.add((PostgreSQLParameterStatusPacket) each);
-            }
-        }
-        return result;
-    }
-    
     private String getClientEncodingValue(final Collection<PostgreSQLParameterStatusPacket> packets) throws ReflectiveOperationException {
         for (PostgreSQLParameterStatusPacket each : packets) {
             String actualKey = (String) Plugins.getMemberAccessor().get(PostgreSQLParameterStatusPacket.class.getDeclaredField("key"), each);
@@ -453,5 +442,15 @@ class PostgreSQLAuthenticationEngineTest {
             }
         }
         return "";
+    }
+    
+    private Collection<PostgreSQLParameterStatusPacket> extractParameterStatusPackets(final List<Object> packets) {
+        Collection<PostgreSQLParameterStatusPacket> result = new LinkedList<>();
+        for (Object each : packets) {
+            if (each instanceof PostgreSQLParameterStatusPacket) {
+                result.add((PostgreSQLParameterStatusPacket) each);
+            }
+        }
+        return result;
     }
 }

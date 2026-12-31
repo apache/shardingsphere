@@ -47,8 +47,8 @@ class SessionAttributionResolverTest {
     @Test
     void assertResolveFromHeaders() {
         SessionAttributionResolver resolver = new SessionAttributionResolver(new SessionAttributionSourceConfiguration("X-Test-Subject", "X-Test-Source", "X-Test-Attr-"));
-        assertSessionIdentity(resolver.resolve(Map.of("X-Test-Subject", List.of("subject"), "X-Test-Source", List.of("gateway"), "x-test-attr-Region", List.of("ap-south")), "session-1"),
-                "subject", "gateway", Map.of("region", "ap-south"));
+        assertSessionIdentity(resolver.resolve(Map.of("X-Test-Subject", List.of("subject"), "X-Test-Source", List.of("gateway"), "x-test-attr-Region", List.of("ap-south")), "session-1"), "subject",
+                "gateway", Map.of("region", "ap-south"));
     }
     
     @Test

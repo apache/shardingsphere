@@ -39,7 +39,7 @@ public final class URLArgumentPlaceholderTypeFactory {
     public static URLArgumentPlaceholderType valueOf(final Properties queryProps) {
         try {
             return URLArgumentPlaceholderType.valueOf(queryProps.getProperty(KEY, URLArgumentPlaceholderType.NONE.name()).toUpperCase());
-        } catch (final IllegalArgumentException ex) {
+        } catch (final IllegalArgumentException ignored) {
             return URLArgumentPlaceholderType.NONE;
         }
     }

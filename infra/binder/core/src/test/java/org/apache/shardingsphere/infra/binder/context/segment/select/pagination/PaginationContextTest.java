@@ -76,13 +76,22 @@ class PaginationContextTest {
     
     @Test
     void assertGetActualOffsetWithNumberLiteralPaginationValueSegment() {
-        assertThat(new PaginationContext(getOffsetSegmentWithNumberLiteralPaginationValueSegment(),
-                getRowCountSegmentWithNumberLiteralPaginationValueSegment(), getParameters()).getActualOffset(), is(30L));
+        assertThat(new PaginationContext(getOffsetSegmentWithNumberLiteralPaginationValueSegment(), getRowCountSegmentWithNumberLiteralPaginationValueSegment(), getParameters()).getActualOffset(),
+                is(30L));
     }
     
     @Test
     void assertGetActualOffsetWithByteArrayParameters() {
         assertThat(new PaginationContext(getOffsetSegment(), getRowCountSegment(), getByteArrayParameters()).getActualOffset(), is(30L));
+    }
+    
+    @Test
+    void assertGetActualOffsetWithShortParameters() {
+        assertThat(new PaginationContext(getOffsetSegment(), getRowCountSegment(), getShortParameters()).getActualOffset(), is(30L));
+    }
+    
+    private List<Object> getShortParameters() {
+        return Arrays.asList((short) 30, (short) 20);
     }
     
     @Test
@@ -97,13 +106,18 @@ class PaginationContextTest {
     
     @Test
     void assertGetActualRowCountWithNumberLiteralPaginationValueSegment() {
-        assertThat(new PaginationContext(getOffsetSegmentWithNumberLiteralPaginationValueSegment(),
-                getRowCountSegmentWithNumberLiteralPaginationValueSegment(), getParameters()).getActualRowCount().orElse(null), is(20L));
+        assertThat(new PaginationContext(getOffsetSegmentWithNumberLiteralPaginationValueSegment(), getRowCountSegmentWithNumberLiteralPaginationValueSegment(),
+                getParameters()).getActualRowCount().orElse(null), is(20L));
     }
     
     @Test
     void assertGetActualRowCountWithByteArrayParameters() {
         assertThat(new PaginationContext(getOffsetSegment(), getRowCountSegment(), getByteArrayParameters()).getActualRowCount().orElse(null), is(20L));
+    }
+    
+    @Test
+    void assertGetActualRowCountWithShortParameters() {
+        assertThat(new PaginationContext(getOffsetSegment(), getRowCountSegment(), getShortParameters()).getActualRowCount().orElse(null), is(20L));
     }
     
     @Test

@@ -84,8 +84,8 @@ class DatabaseProxyConnectorFactoryTest {
         QueryContext queryContext = new QueryContext(sqlStatementContext, "schemaName", Collections.emptyList(), new HintValueContext(), mockConnectionContext(), metaData);
         ContextManager contextManager = mockContextManager(database);
         initBackendExecutorContext(contextManager);
-        DatabaseProxyConnector engine = DatabaseProxyConnectorFactory.newInstance(queryContext, databaseConnectionManager, false);
-        assertThat(engine, isA(DatabaseProxyConnector.class));
+        DatabaseProxyConnector actual = DatabaseProxyConnectorFactory.newInstance(queryContext, databaseConnectionManager, false);
+        assertThat(actual, isA(DatabaseProxyConnector.class));
     }
     
     private ConnectionContext mockConnectionContext() {
@@ -106,14 +106,13 @@ class DatabaseProxyConnectorFactoryTest {
         when(metaData.getDatabase("foo_db")).thenReturn(database);
         ContextManager contextManager = mockContextManager(database);
         initBackendExecutorContext(contextManager);
-        assertThat(DatabaseProxyConnectorFactory.newInstance(
-                new QueryContext(sqlStatementContext, "schemaName", Collections.emptyList(), new HintValueContext(), mockConnectionContext(), metaData), databaseConnectionManager, false),
-                isA(DatabaseProxyConnector.class));
+        assertThat(DatabaseProxyConnectorFactory.newInstance(new QueryContext(sqlStatementContext, "schemaName", Collections.emptyList(), new HintValueContext(), mockConnectionContext(), metaData),
+                databaseConnectionManager, false), isA(DatabaseProxyConnector.class));
     }
     
     @ParameterizedTest
     @MethodSource("driverTypeProvider")
-    void assertDriverTypeSelection(final boolean preferPreparedStatement, final List<Object> parameters, final JDBCDriverType expected) throws ReflectiveOperationException {
+    void assertDriverTypeSelection(final boolean preferPreparedStatement, final List<Object> params, final JDBCDriverType expected) throws ReflectiveOperationException {
         ProxyDatabaseConnectionManager databaseConnectionManager = mock(ProxyDatabaseConnectionManager.class, RETURNS_DEEP_STUBS);
         when(databaseConnectionManager.getConnectionSession().getUsedDatabaseName()).thenReturn("foo_db");
         SQLStatementContext sqlStatementContext = mock(SQLStatementContext.class, RETURNS_DEEP_STUBS);
@@ -121,7 +120,7 @@ class DatabaseProxyConnectorFactoryTest {
         when(sqlStatementContext.getSqlStatement().getDatabaseType()).thenReturn(databaseType);
         ShardingSphereDatabase database = mockDatabase();
         ShardingSphereMetaData metaData = new ShardingSphereMetaData(Collections.singleton(database), mock(), mock(), new ConfigurationProperties(new Properties()));
-        QueryContext queryContext = new QueryContext(sqlStatementContext, "schemaName", parameters, new HintValueContext(), mockConnectionContext(), metaData);
+        QueryContext queryContext = new QueryContext(sqlStatementContext, "schemaName", params, new HintValueContext(), mockConnectionContext(), metaData);
         ContextManager contextManager = mockContextManager(database);
         initBackendExecutorContext(contextManager);
         DatabaseProxyConnector connector = DatabaseProxyConnectorFactory.newInstance(queryContext, databaseConnectionManager, preferPreparedStatement);
@@ -135,8 +134,8 @@ class DatabaseProxyConnectorFactoryTest {
     
     private ContextManager mockContextManager(final ShardingSphereDatabase database) {
         SQLFederationRule sqlFederationRule = new SQLFederationRule(new DefaultSQLFederationRuleConfigurationBuilder().build(), Collections.emptyList());
-        ShardingSphereMetaData metaData = new ShardingSphereMetaData(
-                Collections.singleton(database), mock(ResourceMetaData.class), new RuleMetaData(Collections.singleton(sqlFederationRule)), new ConfigurationProperties(new Properties()));
+        ShardingSphereMetaData metaData = new ShardingSphereMetaData(Collections.singleton(database), mock(ResourceMetaData.class), new RuleMetaData(Collections.singleton(sqlFederationRule)),
+                new ConfigurationProperties(new Properties()));
         MetaDataContexts metaDataContexts = new MetaDataContexts(metaData, ShardingSphereStatisticsFactory.create(metaData, new ShardingSphereStatistics()));
         ContextManager result = mock(ContextManager.class, RETURNS_DEEP_STUBS);
         when(result.getMetaDataContexts()).thenReturn(metaDataContexts);
@@ -156,6 +155,7 @@ class DatabaseProxyConnectorFactoryTest {
     private static Stream<Arguments> driverTypeProvider() {
         return Stream.of(
                 Arguments.of(true, Collections.emptyList(), JDBCDriverType.PREPARED_STATEMENT),
-                Arguments.of(false, Collections.singletonList(1), JDBCDriverType.PREPARED_STATEMENT));
+                Arguments.of(false, Collections.singletonList(1), JDBCDriverType.PREPARED_STATEMENT),
+                Arguments.of(true, Collections.singletonList(1), JDBCDriverType.PREPARED_STATEMENT));
     }
 }

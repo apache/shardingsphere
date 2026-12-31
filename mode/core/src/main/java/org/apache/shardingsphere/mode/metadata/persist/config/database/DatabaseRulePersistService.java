@@ -66,8 +66,7 @@ public final class DatabaseRulePersistService {
      * @return configurations
      */
     public Collection<RuleConfiguration> load(final String databaseName) {
-        return repository.getChildrenKeys(NodePathGenerator.toPath(new DatabaseRuleNodePath(databaseName, null, null))).stream()
-                .map(each -> load(databaseName, each)).collect(Collectors.toList());
+        return repository.getChildrenKeys(NodePathGenerator.toPath(new DatabaseRuleNodePath(databaseName, null, null))).stream().map(each -> load(databaseName, each)).collect(Collectors.toList());
     }
     
     private RuleConfiguration load(final String databaseName, final String ruleType) {

@@ -44,8 +44,8 @@ public final class CollateExpressionBinder {
      * @param outerTableBinderContexts outer table binder contexts
      * @return bound collate operation expression
      */
-    public static CollateExpression bind(final CollateExpression segment, final SegmentType parentSegmentType,
-                                         final SQLStatementBinderContext binderContext, final Multimap<CaseInsensitiveString, TableSegmentBinderContext> tableBinderContexts,
+    public static CollateExpression bind(final CollateExpression segment, final SegmentType parentSegmentType, final SQLStatementBinderContext binderContext,
+                                         final Multimap<CaseInsensitiveString, TableSegmentBinderContext> tableBinderContexts,
                                          final Multimap<CaseInsensitiveString, TableSegmentBinderContext> outerTableBinderContexts) {
         ExpressionSegment boundExpression =
                 segment.getExpr().map(optional -> ExpressionSegmentBinder.bind(optional, parentSegmentType, binderContext, tableBinderContexts, outerTableBinderContexts)).orElse(null);

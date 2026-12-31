@@ -39,8 +39,8 @@ import static org.mockito.Mockito.when;
 class ShardingAlgorithmChangedProcessorTest {
     
     @SuppressWarnings("unchecked")
-    private final RuleItemConfigurationChangedProcessor<ShardingRuleConfiguration, AlgorithmConfiguration> processor = TypedSPILoader.getService(
-            RuleItemConfigurationChangedProcessor.class, new RuleChangedItemType("sharding", "sharding_algorithms"));
+    private final RuleItemConfigurationChangedProcessor<ShardingRuleConfiguration, AlgorithmConfiguration> processor = TypedSPILoader.getService(RuleItemConfigurationChangedProcessor.class,
+            new RuleChangedItemType("sharding", "sharding_algorithms"));
     
     @Test
     void assertFindRuleConfigurationWhenAbsent() {

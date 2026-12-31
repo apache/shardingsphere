@@ -34,31 +34,6 @@ import java.util.Map;
  */
 public final class WorkflowAlgorithmRequirementCollector {
     
-    private boolean addFallbackQuestionForBlockingAlgorithmIssues(final ClarifiedIntent clarifiedIntent,
-                                                                  final WorkflowContextSnapshot snapshot, final String fallbackQuestion) {
-        boolean result = snapshot.getIssues().stream().anyMatch(each -> WorkflowLifecycle.STEP_SELECTING_ALGORITHM.equals(each.getStage()) && "error".equals(each.getSeverity()));
-        if (result && clarifiedIntent.getClarificationMessages().isEmpty()) {
-            clarifiedIntent.getClarificationMessages().add(fallbackQuestion);
-        }
-        return result;
-    }
-    
-    private boolean collectPropertyRequirements(final WorkflowRequest request, final ClarifiedIntent clarifiedIntent,
-                                                final WorkflowContextSnapshot snapshot, final List<AlgorithmPropertyRequirement> propertyRequirements) {
-        snapshot.getPropertyRequirements().addAll(propertyRequirements);
-        applyDefaultProperties(request, propertyRequirements);
-        List<String> missingRequiredProperties = findMissingRequiredProperties(request, propertyRequirements);
-        if (missingRequiredProperties.isEmpty()) {
-            return true;
-        }
-        for (String each : missingRequiredProperties) {
-            clarifiedIntent.getClarificationMessages().add(String.format("Please provide property `%s`.", each));
-        }
-        snapshot.getIssues().add(new WorkflowIssue(WorkflowIssueCode.REQUIRED_PROPERTY_MISSING, "error", WorkflowLifecycle.STEP_COLLECTING_PROPERTIES,
-                "Required algorithm properties are still missing.", "Provide all required algorithm properties.", true, Map.of("missing_properties", missingRequiredProperties)));
-        return false;
-    }
-    
     /**
      * Judge whether workflow planning can continue to artifact generation.
      *
@@ -75,6 +50,30 @@ public final class WorkflowAlgorithmRequirementCollector {
             return false;
         }
         return collectPropertyRequirements(request, clarifiedIntent, snapshot, propertyRequirements);
+    }
+    
+    private boolean addFallbackQuestionForBlockingAlgorithmIssues(final ClarifiedIntent clarifiedIntent, final WorkflowContextSnapshot snapshot, final String fallbackQuestion) {
+        boolean result = snapshot.getIssues().stream().anyMatch(each -> WorkflowLifecycle.STEP_SELECTING_ALGORITHM.equals(each.getStage()) && "error".equals(each.getSeverity()));
+        if (result && clarifiedIntent.getClarificationMessages().isEmpty()) {
+            clarifiedIntent.getClarificationMessages().add(fallbackQuestion);
+        }
+        return result;
+    }
+    
+    private boolean collectPropertyRequirements(final WorkflowRequest request, final ClarifiedIntent clarifiedIntent, final WorkflowContextSnapshot snapshot,
+                                                final List<AlgorithmPropertyRequirement> propertyRequirements) {
+        snapshot.getPropertyRequirements().addAll(propertyRequirements);
+        applyDefaultProperties(request, propertyRequirements);
+        List<String> missingRequiredProps = findMissingRequiredProperties(request, propertyRequirements);
+        if (missingRequiredProps.isEmpty()) {
+            return true;
+        }
+        for (String each : missingRequiredProps) {
+            clarifiedIntent.getClarificationMessages().add(String.format("Please provide property `%s`.", each));
+        }
+        snapshot.getIssues().add(new WorkflowIssue(WorkflowIssueCode.REQUIRED_PROPERTY_MISSING, "error", WorkflowLifecycle.STEP_COLLECTING_PROPERTIES,
+                "Required algorithm properties are still missing.", "Provide all required algorithm properties.", true, Map.of("missing_properties", missingRequiredProps)));
+        return false;
     }
     
     private void applyDefaultProperties(final WorkflowRequest request, final List<AlgorithmPropertyRequirement> propertyRequirements) {

@@ -56,8 +56,8 @@ class MySQLShowProcessListExecutorTest {
     void assertExecute() throws SQLException {
         ContextManager contextManager = mock(ContextManager.class, RETURNS_DEEP_STUBS);
         when(ProxyContext.getInstance().getContextManager()).thenReturn(contextManager);
-        Process process = new Process("f6c2336a-63ba-41bf-941e-2e3504eb2c80", 1617939785160L, "ALTER TABLE t_order ADD COLUMN a varchar(64) AFTER order_id",
-                "foo_db", "root", "127.0.0.1", new AtomicInteger(2), new AtomicInteger(1), new AtomicBoolean(false), new AtomicBoolean());
+        Process process = new Process("f6c2336a-63ba-41bf-941e-2e3504eb2c80", 1617939785160L, "ALTER TABLE t_order ADD COLUMN a varchar(64) AFTER order_id", "foo_db", "root", "127.0.0.1",
+                new AtomicInteger(2), new AtomicInteger(1), new AtomicBoolean(false), new AtomicBoolean());
         when(contextManager.getPersistServiceFacade().getModeFacade().getProcessService().getProcessList()).thenReturn(Collections.singleton(process));
         MySQLShowProcessListExecutor showProcessListExecutor = new MySQLShowProcessListExecutor(new MySQLShowProcessListStatement(databaseType, false));
         showProcessListExecutor.execute(new ConnectionSession(databaseType, new DefaultAttributeMap()), mock());
@@ -80,10 +80,10 @@ class MySQLShowProcessListExecutorTest {
         String longSql = "SELECT * FROM t_order WHERE user_id = 1 AND status = 'PAID' ORDER BY create_time DESC LIMIT 100 OFFSET 10";
         String repeatedSql = longSql + longSql;
         when(contextManager.getPersistServiceFacade().getModeFacade().getProcessService().getProcessList()).thenReturn(Arrays.asList(
-                new Process("idle-id",
-                        System.currentTimeMillis() - 1000L, "", "foo_db", "guest", "192.168.0.1", new AtomicInteger(0), new AtomicInteger(0), new AtomicBoolean(true), new AtomicBoolean()),
-                new Process("busy-id",
-                        System.currentTimeMillis() - 1000L, repeatedSql, "foo_db", "root", "127.0.0.1", new AtomicInteger(4), new AtomicInteger(2), new AtomicBoolean(false), new AtomicBoolean())));
+                new Process("idle-id", System.currentTimeMillis() - 1000L, "", "foo_db", "guest", "192.168.0.1", new AtomicInteger(0), new AtomicInteger(0), new AtomicBoolean(true),
+                        new AtomicBoolean()),
+                new Process("busy-id", System.currentTimeMillis() - 1000L, repeatedSql, "foo_db", "root", "127.0.0.1", new AtomicInteger(4), new AtomicInteger(2), new AtomicBoolean(false),
+                        new AtomicBoolean())));
         MySQLShowProcessListExecutor showProcessListExecutor = new MySQLShowProcessListExecutor(new MySQLShowProcessListStatement(databaseType, false));
         showProcessListExecutor.execute(new ConnectionSession(databaseType, new DefaultAttributeMap()), mock());
         MergedResult mergedResult = showProcessListExecutor.getMergedResult();
@@ -108,8 +108,8 @@ class MySQLShowProcessListExecutorTest {
         ContextManager contextManager = mock(ContextManager.class, RETURNS_DEEP_STUBS);
         when(ProxyContext.getInstance().getContextManager()).thenReturn(contextManager);
         String longSql = String.join("", Collections.nCopies(120, "a"));
-        Process process = new Process("long-sql-id", System.currentTimeMillis(), longSql, "foo_db", "root", "127.0.0.1",
-                new AtomicInteger(3), new AtomicInteger(1), new AtomicBoolean(false), new AtomicBoolean());
+        Process process = new Process("long-sql-id", System.currentTimeMillis(), longSql, "foo_db", "root", "127.0.0.1", new AtomicInteger(3), new AtomicInteger(1), new AtomicBoolean(false),
+                new AtomicBoolean());
         when(contextManager.getPersistServiceFacade().getModeFacade().getProcessService().getProcessList()).thenReturn(Collections.singleton(process));
         MySQLShowProcessListExecutor executor = new MySQLShowProcessListExecutor(new MySQLShowProcessListStatement(databaseType, true));
         executor.execute(new ConnectionSession(databaseType, new DefaultAttributeMap()), mock());

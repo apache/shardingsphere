@@ -39,13 +39,13 @@ public final class MySQLInstallPluginStatement extends DALStatement {
     public MySQLInstallPluginStatement(final DatabaseType databaseType, final String pluginName) {
         super(databaseType);
         this.pluginName = pluginName;
-        this.source = null;
-        this.properties = Collections.emptyMap();
+        source = null;
+        properties = Collections.emptyMap();
     }
     
     public MySQLInstallPluginStatement(final DatabaseType databaseType, final String source, final Map<String, String> properties) {
         super(databaseType);
-        this.pluginName = null;
+        pluginName = null;
         this.source = source;
         this.properties = null == properties ? Collections.emptyMap() : properties;
     }

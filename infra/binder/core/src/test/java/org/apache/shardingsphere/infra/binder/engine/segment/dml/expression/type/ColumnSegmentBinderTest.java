@@ -48,7 +48,9 @@ import org.apache.shardingsphere.sql.parser.statement.core.value.identifier.Iden
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.MethodSource;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.MockedConstruction;
 
 import java.util.Arrays;
@@ -61,6 +63,7 @@ import static org.hamcrest.MatcherAssert.assertThat;
 import static org.hamcrest.Matchers.is;
 import static org.hamcrest.Matchers.not;
 import static org.hamcrest.Matchers.sameInstance;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
@@ -75,6 +78,28 @@ class ColumnSegmentBinderTest {
         SelectStatement selectStatement = mock(SelectStatement.class);
         when(selectStatement.getDatabaseType()).thenReturn(TypedSPILoader.getService(DatabaseType.class, "MySQL"));
         return new SQLStatementBinderContext(mock(ShardingSphereMetaData.class), "foo_db", new HintValueContext(), selectStatement);
+    }
+    
+    @Test
+    void assertBindKeepsEarlierOwnerDatabase() {
+        OwnerSegment parsedOwner = new OwnerSegment(0, 4, new IdentifierValue("scope"));
+        ColumnSegment column = new ColumnSegment(6, 12, new IdentifierValue("user_id"));
+        column.setOwner(parsedOwner);
+        ColumnSegment first = ColumnSegmentBinder.bind(column, SegmentType.PROJECTION, createBinderContext(), createOwnerScope("foo_db"), LinkedHashMultimap.create());
+        ColumnSegment second = ColumnSegmentBinder.bind(column, SegmentType.PROJECTION, createBinderContext(), createOwnerScope("bar_db"), LinkedHashMultimap.create());
+        assertThat(first.getOwner().get().getTableBoundInfo().get().getOriginalDatabase().getValue(), is("foo_db"));
+        assertThat(second.getOwner().get().getTableBoundInfo().get().getOriginalDatabase().getValue(), is("bar_db"));
+        assertThat(first.getOwner().get().getIdentifier().getValue(), is("scope"));
+        assertThat(first.getOwner().get().getStartIndex(), is(0));
+        assertThat(first.getOwner().get().getStopIndex(), is(4));
+        assertFalse(parsedOwner.getTableBoundInfo().isPresent());
+    }
+    
+    private Multimap<CaseInsensitiveString, TableSegmentBinderContext> createOwnerScope(final String database) {
+        ColumnSegment column = new ColumnSegment(0, 0, new IdentifierValue("user_id"));
+        column.setColumnBoundInfo(new ColumnSegmentBoundInfo(new TableSegmentBoundInfo(new IdentifierValue(database), new IdentifierValue("foo_schema")), new IdentifierValue("foo_table"),
+                new IdentifierValue("user_id"), TableSourceType.PHYSICAL_TABLE));
+        return ImmutableMultimap.of(CaseInsensitiveString.of("scope"), new SimpleTableSegmentBinderContext(Collections.singleton(new ColumnProjectionSegment(column)), TableSourceType.PHYSICAL_TABLE));
     }
     
     @ParameterizedTest(name = "{0}")
@@ -110,8 +135,8 @@ class ColumnSegmentBinderTest {
     
     private static Multimap<CaseInsensitiveString, TableSegmentBinderContext> createOrderScope(final String owner, final String column, final String table) {
         ColumnSegment boundColumn = new ColumnSegment(0, 0, new IdentifierValue(column));
-        boundColumn.setColumnBoundInfo(new ColumnSegmentBoundInfo(new TableSegmentBoundInfo(new IdentifierValue("foo_db"), new IdentifierValue("foo_schema")),
-                new IdentifierValue(table), new IdentifierValue(column), TableSourceType.PHYSICAL_TABLE));
+        boundColumn.setColumnBoundInfo(new ColumnSegmentBoundInfo(new TableSegmentBoundInfo(new IdentifierValue("foo_db"), new IdentifierValue("foo_schema")), new IdentifierValue(table),
+                new IdentifierValue(column), TableSourceType.PHYSICAL_TABLE));
         Multimap<CaseInsensitiveString, TableSegmentBinderContext> result = LinkedHashMultimap.create();
         result.put(CaseInsensitiveString.of(owner), new SimpleTableSegmentBinderContext(Collections.singleton(new ColumnProjectionSegment(boundColumn)), TableSourceType.PHYSICAL_TABLE));
         return result;
@@ -151,8 +176,8 @@ class ColumnSegmentBinderTest {
     @ParameterizedTest(name = "{0}")
     @MethodSource("unresolvedSourceOwnerCases")
     void assertBindUnresolvedSourceOwner(final String name, final Multimap<CaseInsensitiveString, TableSegmentBinderContext> contexts) {
-        ColumnSegment actual = ColumnSegmentBinder.bind(new ColumnSegment(0, 8, new IdentifierValue("\"foo_key\"")), SegmentType.PROJECTION,
-                createBinderContext(), contexts, LinkedHashMultimap.create());
+        ColumnSegment actual = ColumnSegmentBinder.bind(new ColumnSegment(0, 8, new IdentifierValue("\"foo_key\"")), SegmentType.PROJECTION, createBinderContext(), contexts,
+                LinkedHashMultimap.create());
         assertNull(actual.getColumnBoundInfo().getOwner());
     }
     
@@ -170,6 +195,41 @@ class ColumnSegmentBinderTest {
                 Arguments.of("skipped non-function source", ImmutableMultimap.of(CaseInsensitiveString.of("foo_source"), skippedSource)));
     }
     
+    @ParameterizedTest(name = "owner={0}")
+    @ValueSource(strings = {"foo_outer", "foo_unknown", ""})
+    void assertBindSkippedOuterSource(final String owner) {
+        SimpleTableSegmentBinderContext outerContext = new SimpleTableSegmentBinderContext(Collections.emptyList(), TableSourceType.TEMPORARY_TABLE, new IdentifierValue("DUAL"));
+        outerContext.setSkipColumnBind(true);
+        ColumnSegment column = new ColumnSegment(0, 6, new IdentifierValue("foo_key"));
+        if (!owner.isEmpty()) {
+            column.setOwner(new OwnerSegment(0, owner.length() - 1, new IdentifierValue(owner)));
+        }
+        assertThrows(ColumnNotFoundException.class, () -> ColumnSegmentBinder.bind(column, SegmentType.PROJECTION, createBinderContext(), LinkedHashMultimap.create(),
+                ImmutableMultimap.of(CaseInsensitiveString.of("foo_outer"), outerContext)));
+    }
+    
+    @Test
+    void assertBindSkippedLocalDummySource() {
+        SimpleTableSegmentBinderContext context = new SimpleTableSegmentBinderContext(Collections.emptyList(), TableSourceType.TEMPORARY_TABLE, new IdentifierValue("DUAL"));
+        context.setSkipColumnBind(true);
+        ColumnSegment actual = ColumnSegmentBinder.bind(new ColumnSegment(0, 6, new IdentifierValue("foo_key")), SegmentType.PROJECTION, createBinderContext(),
+                ImmutableMultimap.of(CaseInsensitiveString.of("foo_dummy"), context), LinkedHashMultimap.create());
+        assertThat(actual.getColumnBoundInfo().getOriginalColumn().getValue(), is("foo_key"));
+    }
+    
+    @ParameterizedTest(name = "DBLink={0}, hint={1}, owner={2}")
+    @CsvSource({"true, false, foo_outer", "true, false, foo_unknown", "false, true, foo_outer", "false, true, foo_unknown"})
+    void assertBindLegacySkippedOuterSource(final boolean containsDBLink, final boolean skipMetadataValidate, final String owner) {
+        SimpleTableSegmentBinderContext outerContext = new SimpleTableSegmentBinderContext(Collections.emptyList(), TableSourceType.TEMPORARY_TABLE);
+        outerContext.setContainsDBLink(containsDBLink);
+        outerContext.setSkipColumnBind(skipMetadataValidate);
+        ColumnSegment column = new ColumnSegment(0, 6, new IdentifierValue("foo_key"));
+        column.setOwner(new OwnerSegment(0, owner.length() - 1, new IdentifierValue(owner)));
+        ColumnSegment actual = ColumnSegmentBinder.bind(column, SegmentType.PROJECTION, createBinderContext(), LinkedHashMultimap.create(),
+                ImmutableMultimap.of(CaseInsensitiveString.of("foo_outer"), outerContext));
+        assertThat(actual.getColumnBoundInfo().getOriginalColumn().getValue(), is("foo_key"));
+    }
+    
     @Test
     void assertBindAmbiguousLocalOrderByColumnBeforeOuter() {
         SQLStatementBinderContext binderContext = createBinderContext();
@@ -177,8 +237,8 @@ class ColumnSegmentBinderTest {
         localScopes.putAll(createOrderScope("left_table", "user_id", "left_table"));
         localScopes.putAll(createOrderScope("right_table", "user_id", "right_table"));
         binderContext.setOrderByFromTableBinderContexts(localScopes);
-        assertThrows(AmbiguousColumnException.class, () -> ColumnSegmentBinder.bind(new ColumnSegment(20, 26, new IdentifierValue("user_id")), SegmentType.ORDER_BY,
-                binderContext, createOrderScope("", "email", "projected_table"), createOrderScope("scope", "user_id", "outer_table")));
+        assertThrows(AmbiguousColumnException.class, () -> ColumnSegmentBinder.bind(new ColumnSegment(20, 26, new IdentifierValue("user_id")), SegmentType.ORDER_BY, binderContext,
+                createOrderScope("", "email", "projected_table"), createOrderScope("scope", "user_id", "outer_table")));
     }
     
     @ParameterizedTest(name = "{0}")
@@ -186,8 +246,8 @@ class ColumnSegmentBinderTest {
     void assertCreateColumnSegmentBoundInfo(final String name, final String originalTable, final ColumnSegment input, final String expectedTable, final String expectedColumn,
                                             final String expectedDatabase, final String expectedSchema, final OwnerSegment expectedOwner) {
         ColumnSegment column = new ColumnSegment(20, 26, new IdentifierValue("logical_column"));
-        column.setColumnBoundInfo(new ColumnSegmentBoundInfo(new TableSegmentBoundInfo(new IdentifierValue("stale_db"), new IdentifierValue("stale_schema")),
-                new IdentifierValue(originalTable), new IdentifierValue("logical_column"), TableSourceType.PHYSICAL_TABLE));
+        column.setColumnBoundInfo(new ColumnSegmentBoundInfo(new TableSegmentBoundInfo(new IdentifierValue("stale_db"), new IdentifierValue("stale_schema")), new IdentifierValue(originalTable),
+                new IdentifierValue("logical_column"), TableSourceType.PHYSICAL_TABLE));
         ColumnSegmentBoundInfo actual = ColumnSegmentBinder.createColumnSegmentBoundInfo(column, input, TableSourceType.TEMPORARY_TABLE);
         assertThat(actual.getOriginalDatabase().getValue(), is(expectedDatabase));
         assertThat(actual.getOriginalSchema().getValue(), is(expectedSchema));
@@ -202,8 +262,8 @@ class ColumnSegmentBinderTest {
     
     private static Stream<Arguments> columnBoundInfoCases() {
         ColumnSegment input = new ColumnSegment(0, 0, new IdentifierValue("source_column"));
-        input.setColumnBoundInfo(new ColumnSegmentBoundInfo(new TableSegmentBoundInfo(new IdentifierValue("source_db"), new IdentifierValue("source_schema")),
-                new IdentifierValue("source_table"), new IdentifierValue("source_column"), TableSourceType.PHYSICAL_TABLE));
+        input.setColumnBoundInfo(new ColumnSegmentBoundInfo(new TableSegmentBoundInfo(new IdentifierValue("source_db"), new IdentifierValue("source_schema")), new IdentifierValue("source_table"),
+                new IdentifierValue("source_column"), TableSourceType.PHYSICAL_TABLE));
         ColumnSegment ownedInput = new ColumnSegment(0, 0, new IdentifierValue("source_column"));
         ownedInput.setColumnBoundInfo(input.getColumnBoundInfo());
         OwnerSegment owner = new OwnerSegment(0, 0, new IdentifierValue("source_alias"));
@@ -242,8 +302,8 @@ class ColumnSegmentBinderTest {
         Multimap<CaseInsensitiveString, TableSegmentBinderContext> outerScopes = LinkedHashMultimap.create();
         outerScopes.putAll(createOrderScope("first_scope", "user_id", "first_table"));
         outerScopes.putAll(createOrderScope("last_scope", "other_column", "last_table"));
-        ColumnSegment actual = ColumnSegmentBinder.bind(new ColumnSegment(0, 0, new IdentifierValue("user_id")), SegmentType.ORDER_BY,
-                binderContext, createOrderScope("", "email", "projected_table"), outerScopes);
+        ColumnSegment actual = ColumnSegmentBinder.bind(new ColumnSegment(0, 0, new IdentifierValue("user_id")), SegmentType.ORDER_BY, binderContext, createOrderScope("", "email", "projected_table"),
+                outerScopes);
         assertThat(actual.getColumnBoundInfo().getOriginalTable().getValue(), is("first_table"));
     }
     
@@ -253,8 +313,8 @@ class ColumnSegmentBinderTest {
         binderContext.setOrderByFromTableBinderContexts(createOrderScope("local_alias", "user_id", "local_table"));
         ColumnSegment column = new ColumnSegment(20, 26, new IdentifierValue("user_id"));
         column.setOwner(new OwnerSegment(0, 18, new IdentifierValue("missing_scope")));
-        assertThrows(ColumnNotFoundException.class, () -> ColumnSegmentBinder.bind(column, SegmentType.ORDER_BY,
-                binderContext, createOrderScope("", "email", "projected_table"), createOrderScope("outer_alias", "user_id", "outer_table")));
+        assertThrows(ColumnNotFoundException.class, () -> ColumnSegmentBinder.bind(column, SegmentType.ORDER_BY, binderContext, createOrderScope("", "email", "projected_table"),
+                createOrderScope("outer_alias", "user_id", "outer_table")));
     }
     
     @Test
@@ -264,8 +324,8 @@ class ColumnSegmentBinderTest {
         binderContext.getExternalTableBinderContexts().putAll(createOrderScope("external_alias", "user_id", "external_table"));
         ColumnSegment column = new ColumnSegment(20, 26, new IdentifierValue("user_id"));
         column.setOwner(new OwnerSegment(0, 18, new IdentifierValue("external_alias")));
-        ColumnSegment actual = ColumnSegmentBinder.bind(column, SegmentType.ORDER_BY, binderContext,
-                createOrderScope("", "email", "projected_table"), createOrderScope("outer_alias", "user_id", "outer_table"));
+        ColumnSegment actual = ColumnSegmentBinder.bind(column, SegmentType.ORDER_BY, binderContext, createOrderScope("", "email", "projected_table"),
+                createOrderScope("outer_alias", "user_id", "outer_table"));
         assertThat(actual.getColumnBoundInfo().getOriginalTable().getValue(), is("external_table"));
     }
     
@@ -273,8 +333,8 @@ class ColumnSegmentBinderTest {
     void assertBindWithMultiTablesJoinAndNoOwner() {
         Multimap<CaseInsensitiveString, TableSegmentBinderContext> tableBinderContexts = LinkedHashMultimap.create();
         ColumnSegment boundOrderIdColumn = new ColumnSegment(0, 0, new IdentifierValue("order_id"));
-        boundOrderIdColumn.setColumnBoundInfo(new ColumnSegmentBoundInfo(new TableSegmentBoundInfo(new IdentifierValue("foo_db"), new IdentifierValue("foo_schema")),
-                new IdentifierValue("t_order"), new IdentifierValue("order_id"), TableSourceType.PHYSICAL_TABLE));
+        boundOrderIdColumn.setColumnBoundInfo(new ColumnSegmentBoundInfo(new TableSegmentBoundInfo(new IdentifierValue("foo_db"), new IdentifierValue("foo_schema")), new IdentifierValue("t_order"),
+                new IdentifierValue("order_id"), TableSourceType.PHYSICAL_TABLE));
         tableBinderContexts.put(CaseInsensitiveString.of("t_order"),
                 new SimpleTableSegmentBinderContext(Collections.singleton(new ColumnProjectionSegment(boundOrderIdColumn)), TableSourceType.PHYSICAL_TABLE));
         ColumnSegment boundItemIdColumn = new ColumnSegment(0, 0, new IdentifierValue("item_id"));
@@ -323,13 +383,13 @@ class ColumnSegmentBinderTest {
         IdentifierValue sourceColumnName = new IdentifierValue("\"NewEmail\"");
         ParameterMarkerExpressionSegment sourceProjection = new ParameterMarkerExpressionSegment(0, 11, 0);
         sourceProjection.setAlias(new AliasSegment(2, 11, sourceColumnName));
-        sourceProjection.setBoundInfo(new ColumnSegmentBoundInfo(new TableSegmentBoundInfo(new IdentifierValue(""), new IdentifierValue("")),
-                sourceTableName, sourceColumnName, TableSourceType.TEMPORARY_TABLE));
+        sourceProjection.setBoundInfo(new ColumnSegmentBoundInfo(new TableSegmentBoundInfo(new IdentifierValue(""), new IdentifierValue("")), sourceTableName, sourceColumnName,
+                TableSourceType.TEMPORARY_TABLE));
         SQLStatementBinderContext binderContext = createBinderContext();
         binderContext.getExternalTableBinderContexts().put(CaseInsensitiveString.of(sourceTableName.getValue()),
                 new SimpleTableSegmentBinderContext(Collections.singleton(sourceProjection), TableSourceType.TEMPORARY_TABLE));
-        ColumnSegment actual = ColumnSegmentBinder.bind(new ColumnSegment(20, 29, sourceColumnName), SegmentType.SET_ASSIGNMENT,
-                binderContext, LinkedHashMultimap.create(), LinkedHashMultimap.create());
+        ColumnSegment actual = ColumnSegmentBinder.bind(new ColumnSegment(20, 29, sourceColumnName), SegmentType.SET_ASSIGNMENT, binderContext, LinkedHashMultimap.create(),
+                LinkedHashMultimap.create());
         assertThat(actual.getColumnBoundInfo().getOriginalTable(), is(sourceTableName));
         assertThat(actual.getColumnBoundInfo().getOriginalColumn(), is(sourceColumnName));
         assertThat(actual.getColumnBoundInfo().getTableSourceType(), is(TableSourceType.TEMPORARY_TABLE));
@@ -343,8 +403,8 @@ class ColumnSegmentBinderTest {
         SQLStatementBinderContext binderContext = createBinderContext();
         binderContext.getExternalTableBinderContexts().put(CaseInsensitiveString.of("foo_cte"),
                 new SimpleTableSegmentBinderContext(Collections.singleton(sourceProjection), TableSourceType.TEMPORARY_TABLE));
-        ColumnSegment actual = ColumnSegmentBinder.bind(new ColumnSegment(20, 29, sourceColumnName), SegmentType.SET_ASSIGNMENT,
-                binderContext, LinkedHashMultimap.create(), LinkedHashMultimap.create());
+        ColumnSegment actual = ColumnSegmentBinder.bind(new ColumnSegment(20, 29, sourceColumnName), SegmentType.SET_ASSIGNMENT, binderContext, LinkedHashMultimap.create(),
+                LinkedHashMultimap.create());
         assertNotNull(actual.getColumnBoundInfo());
         assertThat(actual.getColumnBoundInfo().getOriginalColumn(), is(sourceColumnName));
     }
@@ -383,8 +443,8 @@ class ColumnSegmentBinderTest {
     void assertBindWithSameTableAliasAndSameProjection() {
         Multimap<CaseInsensitiveString, TableSegmentBinderContext> tableBinderContexts = LinkedHashMultimap.create();
         ColumnSegment boundOrderColumn = new ColumnSegment(0, 0, new IdentifierValue("status"));
-        boundOrderColumn.setColumnBoundInfo(new ColumnSegmentBoundInfo(new TableSegmentBoundInfo(new IdentifierValue("foo_db"), new IdentifierValue("foo_schema")),
-                new IdentifierValue("t_order"), new IdentifierValue("status"), TableSourceType.PHYSICAL_TABLE));
+        boundOrderColumn.setColumnBoundInfo(new ColumnSegmentBoundInfo(new TableSegmentBoundInfo(new IdentifierValue("foo_db"), new IdentifierValue("foo_schema")), new IdentifierValue("t_order"),
+                new IdentifierValue("status"), TableSourceType.PHYSICAL_TABLE));
         tableBinderContexts.put(CaseInsensitiveString.of("temp"),
                 new SimpleTableSegmentBinderContext(Collections.singleton(new ColumnProjectionSegment(boundOrderColumn)), TableSourceType.PHYSICAL_TABLE));
         ColumnSegment boundOrderItemColumn = new ColumnSegment(0, 0, new IdentifierValue("status"));
@@ -402,8 +462,8 @@ class ColumnSegmentBinderTest {
     void assertBindWithSameTableAliasAndDifferentProjection() {
         Multimap<CaseInsensitiveString, TableSegmentBinderContext> tableBinderContexts = LinkedHashMultimap.create();
         ColumnSegment boundOrderColumn = new ColumnSegment(0, 0, new IdentifierValue("order_id"));
-        boundOrderColumn.setColumnBoundInfo(new ColumnSegmentBoundInfo(new TableSegmentBoundInfo(new IdentifierValue("foo_db"), new IdentifierValue("foo_schema")),
-                new IdentifierValue("t_order"), new IdentifierValue("order_id"), TableSourceType.PHYSICAL_TABLE));
+        boundOrderColumn.setColumnBoundInfo(new ColumnSegmentBoundInfo(new TableSegmentBoundInfo(new IdentifierValue("foo_db"), new IdentifierValue("foo_schema")), new IdentifierValue("t_order"),
+                new IdentifierValue("order_id"), TableSourceType.PHYSICAL_TABLE));
         tableBinderContexts.put(CaseInsensitiveString.of("temp"),
                 new SimpleTableSegmentBinderContext(Collections.singleton(new ColumnProjectionSegment(boundOrderColumn)), TableSourceType.PHYSICAL_TABLE));
         ColumnSegment boundOrderItemColumn = new ColumnSegment(0, 0, new IdentifierValue("status"));
@@ -427,8 +487,8 @@ class ColumnSegmentBinderTest {
     void assertBindOwner() {
         Multimap<CaseInsensitiveString, TableSegmentBinderContext> tableBinderContexts = LinkedHashMultimap.create();
         ColumnSegment boundOrderIdColumn = new ColumnSegment(0, 0, new IdentifierValue("order_id"));
-        boundOrderIdColumn.setColumnBoundInfo(new ColumnSegmentBoundInfo(new TableSegmentBoundInfo(new IdentifierValue("foo_db"), new IdentifierValue("foo_schema")),
-                new IdentifierValue("t_order"), new IdentifierValue("order_id"), TableSourceType.PHYSICAL_TABLE));
+        boundOrderIdColumn.setColumnBoundInfo(new ColumnSegmentBoundInfo(new TableSegmentBoundInfo(new IdentifierValue("foo_db"), new IdentifierValue("foo_schema")), new IdentifierValue("t_order"),
+                new IdentifierValue("order_id"), TableSourceType.PHYSICAL_TABLE));
         tableBinderContexts.put(CaseInsensitiveString.of("t_order"),
                 new SimpleTableSegmentBinderContext(Collections.singleton(new ColumnProjectionSegment(boundOrderIdColumn)), TableSourceType.PHYSICAL_TABLE));
         ColumnSegment boundItemIdColumn = new ColumnSegment(0, 0, new IdentifierValue("item_id"));
@@ -490,12 +550,12 @@ class ColumnSegmentBinderTest {
         SQLStatementBinderContext binderContext = new SQLStatementBinderContext(mock(ShardingSphereMetaData.class), "foo_db", new HintValueContext(), selectStatement);
         Multimap<CaseInsensitiveString, TableSegmentBinderContext> tableBinderContexts = LinkedHashMultimap.create();
         ColumnSegment targetColumn = new ColumnSegment(0, 0, new IdentifierValue("sensitive_a"));
-        targetColumn.setColumnBoundInfo(new ColumnSegmentBoundInfo(new TableSegmentBoundInfo(new IdentifierValue("foo_db"), new IdentifierValue("foo_schema")),
-                new IdentifierValue("t_sensitive"), new IdentifierValue("sensitive_a"), TableSourceType.PHYSICAL_TABLE));
+        targetColumn.setColumnBoundInfo(new ColumnSegmentBoundInfo(new TableSegmentBoundInfo(new IdentifierValue("foo_db"), new IdentifierValue("foo_schema")), new IdentifierValue("t_sensitive"),
+                new IdentifierValue("sensitive_a"), TableSourceType.PHYSICAL_TABLE));
         tableBinderContexts.put(CaseInsensitiveString.of("t_sensitive"),
                 new SimpleTableSegmentBinderContext(Collections.singleton(new ColumnProjectionSegment(targetColumn)), TableSourceType.PHYSICAL_TABLE));
-        ColumnSegment actual = ColumnSegmentBinder.bind(new ColumnSegment(0, 10, new IdentifierValue("sensitive_a")),
-                SegmentType.VALUES, binderContext, tableBinderContexts, LinkedHashMultimap.create());
+        ColumnSegment actual = ColumnSegmentBinder.bind(new ColumnSegment(0, 10, new IdentifierValue("sensitive_a")), SegmentType.VALUES, binderContext, tableBinderContexts,
+                LinkedHashMultimap.create());
         assertTrue(actual.isVariable());
         assertThat(actual.getColumnBoundInfo().getTableSourceType(), is(TableSourceType.TEMPORARY_TABLE));
     }
@@ -503,8 +563,7 @@ class ColumnSegmentBinderTest {
     @Test
     void assertBindUnparenthesizedFunction() {
         ColumnSegment columnSegment = new ColumnSegment(0, 0, new IdentifierValue("CURRENT_DATE"));
-        ColumnSegment actual = ColumnSegmentBinder.bind(
-                columnSegment, SegmentType.PROJECTION, createBinderContext(), LinkedHashMultimap.create(), LinkedHashMultimap.create());
+        ColumnSegment actual = ColumnSegmentBinder.bind(columnSegment, SegmentType.PROJECTION, createBinderContext(), LinkedHashMultimap.create(), LinkedHashMultimap.create());
         assertThat(actual, is(columnSegment));
         assertThat(actual.getColumnBoundInfo().getOriginalTable().getValue(), is(""));
     }
@@ -521,8 +580,8 @@ class ColumnSegmentBinderTest {
         ColumnSegment columnSegment = new ColumnSegment(0, 16, new IdentifierValue("VALUE"));
         columnSegment.setOwner(new OwnerSegment(0, 10, new IdentifierValue("DBMS_RANDOM")));
         try (
-                MockedConstruction<DatabaseTypeRegistry> ignored = mockConstruction(
-                        DatabaseTypeRegistry.class, (mock, context) -> when(mock.getDialectDatabaseMetaData()).thenReturn(dialectDatabaseMetaData))) {
+                MockedConstruction<DatabaseTypeRegistry> ignored = mockConstruction(DatabaseTypeRegistry.class,
+                        (mock, context) -> when(mock.getDialectDatabaseMetaData()).thenReturn(dialectDatabaseMetaData))) {
             ColumnSegment actual = ColumnSegmentBinder.bind(columnSegment, SegmentType.PROJECTION, binderContext, LinkedHashMultimap.create(), LinkedHashMultimap.create());
             assertThat(actual, is(columnSegment));
         }
@@ -532,12 +591,12 @@ class ColumnSegmentBinderTest {
     void assertBindUnparenthesizedFunctionAsColumn() {
         Multimap<CaseInsensitiveString, TableSegmentBinderContext> tableBinderContexts = LinkedHashMultimap.create();
         ColumnSegment boundColumn = new ColumnSegment(0, 0, new IdentifierValue("CURRENT_DATE"));
-        boundColumn.setColumnBoundInfo(new ColumnSegmentBoundInfo(new TableSegmentBoundInfo(new IdentifierValue("foo_db"), new IdentifierValue("foo_schema")),
-                new IdentifierValue("t_order"), new IdentifierValue("CURRENT_DATE"), TableSourceType.PHYSICAL_TABLE));
+        boundColumn.setColumnBoundInfo(new ColumnSegmentBoundInfo(new TableSegmentBoundInfo(new IdentifierValue("foo_db"), new IdentifierValue("foo_schema")), new IdentifierValue("t_order"),
+                new IdentifierValue("CURRENT_DATE"), TableSourceType.PHYSICAL_TABLE));
         tableBinderContexts.put(CaseInsensitiveString.of("t_order"),
                 new SimpleTableSegmentBinderContext(Collections.singleton(new ColumnProjectionSegment(boundColumn)), TableSourceType.PHYSICAL_TABLE));
-        ColumnSegment actual = ColumnSegmentBinder.bind(
-                new ColumnSegment(0, 0, new IdentifierValue("CURRENT_DATE")), SegmentType.PROJECTION, createBinderContext(), tableBinderContexts, LinkedHashMultimap.create());
+        ColumnSegment actual = ColumnSegmentBinder.bind(new ColumnSegment(0, 0, new IdentifierValue("CURRENT_DATE")), SegmentType.PROJECTION, createBinderContext(), tableBinderContexts,
+                LinkedHashMultimap.create());
         assertThat(actual.getColumnBoundInfo().getOriginalTable().getValue(), is("t_order"));
         assertThat(actual.getColumnBoundInfo().getOriginalColumn().getValue(), is("CURRENT_DATE"));
     }
@@ -546,8 +605,7 @@ class ColumnSegmentBinderTest {
     void assertBindQuotedUnparenthesizedFunctionWithoutColumn() {
         ColumnSegment columnSegment = new ColumnSegment(0, 0, new IdentifierValue("`CURRENT_DATE`"));
         SQLStatementBinderContext binderContext = createBinderContext();
-        assertThrows(ColumnNotFoundException.class,
-                () -> ColumnSegmentBinder.bind(columnSegment, SegmentType.PROJECTION, binderContext, LinkedHashMultimap.create(), LinkedHashMultimap.create()));
+        assertThrows(ColumnNotFoundException.class, () -> ColumnSegmentBinder.bind(columnSegment, SegmentType.PROJECTION, binderContext, LinkedHashMultimap.create(), LinkedHashMultimap.create()));
     }
     
     @Test
@@ -585,8 +643,8 @@ class ColumnSegmentBinderTest {
     void assertBindUnparenthesizedSystemUserWithTableContextForPostgreSQL() {
         Multimap<CaseInsensitiveString, TableSegmentBinderContext> tableBinderContexts = LinkedHashMultimap.create();
         ColumnSegment boundOrderIdColumn = new ColumnSegment(0, 0, new IdentifierValue("order_id"));
-        boundOrderIdColumn.setColumnBoundInfo(new ColumnSegmentBoundInfo(new TableSegmentBoundInfo(new IdentifierValue("foo_db"), new IdentifierValue("foo_schema")),
-                new IdentifierValue("t_order"), new IdentifierValue("order_id"), TableSourceType.PHYSICAL_TABLE));
+        boundOrderIdColumn.setColumnBoundInfo(new ColumnSegmentBoundInfo(new TableSegmentBoundInfo(new IdentifierValue("foo_db"), new IdentifierValue("foo_schema")), new IdentifierValue("t_order"),
+                new IdentifierValue("order_id"), TableSourceType.PHYSICAL_TABLE));
         tableBinderContexts.put(CaseInsensitiveString.of("t_order"),
                 new SimpleTableSegmentBinderContext(Collections.singleton(new ColumnProjectionSegment(boundOrderIdColumn)), TableSourceType.PHYSICAL_TABLE));
         SelectStatement selectStatement = mock(SelectStatement.class);

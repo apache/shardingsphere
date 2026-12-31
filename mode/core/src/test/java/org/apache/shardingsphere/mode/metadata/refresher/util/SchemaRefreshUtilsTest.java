@@ -18,7 +18,7 @@
 package org.apache.shardingsphere.mode.metadata.refresher.util;
 
 import lombok.AccessLevel;
-import lombok.AllArgsConstructor;
+import lombok.RequiredArgsConstructor;
 import org.apache.shardingsphere.database.connector.core.metadata.identifier.IdentifierCasePolicyFactory;
 import org.apache.shardingsphere.database.connector.core.type.DatabaseType;
 import org.apache.shardingsphere.infra.binder.context.segment.table.TablesContext;
@@ -55,35 +55,15 @@ class SchemaRefreshUtilsTest {
         assertThat(SchemaRefreshUtils.getActualSchemaName(createDatabase(), new IdentifierValue("Foo_Schema")), is("foo_schema"));
     }
     
-    @Test
-    void assertGetActualSchemaNames() {
-        List<IdentifierValue> schemaIdentifiers = Arrays.asList(new IdentifierValue("Foo_Schema"), new IdentifierValue("bar_schema"), new IdentifierValue("new_schema"));
-        assertThat(SchemaRefreshUtils.getActualSchemaNames(createDatabaseWithSchema("foo_schema", "bar_schema"), schemaIdentifiers),
-                is(Arrays.asList("foo_schema", "bar_schema", "new_schema")));
-    }
-    
-    @Test
-    void assertGetActualSchemaNameUsesProtocolPolicyWhenMissing() {
-        ShardingSphereDatabase database = mock(ShardingSphereDatabase.class);
-        when(database.getIdentifierContext()).thenReturn(new DatabaseIdentifierContext(IdentifierCasePolicyFactory.newUpperCasePolicySet(),
-                IdentifierCasePolicyFactory.newSensitivePolicySet(), IdentifierCasePolicyFactory.newInsensitivePolicySet(), false));
-        when(database.getAllSchemas()).thenReturn(Collections.emptyList());
-        assertThat(SchemaRefreshUtils.getActualSchemaName(database, new IdentifierValue("Foo_Schema")), is("FOO_SCHEMA"));
-    }
-    
-    @Test
-    void assertGetActualSchemaNameWithoutSchemaUsesDatabaseDefault() {
-        ShardingSphereDatabase database = mock(ShardingSphereDatabase.class);
-        when(database.getDefaultSchemaName()).thenReturn("FOO_DEFAULT_SCHEMA");
-        when(database.getIdentifierContext()).thenReturn(new DatabaseIdentifierContext(IdentifierCasePolicyFactory.newUpperCasePolicySet(),
-                IdentifierCasePolicyFactory.newSensitivePolicySet(), IdentifierCasePolicyFactory.newInsensitivePolicySet(), false));
-        when(database.getAllSchemas()).thenReturn(Collections.emptyList());
-        assertThat(SchemaRefreshUtils.getActualSchemaName(database, createSQLStatementContextWithoutSchema()), is("FOO_DEFAULT_SCHEMA"));
-    }
-    
     private ShardingSphereDatabase createDatabase() {
         return new ShardingSphereDatabase("FOO_DB", databaseType, new ResourceMetaData(Collections.emptyMap()), new RuleMetaData(Collections.emptyList()), Collections.emptyList(),
                 new ConfigurationProperties(new Properties()));
+    }
+    
+    @Test
+    void assertGetActualSchemaNames() {
+        List<IdentifierValue> schemaIdentifiers = Arrays.asList(new IdentifierValue("Foo_Schema"), new IdentifierValue("bar_schema"), new IdentifierValue("new_schema"));
+        assertThat(SchemaRefreshUtils.getActualSchemaNames(createDatabaseWithSchema("foo_schema", "bar_schema"), schemaIdentifiers), is(Arrays.asList("foo_schema", "bar_schema", "new_schema")));
     }
     
     private ShardingSphereDatabase createDatabaseWithSchema(final String... schemaNames) {
@@ -92,13 +72,32 @@ class SchemaRefreshUtilsTest {
                 new ConfigurationProperties(new Properties()));
     }
     
+    @Test
+    void assertGetActualSchemaNameUsesProtocolPolicyWhenMissing() {
+        ShardingSphereDatabase database = mock(ShardingSphereDatabase.class);
+        when(database.getIdentifierContext()).thenReturn(new DatabaseIdentifierContext(IdentifierCasePolicyFactory.newUpperCasePolicySet(), IdentifierCasePolicyFactory.newSensitivePolicySet(),
+                IdentifierCasePolicyFactory.newInsensitivePolicySet(), false));
+        when(database.getAllSchemas()).thenReturn(Collections.emptyList());
+        assertThat(SchemaRefreshUtils.getActualSchemaName(database, new IdentifierValue("Foo_Schema")), is("FOO_SCHEMA"));
+    }
+    
+    @Test
+    void assertGetActualSchemaNameWithoutSchemaUsesDatabaseDefault() {
+        ShardingSphereDatabase database = mock(ShardingSphereDatabase.class);
+        when(database.getDefaultSchemaName()).thenReturn("FOO_DEFAULT_SCHEMA");
+        when(database.getIdentifierContext()).thenReturn(new DatabaseIdentifierContext(IdentifierCasePolicyFactory.newUpperCasePolicySet(), IdentifierCasePolicyFactory.newSensitivePolicySet(),
+                IdentifierCasePolicyFactory.newInsensitivePolicySet(), false));
+        when(database.getAllSchemas()).thenReturn(Collections.emptyList());
+        assertThat(SchemaRefreshUtils.getActualSchemaName(database, createSQLStatementContextWithoutSchema()), is("FOO_DEFAULT_SCHEMA"));
+    }
+    
     private SQLStatementContext createSQLStatementContextWithoutSchema() {
         TablesContext tablesContext = new TablesContext(Collections.emptyList());
         SQLStatement sqlStatement = DeleteStatement.builder().databaseType(databaseType).build();
         return new FixtureSQLStatementContext(sqlStatement, tablesContext);
     }
     
-    @AllArgsConstructor(access = AccessLevel.PRIVATE)
+    @RequiredArgsConstructor(access = AccessLevel.PRIVATE)
     private static final class FixtureSQLStatementContext implements SQLStatementContext {
         
         private final SQLStatement sqlStatement;

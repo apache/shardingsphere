@@ -48,7 +48,7 @@ alterDefaultShadowAlgorithm
     ;
 
 shadowRuleDefinition
-    :  ruleName LP_ SOURCE EQ_ source COMMA_ SHADOW EQ_ shadow COMMA_ shadowTableRule (COMMA_ shadowTableRule)* RP_
+    : ruleName LP_ SOURCE EQ_ source COMMA_ SHADOW EQ_ shadow COMMA_ shadowTableRule (COMMA_ shadowTableRule)* RP_
     ;
 
 shadowTableRule

@@ -25,6 +25,9 @@ import org.apache.shardingsphere.agent.api.advice.type.StaticMethodAdvice;
 
 import java.util.List;
 
+/**
+ * Bar advice fixture.
+ */
 @SuppressWarnings("unchecked")
 public final class BarAdvice implements ConstructorAdvice, InstanceMethodAdvice, StaticMethodAdvice {
     

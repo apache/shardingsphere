@@ -65,8 +65,8 @@ public final class EncryptPredicateColumnSupportedChecker implements SupportedSQ
             String columnName = each.getIdentifier().getValue();
             if (encryptTable.isPresent() && encryptTable.get().isEncryptColumn(columnName) && includesLike(sqlStatementContext.getWhereSegments(), each)) {
                 String tableName = encryptTable.get().getTable();
-                ShardingSpherePreconditions.checkState(
-                        encryptTable.get().getEncryptColumn(columnName).getLikeQuery().isPresent(), () -> new MissingMatchedEncryptQueryAlgorithmException(tableName, columnName, "LIKE"));
+                ShardingSpherePreconditions.checkState(encryptTable.get().getEncryptColumn(columnName).getLikeQuery().isPresent(),
+                        () -> new MissingMatchedEncryptQueryAlgorithmException(tableName, columnName, "LIKE"));
             }
         }
     }

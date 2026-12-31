@@ -89,11 +89,19 @@ public final class AlterDefaultShardingStrategyExecutor implements DatabaseRuleA
             setStrategyConfiguration(result, sqlStatement.getDefaultType(), new NoneShardingStrategyConfiguration());
         } else {
             String shardingAlgorithmName = getShardingAlgorithmName(sqlStatement, result);
-            ShardingStrategyConfiguration strategyConfig = ShardingTableRuleStatementConverter.createStrategyConfiguration(
-                    sqlStatement.getStrategyType(), sqlStatement.getShardingColumn(), shardingAlgorithmName);
+            ShardingStrategyConfiguration strategyConfig = ShardingTableRuleStatementConverter.createStrategyConfiguration(sqlStatement.getStrategyType(), sqlStatement.getShardingColumn(),
+                    shardingAlgorithmName);
             setStrategyConfiguration(result, sqlStatement.getDefaultType(), strategyConfig);
         }
         return result;
+    }
+    
+    private void setStrategyConfiguration(final ShardingRuleConfiguration ruleConfig, final String type, final ShardingStrategyConfiguration shardingStrategyConfig) {
+        if (type.equalsIgnoreCase(ShardingStrategyLevelType.TABLE.name())) {
+            ruleConfig.setDefaultTableShardingStrategy(shardingStrategyConfig);
+        } else {
+            ruleConfig.setDefaultDatabaseShardingStrategy(shardingStrategyConfig);
+        }
     }
     
     private String getShardingAlgorithmName(final AlterDefaultShardingStrategyStatement sqlStatement, final ShardingRuleConfiguration shardingRuleConfig) {
@@ -106,20 +114,12 @@ public final class AlterDefaultShardingStrategyExecutor implements DatabaseRuleA
         return result;
     }
     
-    private AlgorithmConfiguration createAlgorithmConfiguration(final AlgorithmSegment segment) {
-        return new AlgorithmConfiguration(segment.getName(), segment.getProps());
-    }
-    
     private String getDefaultShardingAlgorithmName(final String defaultType, final String algorithmType) {
         return String.format("default_%s_%s", defaultType, algorithmType).toLowerCase();
     }
     
-    private void setStrategyConfiguration(final ShardingRuleConfiguration ruleConfig, final String type, final ShardingStrategyConfiguration shardingStrategyConfig) {
-        if (type.equalsIgnoreCase(ShardingStrategyLevelType.TABLE.name())) {
-            ruleConfig.setDefaultTableShardingStrategy(shardingStrategyConfig);
-        } else {
-            ruleConfig.setDefaultDatabaseShardingStrategy(shardingStrategyConfig);
-        }
+    private AlgorithmConfiguration createAlgorithmConfiguration(final AlgorithmSegment segment) {
+        return new AlgorithmConfiguration(segment.getName(), segment.getProps());
     }
     
     @Override

@@ -55,12 +55,12 @@ class PipelineContextKeyTest {
     }
     
     @Test
-    void assertEqualsWithJDBCMode() {
+    void assertEqualsWithJdbcMode() {
         assertThat(new PipelineContextKey("foo_db", InstanceType.JDBC), is(new PipelineContextKey("foo_db", InstanceType.JDBC)));
     }
     
     @Test
-    void assertNotEqualsWithJDBCMode() {
+    void assertNotEqualsWithJdbcMode() {
         assertThat(new PipelineContextKey("foo_db", InstanceType.JDBC), not(new PipelineContextKey("bar_db", InstanceType.JDBC)));
     }
     
@@ -70,7 +70,7 @@ class PipelineContextKeyTest {
     }
     
     @Test
-    void assertHashCodeWithJDBCMode() {
+    void assertHashCodeWithJdbcMode() {
         assertThat(new PipelineContextKey("foo_db", InstanceType.JDBC).hashCode(), not(new PipelineContextKey("bar_db", InstanceType.JDBC).hashCode()));
     }
 }

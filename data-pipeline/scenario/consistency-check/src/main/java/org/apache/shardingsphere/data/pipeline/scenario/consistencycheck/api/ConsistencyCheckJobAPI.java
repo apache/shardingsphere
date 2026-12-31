@@ -136,8 +136,8 @@ public final class ConsistencyCheckJobAPI {
         PipelineContextKey contextKey = PipelineJobIdUtils.parseContextKey(parentJobId);
         PipelineGovernanceFacade governanceFacade = PipelineAPIFactory.getPipelineGovernanceFacade(contextKey);
         Collection<String> checkJobIds = governanceFacade.getJobFacade().getCheck().listCheckJobIds(parentJobId);
-        Optional<Integer> previousSequence = ConsistencyCheckSequence.getPreviousSequence(
-                checkJobIds.stream().map(ConsistencyCheckJobId::parseSequence).collect(Collectors.toList()), ConsistencyCheckJobId.parseSequence(latestCheckJobId));
+        Optional<Integer> previousSequence = ConsistencyCheckSequence.getPreviousSequence(checkJobIds.stream().map(ConsistencyCheckJobId::parseSequence).collect(Collectors.toList()),
+                ConsistencyCheckJobId.parseSequence(latestCheckJobId));
         if (previousSequence.isPresent()) {
             String checkJobId = PipelineJobIdUtils.marshal(new ConsistencyCheckJobId(contextKey, parentJobId, previousSequence.get()));
             governanceFacade.getJobFacade().getCheck().persistLatestCheckJobId(parentJobId, checkJobId);
@@ -177,46 +177,45 @@ public final class ConsistencyCheckJobAPI {
         Map<String, TableDataConsistencyCheckResult> checkJobResults = PipelineAPIFactory.getPipelineGovernanceFacade(PipelineJobIdUtils.parseContextKey(parentJobId))
                 .getJobFacade().getCheck().getCheckJobResult(parentJobId, latestCheckJobId);
         result.setCheckSuccess(checkJobResults.isEmpty() ? null : checkJobResults.values().stream().allMatch(TableDataConsistencyCheckResult::isSuccessful));
-        result.setCheckFailedTableNames(checkJobResults.entrySet().stream().filter(each -> !each.getValue().isSuccessful())
-                .map(Entry::getKey).collect(Collectors.joining(",")));
+        result.setCheckFailedTableNames(checkJobResults.entrySet().stream().filter(each -> !each.getValue().isSuccessful()).map(Entry::getKey).collect(Collectors.joining(",")));
         result.setIgnoredTableNames(checkJobResults.entrySet().stream().filter(each -> each.getValue().isIgnored()).map(Entry::getKey).collect(Collectors.joining(",")));
         return result;
     }
     
-    private void fillInJobItemInfoWithTimes(final ConsistencyCheckJobItemInfo result, final ConsistencyCheckJobItemProgress jobItemProgress, final JobConfigurationPOJO jobConfigPOJO) {
+    private void fillInJobItemInfoWithTimes(final ConsistencyCheckJobItemInfo jobItemInfo, final ConsistencyCheckJobItemProgress jobItemProgress, final JobConfigurationPOJO jobConfigPOJO) {
         long recordsCount = jobItemProgress.getRecordsCount();
         long checkedRecordsCount = Math.min(jobItemProgress.getCheckedRecordsCount(), recordsCount);
         LocalDateTime checkBeginTime = new Timestamp(jobItemProgress.getCheckBeginTimeMillis()).toLocalDateTime();
-        result.setCheckBeginTime(DateTimeFormatterFactory.getLongMillisDatetimeFormatter().format(checkBeginTime));
+        jobItemInfo.setCheckBeginTime(DateTimeFormatterFactory.getLongMillisDatetimeFormatter().format(checkBeginTime));
         if (JobStatus.FINISHED == jobItemProgress.getStatus()) {
             LocalDateTime checkEndTime = new Timestamp(jobItemProgress.getCheckEndTimeMillis()).toLocalDateTime();
             Duration duration = Duration.between(checkBeginTime, checkEndTime);
-            result.setDurationSeconds(duration.getSeconds());
-            result.setCheckEndTime(DateTimeFormatterFactory.getLongMillisDatetimeFormatter().format(checkEndTime));
-            result.setInventoryRemainingSeconds(0L);
+            jobItemInfo.setDurationSeconds(duration.getSeconds());
+            jobItemInfo.setCheckEndTime(DateTimeFormatterFactory.getLongMillisDatetimeFormatter().format(checkEndTime));
+            jobItemInfo.setInventoryRemainingSeconds(0L);
         } else if (0L != recordsCount && 0L != checkedRecordsCount) {
-            result.setInventoryFinishedPercentage(Math.min(100, (int) (checkedRecordsCount * 100L / recordsCount)));
-            LocalDateTime stopTime = jobConfigPOJO.isDisabled() ? LocalDateTime.from(DateTimeFormatterFactory.getDatetimeFormatter().parse(jobConfigPOJO.getProps().getProperty("stop_time")))
-                    : null;
+            jobItemInfo.setInventoryFinishedPercentage(Math.min(100, (int) (checkedRecordsCount * 100L / recordsCount)));
+            LocalDateTime stopTime = jobConfigPOJO.isDisabled() ? LocalDateTime.from(DateTimeFormatterFactory.getDatetimeFormatter().parse(jobConfigPOJO.getProps().getProperty("stop_time"))) : null;
             long durationMillis = (null == stopTime ? System.currentTimeMillis() : Timestamp.valueOf(stopTime).getTime()) - jobItemProgress.getCheckBeginTimeMillis();
-            result.setDurationSeconds(TimeUnit.MILLISECONDS.toSeconds(durationMillis));
+            jobItemInfo.setDurationSeconds(TimeUnit.MILLISECONDS.toSeconds(durationMillis));
             if (null != stopTime) {
-                result.setCheckEndTime(jobConfigPOJO.getProps().getProperty("stop_time"));
+                jobItemInfo.setCheckEndTime(jobConfigPOJO.getProps().getProperty("stop_time"));
             }
             long remainingMillis = Math.max(0L, (long) ((recordsCount - checkedRecordsCount) * 1.0D / checkedRecordsCount * durationMillis));
-            result.setInventoryRemainingSeconds(remainingMillis / 1000L);
+            jobItemInfo.setInventoryRemainingSeconds(remainingMillis / 1000L);
         }
         if (JobStatus.EXECUTE_INCREMENTAL_TASK == jobItemProgress.getStatus() || JobStatus.FINISHED == jobItemProgress.getStatus()) {
-            result.setInventoryFinishedPercentage(100);
-            result.setInventoryRemainingSeconds(0L);
+            jobItemInfo.setInventoryFinishedPercentage(100);
+            jobItemInfo.setInventoryRemainingSeconds(0L);
         }
     }
     
-    private void fillInJobItemInfoWithCheckAlgorithm(final ConsistencyCheckJobItemInfo result, final String checkJobId) {
+    private void fillInJobItemInfoWithCheckAlgorithm(final ConsistencyCheckJobItemInfo jobItemInfo, final String checkJobId) {
         ConsistencyCheckJobConfiguration jobConfig = jobConfigManager.getJobConfiguration(checkJobId);
-        result.setAlgorithmType(jobConfig.getAlgorithmTypeName());
+        jobItemInfo.setAlgorithmType(jobConfig.getAlgorithmTypeName());
         if (null != jobConfig.getAlgorithmProps()) {
-            result.setAlgorithmProps(jobConfig.getAlgorithmProps().entrySet().stream().map(entry -> String.format("'%s'='%s'", entry.getKey(), entry.getValue())).collect(Collectors.joining(",")));
+            jobItemInfo.setAlgorithmProps(jobConfig.getAlgorithmProps().entrySet().stream().map(entry -> String.format("'%s'='%s'", entry.getKey(), entry.getValue()))
+                    .collect(Collectors.joining(",")));
         }
     }
 }

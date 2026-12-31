@@ -41,6 +41,7 @@ import java.util.Iterator;
 
 import static org.hamcrest.MatcherAssert.assertThat;
 import static org.hamcrest.Matchers.is;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
@@ -48,6 +49,14 @@ import static org.mockito.Mockito.when;
 @ExtendWith(AutoMockExtension.class)
 @StaticMockSettings({ExpressionSegmentBinder.class, OrderBySegmentBinder.class})
 class FunctionExpressionSegmentBinderTest {
+    
+    @Test
+    void assertBindIgnoreNulls() {
+        FunctionSegment segment = new FunctionSegment(0, 0, "LAG", "LAG");
+        segment.setIgnoreNulls(true);
+        FunctionSegment actual = FunctionExpressionSegmentBinder.bind(segment, SegmentType.PROJECTION, mock(SQLStatementBinderContext.class), LinkedHashMultimap.create(), LinkedHashMultimap.create());
+        assertTrue(actual.isIgnoreNulls());
+    }
     
     @Test
     void assertBindWithFilter() {
@@ -61,6 +70,7 @@ class FunctionExpressionSegmentBinderTest {
         when(ExpressionSegmentBinder.bind(filter, SegmentType.PROJECTION, binderContext, tableBinderContexts, outerTableBinderContexts)).thenReturn(expectedFilter);
         FunctionSegment actual = FunctionExpressionSegmentBinder.bind(segment, SegmentType.PROJECTION, binderContext, tableBinderContexts, outerTableBinderContexts);
         assertThat(actual.getFilter().get(), is(expectedFilter));
+        assertFalse(actual.isIgnoreNulls());
         assertThat(actual.getStartIndex(), is(segment.getStartIndex()));
         assertThat(actual.getStopIndex(), is(segment.getStopIndex()));
     }
@@ -82,9 +92,9 @@ class FunctionExpressionSegmentBinderTest {
         Multimap<CaseInsensitiveString, TableSegmentBinderContext> outerTableBinderContexts = LinkedHashMultimap.create();
         when(ExpressionSegmentBinder.bind(parameterToBind, SegmentType.PROJECTION, binderContext, tableBinderContexts, outerTableBinderContexts)).thenReturn(boundParameter);
         FunctionSegment actual = FunctionExpressionSegmentBinder.bind(functionSegment, SegmentType.PROJECTION, binderContext, tableBinderContexts, outerTableBinderContexts);
-        Iterator<ExpressionSegment> parameters = actual.getParameters().iterator();
-        assertThat(parameters.next(), is(skippedParameter));
-        assertThat(parameters.next(), is(boundParameter));
+        Iterator<ExpressionSegment> params = actual.getParameters().iterator();
+        assertThat(params.next(), is(skippedParameter));
+        assertThat(params.next(), is(boundParameter));
         assertThat(actual.getOwner(), is(ownerSegment));
         assertTrue(actual.getWindow().isPresent());
         assertThat(actual.getWindow().get().getStartIndex(), is(windowItemSegment.getStartIndex()));
@@ -106,9 +116,9 @@ class FunctionExpressionSegmentBinderTest {
         when(ExpressionSegmentBinder.bind(firstParameter, SegmentType.PROJECTION, binderContext, tableBinderContexts, outerTableBinderContexts)).thenReturn(boundFirstParameter);
         when(ExpressionSegmentBinder.bind(secondParameter, SegmentType.PROJECTION, binderContext, tableBinderContexts, outerTableBinderContexts)).thenReturn(boundSecondParameter);
         FunctionSegment actual = FunctionExpressionSegmentBinder.bind(functionSegment, SegmentType.PROJECTION, binderContext, tableBinderContexts, outerTableBinderContexts);
-        Iterator<ExpressionSegment> parameters = actual.getParameters().iterator();
-        assertThat(parameters.next(), is(boundFirstParameter));
-        assertThat(parameters.next(), is(boundSecondParameter));
+        Iterator<ExpressionSegment> params = actual.getParameters().iterator();
+        assertThat(params.next(), is(boundFirstParameter));
+        assertThat(params.next(), is(boundSecondParameter));
     }
     
     @Test

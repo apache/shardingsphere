@@ -51,10 +51,25 @@ public final class EncryptAlgorithmEngine {
      * @param preferBinaryType prefer binary type
      * @return cipher value
      */
-    public static Object encrypt(final EncryptAlgorithm encryptAlgorithm, final Object plainValue, final AlgorithmSQLContext algorithmSQLContext,
-                                 final String encoder, final boolean preferBinaryType) {
+    public static Object encrypt(final EncryptAlgorithm encryptAlgorithm, final Object plainValue, final AlgorithmSQLContext algorithmSQLContext, final String encoder,
+                                 final boolean preferBinaryType) {
         Object result = encryptAlgorithm.encrypt(plainValue, algorithmSQLContext);
         return result instanceof byte[] && !preferBinaryType ? encode(encryptAlgorithm, (byte[]) result, encoder) : result;
+    }
+    
+    private static String encode(final EncryptAlgorithm encryptAlgorithm, final byte[] value, final String encoder) {
+        if (null == encoder) {
+            return new String(value, StandardCharsets.UTF_8);
+        }
+        return BASE64.equalsIgnoreCase(encoder) ? Base64.getEncoder().encodeToString(value) : encodeHex(value, isUseLowerHexEncode(encryptAlgorithm));
+    }
+    
+    private static String encodeHex(final byte[] value, final boolean lowerCase) {
+        return Hex.encodeHexString(value, lowerCase);
+    }
+    
+    private static boolean isUseLowerHexEncode(final EncryptAlgorithm encryptAlgorithm) {
+        return "MD5".equals(encryptAlgorithm.getType());
     }
     
     /**
@@ -109,26 +124,11 @@ public final class EncryptAlgorithmEngine {
         return type.trim().toLowerCase(Locale.ENGLISH) + ENCODER_SUFFIX;
     }
     
-    private static String encode(final EncryptAlgorithm encryptAlgorithm, final byte[] value, final String encoder) {
-        if (null == encoder) {
-            return new String(value, StandardCharsets.UTF_8);
-        }
-        return BASE64.equalsIgnoreCase(encoder) ? Base64.getEncoder().encodeToString(value) : encodeHex(value, isUseLowerHexEncode(encryptAlgorithm));
-    }
-    
-    private static boolean isUseLowerHexEncode(final EncryptAlgorithm encryptAlgorithm) {
-        return "MD5".equals(encryptAlgorithm.getType());
-    }
-    
     private static byte[] decode(final String value, final String encoder) {
         if (null == encoder) {
             return value.getBytes(StandardCharsets.UTF_8);
         }
         return BASE64.equalsIgnoreCase(encoder) ? CryptographicAlgorithmValueUtils.decodeBase64(value) : decodeHex(value.trim());
-    }
-    
-    private static String encodeHex(final byte[] value, final boolean lowerCase) {
-        return Hex.encodeHexString(value, lowerCase);
     }
     
     private static byte[] decodeHex(final String value) {

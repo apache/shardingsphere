@@ -72,11 +72,10 @@ public final class EncryptPredicateValueTokenGenerator implements CollectionSQLT
     @Override
     public Collection<SQLToken> generateSQLTokens(final SQLStatementContext sqlStatementContext) {
         Collection<SQLToken> result = new LinkedHashSet<>(encryptConditions.size(), 1F);
-        String schemaName = sqlStatementContext.getTablesContext().getSchemaName()
-                .orElseGet(database::getDefaultSchemaName);
+        String schemaName = sqlStatementContext.getTablesContext().getSchemaName().orElseGet(database::getDefaultSchemaName);
         for (EncryptCondition each : encryptConditions) {
             Optional<EncryptTable> encryptTable = rule.findEncryptTable(each.getTableName());
-            encryptTable.flatMap(optional -> generateSQLToken(schemaName, optional, each)).ifPresent(result::add);
+            encryptTable.flatMap(table -> generateSQLToken(schemaName, table, each)).ifPresent(result::add);
         }
         return result;
     }
@@ -84,8 +83,8 @@ public final class EncryptPredicateValueTokenGenerator implements CollectionSQLT
     private Optional<SQLToken> generateSQLToken(final String schemaName, final EncryptTable encryptTable, final EncryptCondition encryptCondition) {
         int startIndex = encryptCondition.getStartIndex();
         int stopIndex = encryptCondition.getStopIndex();
-        Map<Integer, Object> indexValues = getPositionValues(
-                encryptCondition.getPositionValueMap().keySet(), getEncryptedValues(schemaName, encryptTable, encryptCondition, new EncryptConditionValues(encryptCondition).get(parameters)));
+        Map<Integer, Object> indexValues = getPositionValues(encryptCondition.getPositionValueMap().keySet(),
+                getEncryptedValues(schemaName, encryptTable, encryptCondition, new EncryptConditionValues(encryptCondition).get(parameters)));
         Collection<Integer> parameterMarkerIndexes = encryptCondition.getPositionIndexMap().keySet();
         if (encryptCondition instanceof EncryptBinaryCondition) {
             return Optional.of(generateBinarySQLTokens((EncryptBinaryCondition) encryptCondition, startIndex, stopIndex, indexValues, parameterMarkerIndexes));
@@ -96,14 +95,12 @@ public final class EncryptPredicateValueTokenGenerator implements CollectionSQLT
         return Optional.of(new EncryptPredicateEqualRightValueToken(startIndex, stopIndex, indexValues, parameterMarkerIndexes));
     }
     
-    private SQLToken generateBinarySQLTokens(final EncryptBinaryCondition encryptCondition, final int startIndex, final int stopIndex,
-                                             final Map<Integer, Object> indexValues, final Collection<Integer> parameterMarkerIndexes) {
-        if (encryptCondition.getExpressionSegment() instanceof FunctionSegment) {
-            FunctionSegment functionSegment = (FunctionSegment) encryptCondition.getExpressionSegment();
-            return new EncryptPredicateFunctionRightValueToken(startIndex, stopIndex,
-                    functionSegment.getFunctionName(), functionSegment.getParameters(), indexValues, parameterMarkerIndexes);
+    private Map<Integer, Object> getPositionValues(final Collection<Integer> valuePositions, final List<Object> encryptValues) {
+        Map<Integer, Object> result = new LinkedHashMap<>(valuePositions.size(), 1F);
+        for (int each : valuePositions) {
+            result.put(each, encryptValues.get(each));
         }
-        return new EncryptPredicateEqualRightValueToken(startIndex, stopIndex, indexValues, parameterMarkerIndexes);
+        return result;
     }
     
     private List<Object> getEncryptedValues(final String schemaName, final EncryptTable encryptTable, final EncryptCondition encryptCondition, final List<Object> originalValues) {
@@ -118,8 +115,8 @@ public final class EncryptPredicateValueTokenGenerator implements CollectionSQLT
                 .orElseGet(() -> encryptColumn.getCipher().encrypt(database.getName(), schemaName, tableName, encryptCondition.getColumnSegment().getIdentifier().getValue(), originalValues));
     }
     
-    private List<Object> getLikeQueryEncryptedValues(final String schemaName, final EncryptCondition encryptCondition,
-                                                     final List<Object> originalValues, final EncryptColumn encryptColumn, final String tableName, final String columnName) {
+    private List<Object> getLikeQueryEncryptedValues(final String schemaName, final EncryptCondition encryptCondition, final List<Object> originalValues, final EncryptColumn encryptColumn,
+                                                     final String tableName, final String columnName) {
         ShardingSpherePreconditions.checkState(encryptColumn.getLikeQuery().isPresent() || encryptColumn.getCipher().getEncryptor().getMetaData().isSupportLike(),
                 () -> new MissingMatchedEncryptQueryAlgorithmException(tableName, columnName, "LIKE"));
         if (encryptColumn.getLikeQuery().isPresent()) {
@@ -128,11 +125,12 @@ public final class EncryptPredicateValueTokenGenerator implements CollectionSQLT
         return encryptColumn.getCipher().encrypt(database.getName(), schemaName, tableName, columnName, originalValues);
     }
     
-    private Map<Integer, Object> getPositionValues(final Collection<Integer> valuePositions, final List<Object> encryptValues) {
-        Map<Integer, Object> result = new LinkedHashMap<>(valuePositions.size(), 1F);
-        for (int each : valuePositions) {
-            result.put(each, encryptValues.get(each));
+    private SQLToken generateBinarySQLTokens(final EncryptBinaryCondition encryptCondition, final int startIndex, final int stopIndex, final Map<Integer, Object> indexValues,
+                                             final Collection<Integer> parameterMarkerIndexes) {
+        if (encryptCondition.getExpressionSegment() instanceof FunctionSegment) {
+            FunctionSegment functionSegment = (FunctionSegment) encryptCondition.getExpressionSegment();
+            return new EncryptPredicateFunctionRightValueToken(startIndex, stopIndex, functionSegment.getFunctionName(), functionSegment.getParameters(), indexValues, parameterMarkerIndexes);
         }
-        return result;
+        return new EncryptPredicateEqualRightValueToken(startIndex, stopIndex, indexValues, parameterMarkerIndexes);
     }
 }

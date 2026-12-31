@@ -17,6 +17,8 @@
 
 package org.apache.shardingsphere.data.pipeline.core.ingest.dumper.inventory.query;
 
+import org.apache.shardingsphere.infra.exception.ShardingSpherePreconditions;
+
 import java.math.BigInteger;
 import java.util.Iterator;
 import java.util.NoSuchElementException;
@@ -35,12 +37,8 @@ public final class IntegerRangeSplittingIterator implements Iterator<Range<BigIn
     private BigInteger current;
     
     public IntegerRangeSplittingIterator(final BigInteger lowerBound, final BigInteger upperBound, final BigInteger stepSize) {
-        if (lowerBound.compareTo(upperBound) > 0) {
-            throw new IllegalArgumentException("lower bound greater than upper bound");
-        }
-        if (stepSize.compareTo(BigInteger.ZERO) < 0) {
-            throw new IllegalArgumentException("step size is less than zero");
-        }
+        ShardingSpherePreconditions.checkState(lowerBound.compareTo(upperBound) <= 0, () -> new IllegalArgumentException("lower bound greater than upper bound"));
+        ShardingSpherePreconditions.checkState(stepSize.compareTo(BigInteger.ZERO) >= 0, () -> new IllegalArgumentException("step size is less than zero"));
         this.upperBound = upperBound;
         this.stepSize = stepSize;
         current = lowerBound;

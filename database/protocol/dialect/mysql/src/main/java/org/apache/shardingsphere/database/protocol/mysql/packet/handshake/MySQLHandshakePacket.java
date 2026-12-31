@@ -70,8 +70,8 @@ public final class MySQLHandshakePacket extends MySQLPacket {
         Preconditions.checkArgument(protocolVersion == payload.readInt1());
         serverVersion = payload.readStringNul();
         connectionId = payload.readInt4();
-        HandshakePayload handshakePayload = new HandshakePayload(
-                payload, payload.readStringNulByBytes(), payload.readInt2(), payload.readInt1(), MySQLStatusFlag.valueOf(payload.readInt2()), payload.readInt2());
+        HandshakePayload handshakePayload = new HandshakePayload(payload, payload.readStringNulByBytes(), payload.readInt2(), payload.readInt1(), MySQLStatusFlag.valueOf(payload.readInt2()),
+                payload.readInt2());
         capabilityFlagsLower = handshakePayload.capabilityFlagsLower;
         characterSet = handshakePayload.characterSet;
         statusFlag = handshakePayload.statusFlag;

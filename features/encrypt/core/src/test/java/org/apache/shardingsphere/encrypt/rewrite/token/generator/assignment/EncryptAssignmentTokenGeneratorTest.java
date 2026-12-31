@@ -27,6 +27,7 @@ import org.apache.shardingsphere.encrypt.rule.table.EncryptTable;
 import org.apache.shardingsphere.infra.binder.context.segment.table.TablesContext;
 import org.apache.shardingsphere.infra.exception.generic.UnsupportedSQLOperationException;
 import org.apache.shardingsphere.infra.metadata.database.ShardingSphereDatabase;
+import org.apache.shardingsphere.infra.rewrite.sql.token.common.pojo.SQLToken;
 import org.apache.shardingsphere.infra.spi.type.typed.TypedSPILoader;
 import org.apache.shardingsphere.sql.parser.statement.core.enums.TableSourceType;
 import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.assignment.ColumnAssignmentSegment;
@@ -42,8 +43,6 @@ import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.expr.simp
 import org.apache.shardingsphere.sql.parser.statement.core.segment.generic.bound.ColumnSegmentBoundInfo;
 import org.apache.shardingsphere.sql.parser.statement.core.segment.generic.bound.TableSegmentBoundInfo;
 import org.apache.shardingsphere.sql.parser.statement.core.value.identifier.IdentifierValue;
-import org.junit.jupiter.api.AfterAll;
-import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -75,8 +74,6 @@ import static org.mockito.Mockito.when;
 @ExtendWith(MockitoExtension.class)
 class EncryptAssignmentTokenGeneratorTest {
     
-    private static MockedConstruction<DatabaseTypeRegistry> registryConstruction;
-    
     private EncryptAssignmentTokenGenerator tokenGenerator;
     
     @Mock(answer = Answers.RETURNS_DEEP_STUBS)
@@ -87,20 +84,6 @@ class EncryptAssignmentTokenGeneratorTest {
     
     @Mock(answer = Answers.RETURNS_DEEP_STUBS)
     private SetAssignmentSegment setAssignmentSegment;
-    
-    @BeforeAll
-    static void beforeAll() {
-        registryConstruction = mockConstruction(DatabaseTypeRegistry.class, (mock, mockContext) -> {
-            DialectDatabaseMetaData dialectDatabaseMetaData = mock(DialectDatabaseMetaData.class);
-            when(dialectDatabaseMetaData.getQuoteCharacter()).thenReturn(QuoteCharacter.NONE);
-            when(mock.getDialectDatabaseMetaData()).thenReturn(dialectDatabaseMetaData);
-        });
-    }
-    
-    @AfterAll
-    static void afterAll() {
-        registryConstruction.close();
-    }
     
     @BeforeEach
     void setup() {
@@ -125,7 +108,17 @@ class EncryptAssignmentTokenGeneratorTest {
     void assertGenerateSQLTokenWithUpdateParameterMarkerExpressionSegment() {
         tokenGenerator = new EncryptAssignmentTokenGenerator(mockEncryptRule(), mock(ShardingSphereDatabase.class), TypedSPILoader.getService(DatabaseType.class, "FIXTURE"));
         when(assignmentSegment.getValue()).thenReturn(mock(ParameterMarkerExpressionSegment.class));
-        assertThat(tokenGenerator.generateSQLTokens(tablesContext, setAssignmentSegment).size(), is(1));
+        assertThat(generateSQLTokens().size(), is(1));
+    }
+    
+    private Collection<SQLToken> generateSQLTokens() {
+        try (MockedConstruction<DatabaseTypeRegistry> ignored = mockConstruction(DatabaseTypeRegistry.class, (mock, context) -> {
+            DialectDatabaseMetaData dialectDatabaseMetaData = mock(DialectDatabaseMetaData.class);
+            when(dialectDatabaseMetaData.getQuoteCharacter()).thenReturn(QuoteCharacter.NONE);
+            when(mock.getDialectDatabaseMetaData()).thenReturn(dialectDatabaseMetaData);
+        })) {
+            return tokenGenerator.generateSQLTokens(tablesContext, setAssignmentSegment);
+        }
     }
     
     @Test
@@ -137,19 +130,18 @@ class EncryptAssignmentTokenGeneratorTest {
         EncryptColumn encryptColumn = rule.findEncryptTable("table").get().getEncryptColumn("columns");
         when(encryptColumn.getName()).thenReturn("columns");
         when(encryptColumn.getCipher().getName()).thenReturn("cipher_columns");
-        when(encryptColumn.getCipher().encrypt("foo_db", "foo_default_schema", "table", "columns", Collections.singletonList("foo_value")))
-                .thenReturn(Collections.singletonList("encrypted_value"));
+        when(encryptColumn.getCipher().encrypt("foo_db", "foo_default_schema", "table", "columns", Collections.singletonList("foo_value"))).thenReturn(Collections.singletonList("encrypted_value"));
         tokenGenerator = new EncryptAssignmentTokenGenerator(rule, database, TypedSPILoader.getService(DatabaseType.class, "FIXTURE"));
         when(tablesContext.getSchemaName()).thenReturn(Optional.empty());
         when(assignmentSegment.getValue()).thenReturn(new LiteralExpressionSegment(0, 0, "foo_value"));
-        assertThat(tokenGenerator.generateSQLTokens(tablesContext, setAssignmentSegment).iterator().next().toString(), is("cipher_columns = 'encrypted_value'"));
+        assertThat(generateSQLTokens().iterator().next().toString(), is("cipher_columns = 'encrypted_value'"));
     }
     
     @Test
     void assertGenerateSQLTokenWithUpdateEmpty() {
         tokenGenerator = new EncryptAssignmentTokenGenerator(mockEncryptRule(), mock(ShardingSphereDatabase.class), TypedSPILoader.getService(DatabaseType.class, "FIXTURE"));
         when(assignmentSegment.getValue()).thenReturn(null);
-        assertTrue(tokenGenerator.generateSQLTokens(tablesContext, setAssignmentSegment).isEmpty());
+        assertTrue(generateSQLTokens().isEmpty());
     }
     
     @Test
@@ -158,7 +150,7 @@ class EncryptAssignmentTokenGeneratorTest {
         when(database.getName()).thenReturn("foo_db");
         tokenGenerator = new EncryptAssignmentTokenGenerator(mockEncryptRule(), database, TypedSPILoader.getService(DatabaseType.class, "FIXTURE"));
         when(assignmentSegment.getValue()).thenReturn(mock(LiteralExpressionSegment.class));
-        assertThat(tokenGenerator.generateSQLTokens(tablesContext, setAssignmentSegment).size(), is(1));
+        assertThat(generateSQLTokens().size(), is(1));
     }
     
     @ParameterizedTest(name = "{0}")
@@ -170,14 +162,14 @@ class EncryptAssignmentTokenGeneratorTest {
         when(encryptTable.isEncryptColumn(anyString())).thenAnswer(invocation -> encryptedColumnName.equals(invocation.getArgument(0)));
         when(assignmentSegment.getColumns()).thenReturn(columnNames.stream().map(this::createBoundColumn).collect(Collectors.toList()));
         tokenGenerator = new EncryptAssignmentTokenGenerator(rule, mock(ShardingSphereDatabase.class), TypedSPILoader.getService(DatabaseType.class, "FIXTURE"));
-        UnsupportedSQLOperationException actualException = assertThrows(UnsupportedSQLOperationException.class, () -> tokenGenerator.generateSQLTokens(tablesContext, setAssignmentSegment));
+        UnsupportedSQLOperationException actualException = assertThrows(UnsupportedSQLOperationException.class, this::generateSQLTokens);
         assertThat(actualException.getMessage(), is("Unsupported SQL operation: Encrypted assignments with multiple columns, nested fields or unsupported expressions."));
     }
     
     private ColumnSegment createBoundColumn(final String columnName) {
         ColumnSegment result = new ColumnSegment(0, 0, new IdentifierValue(columnName));
-        result.setColumnBoundInfo(new ColumnSegmentBoundInfo(new TableSegmentBoundInfo(new IdentifierValue("foo_db"), new IdentifierValue("foo_schema")),
-                new IdentifierValue("foo_table"), new IdentifierValue(columnName), TableSourceType.PHYSICAL_TABLE));
+        result.setColumnBoundInfo(new ColumnSegmentBoundInfo(new TableSegmentBoundInfo(new IdentifierValue("foo_db"), new IdentifierValue("foo_schema")), new IdentifierValue("foo_table"),
+                new IdentifierValue(columnName), TableSourceType.PHYSICAL_TABLE));
         return result;
     }
     
@@ -194,14 +186,14 @@ class EncryptAssignmentTokenGeneratorTest {
         when(rule.findEncryptTable("foo_table")).thenReturn(Optional.of(mock(EncryptTable.class)));
         when(assignmentSegment.getColumns()).thenReturn(Arrays.asList(createBoundColumn("foo_plain"), createBoundColumn("bar_plain")));
         tokenGenerator = new EncryptAssignmentTokenGenerator(rule, mock(ShardingSphereDatabase.class), TypedSPILoader.getService(DatabaseType.class, "FIXTURE"));
-        assertTrue(tokenGenerator.generateSQLTokens(tablesContext, setAssignmentSegment).isEmpty());
+        assertTrue(generateSQLTokens().isEmpty());
     }
     
     @Test
     void assertGenerateSQLTokensWithTupleWithoutEncryptTable() {
         when(assignmentSegment.getColumns()).thenReturn(Arrays.asList(createBoundColumn("foo_plain"), createBoundColumn("bar_plain")));
         tokenGenerator = new EncryptAssignmentTokenGenerator(mock(EncryptRule.class), mock(ShardingSphereDatabase.class), TypedSPILoader.getService(DatabaseType.class, "FIXTURE"));
-        assertTrue(tokenGenerator.generateSQLTokens(tablesContext, setAssignmentSegment).isEmpty());
+        assertTrue(generateSQLTokens().isEmpty());
     }
     
     @ParameterizedTest(name = "{0}")
@@ -214,7 +206,7 @@ class EncryptAssignmentTokenGeneratorTest {
         when(assignmentSegment.getColumns()).thenReturn(Collections.singletonList(createBoundColumn("foo_cipher")));
         when(assignmentSegment.getValue()).thenReturn(value);
         tokenGenerator = new EncryptAssignmentTokenGenerator(rule, mock(ShardingSphereDatabase.class), TypedSPILoader.getService(DatabaseType.class, "FIXTURE"));
-        assertTrue(tokenGenerator.generateSQLTokens(tablesContext, setAssignmentSegment).isEmpty());
+        assertTrue(generateSQLTokens().isEmpty());
     }
     
     private static Stream<Arguments> getSupportedFunctionValues() {
@@ -240,7 +232,7 @@ class EncryptAssignmentTokenGeneratorTest {
         when(assignmentSegment.getColumns()).thenReturn(Collections.singletonList(createBoundColumn("foo_cipher")));
         when(assignmentSegment.getValue()).thenReturn(value);
         tokenGenerator = new EncryptAssignmentTokenGenerator(rule, mock(ShardingSphereDatabase.class), TypedSPILoader.getService(DatabaseType.class, "FIXTURE"));
-        UnsupportedSQLOperationException actualException = assertThrows(UnsupportedSQLOperationException.class, () -> tokenGenerator.generateSQLTokens(tablesContext, setAssignmentSegment));
+        UnsupportedSQLOperationException actualException = assertThrows(UnsupportedSQLOperationException.class, this::generateSQLTokens);
         assertThat(actualException.getMessage(), is("Unsupported SQL operation: Encrypted assignments with multiple columns, nested fields or unsupported expressions."));
     }
     
@@ -269,7 +261,7 @@ class EncryptAssignmentTokenGeneratorTest {
         when(rule.findEncryptTable("foo_table")).thenReturn(Optional.of(mock(EncryptTable.class)));
         when(setAssignmentSegment.getAssignments()).thenReturn(Collections.singletonList(new ColumnAssignmentSegment(0, 0, Collections.singletonList(createBoundColumn("foo_plain")), value)));
         tokenGenerator = new EncryptAssignmentTokenGenerator(rule, mock(ShardingSphereDatabase.class), TypedSPILoader.getService(DatabaseType.class, "FIXTURE"));
-        assertTrue(tokenGenerator.generateSQLTokens(tablesContext, setAssignmentSegment).isEmpty());
+        assertTrue(generateSQLTokens().isEmpty());
     }
     
     @ParameterizedTest(name = "{0}")
@@ -283,7 +275,7 @@ class EncryptAssignmentTokenGeneratorTest {
         column.setNestedObjectAttributes(fields.stream().map(IdentifierValue::new).collect(Collectors.toList()));
         when(setAssignmentSegment.getAssignments()).thenReturn(Collections.singletonList(new ColumnAssignmentSegment(0, 0, Collections.singletonList(column), value)));
         tokenGenerator = new EncryptAssignmentTokenGenerator(rule, mock(ShardingSphereDatabase.class), TypedSPILoader.getService(DatabaseType.class, "FIXTURE"));
-        UnsupportedSQLOperationException actualException = assertThrows(UnsupportedSQLOperationException.class, () -> tokenGenerator.generateSQLTokens(tablesContext, setAssignmentSegment));
+        UnsupportedSQLOperationException actualException = assertThrows(UnsupportedSQLOperationException.class, this::generateSQLTokens);
         assertThat(actualException.getMessage(), is("Unsupported SQL operation: Encrypted assignments with multiple columns, nested fields or unsupported expressions."));
     }
     
@@ -303,6 +295,6 @@ class EncryptAssignmentTokenGeneratorTest {
         column.setNestedObjectAttributes(fields.stream().map(IdentifierValue::new).collect(Collectors.toList()));
         when(setAssignmentSegment.getAssignments()).thenReturn(Collections.singletonList(new ColumnAssignmentSegment(0, 0, Collections.singletonList(column), value)));
         tokenGenerator = new EncryptAssignmentTokenGenerator(rule, mock(ShardingSphereDatabase.class), TypedSPILoader.getService(DatabaseType.class, "FIXTURE"));
-        assertTrue(tokenGenerator.generateSQLTokens(tablesContext, setAssignmentSegment).isEmpty());
+        assertTrue(generateSQLTokens().isEmpty());
     }
 }

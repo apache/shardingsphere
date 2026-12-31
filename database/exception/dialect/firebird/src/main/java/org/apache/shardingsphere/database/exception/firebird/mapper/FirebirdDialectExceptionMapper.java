@@ -26,6 +26,7 @@ import org.apache.shardingsphere.database.exception.core.exception.syntax.databa
 import org.apache.shardingsphere.database.exception.core.exception.syntax.sql.DialectSQLParsingException;
 import org.apache.shardingsphere.database.exception.core.exception.syntax.table.TableExistsException;
 import org.apache.shardingsphere.database.exception.core.mapper.SQLDialectExceptionMapper;
+import org.apache.shardingsphere.database.exception.firebird.exception.FirebirdSQLException;
 import org.apache.shardingsphere.database.exception.firebird.exception.connection.LoginErrorException;
 import org.apache.shardingsphere.database.exception.firebird.exception.protocol.BatchAlreadyOpenedException;
 import org.apache.shardingsphere.database.exception.firebird.exception.protocol.BatchParametersRequiredException;
@@ -35,6 +36,7 @@ import org.apache.shardingsphere.database.exception.firebird.exception.protocol.
 import org.apache.shardingsphere.database.exception.firebird.exception.protocol.InvalidBatchHandleException;
 import org.apache.shardingsphere.database.exception.firebird.exception.protocol.InvalidBatchMessageFormatException;
 import org.apache.shardingsphere.database.exception.firebird.exception.protocol.InvalidBatchParameterVersionException;
+import org.apache.shardingsphere.database.exception.firebird.exception.protocol.InvalidBatchStatementTypeException;
 import org.apache.shardingsphere.database.exception.firebird.exception.protocol.InvalidSegstrHandleException;
 import org.apache.shardingsphere.database.exception.firebird.exception.protocol.InvalidSegstrIdException;
 import org.apache.shardingsphere.database.exception.firebird.exception.protocol.InvalidSegstrTypeException;
@@ -81,6 +83,9 @@ public final class FirebirdDialectExceptionMapper implements SQLDialectException
             InvalidBatchParameterVersionException ex = (InvalidBatchParameterVersionException) sqlDialectException;
             return toSQLException(FirebirdVendorError.INVALID_BATCH_PARAMETER_VERSION, ex.getVersion(), ex.getExpectedVersion());
         }
+        if (sqlDialectException instanceof InvalidBatchStatementTypeException) {
+            return toSQLException(FirebirdVendorError.INVALID_BATCH_STATEMENT_TYPE);
+        }
         if (sqlDialectException instanceof BatchParametersRequiredException) {
             return toSQLException(FirebirdVendorError.BATCH_PARAMETERS_REQUIRED);
         }
@@ -121,7 +126,7 @@ public final class FirebirdDialectExceptionMapper implements SQLDialectException
     }
     
     private SQLException toSQLException(final VendorError vendorError, final Object... messageArgs) {
-        return new SQLException(String.format(vendorError.getReason(), messageArgs), vendorError.getSqlState().getValue(), vendorError.getVendorCode());
+        return new FirebirdSQLException(vendorError, messageArgs);
     }
     
     @Override

@@ -79,30 +79,30 @@ public final class EncryptShowCreateViewMergedResult extends DecoratorMergedResu
         if (CREATE_TABLE_DEFINITION_INDEX != columnIndex) {
             return mergedResult.getValue(columnIndex, type);
         }
-        String createViewSQL = mergedResult.getValue(CREATE_TABLE_DEFINITION_INDEX, type).toString();
+        String result = mergedResult.getValue(CREATE_TABLE_DEFINITION_INDEX, type).toString();
         Optional<EncryptTable> encryptView = rule.findEncryptTable(viewName);
         if (!encryptView.isPresent()) {
-            return createViewSQL;
+            return result;
         }
-        CreateViewStatement createViewStatement = (CreateViewStatement) sqlParserEngine.parse(createViewSQL, false);
+        CreateViewStatement createViewStatement = (CreateViewStatement) sqlParserEngine.parse(result, false);
         Optional<TableSegment> from = createViewStatement.getSelect().getFrom();
         if (!from.isPresent() || !(from.get() instanceof SimpleTableSegment)) {
-            return createViewSQL;
+            return result;
         }
         String tableName = ((SimpleTableSegment) from.get()).getTableName().getIdentifier().getValue();
         Optional<EncryptTable> encryptTable =
                 metaData.getDatabase(getDatabaseName((SimpleTableSegment) from.get(), databaseType, currentDatabaseName).getValue()).getRuleMetaData().findSingleRule(EncryptRule.class)
                         .flatMap(encryptRule -> encryptRule.findEncryptTable(tableName));
         if (!encryptTable.isPresent()) {
-            return createViewSQL;
+            return result;
         }
         List<ProjectionSegment> projections = createViewStatement.getSelect().getProjections().getProjections();
-        StringBuilder result = new StringBuilder(createViewSQL.substring(0, projections.get(0).getStartIndex()));
+        StringBuilder builder = new StringBuilder(result.substring(0, projections.get(0).getStartIndex()));
         for (ProjectionSegment each : projections) {
-            findLogicColumnDefinition(each, encryptView.get(), encryptTable.get(), createViewSQL).ifPresent(optional -> result.append(optional).append(COMMA));
+            findLogicColumnDefinition(each, encryptView.get(), encryptTable.get(), result).ifPresent(optional -> builder.append(optional).append(COMMA));
         }
-        result.delete(result.length() - COMMA.length(), result.length()).append(createViewSQL.substring(projections.get(projections.size() - 1).getStopIndex() + 1));
-        return result.toString();
+        builder.delete(builder.length() - COMMA.length(), builder.length()).append(result.substring(projections.get(projections.size() - 1).getStopIndex() + 1));
+        return builder.toString();
     }
     
     private static IdentifierValue getDatabaseName(final SimpleTableSegment segment, final DatabaseType databaseType, final String currentDatabaseName) {
@@ -122,7 +122,7 @@ public final class EncryptShowCreateViewMergedResult extends DecoratorMergedResu
             String actualColumn = encryptTable.getLogicColumnByCipherColumn(columnSegment.getIdentifier().getValue());
             StringBuilder result = new StringBuilder(actualColumn);
             Optional<IdentifierValue> alias = ((ColumnProjectionSegment) projectionSegment).getAlias();
-            alias.ifPresent(identifierValue -> result.append(" AS ").append(identifierValue.getQuoteCharacter().wrap(logicColumn)));
+            alias.ifPresent(optional -> result.append(" AS ").append(optional.getQuoteCharacter().wrap(logicColumn)));
             return Optional.of(result.toString());
         }
         if (isDerivedColumn(encryptView, columnName)) {

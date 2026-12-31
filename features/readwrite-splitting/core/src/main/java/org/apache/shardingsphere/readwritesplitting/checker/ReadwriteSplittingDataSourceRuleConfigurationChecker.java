@@ -42,8 +42,8 @@ public final class ReadwriteSplittingDataSourceRuleConfigurationChecker {
     
     private final ReadwriteSplittingRuleExceptionIdentifier exceptionIdentifier;
     
-    public ReadwriteSplittingDataSourceRuleConfigurationChecker(final String databaseName,
-                                                                final ReadwriteSplittingDataSourceGroupRuleConfiguration config, final Map<String, DataSource> dataSourceMap) {
+    public ReadwriteSplittingDataSourceRuleConfigurationChecker(final String databaseName, final ReadwriteSplittingDataSourceGroupRuleConfiguration config,
+                                                                final Map<String, DataSource> dataSourceMap) {
         this.config = config;
         this.dataSourceMap = dataSourceMap;
         exceptionIdentifier = new ReadwriteSplittingRuleExceptionIdentifier(databaseName, config.getName());
@@ -61,8 +61,8 @@ public final class ReadwriteSplittingDataSourceRuleConfigurationChecker {
         config.getReadDataSourceNames().forEach(each -> checkActualSourceNames(ReadwriteSplittingDataSourceType.READ, each, builtReadDataSourceNames, builtRules));
     }
     
-    private void checkActualSourceNames(final ReadwriteSplittingDataSourceType type, final String actualDataSourceName,
-                                        final Collection<String> builtActualDataSourceNames, final Collection<ShardingSphereRule> builtRules) {
+    private void checkActualSourceNames(final ReadwriteSplittingDataSourceType type, final String actualDataSourceName, final Collection<String> builtActualDataSourceNames,
+                                        final Collection<ShardingSphereRule> builtRules) {
         for (String each : InlineExpressionParserFactory.newInstance(actualDataSourceName).splitAndEvaluate()) {
             ShardingSpherePreconditions.checkState(dataSourceMap.containsKey(each) || containsInOtherRules(each, builtRules),
                     () -> new ReadwriteSplittingActualDataSourceNotFoundException(type, each, exceptionIdentifier));
@@ -72,6 +72,6 @@ public final class ReadwriteSplittingDataSourceRuleConfigurationChecker {
     
     private boolean containsInOtherRules(final String dataSourceName, final Collection<ShardingSphereRule> builtRules) {
         return builtRules.stream().map(each -> each.getAttributes().findAttribute(DataSourceMapperRuleAttribute.class))
-                .anyMatch(optional -> optional.isPresent() && optional.get().getDataSourceMapper().containsKey(dataSourceName));
+                .anyMatch(mapperAttribute -> mapperAttribute.isPresent() && mapperAttribute.get().getDataSourceMapper().containsKey(dataSourceName));
     }
 }

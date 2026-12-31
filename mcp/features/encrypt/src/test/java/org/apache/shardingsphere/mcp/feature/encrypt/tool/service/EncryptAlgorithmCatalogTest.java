@@ -20,6 +20,7 @@ package org.apache.shardingsphere.mcp.feature.encrypt.tool.service;
 import org.apache.shardingsphere.mcp.support.workflow.model.AlgorithmPropertyRequirement;
 import org.junit.jupiter.api.Test;
 
+import java.util.Collection;
 import java.util.List;
 import java.util.Map;
 
@@ -70,7 +71,7 @@ class EncryptAlgorithmCatalogTest {
     
     @Test
     void assertFindRequirementsWithUnknownAlgorithm() {
-        List<AlgorithmPropertyRequirement> actual = EncryptAlgorithmCatalog.findRequirements("primary", "MCP_CUSTOM");
+        Collection<AlgorithmPropertyRequirement> actual = EncryptAlgorithmCatalog.findRequirements("primary", "MCP_CUSTOM");
         assertTrue(actual.isEmpty());
     }
     

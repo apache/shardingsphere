@@ -52,8 +52,8 @@ class HashModShardingAlgorithmTest {
     @BeforeEach
     void setup() {
         shardingAlgorithm = (HashModShardingAlgorithm) TypedSPILoader.getService(ShardingAlgorithm.class, "HASH_MOD", PropertiesBuilder.build(new Property("sharding-count", "4")));
-        normalizedShardingAlgorithm = (HashModShardingAlgorithm) TypedSPILoader.getService(
-                ShardingAlgorithm.class, "HASH_MOD", PropertiesBuilder.build(new Property("sharding-count", "4"), new Property(NORMALIZE_NUMERIC_INT_RANGE_KEY, Boolean.TRUE.toString())));
+        normalizedShardingAlgorithm = (HashModShardingAlgorithm) TypedSPILoader.getService(ShardingAlgorithm.class, "HASH_MOD",
+                PropertiesBuilder.build(new Property("sharding-count", "4"), new Property(NORMALIZE_NUMERIC_INT_RANGE_KEY, Boolean.TRUE.toString())));
     }
     
     @Test
@@ -87,10 +87,10 @@ class HashModShardingAlgorithmTest {
     @Test
     void assertPreciseDoShardingWithBigIntegerBoundaryValuesForNormalizedMode() {
         List<String> availableTargetNames = Arrays.asList("t_order_0", "t_order_1", "t_order_2", "t_order_3");
-        assertThat(normalizedShardingAlgorithm.doSharding(
-                availableTargetNames, new PreciseShardingValue<>("t_order", "order_id", DATA_NODE_INFO, BigInteger.valueOf(Integer.MIN_VALUE))), is("t_order_0"));
-        assertThat(normalizedShardingAlgorithm.doSharding(
-                availableTargetNames, new PreciseShardingValue<>("t_order", "order_id", DATA_NODE_INFO, BigInteger.valueOf(Integer.MAX_VALUE))), is("t_order_3"));
+        assertThat(normalizedShardingAlgorithm.doSharding(availableTargetNames, new PreciseShardingValue<>("t_order", "order_id", DATA_NODE_INFO, BigInteger.valueOf(Integer.MIN_VALUE))),
+                is("t_order_0"));
+        assertThat(normalizedShardingAlgorithm.doSharding(availableTargetNames, new PreciseShardingValue<>("t_order", "order_id", DATA_NODE_INFO, BigInteger.valueOf(Integer.MAX_VALUE))),
+                is("t_order_3"));
     }
     
     @Test
@@ -98,11 +98,9 @@ class HashModShardingAlgorithmTest {
         List<String> availableTargetNames = Arrays.asList("t_order_0", "t_order_1", "t_order_2", "t_order_3");
         BigInteger greaterThanIntegerMax = BigInteger.valueOf(Integer.MAX_VALUE).add(BigInteger.ONE);
         BigInteger lessThanIntegerMin = BigInteger.valueOf(Integer.MIN_VALUE).subtract(BigInteger.ONE);
-        assertThat(normalizedShardingAlgorithm.doSharding(
-                availableTargetNames, new PreciseShardingValue<>("t_order", "order_id", DATA_NODE_INFO, greaterThanIntegerMax)),
+        assertThat(normalizedShardingAlgorithm.doSharding(availableTargetNames, new PreciseShardingValue<>("t_order", "order_id", DATA_NODE_INFO, greaterThanIntegerMax)),
                 is(shardingAlgorithm.doSharding(availableTargetNames, new PreciseShardingValue<>("t_order", "order_id", DATA_NODE_INFO, greaterThanIntegerMax))));
-        assertThat(normalizedShardingAlgorithm.doSharding(
-                availableTargetNames, new PreciseShardingValue<>("t_order", "order_id", DATA_NODE_INFO, lessThanIntegerMin)),
+        assertThat(normalizedShardingAlgorithm.doSharding(availableTargetNames, new PreciseShardingValue<>("t_order", "order_id", DATA_NODE_INFO, lessThanIntegerMin)),
                 is(shardingAlgorithm.doSharding(availableTargetNames, new PreciseShardingValue<>("t_order", "order_id", DATA_NODE_INFO, lessThanIntegerMin))));
     }
     

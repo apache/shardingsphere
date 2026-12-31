@@ -83,10 +83,20 @@ public final class SimpleTableSegment implements TableSegment, OwnerAvailable {
         return Optional.ofNullable(owner);
     }
     
+    /**
+     * Get the database link name.
+     *
+     * @return database link name
+     */
     public Optional<IdentifierValue> getDbLink() {
         return Optional.ofNullable(dbLink);
     }
     
+    /**
+     * Get the database link separator.
+     *
+     * @return database link separator
+     */
     public Optional<IdentifierValue> getAt() {
         return Optional.ofNullable(at);
     }

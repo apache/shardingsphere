@@ -172,8 +172,8 @@ class SelectStatementContextTest {
     }
     
     private SelectStatementContext createSelectStatementContext(final SelectStatement selectStatement) {
-        ShardingSphereMetaData metaData = new ShardingSphereMetaData(
-                Collections.singleton(mockDatabase()), mock(ResourceMetaData.class), mock(RuleMetaData.class), mock(ConfigurationProperties.class));
+        ShardingSphereMetaData metaData = new ShardingSphereMetaData(Collections.singleton(mockDatabase()), mock(ResourceMetaData.class), mock(RuleMetaData.class),
+                mock(ConfigurationProperties.class));
         return new SelectStatementContext(selectStatement, metaData, "foo_db", Collections.emptyList());
     }
     
@@ -234,14 +234,14 @@ class SelectStatementContextTest {
     }
     
     private static ColumnSegmentBoundInfo createColumnBoundInfo(final TableSourceType sourceType, final String databaseName, final String schemaName, final String tableName, final String columnName) {
-        return new ColumnSegmentBoundInfo(new TableSegmentBoundInfo(new IdentifierValue(databaseName), new IdentifierValue(schemaName)),
-                new IdentifierValue(tableName), new IdentifierValue(columnName), sourceType);
+        return new ColumnSegmentBoundInfo(new TableSegmentBoundInfo(new IdentifierValue(databaseName), new IdentifierValue(schemaName)), new IdentifierValue(tableName),
+                new IdentifierValue(columnName), sourceType);
     }
     
     @ParameterizedTest(name = "{0}")
     @MethodSource("getDifferentOtherUsingColumnBoundInfos")
-    void assertIsNotSameGroupByAndOrderByItemsWithDifferentOtherUsingColumnBoundInfo(final String scenario,
-                                                                                     final ColumnSegmentBoundInfo groupByBoundInfo, final ColumnSegmentBoundInfo orderByBoundInfo) {
+    void assertIsNotSameGroupByAndOrderByItemsWithDifferentOtherUsingColumnBoundInfo(final String scenario, final ColumnSegmentBoundInfo groupByBoundInfo,
+                                                                                     final ColumnSegmentBoundInfo orderByBoundInfo) {
         ColumnSegment groupByColumn = new ColumnSegment(0, 0, new IdentifierValue("id"));
         groupByColumn.setOtherUsingColumnBoundInfo(groupByBoundInfo);
         ColumnSegment orderByColumn = new ColumnSegment(0, 0, new IdentifierValue("id"));
@@ -420,8 +420,7 @@ class SelectStatementContextTest {
         WhereSegment whereSegment = new WhereSegment(0, 0, binaryOperationExpression);
         ProjectionsSegment subqueryProjections = new ProjectionsSegment(0, 0);
         subqueryProjections.getProjections().add(new ColumnProjectionSegment(new ColumnSegment(0, 0, new IdentifierValue("order_id"))));
-        SelectStatement subSelectStatement = SelectStatement.builder().databaseType(databaseType)
-                .where(whereSegment).projections(subqueryProjections).subqueryType(SubqueryType.PROJECTION).build();
+        SelectStatement subSelectStatement = SelectStatement.builder().databaseType(databaseType).where(whereSegment).projections(subqueryProjections).subqueryType(SubqueryType.PROJECTION).build();
         ProjectionsSegment projectionsSegment = new ProjectionsSegment(0, 0);
         SubquerySegment subquerySegment = new SubquerySegment(0, 0, subSelectStatement, "");
         SubqueryProjectionSegment subqueryProjectionSegment = new SubqueryProjectionSegment(subquerySegment, "");
@@ -450,8 +449,8 @@ class SelectStatementContextTest {
         ProjectionsSegment projectionsSegment = new ProjectionsSegment(0, 0);
         projectionsSegment.getProjections().add(projectionSegment);
         SelectStatement selectStatement = SelectStatement.builder().databaseType(databaseType).where(whereSegment).projections(projectionsSegment).build();
-        ShardingSphereMetaData metaData = new ShardingSphereMetaData(
-                Collections.singleton(mockDatabase()), mock(ResourceMetaData.class), mock(RuleMetaData.class), mock(ConfigurationProperties.class));
+        ShardingSphereMetaData metaData = new ShardingSphereMetaData(Collections.singleton(mockDatabase()), mock(ResourceMetaData.class), mock(RuleMetaData.class),
+                mock(ConfigurationProperties.class));
         assertTrue(new SelectStatementContext(selectStatement, metaData, "foo_db", Collections.emptyList()).isContainsSubquery());
     }
     
@@ -481,8 +480,8 @@ class SelectStatementContextTest {
         ProjectionsSegment projectionsSegment = new ProjectionsSegment(0, 0);
         projectionsSegment.getProjections().add(new ParameterMarkerExpressionSegment(0, 0, 0, ParameterMarkerType.DOLLAR));
         SelectStatement selectStatement = SelectStatement.builder().databaseType(databaseType).projections(projectionsSegment).build();
-        ShardingSphereMetaData metaData = new ShardingSphereMetaData(
-                Collections.singleton(mockDatabase()), mock(ResourceMetaData.class), mock(RuleMetaData.class), mock(ConfigurationProperties.class));
+        ShardingSphereMetaData metaData = new ShardingSphereMetaData(Collections.singleton(mockDatabase()), mock(ResourceMetaData.class), mock(RuleMetaData.class),
+                mock(ConfigurationProperties.class));
         SelectStatementContext selectStatementContext = new SelectStatementContext(selectStatement, metaData, "foo_db", Collections.emptyList());
         assertTrue(selectStatementContext.isContainsDollarParameterMarker());
         JoinTableSegment joinTableSegment = new JoinTableSegment();
@@ -498,8 +497,8 @@ class SelectStatementContextTest {
         projectionsSegment.getProjections().add(new AggregationProjectionSegment(0, 0, AggregationType.COUNT, "COUNT(*)"));
         projectionsSegment.getProjections().add(new AggregationDistinctProjectionSegment(0, 10, AggregationType.COUNT, "COUNT(1)", "distinctExpression"));
         SelectStatement selectStatement = SelectStatement.builder().databaseType(databaseType).projections(projectionsSegment).build();
-        ShardingSphereMetaData metaData = new ShardingSphereMetaData(
-                Collections.singleton(mockDatabase()), mock(ResourceMetaData.class), mock(RuleMetaData.class), mock(ConfigurationProperties.class));
+        ShardingSphereMetaData metaData = new ShardingSphereMetaData(Collections.singleton(mockDatabase()), mock(ResourceMetaData.class), mock(RuleMetaData.class),
+                mock(ConfigurationProperties.class));
         SelectStatementContext selectStatementContext = new SelectStatementContext(selectStatement, metaData, "foo_db", Collections.emptyList());
         assertTrue(selectStatementContext.isContainsPartialDistinctAggregation());
     }
@@ -510,8 +509,8 @@ class SelectStatementContextTest {
         ColumnSegment left = new ColumnSegment(0, 0, new IdentifierValue("left_id"));
         ColumnSegment right = new ColumnSegment(0, 0, new IdentifierValue("right_id"));
         BinaryOperationExpression joinCondition = new BinaryOperationExpression(0, 0, left, right, "=", "");
-        CombineSegment combineSegment = new CombineSegment(
-                0, 0, new SubquerySegment(0, 0, createSubSelectStatement(), ""), CombineType.UNION, new SubquerySegment(0, 0, createSubSelectStatement(), ""));
+        CombineSegment combineSegment = new CombineSegment(0, 0, new SubquerySegment(0, 0, createSubSelectStatement(), ""), CombineType.UNION,
+                new SubquerySegment(0, 0, createSubSelectStatement(), ""));
         SelectStatement selectStatement = SelectStatement.builder().databaseType(databaseType).projections(new ProjectionsSegment(0, 0)).from(joinTableSegment)
                 .where(new WhereSegment(0, 0, joinCondition)).having(new HavingSegment(0, 0, new LiteralExpressionSegment(0, 0, 1))).combine(combineSegment).build();
         SelectStatementContext selectStatementContext = createSelectStatementContext(selectStatement);
@@ -526,8 +525,7 @@ class SelectStatementContextTest {
     
     @Test
     void assertBindParametersPopulatePaginationContext() {
-        LimitSegment limitSegment = new LimitSegment(0, 0,
-                new ParameterMarkerLimitValueSegment(0, 0, 0), new NumberLiteralLimitValueSegment(1, 1, 5L));
+        LimitSegment limitSegment = new LimitSegment(0, 0, new ParameterMarkerLimitValueSegment(0, 0, 0), new NumberLiteralLimitValueSegment(1, 1, 5L));
         SelectStatement selectStatement = SelectStatement.builder().databaseType(databaseType).projections(new ProjectionsSegment(0, 0)).limit(limitSegment).build();
         SelectStatementContext selectStatementContext = createSelectStatementContext(selectStatement);
         selectStatementContext.bindParameters(Collections.singletonList(7L));
@@ -541,8 +539,7 @@ class SelectStatementContextTest {
     
     @Test
     void assertBindParametersPopulatePaginationContextWithByteArrayParameters() {
-        LimitSegment limitSegment = new LimitSegment(0, 0,
-                new ParameterMarkerLimitValueSegment(0, 0, 0), new NumberLiteralLimitValueSegment(1, 1, 5L));
+        LimitSegment limitSegment = new LimitSegment(0, 0, new ParameterMarkerLimitValueSegment(0, 0, 0), new NumberLiteralLimitValueSegment(1, 1, 5L));
         SelectStatement selectStatement = SelectStatement.builder().databaseType(databaseType).projections(new ProjectionsSegment(0, 0)).limit(limitSegment).build();
         SelectStatementContext selectStatementContext = createSelectStatementContext(selectStatement);
         selectStatementContext.bindParameters(Collections.singletonList("7".getBytes(StandardCharsets.UTF_8)));
@@ -592,9 +589,9 @@ class SelectStatementContextTest {
     
     private ProjectionSegment getColumnProjectionSegmentWithoutOwner(final boolean hasAlias) {
         ColumnSegment columnSegment = new ColumnSegment(0, 0, new IdentifierValue(hasAlias ? "name" : "id"));
-        ColumnProjectionSegment columnProjectionSegment = new ColumnProjectionSegment(columnSegment);
-        columnProjectionSegment.setAlias(new AliasSegment(0, 0, new IdentifierValue(hasAlias ? "n" : null)));
-        return columnProjectionSegment;
+        ColumnProjectionSegment result = new ColumnProjectionSegment(columnSegment);
+        result.setAlias(new AliasSegment(0, 0, new IdentifierValue(hasAlias ? "n" : null)));
+        return result;
     }
     
     @Test
@@ -604,8 +601,8 @@ class SelectStatementContextTest {
         TableNameSegment tableNameSegment = new TableNameSegment(0, 0, new IdentifierValue("t_order"));
         tableNameSegment.setTableBoundInfo(new TableSegmentBoundInfo(new IdentifierValue("foo_db"), new IdentifierValue("foo_schema")));
         SelectStatement selectStatement = SelectStatement.builder().databaseType(databaseType).projections(projectionsSegment).from(new SimpleTableSegment(tableNameSegment)).build();
-        ShardingSphereMetaData metaData = new ShardingSphereMetaData(
-                Collections.singleton(mockDatabase()), mock(ResourceMetaData.class), mock(RuleMetaData.class), mock(ConfigurationProperties.class));
+        ShardingSphereMetaData metaData = new ShardingSphereMetaData(Collections.singleton(mockDatabase()), mock(ResourceMetaData.class), mock(RuleMetaData.class),
+                mock(ConfigurationProperties.class));
         SelectStatementContext actual = new SelectStatementContext(selectStatement, metaData, "foo_db", Collections.emptyList());
         assertTrue(actual.isContainsEnhancedTable());
         assertTrue(actual.containsDerivedProjections());
@@ -623,8 +620,8 @@ class SelectStatementContextTest {
         tableSegment.setPivot(new PivotSegment(0, 0, Collections.singleton(new ColumnSegment(0, 0, new IdentifierValue("status"))),
                 Collections.singleton(new ColumnSegment(0, 0, new IdentifierValue("on_sale")))));
         SelectStatement selectStatement = SelectStatement.builder().databaseType(databaseType).projections(projectionsSegment).from(tableSegment).build();
-        ShardingSphereMetaData metaData = new ShardingSphereMetaData(
-                Collections.singleton(mockDatabase()), mock(ResourceMetaData.class), mock(RuleMetaData.class), new ConfigurationProperties(new Properties()));
+        ShardingSphereMetaData metaData = new ShardingSphereMetaData(Collections.singleton(mockDatabase()), mock(ResourceMetaData.class), mock(RuleMetaData.class),
+                new ConfigurationProperties(new Properties()));
         SelectStatementContext actual = new SelectStatementContext(selectStatement, metaData, "foo_db", Collections.emptyList());
         assertTrue(actual.isContainsEnhancedTable());
         assertFalse(actual.containsDerivedProjections());
@@ -634,8 +631,8 @@ class SelectStatementContextTest {
     void assertContainsEnhancedTable() {
         SelectStatement selectStatement = SelectStatement.builder().databaseType(databaseType).projections(new ProjectionsSegment(0, 0))
                 .from(new SubqueryTableSegment(0, 0, new SubquerySegment(0, 0, createSubSelectStatement(), ""))).build();
-        ShardingSphereMetaData metaData = new ShardingSphereMetaData(
-                Collections.singleton(mockDatabase()), mock(ResourceMetaData.class), mock(RuleMetaData.class), mock(ConfigurationProperties.class));
+        ShardingSphereMetaData metaData = new ShardingSphereMetaData(Collections.singleton(mockDatabase()), mock(ResourceMetaData.class), mock(RuleMetaData.class),
+                mock(ConfigurationProperties.class));
         SelectStatementContext actual = new SelectStatementContext(selectStatement, metaData, "foo_db", Collections.emptyList());
         assertTrue(actual.containsTableSubquery());
     }

@@ -17,7 +17,14 @@
   -->
 
 <e2e-test-cases>
-    <test-case sql="INSERT INTO t_order (order_id, user_id, status, merchant_id, remark, creation_date) VALUES (?, ?, ?, 1, 'test', '2017-08-08')" db-types="MySQL,PostgreSQL,openGauss,Firebird" scenario-types="db,tbl,dbtbl_with_readwrite_splitting,readwrite_splitting">
+    <test-case sql="INSERT INTO t_order (order_id, user_id, status, merchant_id, remark, creation_date) VALUES (?, ?, ?, 1, 'test', '2017-08-08')" db-types="MySQL,PostgreSQL,openGauss" scenario-types="db,tbl,dbtbl_with_readwrite_splitting,readwrite_splitting">
+        <assertion parameters="1:int, 1:int, insert:String" expected-data-file="insert_for_order_1.xml" />
+        <assertion parameters="2:int, 2:int, insert:String" expected-data-file="insert_for_order_2.xml" />
+        <assertion parameters="3:int, 3:int, insert:String" expected-data-file="insert_for_order_3.xml" />
+        <assertion parameters="4:int, 4:int, insert:String" expected-data-file="insert_for_order_4.xml" />
+    </test-case>
+
+    <test-case sql="INSERT INTO t_order (order_id, user_id, status, merchant_id, remark, creation_date) VALUES (?, ?, ?, 1, 'test', '2017-08-08')" db-types="Firebird" scenario-types="db">
         <assertion parameters="1:int, 1:int, insert:String" expected-data-file="insert_for_order_1.xml" />
         <assertion parameters="2:int, 2:int, insert:String" expected-data-file="insert_for_order_2.xml" />
         <assertion parameters="3:int, 3:int, insert:String" expected-data-file="insert_for_order_3.xml" />
@@ -251,6 +258,17 @@
         <assertion parameters="1:int, 1:int" expected-data-file="insert_single_with_generate_key_column.xml" >
             <destroy-sql sql="DELETE FROM t_single WHERE id = 1" />
         </assertion>
+    </test-case>
+
+    <test-case sql="INSERT INTO t_octets (id, vo) VALUES (?, ?)" db-types="Firebird" scenario-types="db">
+        <assertion parameters="4:int, abcdefghij:varbinary" expected-data-file="insert_octets_varying_column_4.xml" />
+        <assertion parameters="5:int, null:varbinary" expected-data-file="insert_octets_varying_column_5.xml" />
+    </test-case>
+
+    <test-case sql="INSERT INTO t_octets (id, co) VALUES (?, ?)" db-types="Firebird" scenario-types="db">
+        <assertion parameters="4:int, wxyz:binary" expected-data-file="insert_octets_text_column_4.xml" />
+        <assertion parameters="5:int, k:binary" expected-data-file="insert_octets_text_column_5.xml" />
+        <assertion parameters="6:int, null:binary" expected-data-file="insert_octets_text_column_6.xml" />
     </test-case>
 
     <test-case sql="INSERT INTO t_user (user_id, user_name, password, email, telephone, creation_date) VALUES (?, ?, '123456', 'tomas@gmail.com', '12341234123', '2018-08-08'), (?, ?, '23456', 'mike@qq.com', '23452345456', '2019-08-08')" db-types="Hive" scenario-types="encrypt" skip-batch="true">

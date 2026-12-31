@@ -20,6 +20,9 @@ package org.apache.shardingsphere.infra.config.rule.validator.constraint.spi.fix
 import java.util.Collection;
 import java.util.Collections;
 
+/**
+ * SPI type fixture.
+ */
 public final class SPITypeFixtureImpl implements SPITypeFixture {
     
     @Override

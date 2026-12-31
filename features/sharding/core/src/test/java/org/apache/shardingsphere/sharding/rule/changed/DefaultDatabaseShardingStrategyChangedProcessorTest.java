@@ -44,16 +44,16 @@ import static org.mockito.Mockito.when;
 class DefaultDatabaseShardingStrategyChangedProcessorTest {
     
     @SuppressWarnings("unchecked")
-    private final RuleItemConfigurationChangedProcessor<ShardingRuleConfiguration, ShardingStrategyConfiguration> processor = TypedSPILoader.getService(
-            RuleItemConfigurationChangedProcessor.class, new RuleChangedItemType("sharding", "default_database_strategy"));
+    private final RuleItemConfigurationChangedProcessor<ShardingRuleConfiguration, ShardingStrategyConfiguration> processor = TypedSPILoader.getService(RuleItemConfigurationChangedProcessor.class,
+            new RuleChangedItemType("sharding", "default_database_strategy"));
     
     @Test
     void assertSwapRuleItemConfiguration() {
-        ShardingStrategyConfiguration actual = processor.swapRuleItemConfiguration(null, createYAMLContent());
+        ShardingStrategyConfiguration actual = processor.swapRuleItemConfiguration(null, createYamlContent());
         assertThat(actual, deepEqual(new NoneShardingStrategyConfiguration()));
     }
     
-    private String createYAMLContent() {
+    private String createYamlContent() {
         YamlShardingStrategyConfiguration yamlConfig = new YamlShardingStrategyConfiguration();
         yamlConfig.setNone(new YamlNoneShardingStrategyConfiguration());
         return YamlEngine.marshal(yamlConfig);

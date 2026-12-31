@@ -26,6 +26,9 @@ import org.mockito.Answers;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.withSettings;
 
+/**
+ * Privilege provider fixture.
+ */
 public final class PrivilegeProviderFixture implements PrivilegeProvider {
     
     @Override

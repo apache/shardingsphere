@@ -25,6 +25,9 @@ import org.apache.shardingsphere.infra.rule.builder.database.DatabaseRuleBuilder
 
 import java.util.Collection;
 
+/**
+ * Mode rule builder fixture.
+ */
 public final class ModeRuleBuilderFixture implements DatabaseRuleBuilder<ModeRuleConfigurationFixture> {
     
     @Override

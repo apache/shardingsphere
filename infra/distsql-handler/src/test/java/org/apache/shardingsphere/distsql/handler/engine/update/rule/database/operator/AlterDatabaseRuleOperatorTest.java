@@ -87,7 +87,6 @@ class AlterDatabaseRuleOperatorTest {
         when(database.decorateRuleConfiguration(toBeAlteredRuleConfig)).thenReturn(decoratedRuleConfig);
         when(executor.buildToBeDroppedRuleConfiguration(toBeAlteredRuleConfig)).thenReturn(toBeDroppedRuleConfig);
         when((TypedSPI) TypedSPILoader.getService(DatabaseRuleConfigurationEmptyChecker.class, TestDatabaseRuleConfiguration.class)).thenReturn(emptyChecker);
-        when(emptyChecker.isEmpty(toBeDroppedRuleConfig)).thenReturn(false);
         RuleConfiguration currentRuleConfig = mock(RuleConfiguration.class);
         ruleOperator.operate(sqlStatement, database, currentRuleConfig);
         InOrder actual = inOrder(metaDataManagerPersistService);

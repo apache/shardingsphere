@@ -94,8 +94,7 @@ class HiveMetaDataLoaderTest {
     void assertLoadWithInformationSchemaAndFilter() throws SQLException {
         PreparedStatement columnMetaDataStatement = mock(PreparedStatement.class);
         PreparedStatement viewMetaDataStatement = mock(PreparedStatement.class);
-        DataSource dataSource = mockDataSource(mockInformationSchemaConnection(true),
-                mockColumnMetaDataConnectionWithInformationSchemaAndFilter(columnMetaDataStatement, viewMetaDataStatement));
+        DataSource dataSource = mockDataSource(mockInformationSchemaConnection(true), mockColumnMetaDataConnectionWithInformationSchemaAndFilter(columnMetaDataStatement, viewMetaDataStatement));
         Collection<SchemaMetaData> actualSchemas = loader.load(new MetaDataLoaderMaterial(Collections.singleton("target_table"), "ds_0", dataSource, databaseType, "def_schema"));
         SchemaMetaData actualSchema = actualSchemas.iterator().next();
         TableMetaData actualTable = actualSchema.getTables().iterator().next();
@@ -167,14 +166,14 @@ class HiveMetaDataLoaderTest {
         when(viewResultSet.next()).thenReturn(true, false);
         when(viewResultSet.getString("TABLE_NAME")).thenReturn("target_table");
         when(viewMetaDataStatement.executeQuery()).thenReturn(viewResultSet);
-        Connection connection = mock(Connection.class);
+        Connection result = mock(Connection.class);
         String sql = "SELECT TABLE_CATALOG,TABLE_NAME,COLUMN_NAME,DATA_TYPE,ORDINAL_POSITION,IS_NULLABLE FROM INFORMATION_SCHEMA.COLUMNS "
                 + "WHERE TABLE_CATALOG=? AND TABLE_SCHEMA=? AND UPPER(TABLE_NAME) IN ('TARGET_TABLE') ORDER BY ORDINAL_POSITION";
-        when(connection.prepareStatement(sql)).thenReturn(columnMetaDataStatement);
+        when(result.prepareStatement(sql)).thenReturn(columnMetaDataStatement);
         String viewSql = "SELECT TABLE_NAME FROM INFORMATION_SCHEMA.TABLES WHERE TABLE_CATALOG=? AND TABLE_SCHEMA=? AND TABLE_TYPE='VIEW' AND UPPER(TABLE_NAME) IN ('TARGET_TABLE')";
-        when(connection.prepareStatement(viewSql)).thenReturn(viewMetaDataStatement);
-        when(connection.getSchema()).thenReturn("foo_schema");
-        return connection;
+        when(result.prepareStatement(viewSql)).thenReturn(viewMetaDataStatement);
+        when(result.getSchema()).thenReturn("foo_schema");
+        return result;
     }
     
     private Connection mockColumnMetaDataConnectionWithInformationSchemaWithoutFilter() throws SQLException {

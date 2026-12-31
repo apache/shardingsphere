@@ -123,6 +123,11 @@ class PostgreSQLDatabaseGatewayE2EIT extends AbstractTransportParameterizedE2EIT
                 is(List.of("order_id", "status")));
     }
     
+    private Map<String, Object> findNested(final Map<String, Object> payload, final String collectionName, final String fieldName, final String expectedValue) {
+        return ((List<?>) payload.get(collectionName)).stream().map(each -> MCPInteractionPayloads.getRequiredObjectValue(each, collectionName))
+                .filter(each -> expectedValue.equals(each.get(fieldName))).findFirst().orElseThrow();
+    }
+    
     private void assertQueries(final MCPInteractionClient interactionClient) throws IOException, InterruptedException {
         Map<String, Object> query = interactionClient.call("database_gateway_execute_query",
                 Map.of("database", LOGICAL_DATABASE_NAME, "schema", "public", "sql", "SELECT status FROM public.orders WHERE order_id = 1", "max_rows", 1));
@@ -140,8 +145,7 @@ class PostgreSQLDatabaseGatewayE2EIT extends AbstractTransportParameterizedE2EIT
     
     private void assertTransactionRollback(final MCPInteractionClient interactionClient) throws IOException, InterruptedException {
         assertThat(interactionClient.call("database_gateway_execute_update", createExecuteUpdateArguments("public", "BEGIN")).get("summary"), is("Transaction started."));
-        interactionClient.call("database_gateway_execute_update",
-                createExecuteUpdateArguments("public", "UPDATE public.orders SET status = 'PENDING' WHERE order_id = 1"));
+        interactionClient.call("database_gateway_execute_update", createExecuteUpdateArguments("public", "UPDATE public.orders SET status = 'PENDING' WHERE order_id = 1"));
         assertThat(interactionClient.call("database_gateway_execute_update", createExecuteUpdateArguments("public", "ROLLBACK")).get("summary"), is("Transaction rolled back."));
         Map<String, Object> actual = interactionClient.call("database_gateway_execute_query",
                 Map.of("database", LOGICAL_DATABASE_NAME, "schema", "public", "sql", "SELECT status FROM public.orders WHERE order_id = 1", "max_rows", 1));
@@ -150,10 +154,5 @@ class PostgreSQLDatabaseGatewayE2EIT extends AbstractTransportParameterizedE2EIT
     
     private static Map<String, Object> createExecuteUpdateArguments(final String schema, final String sql) {
         return Map.of("database", LOGICAL_DATABASE_NAME, "schema", schema, "sql", sql, "execution_mode", "execute");
-    }
-    
-    private Map<String, Object> findNested(final Map<String, Object> payload, final String collectionName, final String fieldName, final String expectedValue) {
-        return ((List<?>) payload.get(collectionName)).stream().map(each -> MCPInteractionPayloads.getRequiredObjectValue(each, collectionName))
-                .filter(each -> expectedValue.equals(each.get(fieldName))).findFirst().orElseThrow();
     }
 }

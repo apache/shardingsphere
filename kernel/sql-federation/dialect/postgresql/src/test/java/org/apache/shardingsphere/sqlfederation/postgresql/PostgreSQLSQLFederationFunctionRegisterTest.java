@@ -48,18 +48,18 @@ class PostgreSQLSQLFederationFunctionRegisterTest {
         assertFunction(schemaPlus.getFunctions("pg_get_userbyid"), "pgGetUserById");
     }
     
-    @Test
-    void assertNoRegistrationWhenNotPgCatalog() {
-        SchemaPlus schemaPlus = Frameworks.createRootSchema(true);
-        register.registerFunction(schemaPlus, "public");
-        assertThat(schemaPlus.getFunctions("pg_table_is_visible").size(), is(0));
-        assertThat(schemaPlus.getFunctions("pg_get_userbyid").size(), is(0));
-    }
-    
     private void assertFunction(final Collection<Function> functions, final String expectedMethod) {
         assertThat(functions.size(), is(1));
         ScalarFunctionImpl actualFunction = (ScalarFunctionImpl) functions.iterator().next();
         assertTrue(PostgreSQLSystemFunction.class.isAssignableFrom(actualFunction.method.getDeclaringClass()));
         assertThat(actualFunction.method.getName(), is(expectedMethod));
+    }
+    
+    @Test
+    void assertNoRegistrationWhenNotPgCatalog() {
+        SchemaPlus schemaPlus = Frameworks.createRootSchema(true);
+        register.registerFunction(schemaPlus, "public");
+        assertTrue(schemaPlus.getFunctions("pg_table_is_visible").isEmpty());
+        assertTrue(schemaPlus.getFunctions("pg_get_userbyid").isEmpty());
     }
 }

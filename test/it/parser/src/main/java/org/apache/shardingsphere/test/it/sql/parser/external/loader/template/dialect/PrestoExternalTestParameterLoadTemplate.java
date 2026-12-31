@@ -35,14 +35,13 @@ public final class PrestoExternalTestParameterLoadTemplate implements ExternalTe
     private static final String REGEX = "\\$\\{mutableTables.hive.datatype}";
     
     @Override
-    public Collection<ExternalSQLTestParameter> load(final String sqlCaseFileName, final List<String> sqlCaseFileContent, final List<String> resultFileContent,
-                                                     final String databaseType, final String reportType) {
+    public Collection<ExternalSQLTestParameter> load(final String sqlCaseFileName, final List<String> sqlCaseFileContent, final List<String> resultFileContent, final String databaseType,
+                                                     final String reportType) {
         if (!sqlCaseFileName.toLowerCase().endsWith(".sql")) {
             return Collections.emptyList();
         }
         if (isSQLAndResultFile(sqlCaseFileContent)) {
-            return extractSQLsFromSQLAndResultFile(sqlCaseFileContent).stream().map(each -> new ExternalSQLTestParameter(sqlCaseFileName, databaseType, each, reportType))
-                    .collect(Collectors.toList());
+            return extractSQLsFromSQLAndResultFile(sqlCaseFileContent).stream().map(each -> new ExternalSQLTestParameter(sqlCaseFileName, databaseType, each, reportType)).collect(Collectors.toList());
         }
         return new OneCasePerFileExternalTestParameterLoadTemplate().load(sqlCaseFileName, sqlCaseFileContent, resultFileContent, databaseType, reportType);
     }

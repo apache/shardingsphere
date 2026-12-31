@@ -24,7 +24,10 @@ import java.util.Collections;
 import java.util.HashMap;
 import java.util.Map;
 
-public class XANarayanaExampleScenario implements TransactionExampleScenario {
+/**
+ * XA transaction example scenario using Narayana.
+ */
+public final class XANarayanaExampleScenario implements TransactionExampleScenario {
     
     @Override
     public Map<String, String> getJavaClassTemplateMap() {

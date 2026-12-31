@@ -36,6 +36,7 @@ import org.apache.shardingsphere.sqlfederation.compiler.sql.ast.converter.segmen
 import org.apache.shardingsphere.sqlfederation.compiler.sql.ast.converter.segment.where.WhereConverter;
 import org.apache.shardingsphere.sqlfederation.compiler.sql.ast.converter.statement.SQLStatementConverter;
 
+import javax.annotation.Nullable;
 import java.util.Optional;
 import java.util.stream.Collectors;
 
@@ -77,6 +78,7 @@ public final class UpdateStatementConverter implements SQLStatementConverter<Upd
         }
     }
     
+    @Nullable
     private SqlIdentifier convertTableAlias(final UpdateStatement updateStatement) {
         if (updateStatement.getTable().getAlias().isPresent()) {
             IdentifierValue aliasIdentifier = updateStatement.getTable().getAlias().get();

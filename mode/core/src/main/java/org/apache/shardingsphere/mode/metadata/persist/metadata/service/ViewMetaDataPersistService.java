@@ -53,8 +53,7 @@ public final class ViewMetaDataPersistService {
      * @return loaded views
      */
     public Collection<ShardingSphereView> load(final String databaseName, final String schemaName) {
-        return repository.getChildrenKeys(NodePathGenerator.toPath(new ViewMetaDataNodePath(databaseName, schemaName, null))).stream()
-                .map(each -> loadByPath(databaseName, schemaName, each))
+        return repository.getChildrenKeys(NodePathGenerator.toPath(new ViewMetaDataNodePath(databaseName, schemaName, null))).stream().map(each -> loadByPath(databaseName, schemaName, each))
                 .filter(Optional::isPresent).map(Optional::get).collect(Collectors.toList());
     }
     

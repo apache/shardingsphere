@@ -93,8 +93,8 @@ class JDBCBackendStatementTest {
         assertThat(actualWithGeneratedKeys, is(preparedStatementWithGeneratedKeys));
         verify(preparedStatementWithGeneratedKeys).setObject(1, typeUnspecifiedParam, Types.OTHER);
         verify(preparedStatementWithGeneratedKeys).setObject(2, "foo_param");
-        Statement actualWithoutGeneratedKeys = backendStatement.createStorageResource(
-                new ExecutionUnit("ds", new SQLUnit(sql, Collections.emptyList())), connection, 0, ConnectionMode.CONNECTION_STRICTLY, new StatementOption(false), databaseType);
+        Statement actualWithoutGeneratedKeys = backendStatement.createStorageResource(new ExecutionUnit("ds", new SQLUnit(sql, Collections.emptyList())), connection, 0,
+                ConnectionMode.CONNECTION_STRICTLY, new StatementOption(false), databaseType);
         assertThat(actualWithoutGeneratedKeys, is(preparedStatement));
     }
     
@@ -110,10 +110,10 @@ class JDBCBackendStatementTest {
         String sql = "SELECT * FROM foo WHERE id = ?";
         when(connection.prepareStatement(sql)).thenReturn(preparedStatement);
         StatementOption statementOption = new StatementOption(false);
-        backendStatement.createStorageResource(
-                new ExecutionUnit("ds", new SQLUnit(sql, Collections.singletonList(1))), connection, 0, ConnectionMode.CONNECTION_STRICTLY, statementOption, databaseType);
-        backendStatement.createStorageResource(
-                new ExecutionUnit("ds", new SQLUnit(sql, Collections.singletonList(2))), connection, 0, ConnectionMode.CONNECTION_STRICTLY, statementOption, databaseType);
+        backendStatement.createStorageResource(new ExecutionUnit("ds", new SQLUnit(sql, Collections.singletonList(1))), connection, 0, ConnectionMode.CONNECTION_STRICTLY, statementOption,
+                databaseType);
+        backendStatement.createStorageResource(new ExecutionUnit("ds", new SQLUnit(sql, Collections.singletonList(2))), connection, 0, ConnectionMode.CONNECTION_STRICTLY, statementOption,
+                databaseType);
         verify(connection).prepareStatement(sql);
         verify(preparedStatement, times(2)).clearParameters();
         verify(preparedStatement).setObject(1, 1);
@@ -130,10 +130,10 @@ class JDBCBackendStatementTest {
         String sql = "SELECT * FROM foo WHERE id = ?";
         when(connection.prepareStatement(sql)).thenReturn(preparedStatement);
         StatementOption statementOption = new StatementOption(false);
-        backendStatement.createStorageResource(
-                new ExecutionUnit("ds", new SQLUnit(sql, Collections.singletonList(1))), connection, 0, ConnectionMode.CONNECTION_STRICTLY, statementOption, databaseType);
-        backendStatement.createStorageResource(
-                new ExecutionUnit("ds", new SQLUnit(sql, Collections.singletonList(2))), connection, 0, ConnectionMode.CONNECTION_STRICTLY, statementOption, databaseType);
+        backendStatement.createStorageResource(new ExecutionUnit("ds", new SQLUnit(sql, Collections.singletonList(1))), connection, 0, ConnectionMode.CONNECTION_STRICTLY, statementOption,
+                databaseType);
+        backendStatement.createStorageResource(new ExecutionUnit("ds", new SQLUnit(sql, Collections.singletonList(2))), connection, 0, ConnectionMode.CONNECTION_STRICTLY, statementOption,
+                databaseType);
         verify(connection, times(2)).prepareStatement(sql);
     }
     
@@ -148,12 +148,11 @@ class JDBCBackendStatementTest {
         String sql = "SELECT * FROM foo WHERE id = ?";
         when(connection.prepareStatement(sql)).thenReturn(preparedStatement);
         StatementOption statementOption = new StatementOption(false);
-        when(connectionSession.getCurrentPreparedStatementCacheKey()).thenReturn(
-                Optional.of(new PreparedStatementCacheKey("statement-1")), Optional.of(new PreparedStatementCacheKey("statement-2")));
-        backendStatement.createStorageResource(
-                new ExecutionUnit("ds", new SQLUnit(sql, Collections.singletonList(1))), connection, 0, ConnectionMode.CONNECTION_STRICTLY, statementOption, databaseType);
-        backendStatement.createStorageResource(
-                new ExecutionUnit("ds", new SQLUnit(sql, Collections.singletonList(2))), connection, 0, ConnectionMode.CONNECTION_STRICTLY, statementOption, databaseType);
+        when(connectionSession.getCurrentPreparedStatementCacheKey()).thenReturn(Optional.of(new PreparedStatementCacheKey("statement-1")), Optional.of(new PreparedStatementCacheKey("statement-2")));
+        backendStatement.createStorageResource(new ExecutionUnit("ds", new SQLUnit(sql, Collections.singletonList(1))), connection, 0, ConnectionMode.CONNECTION_STRICTLY, statementOption,
+                databaseType);
+        backendStatement.createStorageResource(new ExecutionUnit("ds", new SQLUnit(sql, Collections.singletonList(2))), connection, 0, ConnectionMode.CONNECTION_STRICTLY, statementOption,
+                databaseType);
         verify(connection, times(2)).prepareStatement(sql);
     }
     
@@ -171,11 +170,11 @@ class JDBCBackendStatementTest {
         String sql = "SELECT * FROM foo WHERE id = ?";
         when(connection.prepareStatement(sql)).thenReturn(firstPreparedStatement, secondPreparedStatement);
         StatementOption statementOption = new StatementOption(false);
-        backendStatement.createStorageResource(
-                new ExecutionUnit("ds", new SQLUnit(sql, Collections.singletonList(1))), connection, 0, ConnectionMode.CONNECTION_STRICTLY, statementOption, databaseType);
+        backendStatement.createStorageResource(new ExecutionUnit("ds", new SQLUnit(sql, Collections.singletonList(1))), connection, 0, ConnectionMode.CONNECTION_STRICTLY, statementOption,
+                databaseType);
         cacheContext.invalidate(preparedStatementCacheKey);
-        backendStatement.createStorageResource(
-                new ExecutionUnit("ds", new SQLUnit(sql, Collections.singletonList(2))), connection, 0, ConnectionMode.CONNECTION_STRICTLY, statementOption, databaseType);
+        backendStatement.createStorageResource(new ExecutionUnit("ds", new SQLUnit(sql, Collections.singletonList(2))), connection, 0, ConnectionMode.CONNECTION_STRICTLY, statementOption,
+                databaseType);
         verify(connection, times(2)).prepareStatement(sql);
         verify(firstPreparedStatement).close();
     }

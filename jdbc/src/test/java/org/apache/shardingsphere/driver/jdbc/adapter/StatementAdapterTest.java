@@ -151,6 +151,30 @@ class StatementAdapterTest {
         assertThat(actual.getUpdateCount(), is(Integer.MAX_VALUE));
     }
     
+    private ShardingSphereStatement mockShardingSphereStatementWithNeedAccumulate(final Statement... statements) {
+        ShardingSphereConnection connection = mock(ShardingSphereConnection.class, RETURNS_DEEP_STUBS);
+        DataNodeRuleAttribute ruleAttribute = mock(DataNodeRuleAttribute.class);
+        when(ruleAttribute.isNeedAccumulate(any())).thenReturn(true);
+        when(connection.getContextManager().getMetaDataContexts().getMetaData().getDatabase("foo_db").getRuleMetaData().getAttributes(DataNodeRuleAttribute.class))
+                .thenReturn(Collections.singleton(ruleAttribute));
+        when(connection.getCurrentDatabaseName()).thenReturn("db");
+        DatabaseType databaseType = TypedSPILoader.getService(DatabaseType.class, "FIXTURE");
+        when(connection.getContextManager().getMetaDataContexts().getMetaData().getDatabase("db").getProtocolType()).thenReturn(databaseType);
+        when(connection.getContextManager().getMetaDataContexts().getMetaData().getGlobalRuleMetaData()).thenReturn(new RuleMetaData(Arrays.asList(
+                new SQLFederationRule(new DefaultSQLFederationRuleConfigurationBuilder().build(), Collections.emptyList()),
+                new SQLParserRule(new DefaultSQLParserRuleConfigurationBuilder().build()))));
+        when(connection.getContextManager().getMetaDataContexts().getMetaData().getProps()).thenReturn(new ConfigurationProperties(new Properties()));
+        ShardingSphereStatement result = new ShardingSphereStatement(connection);
+        result.getRoutedStatements().addAll(Arrays.asList(statements));
+        setExecutionContext(result);
+        return result;
+    }
+    
+    @SneakyThrows(ReflectiveOperationException.class)
+    private void setExecutionContext(final ShardingSphereStatement statement) {
+        Plugins.getMemberAccessor().set(ShardingSphereStatement.class.getDeclaredField("queryContext"), statement, mock(QueryContext.class));
+    }
+    
     @Test
     void assertGetWarnings() throws SQLException {
         try (ShardingSphereStatement actual = mockShardingSphereStatement()) {
@@ -226,6 +250,15 @@ class StatementAdapterTest {
     }
     
     @Test
+    void assertGetQueryTimeoutAfterSettingBeforeExecution() throws SQLException {
+        ShardingSphereStatement statement = mockShardingSphereStatement();
+        statement.setQueryTimeout(3);
+        assertThat(statement.getQueryTimeout(), is(3));
+        statement.setQueryTimeout(0);
+        assertThat(statement.getQueryTimeout(), is(0));
+    }
+    
+    @Test
     void assertGetQueryTimeoutWithRoutedStatements() throws SQLException {
         Statement statement = mock(Statement.class);
         when(statement.getQueryTimeout()).thenReturn(10);
@@ -239,6 +272,14 @@ class StatementAdapterTest {
         ShardingSphereStatement actual = mockShardingSphereStatement(statement);
         actual.setQueryTimeout(10);
         verify(statement).setQueryTimeout(10);
+    }
+    
+    @Test
+    void assertSetNegativeQueryTimeoutBeforeExecution() throws SQLException {
+        ShardingSphereStatement statement = mockShardingSphereStatement();
+        statement.setQueryTimeout(3);
+        assertThrows(SQLException.class, () -> statement.setQueryTimeout(-1));
+        assertThat(statement.getQueryTimeout(), is(3));
     }
     
     @Test
@@ -297,29 +338,5 @@ class StatementAdapterTest {
         ShardingSphereStatement result = new ShardingSphereStatement(connection);
         result.getRoutedStatements().addAll(Arrays.asList(statements));
         return result;
-    }
-    
-    private ShardingSphereStatement mockShardingSphereStatementWithNeedAccumulate(final Statement... statements) {
-        ShardingSphereConnection connection = mock(ShardingSphereConnection.class, RETURNS_DEEP_STUBS);
-        DataNodeRuleAttribute ruleAttribute = mock(DataNodeRuleAttribute.class);
-        when(ruleAttribute.isNeedAccumulate(any())).thenReturn(true);
-        when(connection.getContextManager().getMetaDataContexts().getMetaData().getDatabase("foo_db").getRuleMetaData().getAttributes(DataNodeRuleAttribute.class))
-                .thenReturn(Collections.singleton(ruleAttribute));
-        when(connection.getCurrentDatabaseName()).thenReturn("db");
-        DatabaseType databaseType = TypedSPILoader.getService(DatabaseType.class, "FIXTURE");
-        when(connection.getContextManager().getMetaDataContexts().getMetaData().getDatabase("db").getProtocolType()).thenReturn(databaseType);
-        when(connection.getContextManager().getMetaDataContexts().getMetaData().getGlobalRuleMetaData()).thenReturn(new RuleMetaData(Arrays.asList(
-                new SQLFederationRule(new DefaultSQLFederationRuleConfigurationBuilder().build(), Collections.emptyList()),
-                new SQLParserRule(new DefaultSQLParserRuleConfigurationBuilder().build()))));
-        when(connection.getContextManager().getMetaDataContexts().getMetaData().getProps()).thenReturn(new ConfigurationProperties(new Properties()));
-        ShardingSphereStatement result = new ShardingSphereStatement(connection);
-        result.getRoutedStatements().addAll(Arrays.asList(statements));
-        setExecutionContext(result);
-        return result;
-    }
-    
-    @SneakyThrows(ReflectiveOperationException.class)
-    private void setExecutionContext(final ShardingSphereStatement statement) {
-        Plugins.getMemberAccessor().set(ShardingSphereStatement.class.getDeclaredField("queryContext"), statement, mock(QueryContext.class));
     }
 }

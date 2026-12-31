@@ -155,6 +155,18 @@ public final class ReadwriteSplittingRuleWorkflowRequest extends WorkflowRequest
         return result;
     }
     
+    private static ReadwriteSplittingRuleWorkflowRequest copyPreviousRequest(final WorkflowRequest previousRequest) {
+        if (null == previousRequest) {
+            return new ReadwriteSplittingRuleWorkflowRequest();
+        }
+        if (previousRequest instanceof ReadwriteSplittingRuleWorkflowRequest request) {
+            return request.copy();
+        }
+        ReadwriteSplittingRuleWorkflowRequest result = new ReadwriteSplittingRuleWorkflowRequest();
+        copyFieldsTo(previousRequest, result);
+        return result;
+    }
+    
     private void overlayFeatureFieldsTo(final ReadwriteSplittingRuleWorkflowRequest target) {
         if (!ruleName.isEmpty()) {
             target.setRuleName(ruleName);
@@ -173,17 +185,5 @@ public final class ReadwriteSplittingRuleWorkflowRequest extends WorkflowRequest
             target.setLoadBalancerType(loadBalancerType);
         }
         target.loadBalancerProperties.putAll(loadBalancerProperties);
-    }
-    
-    private static ReadwriteSplittingRuleWorkflowRequest copyPreviousRequest(final WorkflowRequest previousRequest) {
-        if (null == previousRequest) {
-            return new ReadwriteSplittingRuleWorkflowRequest();
-        }
-        if (previousRequest instanceof ReadwriteSplittingRuleWorkflowRequest request) {
-            return request.copy();
-        }
-        ReadwriteSplittingRuleWorkflowRequest result = new ReadwriteSplittingRuleWorkflowRequest();
-        copyFieldsTo(previousRequest, result);
-        return result;
     }
 }

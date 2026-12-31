@@ -31,6 +31,7 @@ import org.apache.calcite.sql.SqlWindow;
 import org.apache.calcite.sql.fun.SqlStdOperatorTable;
 import org.apache.calcite.sql.parser.SqlParserPos;
 import org.apache.calcite.sql.validate.SqlNameMatchers;
+import org.apache.shardingsphere.infra.annotation.HighFrequencyInvocation;
 import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.expr.ExpressionSegment;
 import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.expr.FunctionSegment;
 import org.apache.shardingsphere.sqlfederation.compiler.sql.ast.converter.segment.expression.ExpressionConverter;
@@ -54,32 +55,29 @@ public final class FunctionConverter {
      * @param segment function segment
      * @return SQL node
      */
+    @HighFrequencyInvocation
     public static SqlNode convert(final FunctionSegment segment) {
-        SqlIdentifier functionName = new SqlIdentifier(getQualifiedFunctionNames(segment), SqlParserPos.ZERO);
+        SqlIdentifier result = new SqlIdentifier(getQualifiedFunctionNames(segment), SqlParserPos.ZERO);
         // TODO optimize SQL parse logic for select current_user
-        if ("CURRENT_USER".equalsIgnoreCase(functionName.getSimple())) {
-            return functionName;
+        if ("CURRENT_USER".equalsIgnoreCase(result.getSimple())) {
+            return result;
         }
-        if ("TRIM".equalsIgnoreCase(functionName.getSimple())) {
+        if ("TRIM".equalsIgnoreCase(result.getSimple())) {
             return TrimFunctionConverter.convert(segment);
         }
-        if ("OVER".equalsIgnoreCase(functionName.getSimple())) {
+        if ("OVER".equalsIgnoreCase(result.getSimple())) {
             return WindowFunctionConverter.convert(segment);
         }
         if (isSystemDateTimeFunctionWithoutParentheses(segment)) {
-            return functionName;
+            return result;
         }
-        List<SqlOperator> functions = new LinkedList<>();
-        SqlStdOperatorTable.instance().lookupOperatorOverloads(functionName, null, SqlSyntax.FUNCTION, functions, SqlNameMatchers.withCaseSensitive(false));
-        if (!functions.isEmpty() && segment.getWindow().isPresent()) {
-            SqlBasicCall functionCall = new SqlBasicCall(functions.iterator().next(), getFunctionParameters(segment.getParameters()), SqlParserPos.ZERO);
-            SqlWindow sqlWindow = WindowConverter.convertWindowItem(segment.getWindow().get());
-            return new SqlBasicCall(SqlStdOperatorTable.OVER, new SqlNode[]{functionCall, sqlWindow}, SqlParserPos.ZERO);
-        }
-        SqlOperator operator = functions.isEmpty()
-                ? new SqlUnresolvedFunction(functionName, null, null, null, null, SqlFunctionCategory.USER_DEFINED_FUNCTION)
-                : functions.iterator().next();
-        return new SqlBasicCall(operator, getFunctionParameters(segment.getParameters()), SqlParserPos.ZERO);
+        return createFunctionCall(segment, result);
+    }
+    
+    private static List<String> getQualifiedFunctionNames(final FunctionSegment segment) {
+        List<String> result = null == segment.getOwner() ? new LinkedList<>() : OwnerConverter.convert(segment.getOwner());
+        result.add(segment.getFunctionName());
+        return result;
     }
     
     private static boolean isSystemDateTimeFunctionWithoutParentheses(final FunctionSegment segment) {
@@ -88,9 +86,18 @@ public final class FunctionConverter {
                 && ("SYSDATE".equalsIgnoreCase(functionName) || "SYSTIMESTAMP".equalsIgnoreCase(functionName));
     }
     
-    private static List<String> getQualifiedFunctionNames(final FunctionSegment segment) {
-        List<String> result = null == segment.getOwner() ? new LinkedList<>() : OwnerConverter.convert(segment.getOwner());
-        result.add(segment.getFunctionName());
+    private static SqlNode createFunctionCall(final FunctionSegment segment, final SqlIdentifier functionName) {
+        List<SqlOperator> functions = new LinkedList<>();
+        SqlStdOperatorTable.instance().lookupOperatorOverloads(functionName, null, SqlSyntax.FUNCTION, functions, SqlNameMatchers.withCaseSensitive(false));
+        SqlOperator operator = functions.isEmpty() ? new SqlUnresolvedFunction(functionName, null, null, null, null, SqlFunctionCategory.USER_DEFINED_FUNCTION) : functions.iterator().next();
+        SqlNode result = new SqlBasicCall(operator, getFunctionParameters(segment.getParameters()), SqlParserPos.ZERO);
+        if (segment.isIgnoreNulls()) {
+            result = new SqlBasicCall(SqlStdOperatorTable.IGNORE_NULLS, new SqlNode[]{result}, SqlParserPos.ZERO);
+        }
+        if (!functions.isEmpty() && segment.getWindow().isPresent()) {
+            SqlWindow sqlWindow = WindowConverter.convertWindowItem(segment.getWindow().get());
+            return new SqlBasicCall(SqlStdOperatorTable.OVER, new SqlNode[]{result, sqlWindow}, SqlParserPos.ZERO);
+        }
         return result;
     }
     

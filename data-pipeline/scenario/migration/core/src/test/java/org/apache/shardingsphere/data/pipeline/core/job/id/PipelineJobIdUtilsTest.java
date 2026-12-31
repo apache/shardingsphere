@@ -46,7 +46,7 @@ class PipelineJobIdUtilsTest {
     }
     
     @Test
-    void assertParseContextKeyWithJDBCInstanceType() {
+    void assertParseContextKeyWithJdbcInstanceType() {
         PipelineContextKey contextKey = new PipelineContextKey("foo_db", InstanceType.JDBC);
         String jobId = PipelineJobIdUtils.marshal(new MigrationJobId(contextKey, Collections.singletonList("foo_tbl:foo_ds.foo_tbl_0,foo_ds.foo_tbl_1")));
         assertThat(PipelineJobIdUtils.parseContextKey(jobId).getDatabaseName(), is("foo_db"));

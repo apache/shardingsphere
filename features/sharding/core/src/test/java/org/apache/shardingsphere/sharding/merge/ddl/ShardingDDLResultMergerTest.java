@@ -90,9 +90,7 @@ class ShardingDDLResultMergerTest {
         when(database.findDefaultSchema()).thenReturn(Optional.of(schema));
         CursorHeldSQLStatementContext sqlStatementContext = createCursorHeldSQLStatementContext(database);
         when(sqlStatementContext.getTablesContext().getSchemaName()).thenReturn(Optional.empty());
-        try (
-                MockedConstruction<FetchStreamMergedResult> ignored = mockConstruction(FetchStreamMergedResult.class,
-                        (mock, context) -> assertThat(context.arguments().get(2), is(schema)))) {
+        try (MockedConstruction<FetchStreamMergedResult> ignored = mockConstruction(FetchStreamMergedResult.class, (mock, context) -> assertThat(context.arguments().get(2), is(schema)))) {
             assertThat(merger.merge(createQueryResults(), sqlStatementContext, database, mock()), isA(FetchStreamMergedResult.class));
         }
     }
@@ -106,8 +104,8 @@ class ShardingDDLResultMergerTest {
     private CursorStatementContext createCursorStatementContext(final ShardingSphereDatabase database) {
         CursorStatementContext result = mock(CursorStatementContext.class, RETURNS_DEEP_STUBS);
         SelectStatement selectStatement = createSelectStatement();
-        SelectStatementContext selectStatementContext = new SelectStatementContext(
-                selectStatement, new ShardingSphereMetaData(Collections.singleton(database), mock(), mock(), mock()), "foo_db", Collections.emptyList());
+        SelectStatementContext selectStatementContext = new SelectStatementContext(selectStatement, new ShardingSphereMetaData(Collections.singleton(database), mock(), mock(), mock()), "foo_db",
+                Collections.emptyList());
         when(result.getSelectStatementContext()).thenReturn(selectStatementContext);
         when(result.getSqlStatement().getSelect()).thenReturn(selectStatement);
         return result;

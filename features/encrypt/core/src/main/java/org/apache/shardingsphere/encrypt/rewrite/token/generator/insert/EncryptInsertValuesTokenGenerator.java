@@ -143,8 +143,8 @@ public final class EncryptInsertValuesTokenGenerator implements OptionalSQLToken
         return result;
     }
     
-    private Collection<EncryptInsertColumnToken> encryptToken(final String schemaName, final EncryptTable encryptTable,
-                                                              final InsertStatementContext insertStatementContext, final InsertValueContext insertValueContext) {
+    private Collection<EncryptInsertColumnToken> encryptToken(final String schemaName, final EncryptTable encryptTable, final InsertStatementContext insertStatementContext,
+                                                              final InsertValueContext insertValueContext) {
         Collection<EncryptInsertColumnToken> result = new LinkedList<>();
         String tableName = encryptTable.getTable();
         Optional<SQLToken> useDefaultInsertColumnsToken = findPreviousSQLToken(UseDefaultInsertColumnsToken.class);
@@ -171,20 +171,18 @@ public final class EncryptInsertValuesTokenGenerator implements OptionalSQLToken
         return result;
     }
     
-    private void applyInsertColumnTokens(final InsertValue insertValueToken, final Collection<EncryptInsertColumnToken> insertColumnTokens) {
-        for (EncryptInsertColumnToken each : insertColumnTokens) {
-            if (each instanceof Substitutable) {
-                insertValueToken.putSubstitutedSQLToken(each.getColumnIndex(), each);
-                continue;
-            }
-            if (each instanceof Attachable) {
-                insertValueToken.addAddedSQLToken(each.getColumnIndex(), each);
+    private int getParameterIndexCount(final Collection<ExpressionSegment> expressionSegments) {
+        int result = 0;
+        for (ExpressionSegment each : expressionSegments) {
+            if (each instanceof ParameterMarkerExpressionSegment) {
+                result++;
             }
         }
+        return result;
     }
     
-    private Optional<EncryptInsertColumnToken> generateCipherColumnToken(final String schemaName, final String tableName, final EncryptColumn encryptColumn,
-                                                                         final ExpressionSegment valueExpression, final int columnIndex, final Object originalValue) {
+    private Optional<EncryptInsertColumnToken> generateCipherColumnToken(final String schemaName, final String tableName, final EncryptColumn encryptColumn, final ExpressionSegment valueExpression,
+                                                                         final int columnIndex, final Object originalValue) {
         if (isDefaultExpression(valueExpression)) {
             return Optional.of(new EncryptInsertSubstitutableColumnToken(columnIndex, createDefaultExpression(valueExpression)));
         }
@@ -197,43 +195,6 @@ public final class EncryptInsertValuesTokenGenerator implements OptionalSQLToken
             return Optional.of(new EncryptInsertSubstitutableColumnToken(columnIndex, createColumnSegment((ColumnSegment) valueExpression, encryptColumn.getCipher().getName())));
         }
         return Optional.empty();
-    }
-    
-    private Optional<String> getOriginalSQLExpressionText(final ExpressionSegment valueExpression) {
-        if (null == sqlRewriteContext || valueExpression.getStartIndex() < 0 || valueExpression.getStopIndex() >= sqlRewriteContext.getSql().length()) {
-            return Optional.empty();
-        }
-        return Optional.of(sqlRewriteContext.getSql().substring(valueExpression.getStartIndex(), valueExpression.getStopIndex() + 1));
-    }
-    
-    private Optional<EncryptInsertColumnToken> addAssistedQueryColumn(final String schemaName, final String tableName, final EncryptColumn encryptColumn,
-                                                                      final ExpressionSegment valueExpression, final int columnIndex, final Object originalValue, final int parameterIndexCount) {
-        Optional<AssistedQueryColumnItem> assistedQueryColumnItem = encryptColumn.getAssistedQuery();
-        Preconditions.checkState(assistedQueryColumnItem.isPresent());
-        Object derivedValue = assistedQueryColumnItem.get().encrypt(database.getName(), schemaName, tableName, encryptColumn.getName(), originalValue);
-        return addDerivedColumn(valueExpression, columnIndex, derivedValue, assistedQueryColumnItem.get().getName(), parameterIndexCount);
-    }
-    
-    private Optional<EncryptInsertColumnToken> addLikeQueryColumn(final String schemaName, final String tableName, final EncryptColumn encryptColumn,
-                                                                  final ExpressionSegment valueExpression, final int columnIndex, final Object originalValue, final int parameterIndexCount) {
-        Optional<LikeQueryColumnItem> likeQueryColumnItem = encryptColumn.getLikeQuery();
-        Preconditions.checkState(likeQueryColumnItem.isPresent());
-        Object derivedValue = likeQueryColumnItem.get().encrypt(database.getName(), schemaName, tableName, encryptColumn.getName(), originalValue);
-        return addDerivedColumn(valueExpression, columnIndex, derivedValue, likeQueryColumnItem.get().getName(), parameterIndexCount);
-    }
-    
-    private Optional<EncryptInsertColumnToken> addDerivedColumn(final ExpressionSegment valueExpression, final int columnIndex, final Object derivedValue,
-                                                                final String derivedColumnName, final int parameterIndexCount) {
-        if (valueExpression instanceof LiteralExpressionSegment) {
-            return Optional.of(new EncryptInsertAttachableColumnToken(columnIndex, new LiteralExpressionSegment(0, 0, derivedValue)));
-        }
-        if (valueExpression instanceof ParameterMarkerExpressionSegment) {
-            return Optional.of(new EncryptInsertAttachableColumnToken(columnIndex, new ParameterMarkerExpressionSegment(0, 0, parameterIndexCount)));
-        }
-        if (valueExpression instanceof ColumnSegment) {
-            return Optional.of(new EncryptInsertAttachableColumnToken(columnIndex, createColumnSegment((ColumnSegment) valueExpression, derivedColumnName)));
-        }
-        return Optional.of(new EncryptInsertAttachableColumnToken(columnIndex, valueExpression));
     }
     
     private boolean isDefaultExpression(final ExpressionSegment valueExpression) {
@@ -268,17 +229,56 @@ public final class EncryptInsertValuesTokenGenerator implements OptionalSQLToken
         if (getTemporalLiteralValue(valueExpression.getText()).isPresent()) {
             return Optional.of(valueExpression.getText());
         }
-        return getOriginalSQLExpressionText(valueExpression).filter(optional -> getTemporalLiteralValue(optional).isPresent());
+        return getOriginalSQLExpressionText(valueExpression).filter(expressionText -> getTemporalLiteralValue(expressionText).isPresent());
     }
     
-    private int getParameterIndexCount(final Collection<ExpressionSegment> expressionSegments) {
-        int result = 0;
-        for (ExpressionSegment each : expressionSegments) {
-            if (each instanceof ParameterMarkerExpressionSegment) {
-                result++;
+    private Optional<String> getOriginalSQLExpressionText(final ExpressionSegment valueExpression) {
+        if (null == sqlRewriteContext || valueExpression.getStartIndex() < 0 || valueExpression.getStopIndex() >= sqlRewriteContext.getSql().length()) {
+            return Optional.empty();
+        }
+        return Optional.of(sqlRewriteContext.getSql().substring(valueExpression.getStartIndex(), valueExpression.getStopIndex() + 1));
+    }
+    
+    private Optional<EncryptInsertColumnToken> addAssistedQueryColumn(final String schemaName, final String tableName, final EncryptColumn encryptColumn, final ExpressionSegment valueExpression,
+                                                                      final int columnIndex, final Object originalValue, final int parameterIndexCount) {
+        Optional<AssistedQueryColumnItem> assistedQueryColumnItem = encryptColumn.getAssistedQuery();
+        Preconditions.checkState(assistedQueryColumnItem.isPresent());
+        Object derivedValue = assistedQueryColumnItem.get().encrypt(database.getName(), schemaName, tableName, encryptColumn.getName(), originalValue);
+        return addDerivedColumn(valueExpression, columnIndex, derivedValue, assistedQueryColumnItem.get().getName(), parameterIndexCount);
+    }
+    
+    private Optional<EncryptInsertColumnToken> addLikeQueryColumn(final String schemaName, final String tableName, final EncryptColumn encryptColumn, final ExpressionSegment valueExpression,
+                                                                  final int columnIndex, final Object originalValue, final int parameterIndexCount) {
+        Optional<LikeQueryColumnItem> likeQueryColumnItem = encryptColumn.getLikeQuery();
+        Preconditions.checkState(likeQueryColumnItem.isPresent());
+        Object derivedValue = likeQueryColumnItem.get().encrypt(database.getName(), schemaName, tableName, encryptColumn.getName(), originalValue);
+        return addDerivedColumn(valueExpression, columnIndex, derivedValue, likeQueryColumnItem.get().getName(), parameterIndexCount);
+    }
+    
+    private void applyInsertColumnTokens(final InsertValue insertValueToken, final Collection<EncryptInsertColumnToken> insertColumnTokens) {
+        for (EncryptInsertColumnToken each : insertColumnTokens) {
+            if (each instanceof Substitutable) {
+                insertValueToken.putSubstitutedSQLToken(each.getColumnIndex(), each);
+                continue;
+            }
+            if (each instanceof Attachable) {
+                insertValueToken.addAddedSQLToken(each.getColumnIndex(), each);
             }
         }
-        return result;
+    }
+    
+    private Optional<EncryptInsertColumnToken> addDerivedColumn(final ExpressionSegment valueExpression, final int columnIndex, final Object derivedValue, final String derivedColumnName,
+                                                                final int parameterIndexCount) {
+        if (valueExpression instanceof LiteralExpressionSegment) {
+            return Optional.of(new EncryptInsertAttachableColumnToken(columnIndex, new LiteralExpressionSegment(0, 0, derivedValue)));
+        }
+        if (valueExpression instanceof ParameterMarkerExpressionSegment) {
+            return Optional.of(new EncryptInsertAttachableColumnToken(columnIndex, new ParameterMarkerExpressionSegment(0, 0, parameterIndexCount)));
+        }
+        if (valueExpression instanceof ColumnSegment) {
+            return Optional.of(new EncryptInsertAttachableColumnToken(columnIndex, createColumnSegment((ColumnSegment) valueExpression, derivedColumnName)));
+        }
+        return Optional.of(new EncryptInsertAttachableColumnToken(columnIndex, valueExpression));
     }
     
     private ColumnSegment createColumnSegment(final ColumnSegment originalColumn, final String columnName) {

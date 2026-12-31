@@ -18,13 +18,16 @@
 package org.apache.shardingsphere.database.protocol.firebird.packet.command.query.batch;
 
 import io.netty.buffer.ByteBuf;
+import io.netty.buffer.ByteBufUtil;
 import lombok.Getter;
 import org.apache.shardingsphere.database.exception.firebird.exception.protocol.InvalidBatchHandleException;
 import org.apache.shardingsphere.database.protocol.firebird.packet.command.FirebirdCommandPacket;
 import org.apache.shardingsphere.database.protocol.firebird.packet.command.query.FirebirdBinaryColumnType;
 import org.apache.shardingsphere.database.protocol.firebird.packet.command.query.statement.execute.protocol.FirebirdBinaryProtocolValueFactory;
 import org.apache.shardingsphere.database.protocol.firebird.payload.FirebirdPacketPayload;
+import org.apache.shardingsphere.infra.annotation.HighFrequencyInvocation;
 import org.apache.shardingsphere.infra.exception.ShardingSpherePreconditions;
+import org.firebirdsql.gds.ISCConstants;
 
 import java.nio.charset.Charset;
 import java.util.ArrayList;
@@ -71,9 +74,9 @@ public final class FirebirdBatchMessageCommandPacket extends FirebirdCommandPack
         int startReaderIndex = payload.getByteBuf().readerIndex();
         payload.skipReserved(4);
         int statementHandle = payload.readInt4();
-        FirebirdBatchStatement batchStatement = FirebirdBatchRegistry.getInstance().getBatchStatement(connectionId, statementHandle);
-        ShardingSpherePreconditions.checkNotNull(batchStatement, () -> new InvalidBatchHandleException(statementHandle));
-        return parseBatchMessages(payload, startReaderIndex, payload.readInt4Unsigned(), batchStatement.getColumnDescriptors());
+        List<FirebirdBatchColumnDescriptor> messageFormat = FirebirdBatchRegistry.getInstance().getMessageFormat(connectionId, statementHandle);
+        ShardingSpherePreconditions.checkNotNull(messageFormat, () -> new InvalidBatchHandleException(statementHandle));
+        return parseBatchMessages(payload, startReaderIndex, payload.readInt4Unsigned(), messageFormat);
     }
     
     /**
@@ -98,7 +101,7 @@ public final class FirebirdBatchMessageCommandPacket extends FirebirdCommandPack
             try {
                 parseSingleMessage(payload, columnDescriptors);
                 // CHECKSTYLE:OFF
-            } catch (final IndexOutOfBoundsException ex) {
+            } catch (final IndexOutOfBoundsException ignored) {
                 // CHECKSTYLE:ON
                 payload.getByteBuf().readerIndex(messageStartIndex);
                 return -1;
@@ -147,13 +150,21 @@ public final class FirebirdBatchMessageCommandPacket extends FirebirdCommandPack
         return result;
     }
     
+    @HighFrequencyInvocation
     private static Object readValue(final FirebirdPacketPayload payload, final FirebirdBatchColumnDescriptor descriptor) {
         if (FirebirdBinaryColumnType.TEXT == descriptor.getType() || FirebirdBinaryColumnType.LEGACY_TEXT == descriptor.getType()) {
-            String result = payload.readBytes(descriptor.getLength()).toString(payload.getCharset());
+            ByteBuf value = payload.readBytes(descriptor.getLength());
             payload.skipPadding(descriptor.getLength());
-            return result;
+            return isOctetsColumn(descriptor) ? ByteBufUtil.getBytes(value) : value.toString(payload.getCharset());
+        }
+        if (FirebirdBinaryColumnType.VARYING == descriptor.getType() && isOctetsColumn(descriptor)) {
+            return ByteBufUtil.getBytes(payload.readBuffer());
         }
         return FirebirdBinaryProtocolValueFactory.getBinaryProtocolValue(descriptor.getType()).read(payload);
+    }
+    
+    private static boolean isOctetsColumn(final FirebirdBatchColumnDescriptor descriptor) {
+        return ISCConstants.CS_BINARY == descriptor.getScale();
     }
     
     @Override

@@ -23,6 +23,7 @@ import lombok.RequiredArgsConstructor;
 import java.nio.file.InvalidPathException;
 import java.nio.file.Paths;
 import java.util.Arrays;
+import java.util.Collection;
 import java.util.Collections;
 import java.util.List;
 import java.util.Optional;
@@ -102,7 +103,7 @@ public final class BootstrapArguments {
         if (args.length < 3) {
             return Optional.empty();
         }
-        List<String> addresses = Arrays.asList(args[2].split(","));
+        Collection<String> addresses = Arrays.asList(args[2].split(","));
         return addresses.stream().filter(address -> !InetAddresses.isInetAddress(address)).filter(this::isValidPath).findFirst();
     }
     

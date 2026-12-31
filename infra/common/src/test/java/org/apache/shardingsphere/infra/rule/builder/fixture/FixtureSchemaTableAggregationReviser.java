@@ -23,6 +23,9 @@ import org.apache.shardingsphere.infra.metadata.database.schema.reviser.schema.S
 import java.util.Collection;
 import java.util.LinkedList;
 
+/**
+ * Schema table aggregation reviser fixture.
+ */
 public final class FixtureSchemaTableAggregationReviser implements SchemaTableAggregationReviser<FixtureGlobalRule> {
     
     private final Collection<TableMetaData> tables = new LinkedList<>();

@@ -24,7 +24,10 @@ import java.util.Collections;
 import java.util.HashMap;
 import java.util.Map;
 
-public class SeataExampleScenario implements TransactionExampleScenario {
+/**
+ * Seata transaction example scenario.
+ */
+public final class SeataExampleScenario implements TransactionExampleScenario {
     
     @Override
     public Map<String, String> getJavaClassTemplateMap() {

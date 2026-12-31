@@ -41,8 +41,8 @@ public final class FirebirdQueryHeaderBuilder implements QueryHeaderBuilder {
         int columnType = resultSetMetaData.getColumnType(columnIndex);
         String columnTypeName = resultSetMetaData.getColumnTypeName(columnIndex);
         int columnLength = resultSetMetaData.getColumnDisplaySize(columnIndex);
-        return new QueryHeader(UNUSED_STRING_FIELD, UNUSED_STRING_FIELD, columnLabel, UNUSED_STRING_FIELD, columnType, columnTypeName, columnLength,
-                UNUSED_INT_FIELD, UNUSED_BOOLEAN_FIELD, UNUSED_BOOLEAN_FIELD, UNUSED_BOOLEAN_FIELD, UNUSED_BOOLEAN_FIELD);
+        return new QueryHeader(UNUSED_STRING_FIELD, UNUSED_STRING_FIELD, columnLabel, UNUSED_STRING_FIELD, columnType, columnTypeName, columnLength, UNUSED_INT_FIELD, UNUSED_BOOLEAN_FIELD,
+                UNUSED_BOOLEAN_FIELD, UNUSED_BOOLEAN_FIELD, UNUSED_BOOLEAN_FIELD);
     }
     
     @Override

@@ -91,6 +91,28 @@ class ShadowTest {
         assertTrue(addressRepository.selectAll().isEmpty());
     }
     
+    private Collection<Long> insertData() throws SQLException {
+        Collection<Long> result = new ArrayList<>(10);
+        for (int i = 1; i <= 10; i++) {
+            Order order = new Order();
+            order.setUserId(i);
+            order.setOrderType(i % 2);
+            order.setAddressId(i);
+            order.setStatus("INSERT_TEST");
+            orderRepository.insert(order);
+            OrderItem orderItem = new OrderItem();
+            orderItem.setOrderId(order.getOrderId());
+            orderItem.setUserId(i);
+            orderItem.setPhone("13800000001");
+            orderItem.setStatus("INSERT_TEST");
+            orderItemRepository.insert(orderItem);
+            Address address = new Address((long) i, "address_test_" + i);
+            addressRepository.insert(address);
+            result.add(order.getOrderId());
+        }
+        return result;
+    }
+    
     private void assertInsertedData() throws SQLException {
         assertThat(selectAll(), is(Arrays.asList(
                 new Order(1L, 0, 2, 2L, "INSERT_TEST"),
@@ -114,30 +136,7 @@ class ShadowTest {
                 new OrderItem(8L, 4L, 8, "13800000001", "INSERT_TEST"),
                 new OrderItem(9L, 5L, 9, "13800000001", "INSERT_TEST"),
                 new OrderItem(10L, 5L, 10, "13800000001", "INSERT_TEST"))));
-        assertThat(addressRepository.selectAll(),
-                is(LongStream.range(1L, 11L).mapToObj(each -> new Address(each, "address_test_" + each)).collect(Collectors.toList())));
-    }
-    
-    private Collection<Long> insertData() throws SQLException {
-        Collection<Long> result = new ArrayList<>(10);
-        for (int i = 1; i <= 10; i++) {
-            Order order = new Order();
-            order.setUserId(i);
-            order.setOrderType(i % 2);
-            order.setAddressId(i);
-            order.setStatus("INSERT_TEST");
-            orderRepository.insert(order);
-            OrderItem orderItem = new OrderItem();
-            orderItem.setOrderId(order.getOrderId());
-            orderItem.setUserId(i);
-            orderItem.setPhone("13800000001");
-            orderItem.setStatus("INSERT_TEST");
-            orderItemRepository.insert(orderItem);
-            Address address = new Address((long) i, "address_test_" + i);
-            addressRepository.insert(address);
-            result.add(order.getOrderId());
-        }
-        return result;
+        assertThat(addressRepository.selectAll(), is(LongStream.range(1L, 11L).mapToObj(each -> new Address(each, "address_test_" + each)).collect(Collectors.toList())));
     }
     
     private void deleteData(final Collection<Long> orderIds) throws SQLException {

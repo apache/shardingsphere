@@ -183,9 +183,9 @@ public final class DataSourcePoolReflection {
         ConnectionProperties connectionProps = DatabaseTypedSPILoader.getService(ConnectionPropertiesParser.class, databaseType).parse(jdbcUrl.get(), null, null);
         Properties queryProps = connectionProps.getQueryProperties();
         Properties jdbcProps = jdbcConnectionProps.get();
-        Optional<DialectDefaultQueryPropertiesProvider> defaultQueryPropertiesProvider = DatabaseTypedSPILoader.findService(DialectDefaultQueryPropertiesProvider.class, databaseType);
-        if (defaultQueryPropertiesProvider.isPresent()) {
-            for (Entry<Object, Object> entry : defaultQueryPropertiesProvider.get().getDefaultQueryProperties().entrySet()) {
+        Optional<DialectDefaultQueryPropertiesProvider> defaultQueryPropsProvider = DatabaseTypedSPILoader.findService(DialectDefaultQueryPropertiesProvider.class, databaseType);
+        if (defaultQueryPropsProvider.isPresent()) {
+            for (Entry<Object, Object> entry : defaultQueryPropsProvider.get().getDefaultQueryProperties().entrySet()) {
                 String defaultPropertyKey = entry.getKey().toString();
                 String defaultPropertyValue = entry.getValue().toString();
                 if (!containsDefaultProperty(defaultPropertyKey, jdbcProps, queryProps)) {

@@ -97,7 +97,6 @@ class CharsetSetExecutorTest {
     void assertSetWhenProviderRejectsVariableValue() {
         CharsetVariableProvider provider = mock(CharsetVariableProvider.class);
         when(provider.getCharsetVariables()).thenReturn(Collections.singletonList("character_set_results"));
-        when(provider.shouldSet("CHARACTER_SET_RESULTS", "NULL")).thenReturn(false);
         when(DatabaseTypedSPILoader.findService(CharsetVariableProvider.class, databaseType)).thenReturn(Optional.of(provider));
         ConnectionSession connectionSession = mock(ConnectionSession.class);
         new CharsetSetExecutor(databaseType, connectionSession).set("CHARACTER_SET_RESULTS", "NULL");

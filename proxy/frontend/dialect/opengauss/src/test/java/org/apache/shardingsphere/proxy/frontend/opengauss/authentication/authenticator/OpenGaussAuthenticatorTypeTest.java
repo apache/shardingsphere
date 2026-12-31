@@ -51,7 +51,7 @@ class OpenGaussAuthenticatorTypeTest {
     private static final class TestCaseArgumentsProvider implements ArgumentsProvider {
         
         @Override
-        public Stream<? extends Arguments> provideArguments(final ParameterDeclarations parameters, final ExtensionContext context) {
+        public Stream<? extends Arguments> provideArguments(final ParameterDeclarations params, final ExtensionContext context) {
             return Stream.of(
                     Arguments.of("default", "", "scram-sha-256"),
                     Arguments.of("error", "error", "scram-sha-256"),

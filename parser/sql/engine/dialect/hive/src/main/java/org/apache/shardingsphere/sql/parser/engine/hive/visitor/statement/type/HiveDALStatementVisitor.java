@@ -75,6 +75,7 @@ import org.apache.shardingsphere.sql.parser.statement.mysql.dal.show.table.MySQL
 import org.apache.shardingsphere.sql.parser.statement.mysql.dal.show.table.MySQLShowTablesStatement;
 import org.apache.shardingsphere.sql.parser.statement.mysql.dal.table.MySQLOptimizeTableStatement;
 
+import javax.annotation.Nullable;
 import java.util.Collections;
 
 /**
@@ -178,6 +179,7 @@ public final class HiveDALStatementVisitor extends HiveStatementVisitor implemen
         return new MySQLShowIndexStatement(getDatabaseType(), (SimpleTableSegment) visit(ctx.tableName()), fromDatabase);
     }
     
+    @Nullable
     private FromDatabaseSegment createFromDatabaseSegment(final ShowFromContext showFromContext) {
         ASTNode showFromNode = visit(showFromContext);
         if (showFromNode instanceof DatabaseSegment) {

@@ -31,7 +31,7 @@ public final class EtcdModeConfigurationURLLoader implements ShardingSphereModeC
     
     @Override
     public ModeConfiguration load(final String serverLists, final Properties queryProps) {
-        ShardingSpherePreconditions.checkState(queryProps.containsKey("namespace"), () -> new RuntimeException("Missing required property 'namespace' for ETCD URL loader."));
+        ShardingSpherePreconditions.checkContainsKey(queryProps, "namespace", () -> new RuntimeException("Missing required property 'namespace' for ETCD URL loader."));
         return new ModeConfiguration("Cluster", new ClusterPersistRepositoryConfiguration("etcd", queryProps.getProperty("namespace"), serverLists, queryProps));
     }
     

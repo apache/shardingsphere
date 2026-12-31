@@ -153,8 +153,8 @@ class SelectStatementConverterTest {
         return createBaseSelect(databaseType, withWithSegment, distinct, null, null, null, null);
     }
     
-    private SelectStatement createBaseSelect(final DatabaseType databaseType, final boolean withWithSegment, final boolean distinct,
-                                             final CombineSegment combine, final LimitSegment limit, final OrderBySegment orderBy, final WindowSegment window) {
+    private SelectStatement createBaseSelect(final DatabaseType databaseType, final boolean withWithSegment, final boolean distinct, final CombineSegment combine, final LimitSegment limit,
+                                             final OrderBySegment orderBy, final WindowSegment window) {
         ProjectionsSegment projectionsSegment = createProjectionsSegment();
         projectionsSegment.setDistinctRow(distinct);
         SimpleTableSegment fromTable = new SimpleTableSegment(new TableNameSegment(0, 0, new IdentifierValue("t_select")));
