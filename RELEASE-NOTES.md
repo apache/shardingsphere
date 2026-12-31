@@ -83,6 +83,7 @@
 
 1. [MILESTONE](https://github.com/apache/shardingsphere/milestone/32)
 1. Firebird protocol, metadata and SQL parsing - [#40404](https://github.com/apache/shardingsphere/issues/40404) [#40408](https://github.com/apache/shardingsphere/issues/40408) [#40418](https://github.com/apache/shardingsphere/issues/40418) [#40254](https://github.com/apache/shardingsphere/issues/40254) [#40262](https://github.com/apache/shardingsphere/issues/40262) [#40355](https://github.com/apache/shardingsphere/issues/40355)
+1. Proxy: Describe and encode Firebird numeric and boolean literal columns with their type and scale - [#40273](https://github.com/apache/shardingsphere/issues/40273)
 1. SQL rewriting, binding and sharding column validation - [#40606](https://github.com/apache/shardingsphere/pull/40606) [#40332](https://github.com/apache/shardingsphere/issues/40332) [#39864](https://github.com/apache/shardingsphere/pull/39864)
 1. Data source configuration, connection errors and Oracle metadata - [#40199](https://github.com/apache/shardingsphere/pull/40199) [#40555](https://github.com/apache/shardingsphere/issues/40555) [#39104](https://github.com/apache/shardingsphere/pull/39104)
 

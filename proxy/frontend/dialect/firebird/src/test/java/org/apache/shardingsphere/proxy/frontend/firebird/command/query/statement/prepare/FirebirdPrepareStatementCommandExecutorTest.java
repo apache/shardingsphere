@@ -80,7 +80,9 @@ import org.mockito.quality.Strictness;
 import java.nio.charset.StandardCharsets;
 import java.sql.SQLException;
 import java.sql.Types;
+import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Collection;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
@@ -95,6 +97,8 @@ import static org.hamcrest.Matchers.isA;
 import static org.hamcrest.Matchers.sameInstance;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.mockito.ArgumentMatchers.anyInt;
+import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.spy;
@@ -394,6 +398,46 @@ class FirebirdPrepareStatementCommandExecutorTest {
         actualReturnPacket.getDescribeSelect().get(1).write(numberPayload);
         verify(numberPayload).writeBytes("CONSTANT".getBytes(StandardCharsets.UTF_8));
         verify(numberPayload).writeBytes("one".getBytes(StandardCharsets.UTF_8));
+    }
+    
+    @Test
+    void assertDescribeNumericAndBooleanLiterals() throws Exception {
+        when(packet.getSQL()).thenReturn("SELECT 1.5, 1.5e2, TRUE, FALSE FROM foo_tbl");
+        when(packet.nextItem()).thenReturn(true, true, true, true, true, true, true, true, false);
+        when(packet.getCurrentItem()).thenReturn(
+                FirebirdSQLInfoPacketType.STMT_TYPE,
+                FirebirdSQLInfoPacketType.SELECT,
+                FirebirdSQLInfoPacketType.TYPE,
+                FirebirdSQLInfoPacketType.TYPE,
+                FirebirdSQLInfoPacketType.SUB_TYPE,
+                FirebirdSQLInfoPacketType.SUB_TYPE,
+                FirebirdSQLInfoPacketType.SCALE,
+                FirebirdSQLInfoPacketType.SCALE,
+                FirebirdSQLInfoPacketType.LENGTH,
+                FirebirdSQLInfoPacketType.LENGTH,
+                FirebirdSQLInfoPacketType.DESCRIBE_END,
+                FirebirdSQLInfoPacketType.DESCRIBE_END);
+        FirebirdPrepareStatementReturnPacket actualReturnPacket = executeAndGetReturnPacket();
+        assertThat(actualReturnPacket.getDescribeSelect().size(), is(4));
+        assertLiteralDescription(actualReturnPacket.getDescribeSelect().get(0), FirebirdBinaryColumnType.NUMERIC.getValue() + 1, FirebirdBinaryColumnType.NUMERIC.getSubtype(), -1,
+                FirebirdBinaryColumnType.NUMERIC.getLength());
+        assertLiteralDescription(actualReturnPacket.getDescribeSelect().get(1), FirebirdBinaryColumnType.DOUBLE.getValue() + 1, FirebirdBinaryColumnType.DOUBLE.getSubtype(), 0,
+                FirebirdBinaryColumnType.DOUBLE.getLength());
+        assertLiteralDescription(actualReturnPacket.getDescribeSelect().get(2), FirebirdBinaryColumnType.BOOLEAN.getValue() + 1, FirebirdBinaryColumnType.BOOLEAN.getSubtype(), 0,
+                FirebirdBinaryColumnType.BOOLEAN.getLength());
+        assertLiteralDescription(actualReturnPacket.getDescribeSelect().get(3), FirebirdBinaryColumnType.BOOLEAN.getValue() + 1, FirebirdBinaryColumnType.BOOLEAN.getSubtype(), 0,
+                FirebirdBinaryColumnType.BOOLEAN.getLength());
+    }
+    
+    private void assertLiteralDescription(final FirebirdReturnColumnPacket column, final int expectedType, final int expectedSubType, final int expectedScale, final int expectedLength) {
+        FirebirdPacketPayload payload = mock(FirebirdPacketPayload.class);
+        Collection<Integer> actualValues = new ArrayList<>();
+        doAnswer(invocation -> {
+            actualValues.add(invocation.getArgument(0));
+            return null;
+        }).when(payload).writeInt4LE(anyInt());
+        column.write(payload);
+        assertThat(actualValues, is(Arrays.asList(expectedType, expectedSubType, expectedScale, expectedLength)));
     }
     
     @Test
