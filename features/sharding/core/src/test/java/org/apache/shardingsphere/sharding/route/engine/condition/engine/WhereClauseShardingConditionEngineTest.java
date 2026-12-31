@@ -17,6 +17,7 @@
 
 package org.apache.shardingsphere.sharding.route.engine.condition.engine;
 
+import org.apache.shardingsphere.infra.binder.context.segment.select.projection.Projection;
 import org.apache.shardingsphere.infra.binder.context.segment.table.TablesContext;
 import org.apache.shardingsphere.infra.binder.context.statement.type.dml.SelectStatementContext;
 import org.apache.shardingsphere.infra.metadata.database.ShardingSphereDatabase;
@@ -41,6 +42,8 @@ import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.expr.simp
 import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.expr.simple.ParameterMarkerExpressionSegment;
 import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.expr.subquery.SubquerySegment;
 import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.predicate.WhereSegment;
+import org.apache.shardingsphere.sql.parser.statement.core.segment.generic.bound.ColumnSegmentBoundInfo;
+import org.apache.shardingsphere.sql.parser.statement.core.segment.generic.table.SubqueryTableSegment;
 import org.apache.shardingsphere.sql.parser.statement.core.statement.type.dml.SelectStatement;
 import org.apache.shardingsphere.sql.parser.statement.core.value.identifier.IdentifierValue;
 import org.apache.shardingsphere.timeservice.core.rule.TimestampServiceRule;
@@ -49,6 +52,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.EnumSource;
 import org.junit.jupiter.params.provider.MethodSource;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
@@ -68,6 +72,7 @@ import static org.hamcrest.MatcherAssert.assertThat;
 import static org.hamcrest.Matchers.is;
 import static org.hamcrest.Matchers.isA;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.Mockito.RETURNS_DEEP_STUBS;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
@@ -226,22 +231,8 @@ class WhereClauseShardingConditionEngineTest {
     void assertCreateShardingConditionsForCombineBranchWithoutShardingCondition() {
         SelectStatementContext rightBranchContext = mockCombineBranchContext("bar_tbl");
         when(rule.getShardingLogicTableNames(Collections.singleton("bar_tbl"))).thenReturn(Collections.singleton("bar_tbl"));
-        mockCombineStatementContext(rightBranchContext);
+        mockCombineStatementContext(CombineType.UNION, rightBranchContext);
         assertTrue(shardingConditionEngine.createShardingConditions(sqlStatementContext, Collections.emptyList()).isEmpty());
-    }
-    
-    @Test
-    void assertCreateShardingConditionsForCombineBranchWithoutShardingTable() {
-        mockCombineStatementContext(mockCombineBranchContext("bar_single_tbl"));
-        assertThat(shardingConditionEngine.createShardingConditions(sqlStatementContext, Collections.emptyList()).size(), is(1));
-    }
-    
-    @Test
-    void assertCreateShardingConditionsForAllCombineBranchesWithShardingCondition() {
-        SelectStatementContext rightBranchContext = mock(SelectStatementContext.class);
-        when(rightBranchContext.getWhereSegments()).thenReturn(Collections.singleton(new WhereSegment(10, 10, createShardingPredicate(10, 2))));
-        mockCombineStatementContext(rightBranchContext);
-        assertThat(shardingConditionEngine.createShardingConditions(sqlStatementContext, Collections.emptyList()).size(), is(2));
     }
     
     private SelectStatementContext mockCombineBranchContext(final String tableName) {
@@ -252,26 +243,86 @@ class WhereClauseShardingConditionEngineTest {
         return result;
     }
     
-    private void mockCombineStatementContext(final SelectStatementContext rightBranchContext) {
+    private void mockCombineStatementContext(final CombineType combineType, final SelectStatementContext rightBranchContext) {
         SelectStatementContext leftBranchContext = mock(SelectStatementContext.class);
         when(leftBranchContext.getWhereSegments()).thenReturn(Collections.singleton(whereSegment));
         when(whereSegment.getExpr()).thenReturn(createShardingPredicate(0, 1));
         when(rule.findShardingColumn("foo_sharding_col", "")).thenReturn(Optional.of("foo_sharding_col"));
-        SelectStatement selectStatement = mock(SelectStatement.class);
-        SubquerySegment left = new SubquerySegment(0, 0, mock(SelectStatement.class), "");
-        SubquerySegment right = new SubquerySegment(10, 10, mock(SelectStatement.class), "");
-        when(selectStatement.getCombine()).thenReturn(Optional.of(new CombineSegment(0, 10, left, CombineType.UNION, right)));
-        Map<Integer, SelectStatementContext> subqueryContexts = new HashMap<>(2, 1F);
-        subqueryContexts.put(0, leftBranchContext);
-        subqueryContexts.put(10, rightBranchContext);
         when(sqlStatementContext.getWhereSegments()).thenReturn(Collections.emptyList());
-        when(sqlStatementContext.getSubqueryContexts()).thenReturn(subqueryContexts);
-        when(sqlStatementContext.isContainsCombine()).thenReturn(true);
-        when(sqlStatementContext.getSqlStatement()).thenReturn(selectStatement);
+        mockCombine(sqlStatementContext, combineType, leftBranchContext, rightBranchContext);
     }
     
     private BinaryOperationExpression createShardingPredicate(final int startIndex, final int shardingValue) {
         ColumnSegment column = new ColumnSegment(startIndex, startIndex, new IdentifierValue("foo_sharding_col"));
         return new BinaryOperationExpression(startIndex, startIndex, column, new LiteralExpressionSegment(startIndex, startIndex, shardingValue), "=", null);
+    }
+    
+    private void mockCombine(final SelectStatementContext combineContext, final CombineType combineType, final SelectStatementContext leftBranchContext,
+                             final SelectStatementContext rightBranchContext) {
+        SelectStatement selectStatement = mock(SelectStatement.class);
+        SubquerySegment left = new SubquerySegment(0, 0, mock(SelectStatement.class), "");
+        SubquerySegment right = new SubquerySegment(10, 10, mock(SelectStatement.class), "");
+        when(selectStatement.getCombine()).thenReturn(Optional.of(new CombineSegment(0, 10, left, combineType, right)));
+        Map<Integer, SelectStatementContext> subqueryContexts = new HashMap<>(2, 1F);
+        subqueryContexts.put(0, leftBranchContext);
+        subqueryContexts.put(10, rightBranchContext);
+        when(combineContext.getSubqueryContexts()).thenReturn(subqueryContexts);
+        when(combineContext.isContainsCombine()).thenReturn(true);
+        when(combineContext.getSqlStatement()).thenReturn(selectStatement);
+    }
+    
+    @Test
+    void assertCreateShardingConditionsForCombineBranchWithoutShardingTable() {
+        mockCombineStatementContext(CombineType.UNION, mockCombineBranchContext("bar_single_tbl"));
+        assertThat(shardingConditionEngine.createShardingConditions(sqlStatementContext, Collections.emptyList()).size(), is(1));
+    }
+    
+    @Test
+    void assertCreateShardingConditionsForAllCombineBranchesWithShardingCondition() {
+        SelectStatementContext rightBranchContext = mock(SelectStatementContext.class);
+        when(rightBranchContext.getWhereSegments()).thenReturn(Collections.singleton(new WhereSegment(10, 10, createShardingPredicate(10, 2))));
+        mockCombineStatementContext(CombineType.UNION, rightBranchContext);
+        assertThat(shardingConditionEngine.createShardingConditions(sqlStatementContext, Collections.emptyList()).size(), is(2));
+    }
+    
+    @ParameterizedTest(name = "{0}")
+    @EnumSource(value = CombineType.class, names = {"INTERSECT", "EXCEPT", "MINUS"})
+    void assertCreateShardingConditionsForCombineResultLimitedByLeftBranch(final CombineType combineType) {
+        mockCombineStatementContext(combineType, mock(SelectStatementContext.class));
+        assertThat(shardingConditionEngine.createShardingConditions(sqlStatementContext, Collections.emptyList()).size(), is(1));
+    }
+    
+    @Test
+    void assertCreateShardingConditionsForDerivedCombineWithOuterShardingCondition() {
+        mockDerivedCombineStatementContext(mock(SelectStatementContext.class), "foo_sharding_col");
+        assertThat(shardingConditionEngine.createShardingConditions(sqlStatementContext, Collections.emptyList()).size(), is(1));
+    }
+    
+    private void mockDerivedCombineStatementContext(final SelectStatementContext leftBranchContext, final String rightProjectionColumnName) {
+        when(whereSegment.getExpr()).thenReturn(createShardingPredicate(20, 1));
+        when(rule.findShardingColumn("foo_sharding_col", "")).thenReturn(Optional.of("foo_sharding_col"));
+        when(leftBranchContext.findColumnBoundInfo(1)).thenReturn(Optional.of(createColumnBoundInfo("foo_sharding_col")));
+        SelectStatementContext rightBranchContext = mock(SelectStatementContext.class);
+        when(rightBranchContext.findColumnBoundInfo(1)).thenReturn(Optional.of(createColumnBoundInfo(rightProjectionColumnName)));
+        SelectStatementContext combineContext = mock(SelectStatementContext.class, RETURNS_DEEP_STUBS);
+        mockCombine(combineContext, CombineType.UNION_ALL, leftBranchContext, rightBranchContext);
+        when(combineContext.getProjectionsContext().getExpandProjections()).thenReturn(Collections.singletonList(mock(Projection.class)));
+        when(combineContext.findColumnBoundInfo(1)).thenReturn(Optional.of(createColumnBoundInfo("foo_sharding_col")));
+        SelectStatement outerStatement = mock(SelectStatement.class);
+        when(outerStatement.getFrom()).thenReturn(Optional.of(new SubqueryTableSegment(0, 10, new SubquerySegment(0, 10, mock(SelectStatement.class), ""))));
+        when(sqlStatementContext.getSqlStatement()).thenReturn(outerStatement);
+        when(sqlStatementContext.getSubqueryContexts()).thenReturn(Collections.singletonMap(0, combineContext));
+    }
+    
+    private ColumnSegmentBoundInfo createColumnBoundInfo(final String columnName) {
+        return new ColumnSegmentBoundInfo(new IdentifierValue(columnName));
+    }
+    
+    @Test
+    void assertCreateShardingConditionsForDerivedCombineWithoutShardingColumnInBranch() {
+        SelectStatementContext leftBranchContext = mockCombineBranchContext("foo_tbl");
+        when(rule.getShardingLogicTableNames(Collections.singleton("foo_tbl"))).thenReturn(Collections.singleton("foo_tbl"));
+        mockDerivedCombineStatementContext(leftBranchContext, "bar_col");
+        assertTrue(shardingConditionEngine.createShardingConditions(sqlStatementContext, Collections.emptyList()).isEmpty());
     }
 }

@@ -41,8 +41,10 @@ import org.apache.shardingsphere.sharding.merge.dql.orderby.OrderByStreamMergedR
 import org.apache.shardingsphere.sharding.merge.dql.pagination.LimitDecoratorMergedResult;
 import org.apache.shardingsphere.sharding.merge.dql.pagination.TopAndRowNumberDecoratorMergedResult;
 import org.apache.shardingsphere.sql.parser.statement.core.enums.AggregationType;
+import org.apache.shardingsphere.sql.parser.statement.core.enums.CombineType;
 import org.apache.shardingsphere.sql.parser.statement.core.enums.OrderDirection;
 import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.column.ColumnSegment;
+import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.combine.CombineSegment;
 import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.expr.BinaryOperationExpression;
 import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.expr.simple.LiteralExpressionSegment;
 import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.expr.subquery.SubquerySegment;
@@ -418,6 +420,34 @@ class ShardingDQLResultMergerTest {
                                                      final List<Object> expectedValues) throws SQLException {
         ExpressionProjectionSegment projection = new ExpressionProjectionSegment(0, 0, "col1 + 1");
         assertThat(getMergedDistinctRowValues(databaseTypeName, projection, firstShardValues, secondShardValues), is(expectedValues));
+    }
+    
+    @Test
+    void assertMergeUnionRowsOnMultipleShards() throws SQLException {
+        assertThat(getMergedCombineValues(CombineType.UNION), is(Arrays.asList(7, 8)));
+    }
+    
+    private List<Object> getMergedCombineValues(final CombineType combineType) throws SQLException {
+        ProjectionsSegment projectionsSegment = new ProjectionsSegment(0, 0);
+        projectionsSegment.getProjections().add(new ColumnProjectionSegment(new ColumnSegment(0, 0, new IdentifierValue("col1"))));
+        SelectStatement branch = withProjections(buildSelectStatement(mysqlDatabaseType), projectionsSegment);
+        CombineSegment combine = new CombineSegment(0, 1, new SubquerySegment(0, 0, branch, ""), combineType, new SubquerySegment(1, 1, branch, ""));
+        SelectStatement selectStatement = SelectStatement.builder().databaseType(mysqlDatabaseType).projections(projectionsSegment).combine(combine).build();
+        ShardingSphereDatabase database = mock(ShardingSphereDatabase.class, RETURNS_DEEP_STUBS);
+        SelectStatementContext selectStatementContext = new SelectStatementContext(selectStatement, createShardingSphereMetaData(database), "foo_db", Collections.emptyList());
+        MergedResult mergedResult = new ShardingDQLResultMerger(mysqlDatabaseType).merge(
+                Arrays.asList(createSingleColumnQueryResult(Collections.singleton(7)), createSingleColumnQueryResult(Arrays.asList(7, 8))),
+                selectStatementContext, createDatabase(), mock(ConnectionContext.class));
+        List<Object> result = new LinkedList<>();
+        while (mergedResult.next()) {
+            result.add(mergedResult.getValue(1, Object.class));
+        }
+        return result;
+    }
+    
+    @Test
+    void assertMergeUnionAllRowsOnMultipleShards() throws SQLException {
+        assertThat(getMergedCombineValues(CombineType.UNION_ALL), is(Arrays.asList(7, 7, 8)));
     }
     
     @Test

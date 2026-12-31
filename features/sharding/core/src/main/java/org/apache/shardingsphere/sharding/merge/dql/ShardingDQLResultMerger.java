@@ -41,6 +41,7 @@ import org.apache.shardingsphere.sharding.merge.dql.groupby.GroupByMemoryMergedR
 import org.apache.shardingsphere.sharding.merge.dql.groupby.GroupByStreamMergedResult;
 import org.apache.shardingsphere.sharding.merge.dql.orderby.OrderByStreamMergedResult;
 import org.apache.shardingsphere.sharding.merge.dql.pagination.builder.PaginationDecoratorMergedResultBuilder;
+import org.apache.shardingsphere.sql.parser.statement.core.enums.CombineType;
 import org.apache.shardingsphere.sql.parser.statement.core.enums.OrderDirection;
 import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.order.item.IndexOrderByItemSegment;
 import org.apache.shardingsphere.sql.parser.statement.core.util.SQLUtils;
@@ -117,7 +118,11 @@ public final class ShardingDQLResultMerger implements ResultMerger {
     }
     
     private boolean isNeedProcessDistinctRow(final SelectStatementContext selectStatementContext) {
-        return selectStatementContext.getProjectionsContext().isDistinctRow();
+        return selectStatementContext.getProjectionsContext().isDistinctRow() || isUnion(selectStatementContext);
+    }
+    
+    private boolean isUnion(final SelectStatementContext selectStatementContext) {
+        return selectStatementContext.isContainsCombine() && CombineType.UNION == selectStatementContext.getSqlStatement().getCombine().get().getCombineType();
     }
     
     private void setGroupByForDistinctRow(final SelectStatementContext selectStatementContext) {
