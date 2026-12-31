@@ -69,10 +69,10 @@ class ConditionValueTest {
     void assertGetRouteValueFromParameterMarkerSegment() {
         RouteValueParameter param = mock(RouteValueParameter.class);
         doReturn(1).when(param).getRouteValue();
-        ConditionValue conditionValue = new ConditionValue(new ParameterMarkerExpressionSegment(0, 0, 0), Collections.singletonList(param));
-        assertTrue(conditionValue.getValue().isPresent());
-        assertThat(conditionValue.getValue().get(), is(1));
-        assertFalse(conditionValue.isNull());
+        ConditionValue actual = new ConditionValue(new ParameterMarkerExpressionSegment(0, 0, 0), Collections.singletonList(param));
+        assertTrue(actual.getValue().isPresent());
+        assertThat(actual.getValue().get(), is(1));
+        assertFalse(actual.isNull());
     }
     
     @Test
