@@ -85,8 +85,8 @@ public final class WorkflowPlanningContextValidator {
                                          final ClarifiedIntent clarifiedIntent, final WorkflowContextSnapshot snapshot) {
         if (isEmptyIdentifier(request.getDatabase())) {
             clarifiedIntent.getClarificationMessages().add("Please provide logical database first.");
-            snapshot.getIssues().add(new WorkflowIssue(WorkflowIssueCode.DATABASE_REQUIRED, "error", WorkflowLifecycle.STEP_INTAKING,
-                    "Database is required before planning.", "Provide the logical database name.", true, Map.of()));
+            snapshot.getIssues().add(new WorkflowIssue(WorkflowIssueCode.DATABASE_REQUIRED, "error", WorkflowLifecycle.STEP_INTAKING, "Database is required before planning.",
+                    "Provide the logical database name.", true, Map.of()));
             snapshot.setStatus(WorkflowLifecycle.STATUS_CLARIFYING);
             return false;
         }
@@ -114,105 +114,38 @@ public final class WorkflowPlanningContextValidator {
             schemas = metadataQueryFacade.querySchemas(databaseName);
         }
         Optional<ShardingSphereSchema> schema = findSchema(schemas, request, queryFacade, databaseName);
-        Optional<ShardingSphereTable> table = findTable(schema, request, queryFacade, databaseName);
-        if (!ensureTableExists(table, request, snapshot)) {
+        Optional<ShardingSphereTable> table = schema.flatMap(each -> findTable(each, request, queryFacade, databaseName));
+        if (table.isEmpty()) {
+            snapshot.getIssues().add(new WorkflowIssue(WorkflowIssueCode.TABLE_NOT_FOUND, "error", WorkflowLifecycle.STEP_DISCOVERING,
+                    String.format("Table `%s` does not exist in Proxy logical metadata.", request.getTable()), "Check database, schema and table name.", false, Map.of()));
             snapshot.setStatus(WorkflowLifecycle.STATUS_FAILED);
             return false;
         }
-        if (!ensureColumnExists(metadataQueryFacade.queryTableColumns(databaseName, schema.orElseThrow().getName(), table.orElseThrow().getName()),
-                request, snapshot, queryFacade, databaseName)) {
+        if (!ensureColumnExists(metadataQueryFacade.queryTableColumns(databaseName, schema.orElseThrow().getName(), table.orElseThrow().getName()), request, snapshot, queryFacade, databaseName)) {
             snapshot.setStatus(WorkflowLifecycle.STATUS_FAILED);
             return false;
         }
         return true;
     }
     
-    private Optional<ShardingSphereSchema> findSchema(final Collection<ShardingSphereSchema> schemas, final WorkflowRequest request,
-                                                      final MCPFeatureQueryFacade queryFacade, final String databaseName) {
-        return schemas.stream().filter(each -> matchesMetadataIdentifier(
-                queryFacade, databaseName, IdentifierScope.SCHEMA, request.getSchema(), each.getName())).findFirst();
-    }
-    
-    private boolean ensureIdentifiers(final String fieldName, final Collection<String> identifiers, final WorkflowContextSnapshot snapshot, final String issueStage, final boolean allowEmpty) {
-        for (String each : identifiers) {
-            if (!ensureSupportedIdentifier(fieldName, each, snapshot, issueStage, allowEmpty)) {
-                return false;
-            }
-        }
-        return true;
-    }
-    
-    private boolean isEmptyIdentifier(final String identifier) {
-        return WorkflowSQLUtils.normalizeIdentifier(identifier).isEmpty();
-    }
-    
-    private void addMissingQuestions(final WorkflowRequest request, final ClarifiedIntent clarifiedIntent, final WorkflowContextSnapshot snapshot) {
-        if (isEmptyIdentifier(request.getSchema())) {
-            clarifiedIntent.getClarificationMessages().add("Please specify schema.");
-        }
-        addMissingTableQuestion(request, clarifiedIntent, snapshot, "Table is required before planning.");
-        addMissingColumnQuestion(request, clarifiedIntent, snapshot, "Column is required before planning.");
-    }
-    
-    private void addMissingTableQuestion(final WorkflowRequest request, final ClarifiedIntent clarifiedIntent, final WorkflowContextSnapshot snapshot, final String message) {
-        if (isEmptyIdentifier(request.getTable())) {
-            clarifiedIntent.getClarificationMessages().add("Please specify target table.");
-            snapshot.getIssues().add(new WorkflowIssue(WorkflowIssueCode.TABLE_REQUIRED, "error", WorkflowLifecycle.STEP_INTAKING,
-                    message, "Provide the logical table name.", true, Map.of()));
-        }
-    }
-    
-    private void addMissingColumnQuestion(final WorkflowRequest request, final ClarifiedIntent clarifiedIntent, final WorkflowContextSnapshot snapshot, final String message) {
-        if (isEmptyIdentifier(request.getColumn())) {
-            clarifiedIntent.getClarificationMessages().add("Please specify target column.");
-            snapshot.getIssues().add(new WorkflowIssue(WorkflowIssueCode.COLUMN_REQUIRED, "error", WorkflowLifecycle.STEP_INTAKING,
-                    message, "Provide the logical column name.", true, Map.of()));
-        }
-    }
-    
-    private boolean ensureSupportedIdentifier(final String fieldName, final String identifier, final WorkflowContextSnapshot snapshot, final String issueStage, final boolean allowEmpty) {
-        if (allowEmpty && identifier.isEmpty() || WorkflowSQLUtils.isSupportedIdentifier(identifier)) {
-            return true;
-        }
-        snapshot.getIssues().add(new WorkflowIssue(WorkflowIssueCode.UNSUPPORTED_IDENTIFIER, "error", issueStage, createUnsupportedIdentifierMessage(fieldName, identifier),
-                createUnsupportedIdentifierAction(fieldName), false, createUnsupportedIdentifierDetails(fieldName, identifier)));
-        return false;
-    }
-    
-    private String createUnsupportedIdentifierMessage(final String fieldName, final String identifier) {
-        return fieldName.isEmpty()
-                ? String.format("Identifier `%s` contains unsupported characters.", identifier)
-                : String.format("%s identifier `%s` contains unsupported characters.", fieldName, identifier);
-    }
-    
-    private String createUnsupportedIdentifierAction(final String fieldName) {
-        return fieldName.isEmpty()
-                ? "Use reviewable logical identifiers without NUL or line terminators."
-                : "Use a reviewable logical identifier without NUL or line terminators.";
-    }
-    
-    private Map<String, Object> createUnsupportedIdentifierDetails(final String fieldName, final String identifier) {
-        return fieldName.isEmpty() ? Map.of("identifier", identifier) : Map.of("field", fieldName, "identifier", identifier);
-    }
-    
-    private String resolveSchema(final Collection<ShardingSphereSchema> schemas, final WorkflowRequest request, final ClarifiedIntent clarifiedIntent,
-                                 final MCPFeatureQueryFacade queryFacade, final String databaseName) {
-        String actualSchema = request.getSchema();
-        if (!isEmptyIdentifier(actualSchema)) {
-            return actualSchema;
+    private String resolveSchema(final Collection<ShardingSphereSchema> schemas, final WorkflowRequest request, final ClarifiedIntent clarifiedIntent, final MCPFeatureQueryFacade queryFacade,
+                                 final String databaseName) {
+        String result = request.getSchema();
+        if (!isEmptyIdentifier(result)) {
+            return result;
         }
         if (schemas.isEmpty()) {
             return "";
         }
         if (!WorkflowSQLUtils.normalizeIdentifier(request.getTable()).isEmpty()) {
-            List<String> result = new LinkedList<>();
+            List<String> matchingSchemas = new LinkedList<>();
             for (ShardingSphereSchema each : schemas) {
                 if (containsTable(queryFacade, databaseName, request.getTable(), each.getAllTables())) {
-                    result.add(each.getName());
+                    matchingSchemas.add(each.getName());
                 }
             }
-            if (1 == result.size()) {
-                return recordInferredSchema(clarifiedIntent, result.get(0));
+            if (1 == matchingSchemas.size()) {
+                return recordInferredSchema(clarifiedIntent, matchingSchemas.get(0));
             }
         }
         return 1 == schemas.size() ? recordInferredSchema(clarifiedIntent, schemas.iterator().next().getName()) : "";
@@ -234,32 +167,40 @@ public final class WorkflowPlanningContextValidator {
         return schema;
     }
     
-    private Optional<ShardingSphereTable> findTable(final Optional<ShardingSphereSchema> schema, final WorkflowRequest request,
-                                                    final MCPFeatureQueryFacade queryFacade, final String databaseName) {
-        return schema.flatMap(optional -> optional.getAllTables().stream()
-                .filter(each -> TableType.TABLE == each.getType()
-                        && matchesMetadataIdentifier(queryFacade, databaseName, IdentifierScope.TABLE, request.getTable(), each.getName()))
-                .findFirst());
-    }
-    
-    private boolean matchesMetadataIdentifier(final MCPFeatureQueryFacade queryFacade, final String databaseName, final IdentifierScope identifierScope,
-                                              final String identifier, final String existingIdentifier) {
-        return WorkflowSQLUtils.requiresExactIdentifierMatch(identifier)
-                ? WorkflowSQLUtils.normalizeIdentifier(identifier).equals(existingIdentifier)
-                : queryFacade.isSameIdentifier(databaseName, identifierScope, identifier, existingIdentifier);
-    }
-    
-    private boolean ensureTableExists(final Optional<ShardingSphereTable> table, final WorkflowRequest request, final WorkflowContextSnapshot snapshot) {
-        if (table.isPresent()) {
-            return true;
+    private void addMissingQuestions(final WorkflowRequest request, final ClarifiedIntent clarifiedIntent, final WorkflowContextSnapshot snapshot) {
+        if (isEmptyIdentifier(request.getSchema())) {
+            clarifiedIntent.getClarificationMessages().add("Please specify schema.");
         }
-        snapshot.getIssues().add(new WorkflowIssue(WorkflowIssueCode.TABLE_NOT_FOUND, "error", WorkflowLifecycle.STEP_DISCOVERING,
-                String.format("Table `%s` does not exist in Proxy logical metadata.", request.getTable()), "Check database, schema and table name.", false, Map.of()));
-        return false;
+        addMissingTableQuestion(request, clarifiedIntent, snapshot, "Table is required before planning.");
+        addMissingColumnQuestion(request, clarifiedIntent, snapshot, "Column is required before planning.");
     }
     
-    private boolean ensureColumnExists(final Collection<MCPColumnMetadata> columns, final WorkflowRequest request, final WorkflowContextSnapshot snapshot,
-                                       final MCPFeatureQueryFacade queryFacade, final String databaseName) {
+    private void addMissingTableQuestion(final WorkflowRequest request, final ClarifiedIntent clarifiedIntent, final WorkflowContextSnapshot snapshot, final String message) {
+        if (isEmptyIdentifier(request.getTable())) {
+            clarifiedIntent.getClarificationMessages().add("Please specify target table.");
+            snapshot.getIssues().add(new WorkflowIssue(WorkflowIssueCode.TABLE_REQUIRED, "error", WorkflowLifecycle.STEP_INTAKING, message, "Provide the logical table name.", true, Map.of()));
+        }
+    }
+    
+    private void addMissingColumnQuestion(final WorkflowRequest request, final ClarifiedIntent clarifiedIntent, final WorkflowContextSnapshot snapshot, final String message) {
+        if (isEmptyIdentifier(request.getColumn())) {
+            clarifiedIntent.getClarificationMessages().add("Please specify target column.");
+            snapshot.getIssues().add(new WorkflowIssue(WorkflowIssueCode.COLUMN_REQUIRED, "error", WorkflowLifecycle.STEP_INTAKING, message, "Provide the logical column name.", true, Map.of()));
+        }
+    }
+    
+    private Optional<ShardingSphereSchema> findSchema(final Collection<ShardingSphereSchema> schemas, final WorkflowRequest request, final MCPFeatureQueryFacade queryFacade,
+                                                      final String databaseName) {
+        return schemas.stream().filter(each -> matchesMetadataIdentifier(queryFacade, databaseName, IdentifierScope.SCHEMA, request.getSchema(), each.getName())).findFirst();
+    }
+    
+    private Optional<ShardingSphereTable> findTable(final ShardingSphereSchema schema, final WorkflowRequest request, final MCPFeatureQueryFacade queryFacade, final String databaseName) {
+        return schema.getAllTables().stream()
+                .filter(each -> TableType.TABLE == each.getType() && matchesMetadataIdentifier(queryFacade, databaseName, IdentifierScope.TABLE, request.getTable(), each.getName())).findFirst();
+    }
+    
+    private boolean ensureColumnExists(final Collection<MCPColumnMetadata> columns, final WorkflowRequest request, final WorkflowContextSnapshot snapshot, final MCPFeatureQueryFacade queryFacade,
+                                       final String databaseName) {
         for (MCPColumnMetadata each : columns) {
             if (matchesMetadataIdentifier(queryFacade, databaseName, IdentifierScope.COLUMN, request.getColumn(), each.getName())) {
                 return true;
@@ -268,5 +209,48 @@ public final class WorkflowPlanningContextValidator {
         snapshot.getIssues().add(new WorkflowIssue(WorkflowIssueCode.COLUMN_NOT_FOUND, "error", WorkflowLifecycle.STEP_DISCOVERING,
                 String.format("Column `%s` does not exist in Proxy logical metadata.", request.getColumn()), "Check column name.", false, Map.of()));
         return false;
+    }
+    
+    private boolean ensureIdentifiers(final String fieldName, final Collection<String> identifiers, final WorkflowContextSnapshot snapshot, final String issueStage, final boolean allowEmpty) {
+        for (String each : identifiers) {
+            if (!ensureSupportedIdentifier(fieldName, each, snapshot, issueStage, allowEmpty)) {
+                return false;
+            }
+        }
+        return true;
+    }
+    
+    private boolean ensureSupportedIdentifier(final String fieldName, final String identifier, final WorkflowContextSnapshot snapshot, final String issueStage, final boolean allowEmpty) {
+        if (allowEmpty && identifier.isEmpty() || WorkflowSQLUtils.isSupportedIdentifier(identifier)) {
+            return true;
+        }
+        snapshot.getIssues().add(new WorkflowIssue(WorkflowIssueCode.UNSUPPORTED_IDENTIFIER, "error", issueStage, createUnsupportedIdentifierMessage(fieldName, identifier),
+                createUnsupportedIdentifierAction(fieldName), false, createUnsupportedIdentifierDetails(fieldName, identifier)));
+        return false;
+    }
+    
+    private String createUnsupportedIdentifierMessage(final String fieldName, final String identifier) {
+        return fieldName.isEmpty()
+                ? String.format("Identifier `%s` contains unsupported characters.", identifier)
+                : String.format("%s identifier `%s` contains unsupported characters.", fieldName, identifier);
+    }
+    
+    private String createUnsupportedIdentifierAction(final String fieldName) {
+        return fieldName.isEmpty() ? "Use reviewable logical identifiers without NUL or line terminators." : "Use a reviewable logical identifier without NUL or line terminators.";
+    }
+    
+    private Map<String, Object> createUnsupportedIdentifierDetails(final String fieldName, final String identifier) {
+        return fieldName.isEmpty() ? Map.of("identifier", identifier) : Map.of("field", fieldName, "identifier", identifier);
+    }
+    
+    private boolean isEmptyIdentifier(final String identifier) {
+        return WorkflowSQLUtils.normalizeIdentifier(identifier).isEmpty();
+    }
+    
+    private boolean matchesMetadataIdentifier(final MCPFeatureQueryFacade queryFacade, final String databaseName, final IdentifierScope identifierScope, final String identifier,
+                                              final String existingIdentifier) {
+        return WorkflowSQLUtils.requiresExactIdentifierMatch(identifier)
+                ? WorkflowSQLUtils.normalizeIdentifier(identifier).equals(existingIdentifier)
+                : queryFacade.isSameIdentifier(databaseName, identifierScope, identifier, existingIdentifier);
     }
 }

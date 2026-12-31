@@ -31,6 +31,9 @@ import java.util.List;
 
 import static org.mockito.Mockito.mock;
 
+/**
+ * Test memory merged result.
+ */
 @Getter
 public final class TestMemoryMergedResult extends MemoryMergedResult<MockedRule> {
     

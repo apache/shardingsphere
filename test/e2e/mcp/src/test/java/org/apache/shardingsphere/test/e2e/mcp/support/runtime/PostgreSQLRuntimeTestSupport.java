@@ -96,9 +96,7 @@ public final class PostgreSQLRuntimeTestSupport {
      * @throws SQLException SQL exception
      */
     public static void initializeDatabase(final GenericContainer<?> container) throws SQLException {
-        try (
-                Connection connection = getConnection(container);
-                Statement statement = connection.createStatement()) {
+        try (Connection connection = getConnection(container); Statement statement = connection.createStatement()) {
             statement.execute("CREATE SCHEMA IF NOT EXISTS tenant");
             statement.execute("CREATE TABLE IF NOT EXISTS public.orders (order_id INTEGER PRIMARY KEY, status VARCHAR(32), tenant_code VARCHAR(16) NOT NULL)");
             statement.execute("CREATE UNIQUE INDEX IF NOT EXISTS idx_orders_tenant_order ON public.orders (tenant_code, order_id)");
@@ -106,18 +104,16 @@ public final class PostgreSQLRuntimeTestSupport {
                     + "DO UPDATE SET status = EXCLUDED.status, tenant_code = EXCLUDED.tenant_code");
             statement.execute("CREATE OR REPLACE VIEW public.active_orders AS SELECT order_id, status FROM public.orders WHERE status <> 'DONE'");
             statement.execute("CREATE TABLE IF NOT EXISTS tenant.orders (order_id INTEGER PRIMARY KEY, tenant_note VARCHAR(32) NOT NULL)");
-            statement.execute("INSERT INTO tenant.orders (order_id, tenant_note) VALUES (1, 'tenant-schema') ON CONFLICT (order_id) "
-                    + "DO UPDATE SET tenant_note = EXCLUDED.tenant_note");
+            statement.execute("INSERT INTO tenant.orders (order_id, tenant_note) VALUES (1, 'tenant-schema') ON CONFLICT (order_id) " + "DO UPDATE SET tenant_note = EXCLUDED.tenant_note");
         }
     }
     
     private static Connection getConnection(final GenericContainer<?> container) throws SQLException {
         String jdbcUrl = createJdbcUrl(container);
         try {
-            return new ReadinessProbe(JDBC_READY_TIMEOUT.toMillis(), 250L, 1000L).waitUntilReady(
-                    () -> getConnectionIfReady(jdbcUrl),
-                    (cause, attemptCount, elapsedMillis) -> new SQLException(String.format(
-                            "PostgreSQL JDBC connection did not become ready after %d attempt(s), elapsedMillis=%d.", attemptCount, elapsedMillis), cause));
+            return new ReadinessProbe(JDBC_READY_TIMEOUT.toMillis(), 250L, 1000L).waitUntilReady(() -> getConnectionIfReady(jdbcUrl),
+                    (cause, attemptCount, elapsedMillis) -> new SQLException(
+                            String.format("PostgreSQL JDBC connection did not become ready after %d attempt(s), elapsedMillis=%d.", attemptCount, elapsedMillis), cause));
         } catch (final InterruptedException ex) {
             Thread.currentThread().interrupt();
             throw new SQLException("Interrupted while waiting for PostgreSQL JDBC readiness.", ex);

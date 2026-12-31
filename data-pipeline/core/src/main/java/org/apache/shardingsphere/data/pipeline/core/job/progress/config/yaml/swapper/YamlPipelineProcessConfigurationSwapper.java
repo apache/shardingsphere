@@ -49,7 +49,7 @@ public final class YamlPipelineProcessConfigurationSwapper implements YamlConfig
     public PipelineProcessConfiguration swapToObject(final YamlPipelineProcessConfiguration yamlConfig) {
         return null == yamlConfig
                 ? null
-                : new PipelineProcessConfiguration(
-                        readConfigSwapper.swapToObject(yamlConfig.getRead()), writeConfigSwapper.swapToObject(yamlConfig.getWrite()), algorithmSwapper.swapToObject(yamlConfig.getStreamChannel()));
+                : new PipelineProcessConfiguration(readConfigSwapper.swapToObject(yamlConfig.getRead()), writeConfigSwapper.swapToObject(yamlConfig.getWrite()),
+                        algorithmSwapper.swapToObject(yamlConfig.getStreamChannel()));
     }
 }

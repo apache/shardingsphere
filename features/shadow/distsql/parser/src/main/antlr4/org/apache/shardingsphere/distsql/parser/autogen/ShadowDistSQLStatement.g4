@@ -21,17 +21,17 @@ import Symbol, RDLStatement, RQLStatement, RALStatement;
 
 execute
     : (createShadowRule
-    | alterShadowRule
-    | dropShadowRule
-    | showShadowRules
-    | showShadowTableRules
-    | showShadowAlgorithms
-    | showDefaultShadowAlgorithm
-    | dropShadowAlgorithm
-    | dropDefaultShadowAlgorithm
-    | createDefaultShadowAlgorithm
-    | alterDefaultShadowAlgorithm
-    | countShadowRule
-    | showShadowAlgorithmPlugins
-    ) SEMI_? EOF
+      | alterShadowRule
+      | dropShadowRule
+      | showShadowRules
+      | showShadowTableRules
+      | showShadowAlgorithms
+      | showDefaultShadowAlgorithm
+      | dropShadowAlgorithm
+      | dropDefaultShadowAlgorithm
+      | createDefaultShadowAlgorithm
+      | alterDefaultShadowAlgorithm
+      | countShadowRule
+      | showShadowAlgorithmPlugins
+      ) SEMI_? EOF
     ;

@@ -24,6 +24,9 @@ import org.apache.shardingsphere.test.it.sql.parser.internal.cases.parser.jaxb.s
 import javax.xml.bind.annotation.XmlAttribute;
 import java.util.Collection;
 
+/**
+ * Expected sample option.
+ */
 @Getter
 @Setter
 public final class ExpectedSampleOption extends AbstractExpectedSQLSegment {

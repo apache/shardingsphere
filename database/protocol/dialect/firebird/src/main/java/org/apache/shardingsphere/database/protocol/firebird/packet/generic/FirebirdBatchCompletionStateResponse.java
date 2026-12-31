@@ -34,7 +34,7 @@ import java.util.List;
  * (p_batch_errors, record numbers without a status vector) is always empty: the proxy holds the full status vector for
  * the failure, so it never needs the record-number-only fallback that Firebird uses to cap server-side memory.</p>
  */
-public class FirebirdBatchCompletionStateResponse extends FirebirdPacket {
+public final class FirebirdBatchCompletionStateResponse extends FirebirdPacket {
     
     private int statementHandle;
     
@@ -97,8 +97,8 @@ public class FirebirdBatchCompletionStateResponse extends FirebirdPacket {
         payload.writeInt4(updateCounts.length);
         payload.writeInt4(detailedErrors.size());
         payload.writeInt4(0);
-        for (int c : updateCounts) {
-            payload.writeInt4(c);
+        for (int each : updateCounts) {
+            payload.writeInt4(each);
         }
         for (DetailedError each : detailedErrors) {
             payload.writeInt4(each.element);

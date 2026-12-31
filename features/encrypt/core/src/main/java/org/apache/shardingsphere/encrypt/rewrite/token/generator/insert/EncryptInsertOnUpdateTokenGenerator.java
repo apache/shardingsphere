@@ -78,8 +78,7 @@ public final class EncryptInsertOnUpdateTokenGenerator implements CollectionSQLT
         if (onDuplicateKeyColumnsSegments.isEmpty()) {
             return Collections.emptyList();
         }
-        String schemaName = insertStatementContext.getTablesContext().getSchemaName()
-                .orElseGet(database::getDefaultSchemaName);
+        String schemaName = insertStatementContext.getTablesContext().getSchemaName().orElseGet(database::getDefaultSchemaName);
         String tableName = insertStatement.getTable().map(optional -> optional.getTableName().getIdentifier().getValue()).orElse("");
         EncryptTable encryptTable = rule.getEncryptTable(tableName);
         DatabaseType databaseType = insertStatementContext.getSqlStatement().getDatabaseType();
@@ -105,8 +104,8 @@ public final class EncryptInsertOnUpdateTokenGenerator implements CollectionSQLT
         return result;
     }
     
-    private Collection<SQLToken> generateSQLTokens(final String schemaName, final EncryptTable encryptTable,
-                                                   final EncryptColumn encryptColumn, final ColumnAssignmentSegment assignmentSegment, final QuoteCharacter quoteCharacter) {
+    private Collection<SQLToken> generateSQLTokens(final String schemaName, final EncryptTable encryptTable, final EncryptColumn encryptColumn, final ColumnAssignmentSegment assignmentSegment,
+                                                   final QuoteCharacter quoteCharacter) {
         if (assignmentSegment.getValue() instanceof ParameterMarkerExpressionSegment) {
             return Collections.singletonList(generateParameterSQLToken(encryptTable, assignmentSegment, quoteCharacter));
         }
@@ -129,17 +128,6 @@ public final class EncryptInsertOnUpdateTokenGenerator implements CollectionSQLT
         return result;
     }
     
-    private EncryptAssignmentToken generateLiteralSQLToken(final String schemaName, final String tableName, final EncryptColumn encryptColumn,
-                                                           final ColumnAssignmentSegment assignmentSegment, final QuoteCharacter quoteCharacter) {
-        EncryptLiteralAssignmentToken result =
-                new EncryptLiteralAssignmentToken(assignmentSegment.getColumns().get(0).getStartIndex(), assignmentSegment.getStopIndex(), quoteCharacter);
-        Object literalValue = ((LiteralExpressionSegment) assignmentSegment.getValue()).getLiterals();
-        addCipherAssignment(schemaName, tableName, encryptColumn, assignmentSegment, result, literalValue);
-        addAssistedQueryAssignment(schemaName, tableName, encryptColumn, assignmentSegment, result, literalValue);
-        addLikeAssignment(schemaName, tableName, encryptColumn, assignmentSegment, result, literalValue);
-        return result;
-    }
-    
     private EncryptAssignmentToken generateValuesSQLToken(final EncryptTable encryptTable, final ColumnAssignmentSegment assignmentSegment, final FunctionSegment functionSegment,
                                                           final QuoteCharacter quoteCharacter) {
         ColumnSegment columnSegment = assignmentSegment.getColumns().get(0);
@@ -147,8 +135,7 @@ public final class EncryptInsertOnUpdateTokenGenerator implements CollectionSQLT
         ExpressionSegment valueColumnSegment = functionSegment.getParameters().isEmpty() ? null : functionSegment.getParameters().iterator().next();
         ShardingSpherePreconditions.checkNotNull(valueColumnSegment, () -> new IllegalArgumentException("value column segment can not be null"));
         String valueColumn = ((ColumnSegment) valueColumnSegment).getIdentifier().getValue();
-        EncryptFunctionAssignmentToken result =
-                new EncryptFunctionAssignmentToken(columnSegment.getStartIndex(), assignmentSegment.getStopIndex(), quoteCharacter);
+        EncryptFunctionAssignmentToken result = new EncryptFunctionAssignmentToken(columnSegment.getStartIndex(), assignmentSegment.getStopIndex(), quoteCharacter);
         boolean isEncryptColumn = encryptTable.isEncryptColumn(column);
         boolean isEncryptValueColumn = encryptTable.isEncryptColumn(valueColumn);
         if (isEncryptColumn && isEncryptValueColumn) {
@@ -156,18 +143,18 @@ public final class EncryptInsertOnUpdateTokenGenerator implements CollectionSQLT
             EncryptColumn encryptValueColumn = encryptTable.getEncryptColumn(valueColumn);
             String cipherColumn = encryptColumn.getCipher().getName();
             String cipherValueColumn = encryptValueColumn.getCipher().getName();
-            result.addAssignment(cipherColumn, "VALUES(" + cipherValueColumn + ")");
+            result.addAssignment(cipherColumn, getValuesExpression(cipherValueColumn));
             Optional<AssistedQueryColumnItem> assistedQueryColumn = encryptColumn.getAssistedQuery();
             Optional<AssistedQueryColumnItem> valueAssistedQueryColumn = encryptValueColumn.getAssistedQuery();
             if (assistedQueryColumn.isPresent() && valueAssistedQueryColumn.isPresent()) {
-                result.addAssignment(assistedQueryColumn.get().getName(), "VALUES(" + valueAssistedQueryColumn.get().getName() + ")");
+                result.addAssignment(assistedQueryColumn.get().getName(), getValuesExpression(valueAssistedQueryColumn.get().getName()));
             } else if (assistedQueryColumn.isPresent() != valueAssistedQueryColumn.isPresent()) {
                 throw new UnsupportedEncryptSQLException(String.format("%s=VALUES(%s)", column, valueColumn));
             }
             Optional<LikeQueryColumnItem> likeQueryColumn = encryptColumn.getLikeQuery();
             Optional<LikeQueryColumnItem> valueLikeQueryColumn = encryptValueColumn.getLikeQuery();
             if (likeQueryColumn.isPresent() && valueLikeQueryColumn.isPresent()) {
-                result.addAssignment(likeQueryColumn.get().getName(), "VALUES(" + valueLikeQueryColumn.get().getName() + ")");
+                result.addAssignment(likeQueryColumn.get().getName(), getValuesExpression(valueLikeQueryColumn.get().getName()));
             } else if (likeQueryColumn.isPresent() != valueLikeQueryColumn.isPresent()) {
                 throw new UnsupportedEncryptSQLException(String.format("%s=VALUES(%s)", column, valueColumn));
             }
@@ -178,30 +165,41 @@ public final class EncryptInsertOnUpdateTokenGenerator implements CollectionSQLT
         return result;
     }
     
-    private void addCipherAssignment(final String schemaName, final String tableName, final EncryptColumn encryptColumn,
-                                     final ColumnAssignmentSegment assignmentSegment, final EncryptLiteralAssignmentToken token,
-                                     final Object literalValue) {
+    private String getValuesExpression(final String columnName) {
+        return new StringBuilder("VALUES(").append(columnName).append(')').toString();
+    }
+    
+    private EncryptAssignmentToken generateLiteralSQLToken(final String schemaName, final String tableName, final EncryptColumn encryptColumn, final ColumnAssignmentSegment assignmentSegment,
+                                                           final QuoteCharacter quoteCharacter) {
+        EncryptLiteralAssignmentToken result = new EncryptLiteralAssignmentToken(assignmentSegment.getColumns().get(0).getStartIndex(), assignmentSegment.getStopIndex(), quoteCharacter);
+        Object literalValue = ((LiteralExpressionSegment) assignmentSegment.getValue()).getLiterals();
+        addCipherAssignment(schemaName, tableName, encryptColumn, assignmentSegment, result, literalValue);
+        addAssistedQueryAssignment(schemaName, tableName, encryptColumn, assignmentSegment, result, literalValue);
+        addLikeAssignment(schemaName, tableName, encryptColumn, assignmentSegment, result, literalValue);
+        return result;
+    }
+    
+    private void addCipherAssignment(final String schemaName, final String tableName, final EncryptColumn encryptColumn, final ColumnAssignmentSegment assignmentSegment,
+                                     final EncryptLiteralAssignmentToken token, final Object literalValue) {
         Object cipherValue = encryptColumn.getCipher().encrypt(database.getName(), schemaName, tableName, assignmentSegment.getColumns().get(0).getIdentifier().getValue(),
                 Collections.singletonList(literalValue)).iterator().next();
         token.addAssignment(encryptColumn.getCipher().getName(), cipherValue);
     }
     
-    private void addAssistedQueryAssignment(final String schemaName, final String tableName, final EncryptColumn encryptColumn,
-                                            final ColumnAssignmentSegment assignmentSegment, final EncryptLiteralAssignmentToken token,
-                                            final Object literalValue) {
+    private void addAssistedQueryAssignment(final String schemaName, final String tableName, final EncryptColumn encryptColumn, final ColumnAssignmentSegment assignmentSegment,
+                                            final EncryptLiteralAssignmentToken token, final Object literalValue) {
         encryptColumn.getAssistedQuery().ifPresent(optional -> {
-            Object assistedQueryValue = optional.encrypt(
-                    database.getName(), schemaName, tableName, assignmentSegment.getColumns().get(0).getIdentifier().getValue(), Collections.singletonList(literalValue)).iterator().next();
+            Object assistedQueryValue = optional.encrypt(database.getName(), schemaName, tableName, assignmentSegment.getColumns().get(0).getIdentifier().getValue(),
+                    Collections.singletonList(literalValue)).iterator().next();
             token.addAssignment(optional.getName(), assistedQueryValue);
         });
     }
     
-    private void addLikeAssignment(final String schemaName, final String tableName, final EncryptColumn encryptColumn,
-                                   final ColumnAssignmentSegment assignmentSegment, final EncryptLiteralAssignmentToken token,
-                                   final Object literalValue) {
+    private void addLikeAssignment(final String schemaName, final String tableName, final EncryptColumn encryptColumn, final ColumnAssignmentSegment assignmentSegment,
+                                   final EncryptLiteralAssignmentToken token, final Object literalValue) {
         encryptColumn.getLikeQuery().ifPresent(optional -> {
-            Object likeValue = optional.encrypt(
-                    database.getName(), schemaName, tableName, assignmentSegment.getColumns().get(0).getIdentifier().getValue(), Collections.singletonList(literalValue)).iterator().next();
+            Object likeValue = optional.encrypt(database.getName(), schemaName, tableName, assignmentSegment.getColumns().get(0).getIdentifier().getValue(),
+                    Collections.singletonList(literalValue)).iterator().next();
             token.addAssignment(optional.getName(), likeValue);
         });
     }

@@ -22,6 +22,9 @@ import org.apache.shardingsphere.database.connector.core.metadata.database.enums
 import org.apache.shardingsphere.database.connector.core.metadata.database.metadata.DialectDatabaseMetaData;
 import org.apache.shardingsphere.database.connector.core.metadata.database.metadata.option.IdentifierPatternType;
 
+/**
+ * Branch dialect database metadata.
+ */
 public final class BranchDialectDatabaseMetaData implements DialectDatabaseMetaData {
     
     @Override

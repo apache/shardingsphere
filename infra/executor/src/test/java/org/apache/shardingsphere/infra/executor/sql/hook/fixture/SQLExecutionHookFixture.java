@@ -24,6 +24,9 @@ import java.util.Collection;
 import java.util.LinkedList;
 import java.util.List;
 
+/**
+ * SQL execution hook fixture.
+ */
 public final class SQLExecutionHookFixture implements SQLExecutionHook {
     
     private static final Collection<String> ACTIONS = new LinkedList<>();

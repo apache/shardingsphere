@@ -38,7 +38,7 @@ public final class BarrierMetaDataChangedEventHandler implements PipelineMetaDat
     
     @Override
     public void handle(final String jobId, final DataChangedEvent event) {
-        if (event.getType() == Type.ADDED) {
+        if (Type.ADDED == event.getType()) {
             PipelineDistributedBarrier.getInstance(PipelineJobIdUtils.parseContextKey(jobId)).notifyChildrenNodeCountCheck(event.getKey());
         }
     }

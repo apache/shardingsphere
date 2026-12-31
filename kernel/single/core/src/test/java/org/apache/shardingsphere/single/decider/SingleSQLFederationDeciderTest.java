@@ -60,8 +60,8 @@ class SingleSQLFederationDeciderTest {
     
     private static final DatabaseType DATABASE_TYPE = TypedSPILoader.getService(DatabaseType.class, "FIXTURE");
     
-    private final SingleSQLFederationDecider decider = (SingleSQLFederationDecider) OrderedSPILoader.getServicesByClass(
-            SQLFederationDecider.class, Collections.singleton(SingleRule.class)).get(SingleRule.class);
+    private final SingleSQLFederationDecider decider = (SingleSQLFederationDecider) OrderedSPILoader.getServicesByClass(SQLFederationDecider.class,
+            Collections.singleton(SingleRule.class)).get(SingleRule.class);
     
     @Test
     void assertDecideWhenSingleTablesContainView() {

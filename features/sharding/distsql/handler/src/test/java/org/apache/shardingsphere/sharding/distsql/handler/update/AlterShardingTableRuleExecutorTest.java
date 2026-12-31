@@ -18,6 +18,7 @@
 package org.apache.shardingsphere.sharding.distsql.handler.update;
 
 import lombok.SneakyThrows;
+import org.apache.shardingsphere.distsql.handler.executor.spi.update.rule.database.DatabaseRuleDefinitionExecutor;
 import org.apache.shardingsphere.distsql.segment.AlgorithmSegment;
 import org.apache.shardingsphere.distsql.statement.DistSQLStatement;
 import org.apache.shardingsphere.infra.algorithm.core.config.AlgorithmConfiguration;
@@ -26,6 +27,7 @@ import org.apache.shardingsphere.infra.exception.kernel.metadata.rule.MissingReq
 import org.apache.shardingsphere.infra.metadata.database.ShardingSphereDatabase;
 import org.apache.shardingsphere.infra.metadata.database.resource.ResourceMetaData;
 import org.apache.shardingsphere.infra.metadata.database.rule.RuleMetaData;
+import org.apache.shardingsphere.infra.spi.type.typed.TypedSPILoader;
 import org.apache.shardingsphere.infra.util.props.PropertiesBuilder;
 import org.apache.shardingsphere.infra.util.props.PropertiesBuilder.Property;
 import org.apache.shardingsphere.sharding.api.config.ShardingRuleConfiguration;
@@ -67,7 +69,7 @@ import static org.mockito.Mockito.when;
 
 class AlterShardingTableRuleExecutorTest {
     
-    private final AlterShardingTableRuleExecutor executor = new AlterShardingTableRuleExecutor();
+    private final AlterShardingTableRuleExecutor executor = (AlterShardingTableRuleExecutor) TypedSPILoader.getService(DatabaseRuleDefinitionExecutor.class, AlterShardingTableRuleStatement.class);
     
     private final ShardingRuleConfiguration currentRuleConfig = createCurrentShardingRuleConfiguration();
     
@@ -203,6 +205,13 @@ class AlterShardingTableRuleExecutorTest {
         assertThat(toBeAlteredRuleConfig.getKeyGenerateStrategies().get("t_order_product_id").getKeyGeneratorName(), is("existing_snowflake"));
     }
     
+    private TableRuleSegment createTableRuleWithReferencedKeyGenerator(final String logicTableName) {
+        TableRuleSegment result = new TableRuleSegment(logicTableName, Collections.singleton("ds_${0..1}.t_order${0..1}"),
+                new KeyGenerateStrategySegment("product_id", "existing_snowflake"), null);
+        result.setTableStrategySegment(new ShardingStrategySegment("standard", "product_id", new AlgorithmSegment("CORE.STANDARD.FIXTURE", new Properties())));
+        return result;
+    }
+    
     private AutoTableRuleSegment createCompleteAutoTableRule(final String logicTableName) {
         AutoTableRuleSegment result = new AutoTableRuleSegment(logicTableName, Arrays.asList("ds_0", "ds_1"),
                 new KeyGenerateStrategySegment("product_id", new AlgorithmSegment("DISTSQL.FIXTURE", new Properties())), null);
@@ -217,13 +226,6 @@ class AlterShardingTableRuleExecutorTest {
         result.setTableStrategySegment(new ShardingStrategySegment("standard", "product_id", new AlgorithmSegment("CORE.STANDARD.FIXTURE", new Properties())));
         AlgorithmSegment databaseAlgorithmSegment = new AlgorithmSegment("inline", PropertiesBuilder.build(new Property("algorithm-expression", "ds_${user_id % 2}")));
         result.setDatabaseStrategySegment(new ShardingStrategySegment("standard", "product_id", databaseAlgorithmSegment));
-        return result;
-    }
-    
-    private TableRuleSegment createTableRuleWithReferencedKeyGenerator(final String logicTableName) {
-        TableRuleSegment result = new TableRuleSegment(logicTableName, Collections.singleton("ds_${0..1}.t_order${0..1}"),
-                new KeyGenerateStrategySegment("product_id", "existing_snowflake"), null);
-        result.setTableStrategySegment(new ShardingStrategySegment("standard", "product_id", new AlgorithmSegment("CORE.STANDARD.FIXTURE", new Properties())));
         return result;
     }
     

@@ -63,9 +63,7 @@ class ShowProcessListE2EIT {
             containerComposer.start();
             CompletableFuture<Void> executeSelectSleep = CompletableFuture.runAsync(getExecuteSleepThread("proxy", containerComposer));
             Awaitility.await().pollDelay(5L, TimeUnit.SECONDS).until(() -> true);
-            try (
-                    Connection connection = containerComposer.getProxyDataSource().getConnection();
-                    Statement statement = connection.createStatement()) {
+            try (Connection connection = containerComposer.getProxyDataSource().getConnection(); Statement statement = connection.createStatement()) {
                 ResultSet resultSet = statement.executeQuery("show processlist");
                 assertResultSet(resultSet);
             }
@@ -121,14 +119,18 @@ class ShowProcessListE2EIT {
     private static final class TestCaseArgumentsProvider implements ArgumentsProvider {
         
         @Override
-        public Stream<? extends Arguments> provideArguments(final ParameterDeclarations parameters, final ExtensionContext context) {
+        public Stream<? extends Arguments> provideArguments(final ParameterDeclarations params, final ExtensionContext context) {
             Collection<Arguments> result = new LinkedList<>();
             for (String each : ENV.getScenarios()) {
-                for (Mode mode : ENV.getArtifactEnvironment().getModes()) {
-                    result.add(Arguments.of(new ShowProcessListTestParameter(TypedSPILoader.getService(DatabaseType.class, "MySQL"), each, mode, ENV.getArtifactEnvironment().getRegCenterType())));
-                }
+                addScenarioArguments(result, each);
             }
             return result.stream();
+        }
+        
+        private void addScenarioArguments(final Collection<Arguments> cases, final String scenario) {
+            for (Mode each : ENV.getArtifactEnvironment().getModes()) {
+                cases.add(Arguments.of(new ShowProcessListTestParameter(TypedSPILoader.getService(DatabaseType.class, "MySQL"), scenario, each, ENV.getArtifactEnvironment().getRegCenterType())));
+            }
         }
     }
 }

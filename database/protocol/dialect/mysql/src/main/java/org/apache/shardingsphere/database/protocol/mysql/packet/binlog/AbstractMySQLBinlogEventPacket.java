@@ -30,6 +30,8 @@ import org.apache.shardingsphere.database.protocol.mysql.payload.MySQLPacketPayl
 @Getter
 public abstract class AbstractMySQLBinlogEventPacket extends MySQLPacket implements MySQLBinlogEventPacket {
     
+    private static final int STATUS_CODE_LENGTH = 1;
+    
     private final MySQLBinlogEventHeader binlogEventHeader;
     
     @Override
@@ -46,11 +48,10 @@ public abstract class AbstractMySQLBinlogEventPacket extends MySQLPacket impleme
     protected abstract void writeEvent(MySQLPacketPayload payload);
     
     protected int getRemainBytesLength(final MySQLPacketPayload payload) {
-        // minus checksum bytes, add statusCode 1 byte(not include at event size)
-        int alreadyReadIndex = binlogEventHeader.getEventSize() + 1 - binlogEventHeader.getChecksumLength();
-        if (payload.getByteBuf().readerIndex() > alreadyReadIndex) {
+        int eventBodyEndIndex = binlogEventHeader.getEventSize() + STATUS_CODE_LENGTH - binlogEventHeader.getChecksumLength();
+        if (payload.getByteBuf().readerIndex() > eventBodyEndIndex) {
             return -1;
         }
-        return alreadyReadIndex - payload.getByteBuf().readerIndex();
+        return eventBodyEndIndex - payload.getByteBuf().readerIndex();
     }
 }

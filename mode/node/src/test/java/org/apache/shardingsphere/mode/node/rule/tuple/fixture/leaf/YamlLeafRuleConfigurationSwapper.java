@@ -19,6 +19,9 @@ package org.apache.shardingsphere.mode.node.rule.tuple.fixture.leaf;
 
 import org.apache.shardingsphere.infra.yaml.config.swapper.rule.YamlRuleConfigurationSwapper;
 
+/**
+ * YAML leaf rule configuration swapper.
+ */
 public final class YamlLeafRuleConfigurationSwapper implements YamlRuleConfigurationSwapper<YamlLeafRuleConfiguration, LeafRuleConfiguration> {
     
     @Override

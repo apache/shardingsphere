@@ -44,8 +44,8 @@ public final class YamlTableCheckRangePositionSwapper implements YamlConfigurati
     
     @Override
     public TableCheckRangePosition swapToObject(final YamlTableCheckRangePosition yamlConfig) {
-        return new TableCheckRangePosition(yamlConfig.getSplittingItem(), yamlConfig.getSourceDataNode(), yamlConfig.getLogicTableName(),
-                UniqueKeyIngestPosition.decode(yamlConfig.getSourceRange()), UniqueKeyIngestPosition.decode(yamlConfig.getTargetRange()),
-                yamlConfig.getQueryCondition(), yamlConfig.getSourcePosition(), yamlConfig.getTargetPosition(), yamlConfig.isFinished(), yamlConfig.getMatched());
+        return new TableCheckRangePosition(yamlConfig.getSplittingItem(), yamlConfig.getSourceDataNode(), yamlConfig.getLogicTableName(), UniqueKeyIngestPosition.decode(yamlConfig.getSourceRange()),
+                UniqueKeyIngestPosition.decode(yamlConfig.getTargetRange()), yamlConfig.getQueryCondition(), yamlConfig.getSourcePosition(), yamlConfig.getTargetPosition(), yamlConfig.isFinished(),
+                yamlConfig.getMatched());
     }
 }

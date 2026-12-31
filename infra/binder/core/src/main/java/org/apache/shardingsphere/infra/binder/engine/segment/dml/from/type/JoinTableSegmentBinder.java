@@ -107,6 +107,28 @@ public final class JoinTableSegmentBinder {
         return result;
     }
     
+    private static List<ColumnSegment> bindUsingColumns(final Collection<ColumnSegment> usingColumns, final Multimap<CaseInsensitiveString, TableSegmentBinderContext> tableBinderContexts) {
+        List<ColumnSegment> result = new LinkedList<>();
+        for (ColumnSegment each : usingColumns) {
+            result.add(ColumnSegmentBinder.bindUsingColumn(each, SegmentType.JOIN_USING, tableBinderContexts));
+        }
+        return result;
+    }
+    
+    private static Map<String, ProjectionSegment> getUsingColumnsByNaturalJoin(final JoinTableSegment segment, final Multimap<CaseInsensitiveString, TableSegmentBinderContext> tableBinderContexts) {
+        Map<String, ProjectionSegment> result = new CaseInsensitiveMap<>();
+        Collection<ProjectionSegment> leftProjections = getProjectionSegments(segment.getLeft(), tableBinderContexts);
+        Map<String, ProjectionSegment> rightProjections = new CaseInsensitiveMap<>();
+        getProjectionSegments(segment.getRight(), tableBinderContexts).forEach(each -> rightProjections.put(each.getColumnLabel(), each));
+        for (ProjectionSegment each : leftProjections) {
+            String columnLabel = each.getColumnLabel();
+            if (rightProjections.containsKey(columnLabel)) {
+                result.put(columnLabel, each);
+            }
+        }
+        return result;
+    }
+    
     private static Collection<ColumnSegment> getDerivedUsingColumns(final Map<String, ProjectionSegment> usingColumnsByNaturalJoin) {
         Collection<ColumnSegment> result = new LinkedList<>();
         for (ProjectionSegment each : usingColumnsByNaturalJoin.values()) {
@@ -114,14 +136,6 @@ public final class JoinTableSegmentBinder {
                 ColumnSegment column = ((ColumnProjectionSegment) each).getColumn();
                 result.add(new ColumnSegment(column.getStartIndex(), column.getStopIndex(), column.getIdentifier()));
             }
-        }
-        return result;
-    }
-    
-    private static List<ColumnSegment> bindUsingColumns(final Collection<ColumnSegment> usingColumns, final Multimap<CaseInsensitiveString, TableSegmentBinderContext> tableBinderContexts) {
-        List<ColumnSegment> result = new LinkedList<>();
-        for (ColumnSegment each : usingColumns) {
-            result.add(ColumnSegmentBinder.bindUsingColumn(each, SegmentType.JOIN_USING, tableBinderContexts));
         }
         return result;
     }
@@ -184,25 +198,11 @@ public final class JoinTableSegmentBinder {
         return tableBinderContexts.get(CaseInsensitiveString.of(tableAliasOrName)).iterator().next().getProjectionSegments();
     }
     
-    private static Map<String, ProjectionSegment> getUsingColumnsByNaturalJoin(final JoinTableSegment segment, final Multimap<CaseInsensitiveString, TableSegmentBinderContext> tableBinderContexts) {
-        Map<String, ProjectionSegment> result = new CaseInsensitiveMap<>();
-        Collection<ProjectionSegment> leftProjections = getProjectionSegments(segment.getLeft(), tableBinderContexts);
-        Map<String, ProjectionSegment> rightProjections = new CaseInsensitiveMap<>();
-        getProjectionSegments(segment.getRight(), tableBinderContexts).forEach(each -> rightProjections.put(each.getColumnLabel(), each));
-        for (ProjectionSegment each : leftProjections) {
-            String columnLabel = each.getColumnLabel();
-            if (rightProjections.containsKey(columnLabel)) {
-                result.put(columnLabel, each);
-            }
-        }
-        return result;
-    }
-    
     private static Map<String, ProjectionSegment> getUsingColumns(final Collection<ProjectionSegment> projectionSegments, final Collection<ColumnSegment> usingColumns, final String joinType) {
         Multimap<CaseInsensitiveString, ProjectionSegment> columnLabelProjectionSegments = LinkedHashMultimap.create();
-        for (ProjectionSegment projectionSegment : projectionSegments) {
-            if (null != projectionSegment.getColumnLabel()) {
-                columnLabelProjectionSegments.put(CaseInsensitiveString.of(projectionSegment.getColumnLabel()), projectionSegment);
+        for (ProjectionSegment each : projectionSegments) {
+            if (null != each.getColumnLabel()) {
+                columnLabelProjectionSegments.put(CaseInsensitiveString.of(each.getColumnLabel()), each);
             }
         }
         Map<String, ProjectionSegment> result = new CaseInsensitiveMap<>();

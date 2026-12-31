@@ -26,6 +26,9 @@ import org.apache.shardingsphere.infra.algorithm.core.context.AlgorithmSQLContex
 import java.nio.charset.StandardCharsets;
 import java.util.Properties;
 
+/**
+ * JDBC query assisted encrypt algorithm fixture.
+ */
 @Getter
 public final class JDBCQueryAssistedEncryptAlgorithmFixture implements EncryptAlgorithm {
     

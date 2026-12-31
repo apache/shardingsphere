@@ -34,8 +34,7 @@ class MCPPromptDescriptorValidatorTest {
     
     @ParameterizedTest(name = "{0}")
     @MethodSource("invalidPrompts")
-    void assertValidateWithInvalidPrompt(final String name, final Collection<MCPPromptDescriptor> descriptors, final Collection<MCPPromptTemplateBinding> bindings,
-                                         final String expectedMessage) {
+    void assertValidateWithInvalidPrompt(final String name, final Collection<MCPPromptDescriptor> descriptors, final Collection<MCPPromptTemplateBinding> bindings, final String expectedMessage) {
         IllegalStateException actual = assertThrows(IllegalStateException.class, () -> MCPPromptDescriptorValidator.validate(descriptors, bindings));
         assertThat(actual.getMessage(), is(expectedMessage));
     }

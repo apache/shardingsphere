@@ -45,8 +45,8 @@ public final class SQLE2EProxyContainerConfigurationFactory {
      * @return created instance
      */
     public static AdaptorContainerConfiguration newInstance(final String scenario, final String mode, final DatabaseType databaseType) {
-        return new AdaptorContainerConfiguration(
-                scenario, new LinkedList<>(), getMountedResources(scenario, mode, databaseType), E2ETestEnvironment.getInstance().getDockerEnvironment().getProxyImage(), "");
+        return new AdaptorContainerConfiguration(scenario, new LinkedList<>(), getMountedResources(scenario, mode, databaseType),
+                E2ETestEnvironment.getInstance().getDockerEnvironment().getProxyImage(), "");
     }
     
     private static Map<String, String> getMountedResources(final String scenario, final String mode, final DatabaseType databaseType) {

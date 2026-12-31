@@ -236,6 +236,7 @@ public final class FirebirdPacketPayload implements PacketPayload {
      * @param value integer whose low 32 bits are written to the buffer
      * @see <a href="https://github.com/FirebirdSQL/firebird/blob/master/src/include/fb_types.h#L38-L49">Firebird SLONG and ULONG</a>
      */
+    @HighFrequencyInvocation
     public void writeInt4(final int value) {
         byteBuf.writeInt(value);
     }
@@ -335,6 +336,7 @@ public final class FirebirdPacketPayload implements PacketPayload {
      * @return {@link ByteBuf} containing the specified number of bytes
      * @see <a href="https://github.com/FirebirdSQL/firebird/blob/master/src/include/fb_types.h#L57">Firebird UCHAR</a>
      */
+    @HighFrequencyInvocation
     public ByteBuf readBytes(final int count) {
         return byteBuf.readSlice(count);
     }
@@ -347,6 +349,7 @@ public final class FirebirdPacketPayload implements PacketPayload {
      * @param value byte array to write
      * @see <a href="https://github.com/FirebirdSQL/firebird/blob/master/src/include/fb_types.h#L57">Firebird UCHAR</a>
      */
+    @HighFrequencyInvocation
     public void writeBytes(final byte[] value) {
         byteBuf.writeBytes(value);
     }
@@ -359,6 +362,7 @@ public final class FirebirdPacketPayload implements PacketPayload {
      * @return {@link ByteBuf} containing the data without the length prefix or padding
      * @see <a href="https://github.com/FirebirdSQL/firebird/blob/master/src/remote/protocol.cpp#L1395-L1450">Firebird CSTRING encoding</a>
      */
+    @HighFrequencyInvocation
     public ByteBuf readBuffer() {
         int length = byteBuf.readInt();
         ByteBuf buffer = byteBuf.readSlice(length);
@@ -439,6 +443,7 @@ public final class FirebirdPacketPayload implements PacketPayload {
      * @param length length of the data preceding the padding
      * @see <a href="https://github.com/FirebirdSQL/firebird/blob/master/src/common/xdr.cpp#L547-L587">Firebird XDR padding</a>
      */
+    @HighFrequencyInvocation
     public void skipPadding(final int length) {
         byteBuf.skipBytes(getPadding(length));
     }

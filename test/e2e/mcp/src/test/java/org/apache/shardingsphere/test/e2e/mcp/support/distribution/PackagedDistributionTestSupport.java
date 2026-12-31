@@ -73,8 +73,7 @@ public final class PackagedDistributionTestSupport {
      * @return prepared packaged distribution
      * @throws IOException I/O exception
      */
-    public static PreparedPackagedDistribution prepare(final Path tempDir, final RuntimeTransport transport,
-                                                       final Map<String, RuntimeDatabaseConfiguration> runtimeDatabases) throws IOException {
+    public static PreparedPackagedDistribution prepare(final Path tempDir, final RuntimeTransport transport, final Map<String, RuntimeDatabaseConfiguration> runtimeDatabases) throws IOException {
         Path workingHome = prepareWorkingHome(tempDir);
         return createPreparedDistribution(workingHome, transport, runtimeDatabases);
     }
@@ -121,12 +120,12 @@ public final class PackagedDistributionTestSupport {
         if (!multiModuleProjectDirectory.isEmpty()) {
             return Paths.get(multiModuleProjectDirectory).toAbsolutePath().normalize();
         }
-        Path current = Paths.get(System.getProperty("user.dir")).toAbsolutePath().normalize();
-        while (null != current) {
-            if (Files.exists(current.resolve("pom.xml")) && Files.isDirectory(current.resolve("distribution/mcp"))) {
-                return current;
+        Path result = Paths.get(System.getProperty("user.dir")).toAbsolutePath().normalize();
+        while (null != result) {
+            if (Files.exists(result.resolve("pom.xml")) && Files.isDirectory(result.resolve("distribution/mcp"))) {
+                return result;
             }
-            current = current.getParent();
+            result = result.getParent();
         }
         throw new IllegalStateException("Repository root was not found.");
     }
@@ -150,6 +149,18 @@ public final class PackagedDistributionTestSupport {
         });
     }
     
+    private static void unpackDistributionArchive(final Path archive, final Path workingHome) throws IOException {
+        Files.createDirectories(workingHome.getParent());
+        Path unpackDirectory = Files.createTempDirectory(workingHome.getParent(), "distribution-archive-");
+        try (TarArchiveInputStream input = new TarArchiveInputStream(new GZIPInputStream(Files.newInputStream(archive)))) {
+            new Expander().expand(input, unpackDirectory);
+        }
+        String archiveName = archive.getFileName().toString();
+        String version = archiveName.substring(ARCHIVE_PREFIX.length(), archiveName.length() - ARCHIVE_SUFFIX.length());
+        Files.move(unpackDirectory.resolve(DIST_PATTERN + version), workingHome);
+        Files.delete(unpackDirectory);
+    }
+    
     private static Optional<Path> findBuiltDistributionArchive() throws IOException {
         Path targetDirectory = findRepositoryRoot().resolve("distribution/mcp/target");
         if (!Files.isDirectory(targetDirectory)) {
@@ -166,18 +177,6 @@ public final class PackagedDistributionTestSupport {
         return new IllegalStateException("Packaged MCP distribution archive was not found. Run `" + DISTRIBUTION_PACKAGE_COMMAND
                 + "` first or set `mcp.distribution.home` in env/e2e-env.properties or pass "
                 + "`-Dmcp.distribution.home=/path/to/apache-shardingsphere-mcp-*`. Checked `" + expectedTargetDirectory + "`.");
-    }
-    
-    private static void unpackDistributionArchive(final Path archive, final Path workingHome) throws IOException {
-        Files.createDirectories(workingHome.getParent());
-        Path unpackDirectory = Files.createTempDirectory(workingHome.getParent(), "distribution-archive-");
-        try (TarArchiveInputStream input = new TarArchiveInputStream(new GZIPInputStream(Files.newInputStream(archive)))) {
-            new Expander().expand(input, unpackDirectory);
-        }
-        String archiveName = archive.getFileName().toString();
-        String version = archiveName.substring(ARCHIVE_PREFIX.length(), archiveName.length() - ARCHIVE_SUFFIX.length());
-        Files.move(unpackDirectory.resolve(DIST_PATTERN + version), workingHome);
-        Files.delete(unpackDirectory);
     }
     
     private static void resetRuntimeDirectories(final Path workingHome) throws IOException {
@@ -210,8 +209,7 @@ public final class PackagedDistributionTestSupport {
         return new PreparedPackagedDistribution(workingHome, configFile, transport);
     }
     
-    private static Path rewriteConfiguration(final Path workingHome, final RuntimeTransport transport,
-                                             final Map<String, RuntimeDatabaseConfiguration> runtimeDatabases) throws IOException {
+    private static Path rewriteConfiguration(final Path workingHome, final RuntimeTransport transport, final Map<String, RuntimeDatabaseConfiguration> runtimeDatabases) throws IOException {
         Path result = resolveConfigFile(workingHome, transport);
         MCPLaunchConfiguration sourceConfig = MCPConfigurationLoader.load(result.toString());
         return writeConfiguration(result, createRuntimeConfiguration(sourceConfig, transport, runtimeDatabases));
@@ -269,8 +267,7 @@ public final class PackagedDistributionTestSupport {
      * @return created config file
      * @throws IOException I/O exception
      */
-    public static Path createDockerConfigurationFile(final Path targetFile, final RuntimeTransport transport,
-                                                     final Map<String, RuntimeDatabaseConfiguration> runtimeDatabases) throws IOException {
+    public static Path createDockerConfigurationFile(final Path targetFile, final RuntimeTransport transport, final Map<String, RuntimeDatabaseConfiguration> runtimeDatabases) throws IOException {
         MCPLaunchConfiguration config = RuntimeTransport.HTTP == transport
                 ? new MCPLaunchConfiguration(new HttpTransportConfiguration(DOCKER_BIND_HOST, DOCKER_HTTP_PORT, DEFAULT_ENDPOINT_PATH), runtimeDatabases)
                 : new MCPLaunchConfiguration(runtimeDatabases);

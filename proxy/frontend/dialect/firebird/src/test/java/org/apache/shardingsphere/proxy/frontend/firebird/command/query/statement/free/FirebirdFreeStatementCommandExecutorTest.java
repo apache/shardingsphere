@@ -113,7 +113,10 @@ class FirebirdFreeStatementCommandExecutorTest {
     
     @ParameterizedTest(name = "{0}")
     @MethodSource("preparedStatementFreeOptions")
-    void assertExecuteWithPreparedStatementFreeOption(final String scenario, final int option) throws Exception {
+    void assertExecuteWithPreparedStatementFreeOption(final String scenario, final int option, final boolean hasFetchHandler) throws Exception {
+        if (!hasFetchHandler) {
+            FirebirdFetchStatementCache.getInstance().unregisterStatement(CONNECTION_ID, STATEMENT_ID);
+        }
         when(packet.getOption()).thenReturn(option);
         FirebirdFreeStatementCommandExecutor executor = new FirebirdFreeStatementCommandExecutor(packet, connectionSession);
         Collection<DatabasePacket> actual = executor.execute();
@@ -146,16 +149,6 @@ class FirebirdFreeStatementCommandExecutorTest {
         verify(registry, never()).removePreparedStatement(STATEMENT_ID);
         assertNull(FirebirdFetchStatementCache.getInstance().getFetchBackendHandler(CONNECTION_ID, STATEMENT_ID));
         assertNull(FirebirdBatchRegistry.getInstance().getBatchStatement(CONNECTION_ID, STATEMENT_ID));
-    }
-    
-    @ParameterizedTest(name = "{0}")
-    @MethodSource("preparedStatementFreeOptions")
-    void assertExecuteWithPreparedStatementFreeOptionWithoutFetchHandler(final String scenario, final int option) throws Exception {
-        FirebirdFetchStatementCache.getInstance().unregisterStatement(CONNECTION_ID, STATEMENT_ID);
-        when(packet.getOption()).thenReturn(option);
-        new FirebirdFreeStatementCommandExecutor(packet, connectionSession).execute();
-        verify(registry).removePreparedStatement(STATEMENT_ID);
-        verify(connectionSession).invalidatePreparedStatementCache(FirebirdStatementResourceCleaner.createPreparedStatementCacheKey(STATEMENT_ID));
     }
     
     @Test
@@ -227,7 +220,9 @@ class FirebirdFreeStatementCommandExecutorTest {
     
     private static Stream<Arguments> preparedStatementFreeOptions() {
         return Stream.of(
-                Arguments.of("execute_dropCleansPreparedStatementAndFetchResources", FirebirdFreeStatementPacket.DROP),
-                Arguments.of("execute_unprepareCleansPreparedStatementAndFetchResources", FirebirdFreeStatementPacket.UNPREPARE));
+                Arguments.of("drop with fetch handler", FirebirdFreeStatementPacket.DROP, true),
+                Arguments.of("unprepare with fetch handler", FirebirdFreeStatementPacket.UNPREPARE, true),
+                Arguments.of("drop without fetch handler", FirebirdFreeStatementPacket.DROP, false),
+                Arguments.of("unprepare without fetch handler", FirebirdFreeStatementPacket.UNPREPARE, false));
     }
 }

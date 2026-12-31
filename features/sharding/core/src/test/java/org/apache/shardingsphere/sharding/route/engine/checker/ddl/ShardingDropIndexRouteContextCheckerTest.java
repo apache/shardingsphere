@@ -120,8 +120,7 @@ class ShardingDropIndexRouteContextCheckerTest {
         when(queryContext.getSqlStatementContext()).thenReturn(new CommonSQLStatementContext(sqlStatement));
         when(database.findDefaultSchema()).thenReturn(Optional.empty());
         when(database.getDefaultSchemaName()).thenReturn("foo_default_schema");
-        assertThrows(SchemaNotFoundException.class,
-                () -> new ShardingDropIndexRouteContextChecker().check(shardingRule, queryContext, database, mock(ConfigurationProperties.class), routeContext));
+        assertThrows(SchemaNotFoundException.class, () -> new ShardingDropIndexRouteContextChecker().check(shardingRule, queryContext, database, mock(ConfigurationProperties.class), routeContext));
     }
     
     @Test
@@ -130,7 +129,6 @@ class ShardingDropIndexRouteContextCheckerTest {
         indexSegment.setOwner(new OwnerSegment(0, 0, new IdentifierValue("foo_schema")));
         DropIndexStatement sqlStatement = DropIndexStatement.builder().databaseType(databaseType).indexes(Collections.singleton(indexSegment)).build();
         when(queryContext.getSqlStatementContext()).thenReturn(new CommonSQLStatementContext(sqlStatement));
-        assertThrows(SchemaNotFoundException.class,
-                () -> new ShardingDropIndexRouteContextChecker().check(shardingRule, queryContext, database, mock(ConfigurationProperties.class), routeContext));
+        assertThrows(SchemaNotFoundException.class, () -> new ShardingDropIndexRouteContextChecker().check(shardingRule, queryContext, database, mock(ConfigurationProperties.class), routeContext));
     }
 }

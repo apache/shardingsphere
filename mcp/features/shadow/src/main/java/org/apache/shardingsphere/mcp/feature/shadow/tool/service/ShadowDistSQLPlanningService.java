@@ -76,8 +76,7 @@ public final class ShadowDistSQLPlanningService {
      * @return rule artifact
      */
     public RuleArtifact planCreateDefaultAlgorithm(final ShadowDefaultAlgorithmWorkflowRequest request) {
-        return new RuleArtifact(WorkflowLifecycle.OPERATION_CREATE, String.format("CREATE DEFAULT SHADOW ALGORITHM %s",
-                createDefaultAlgorithmFragment(request)));
+        return new RuleArtifact(WorkflowLifecycle.OPERATION_CREATE, String.format("CREATE DEFAULT SHADOW ALGORITHM %s", createDefaultAlgorithmFragment(request)));
     }
     
     /**
@@ -87,8 +86,7 @@ public final class ShadowDistSQLPlanningService {
      * @return rule artifact
      */
     public RuleArtifact planAlterDefaultAlgorithm(final ShadowDefaultAlgorithmWorkflowRequest request) {
-        return new RuleArtifact(WorkflowLifecycle.OPERATION_ALTER, String.format("ALTER DEFAULT SHADOW ALGORITHM %s",
-                createDefaultAlgorithmFragment(request)));
+        return new RuleArtifact(WorkflowLifecycle.OPERATION_ALTER, String.format("ALTER DEFAULT SHADOW ALGORITHM %s", createDefaultAlgorithmFragment(request)));
     }
     
     private String createDefaultAlgorithmFragment(final ShadowDefaultAlgorithmWorkflowRequest request) {

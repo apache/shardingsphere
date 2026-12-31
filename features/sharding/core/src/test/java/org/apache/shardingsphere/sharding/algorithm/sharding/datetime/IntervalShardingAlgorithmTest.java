@@ -79,34 +79,37 @@ class IntervalShardingAlgorithmTest {
         initShardingStrategyByDay();
     }
     
-    private void initShardStrategyByQuarter() {
-        shardingAlgorithmByQuarter = createAlgorithm("yyyy-MM-dd HH:mm:ss", "2016-01-01 00:00:00",
-                "2021-12-31 00:00:00", "yyyyQQ", 3, "Months");
+    private void initShardStrategyByMonth() {
+        shardingAlgorithmByMonth = createAlgorithm("yyyy-MM-dd HH:mm:ss", "2016-01-01 00:00:00", "2021-12-31 00:00:00", "yyyyMM", 1, "Months");
         for (int i = 2016; i <= 2020; i++) {
-            for (int j = 1; j <= 4; j++) {
-                availableTablesForQuarterDataSources.add(String.format("t_order_%04d%02d", i, j));
-            }
+            addTablesForYear(availableTablesForMonthDataSources, i, 12);
         }
     }
     
-    private void initShardStrategyByMonth() {
-        shardingAlgorithmByMonth = createAlgorithm("yyyy-MM-dd HH:mm:ss", "2016-01-01 00:00:00",
-                "2021-12-31 00:00:00", "yyyyMM", 1, "Months");
+    private void initShardStrategyByQuarter() {
+        shardingAlgorithmByQuarter = createAlgorithm("yyyy-MM-dd HH:mm:ss", "2016-01-01 00:00:00", "2021-12-31 00:00:00", "yyyyQQ", 3, "Months");
         for (int i = 2016; i <= 2020; i++) {
-            for (int j = 1; j <= 12; j++) {
-                availableTablesForMonthDataSources.add(String.format("t_order_%04d%02d", i, j));
-            }
+            addTablesForYear(availableTablesForQuarterDataSources, i, 4);
+        }
+    }
+    
+    private void addTablesForYear(final Collection<String> tables, final int year, final int periods) {
+        for (int j = 1; j <= periods; j++) {
+            tables.add(String.format("t_order_%04d%02d", year, j));
         }
     }
     
     private void initShardingStrategyByDay() {
         int stepAmount = 2;
-        shardingAlgorithmByDay = createAlgorithm("yyyy-MM-dd HH:mm:ss", "2021-06-01 00:00:00",
-                "2021-07-31 00:00:00", "yyyyMMdd", stepAmount, null);
+        shardingAlgorithmByDay = createAlgorithm("yyyy-MM-dd HH:mm:ss", "2021-06-01 00:00:00", "2021-07-31 00:00:00", "yyyyMMdd", stepAmount, null);
         for (int j = 6; j <= 7; j++) {
-            for (int i = 1; j == 6 ? i <= 30 : i <= 31; i = i + stepAmount) {
-                availableTablesForDayDataSources.add(String.format("t_order_%04d%02d%02d", 2021, j, i));
-            }
+            addTablesForMonth(availableTablesForDayDataSources, j, stepAmount);
+        }
+    }
+    
+    private void addTablesForMonth(final Collection<String> tables, final int month, final int stepAmount) {
+        for (int i = 1; 6 == month ? i <= 30 : i <= 31; i = i + stepAmount) {
+            tables.add(String.format("t_order_%04d%02d%02d", 2021, month, i));
         }
     }
     
@@ -140,8 +143,7 @@ class IntervalShardingAlgorithmTest {
     void assertPreciseDoShardingByMonth() {
         assertThat(shardingAlgorithmByMonth.doSharding(availableTablesForMonthDataSources,
                 new PreciseShardingValue<>("t_order", "create_time", DATA_NODE_INFO, "2020-01-01 00:00:01")), is("t_order_202001"));
-        assertNull(shardingAlgorithmByMonth.doSharding(availableTablesForMonthDataSources,
-                new PreciseShardingValue<>("t_order", "create_time", DATA_NODE_INFO, "2030-01-01 00:00:01")));
+        assertNull(shardingAlgorithmByMonth.doSharding(availableTablesForMonthDataSources, new PreciseShardingValue<>("t_order", "create_time", DATA_NODE_INFO, "2030-01-01 00:00:01")));
     }
     
     @Test
@@ -218,47 +220,32 @@ class IntervalShardingAlgorithmTest {
     void assertRangeDoShardingByDays() {
         int expectSize = 24;
         int stepAmount = 2;
-        IntervalShardingAlgorithm algorithm = createAlgorithm("yyyy-MM-dd HH:mm:ss.SSS", "2021-06-01 00:00:00.000",
-                "2021-07-31 00:00:00.000", "yyyyMMdd", stepAmount, "DAYS");
+        IntervalShardingAlgorithm algorithm = createAlgorithm("yyyy-MM-dd HH:mm:ss.SSS", "2021-06-01 00:00:00.000", "2021-07-31 00:00:00.000", "yyyyMMdd", stepAmount, "DAYS");
         Collection<String> availableTargetNames = new LinkedList<>();
         for (int j = 6; j <= 7; j++) {
-            for (int i = 1; j == 6 ? i <= 30 : i <= 31; i = i + stepAmount) {
-                availableTargetNames.add(String.format("t_order_%04d%02d%02d", 2021, j, i));
-            }
+            addTablesForMonth(availableTargetNames, j, stepAmount);
         }
         LocalDateTime lower = LocalDateTime.of(2021, 6, 15, 2, 25, 27, 0);
         LocalDateTime upper = LocalDateTime.of(2021, 7, 31, 2, 25, 27, 0);
         RangeShardingValue<Comparable<?>> shardingValueAsLocalDateTime = createShardingValue(lower, upper);
         assertThat(algorithm.doSharding(availableTargetNames, shardingValueAsLocalDateTime).size(), is(expectSize));
-        RangeShardingValue<Comparable<?>> shardingValueAsInstant = createShardingValue(
-                lower.atZone(ZoneId.systemDefault()).toInstant(),
-                upper.atZone(ZoneId.systemDefault()).toInstant());
+        RangeShardingValue<Comparable<?>> shardingValueAsInstant = createShardingValue(lower.atZone(ZoneId.systemDefault()).toInstant(), upper.atZone(ZoneId.systemDefault()).toInstant());
         assertThat(algorithm.doSharding(availableTargetNames, shardingValueAsInstant).size(), is(expectSize));
         RangeShardingValue<Comparable<?>> shardingValueAsTimestamp = createShardingValue(Timestamp.valueOf(lower), Timestamp.valueOf(upper));
         assertThat(algorithm.doSharding(availableTargetNames, shardingValueAsTimestamp).size(), is(expectSize));
-        RangeShardingValue<Comparable<?>> shardingValueAsOffsetDateTime = createShardingValue(
-                OffsetDateTime.of(lower, OffsetDateTime.now().getOffset()),
+        RangeShardingValue<Comparable<?>> shardingValueAsOffsetDateTime = createShardingValue(OffsetDateTime.of(lower, OffsetDateTime.now().getOffset()),
                 OffsetDateTime.of(upper, OffsetDateTime.now().getOffset()));
         assertThat(algorithm.doSharding(availableTargetNames, shardingValueAsOffsetDateTime).size(), is(expectSize));
-        RangeShardingValue<Comparable<?>> shardingValueAsZonedDateTime = createShardingValue(
-                ZonedDateTime.of(lower, ZoneId.systemDefault()),
-                ZonedDateTime.of(upper, ZoneId.systemDefault()));
+        RangeShardingValue<Comparable<?>> shardingValueAsZonedDateTime = createShardingValue(ZonedDateTime.of(lower, ZoneId.systemDefault()), ZonedDateTime.of(upper, ZoneId.systemDefault()));
         assertThat(algorithm.doSharding(availableTargetNames, shardingValueAsZonedDateTime).size(), is(expectSize));
-        RangeShardingValue<Comparable<?>> shardingValueAsUtilDate = createShardingValue(
-                Date.from(lower.atZone(ZoneId.systemDefault()).toInstant()),
+        RangeShardingValue<Comparable<?>> shardingValueAsUtilDate = createShardingValue(Date.from(lower.atZone(ZoneId.systemDefault()).toInstant()),
                 Date.from(upper.atZone(ZoneId.systemDefault()).toInstant()));
         assertThat(algorithm.doSharding(availableTargetNames, shardingValueAsUtilDate).size(), is(expectSize));
-        RangeShardingValue<Comparable<?>> shardingValueAsSqlDate = createShardingValue(
-                new java.sql.Date(lower.atZone(ZoneId.systemDefault()).toInstant().toEpochMilli()),
+        RangeShardingValue<Comparable<?>> shardingValueAsSqlDate = createShardingValue(new java.sql.Date(lower.atZone(ZoneId.systemDefault()).toInstant().toEpochMilli()),
                 new java.sql.Date(upper.atZone(ZoneId.systemDefault()).toInstant().toEpochMilli()));
-        assertThrows(UnsupportedTemporalTypeException.class, () -> algorithm.doSharding(availableTargetNames, shardingValueAsSqlDate),
-                "SQL Date values do not have a time component.");
-        assertThat(createAlgorithm("yyyy-MM-dd", "2021-06-01",
-                "2021-07-31", "yyyyMMdd", stepAmount, null)
-                .doSharding(availableTargetNames, shardingValueAsSqlDate).size(),
-                is(expectSize));
-        RangeShardingValue<Comparable<?>> shardingValueAsString = createShardingValue(
-                DateTimeFormatterFactory.getDatetimeFormatter().format(lower),
+        assertThrows(UnsupportedTemporalTypeException.class, () -> algorithm.doSharding(availableTargetNames, shardingValueAsSqlDate), "SQL Date values do not have a time component.");
+        assertThat(createAlgorithm("yyyy-MM-dd", "2021-06-01", "2021-07-31", "yyyyMMdd", stepAmount, null).doSharding(availableTargetNames, shardingValueAsSqlDate).size(), is(expectSize));
+        RangeShardingValue<Comparable<?>> shardingValueAsString = createShardingValue(DateTimeFormatterFactory.getDatetimeFormatter().format(lower),
                 DateTimeFormatterFactory.getDatetimeFormatter().format(upper));
         assertThat(algorithm.doSharding(availableTargetNames, shardingValueAsString).size(), is(expectSize));
         assertThat(shardingAlgorithmByDay.doSharding(availableTablesForDayDataSources, shardingValueAsString).size(), is(expectSize));
@@ -269,32 +256,25 @@ class IntervalShardingAlgorithmTest {
         int stepAmount = 2;
         Collection<String> availableTargetNames = new LinkedList<>();
         for (int j = 6; j <= 7; j++) {
-            for (int i = 1; j == 6 ? i <= 30 : i <= 31; i = i + stepAmount) {
-                availableTargetNames.add(String.format("t_order_%04d%02d%02d", 2021, j, i));
-            }
+            addTablesForMonth(availableTargetNames, j, stepAmount);
         }
-        Collection<String> actualAsLocalDate = createAlgorithm("yyyy-MM-dd", "2021-06-01",
-                "2021-07-31", "yyyyMMdd", stepAmount, null)
-                .doSharding(availableTargetNames,
-                        createShardingValue(LocalDate.of(2021, 6, 15), LocalDate.of(2021, 7, 31)));
+        Collection<String> actualAsLocalDate = createAlgorithm("yyyy-MM-dd", "2021-06-01", "2021-07-31", "yyyyMMdd", stepAmount, null)
+                .doSharding(availableTargetNames, createShardingValue(LocalDate.of(2021, 6, 15), LocalDate.of(2021, 7, 31)));
         assertThat(actualAsLocalDate.size(), is(24));
     }
     
     @Test
     void assertRangeDoShardingByHours() {
         int stepAmount = 2;
-        IntervalShardingAlgorithm algorithm = createAlgorithm("HH:mm:ss.SSS", "02:00:00.000",
-                "13:00:00.000", "HHmm", stepAmount, "Hours");
+        IntervalShardingAlgorithm algorithm = createAlgorithm("HH:mm:ss.SSS", "02:00:00.000", "13:00:00.000", "HHmm", stepAmount, "Hours");
         Collection<String> availableTablesForJDBCTimeDataSources = new LinkedList<>();
         for (int i = 2; i < 13; i++) {
             availableTablesForJDBCTimeDataSources.add(String.format("t_order_%02d%02d", i, 0));
         }
-        Collection<String> actualAsLocalTime = algorithm.doSharding(availableTablesForJDBCTimeDataSources,
-                createShardingValue(LocalTime.of(2, 25, 27), LocalTime.of(12, 25, 27)));
+        Collection<String> actualAsLocalTime = algorithm.doSharding(availableTablesForJDBCTimeDataSources, createShardingValue(LocalTime.of(2, 25, 27), LocalTime.of(12, 25, 27)));
         assertThat(actualAsLocalTime.size(), is(6));
         Collection<String> actualAsOffsetTime = algorithm.doSharding(availableTablesForJDBCTimeDataSources,
-                createShardingValue(OffsetTime.of(2, 25, 27, 0, OffsetDateTime.now().getOffset()),
-                        OffsetTime.of(12, 25, 27, 0, OffsetDateTime.now().getOffset())));
+                createShardingValue(OffsetTime.of(2, 25, 27, 0, OffsetDateTime.now().getOffset()), OffsetTime.of(12, 25, 27, 0, OffsetDateTime.now().getOffset())));
         assertThat(actualAsOffsetTime.size(), is(6));
     }
     
@@ -304,9 +284,7 @@ class IntervalShardingAlgorithmTest {
         for (int i = 2000; i < 2023; i++) {
             availableTargetNames.add(String.format("t_order_%04d", i));
         }
-        Collection<String> actual = createAlgorithm("yyyy", "2000",
-                "2022", "yyyy", 2, "Years")
-                .doSharding(availableTargetNames, createShardingValue(Year.of(2001), Year.of(2013)));
+        Collection<String> actual = createAlgorithm("yyyy", "2000", "2022", "yyyy", 2, "Years").doSharding(availableTargetNames, createShardingValue(Year.of(2001), Year.of(2013)));
         assertThat(actual.size(), is(7));
     }
     
@@ -314,21 +292,16 @@ class IntervalShardingAlgorithmTest {
     void assertRangeDoShardingByYearsInYearMonth() {
         Collection<String> availableTargetNames = new LinkedList<>();
         for (int i = 2016; i <= 2021; i++) {
-            for (int j = 1; j <= 12; j++) {
-                availableTargetNames.add(String.format("t_order_%04d%02d", i, j));
-            }
+            addTablesForYear(availableTargetNames, i, 12);
         }
-        Collection<String> actualAsYearMonth = createAlgorithm("yyyy-MM", "2016-01",
-                "2021-12", "yyyyMM", 2, "Years")
-                .doSharding(availableTargetNames,
-                        createShardingValue(YearMonth.of(2016, 1), YearMonth.of(2020, 1)));
+        Collection<String> actualAsYearMonth = createAlgorithm("yyyy-MM", "2016-01", "2021-12", "yyyyMM", 2, "Years")
+                .doSharding(availableTargetNames, createShardingValue(YearMonth.of(2016, 1), YearMonth.of(2020, 1)));
         assertThat(actualAsYearMonth.size(), is(3));
     }
     
     @Test
     void assertRangeDoShardingByMonths() {
-        IntervalShardingAlgorithm algorithm = createAlgorithm("MM", "02",
-                "12", "MM", 2, "Months");
+        IntervalShardingAlgorithm algorithm = createAlgorithm("MM", "02", "12", "MM", 2, "Months");
         Collection<String> availableTargetNames = new LinkedList<>();
         for (int i = 2; i < 13; i++) {
             availableTargetNames.add(String.format("t_order_%02d", i));
@@ -337,13 +310,11 @@ class IntervalShardingAlgorithmTest {
         assertThat(actual.size(), is(4));
         Collection<String> actualAsMonthString = algorithm.doSharding(availableTargetNames, createShardingValue("04", "10"));
         assertThat(actualAsMonthString.size(), is(4));
-        Collection<String> actualAsString = shardingAlgorithmByMonth.doSharding(availableTablesForMonthDataSources,
-                createShardingValue("2019-10-15 10:59:08", "2020-04-08 10:59:08"));
+        Collection<String> actualAsString = shardingAlgorithmByMonth.doSharding(availableTablesForMonthDataSources, createShardingValue("2019-10-15 10:59:08", "2020-04-08 10:59:08"));
         assertThat(actualAsString.size(), is(7));
     }
     
-    private IntervalShardingAlgorithm createAlgorithm(final String datetimePattern, final String datetimeLower,
-                                                      final String datetimeUpper, final String shardingSuffixPattern,
+    private IntervalShardingAlgorithm createAlgorithm(final String datetimePattern, final String datetimeLower, final String datetimeUpper, final String shardingSuffixPattern,
                                                       final Integer datetimeIntervalAmount, final String datetimeIntervalUnit) {
         Properties props = PropertiesBuilder.build(
                 new Property("datetime-pattern", datetimePattern),

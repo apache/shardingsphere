@@ -57,10 +57,8 @@ class PrestoTest {
     private String baseJdbcUrl;
     
     @Container
-    private final GenericContainer<?> container = new GenericContainer<>("prestodb/presto:0.298.1")
-            .withExposedPorts(8080)
-            .withCopyFileToContainer(
-                    MountableFile.forHostPath(Paths.get("src/test/resources/test-native/properties/presto-iceberg.properties").toAbsolutePath()),
+    private final GenericContainer<?> container = new GenericContainer<>("prestodb/presto:0.298.1").withExposedPorts(8080)
+            .withCopyFileToContainer(MountableFile.forHostPath(Paths.get("src/test/resources/test-native/properties/presto-iceberg.properties").toAbsolutePath()),
                     "/opt/presto-server/etc/catalog/iceberg.properties")
             .waitingFor(Wait.forHttp("/v1/info/state").forPort(8080).forResponsePredicate("\"ACTIVE\""::equals));
     
@@ -95,9 +93,7 @@ class PrestoTest {
             DriverManager.getConnection(baseJdbcUrl, "test", null).close();
             return true;
         });
-        try (
-                Connection con = DriverManager.getConnection(baseJdbcUrl, "test", null);
-                Statement stmt = con.createStatement()) {
+        try (Connection con = DriverManager.getConnection(baseJdbcUrl, "test", null); Statement stmt = con.createStatement()) {
             stmt.execute("CREATE SCHEMA iceberg.demo_ds_0");
             stmt.execute("CREATE SCHEMA iceberg.demo_ds_1");
             stmt.execute("CREATE SCHEMA iceberg.demo_ds_2");
@@ -121,9 +117,7 @@ class PrestoTest {
      * @throws RuntimeException Runtime exception
      */
     private void initSchema(final String schemaName) {
-        try (
-                Connection con = DriverManager.getConnection(baseJdbcUrl + "/" + schemaName, "test", null);
-                Statement stmt = con.createStatement()) {
+        try (Connection con = DriverManager.getConnection(baseJdbcUrl + "/" + schemaName, "test", null); Statement stmt = con.createStatement()) {
             stmt.execute("CREATE TABLE IF NOT EXISTS t_order (order_id BIGINT NOT NULL,order_type INTEGER,user_id INTEGER NOT NULL,address_id BIGINT NOT NULL,status VARCHAR(50))");
             stmt.execute("CREATE TABLE IF NOT EXISTS t_order_item (order_item_id BIGINT NOT NULL,order_id BIGINT NOT NULL,user_id INT NOT NULL,phone VARCHAR(50),status VARCHAR(50))");
             stmt.execute("CREATE TABLE IF NOT EXISTS t_address (address_id BIGINT NOT NULL,address_name VARCHAR(100) NOT NULL)");

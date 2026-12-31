@@ -57,7 +57,7 @@ public final class MySQLShowProcessListExecutor implements DatabaseAdminQueryExe
     }
     
     private LocalDataQueryResultRow getQueryResultRow(final Process process) {
-        List<Object> rowValues = new ArrayList<>(8);
+        Collection<Object> rowValues = new ArrayList<>(8);
         rowValues.add(process.getId());
         rowValues.add(process.getUsername());
         rowValues.add(process.getHostname());

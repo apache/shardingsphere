@@ -136,14 +136,13 @@ public final class FirebirdAuthenticationEngine implements AuthenticationEngine 
         }
         try {
             return FirebirdCharacterSets.findCharacterSet(encoding);
-        } catch (final IllegalArgumentException ex) {
+        } catch (final IllegalArgumentException ignored) {
             throw new InvalidParameterValueException("lc_ctype", encoding);
         }
     }
     
     private void login(final String databaseName, final String username, final FirebirdAttachPacket attachPacket, final AuthorityRule rule) {
-        ShardingSpherePreconditions.checkState(
-                Strings.isNullOrEmpty(databaseName) || ProxyContext.getInstance().getContextManager().getMetaDataContexts().getMetaData().containsDatabase(databaseName),
+        ShardingSpherePreconditions.checkState(Strings.isNullOrEmpty(databaseName) || ProxyContext.getInstance().getContextManager().getMetaDataContexts().getMetaData().containsDatabase(databaseName),
                 () -> new UnknownDatabaseException(databaseName));
         ShardingSphereUser user = rule.findUser(new Grantee(username, "")).orElseThrow(() -> new AccessDeniedException(username, "", true));
         boolean authenticated = new AuthenticatorFactory<>(FirebirdAuthenticatorType.class, rule)

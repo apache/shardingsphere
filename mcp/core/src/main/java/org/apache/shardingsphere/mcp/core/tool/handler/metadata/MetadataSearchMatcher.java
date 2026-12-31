@@ -39,9 +39,7 @@ final class MetadataSearchMatcher {
     private SearchMatch createSearchMatch(final MetadataSearchHit searchHit, final String query) {
         String normalizedQuery = query.trim().toLowerCase(Locale.ENGLISH);
         if (normalizedQuery.isEmpty()) {
-            return createMatchCandidates(searchHit).stream().anyMatch(each -> !each.value().isEmpty())
-                    ? new SearchMatch("all", List.of(), "")
-                    : new SearchMatch("none", List.of(), "");
+            return createMatchCandidates(searchHit).stream().anyMatch(each -> !each.value().isEmpty()) ? new SearchMatch("all", List.of(), "") : new SearchMatch("none", List.of(), "");
         }
         for (String each : List.of("exact", "prefix", "contains")) {
             SearchMatch result = createSearchMatch(searchHit, normalizedQuery, each);

@@ -72,13 +72,22 @@ class PackagedDistributionE2EIT {
     private static final String IMAGE_PROPERTY = "mcp.e2e.container.image";
     
     private static final List<String> EXPECTED_RUNTIME_ARTIFACT_IDS = List.of(
-            "shardingsphere-mcp-bootstrap", "shardingsphere-mcp-feature-encrypt", "shardingsphere-mcp-feature-mask",
-            "shardingsphere-mcp-feature-broadcast", "shardingsphere-mcp-feature-readwrite-splitting", "shardingsphere-mcp-feature-shadow",
+            "shardingsphere-mcp-bootstrap",
+            "shardingsphere-mcp-feature-encrypt",
+            "shardingsphere-mcp-feature-mask",
+            "shardingsphere-mcp-feature-broadcast",
+            "shardingsphere-mcp-feature-readwrite-splitting",
+            "shardingsphere-mcp-feature-shadow",
             "shardingsphere-mcp-feature-sharding");
     
-    private static final List<String> CORE_TOOL_NAMES = List.of("database_gateway_search_metadata", "database_gateway_validate_runtime_database",
-            "database_gateway_execute_query", "database_gateway_execute_explain_query", "database_gateway_execute_update",
-            "database_gateway_apply_workflow", "database_gateway_validate_workflow");
+    private static final List<String> CORE_TOOL_NAMES = List.of(
+            "database_gateway_search_metadata",
+            "database_gateway_validate_runtime_database",
+            "database_gateway_execute_query",
+            "database_gateway_execute_explain_query",
+            "database_gateway_execute_update",
+            "database_gateway_apply_workflow",
+            "database_gateway_validate_workflow");
     
     private static final List<String> OFFICIAL_TOOL_NAMES = ToolDefinitionRegistry.getSupportedToolDescriptors().stream().map(MCPToolDescriptor::getName).toList();
     
@@ -108,9 +117,7 @@ class PackagedDistributionE2EIT {
     @Test
     void assertLaunchPackagedDistributionOverHttp() throws IOException, InterruptedException, SQLException, URISyntaxException {
         PreparedPackagedDistribution distribution = prepareReusableOfficialPackagedDistribution(RuntimeTransport.HTTP);
-        try (
-                PackagedDistributionHttpRuntime runtime = new PackagedDistributionHttpRuntime(distribution);
-                MCPInteractionClient interactionClient = runtime.openInteractionClient()) {
+        try (PackagedDistributionHttpRuntime runtime = new PackagedDistributionHttpRuntime(distribution); MCPInteractionClient interactionClient = runtime.openInteractionClient()) {
             assertOfficialRuntime(distribution.home(), RuntimeTransport.HTTP, interactionClient);
             assertMySQLMetadata(interactionClient);
             assertExecuteQuery(interactionClient, LOGICAL_DATABASE_NAME);
@@ -131,7 +138,7 @@ class PackagedDistributionE2EIT {
     @Test
     void assertDiscoverFixturePluginFromPluginsDirectory() throws IOException, InterruptedException, SQLException, URISyntaxException {
         PreparedPackagedDistribution distribution = preparePackagedDistribution("plugin-discovery", RuntimeTransport.STDIO);
-        List<String> actualRemovedJarNames = PackagedDistributionPluginFixtureSupport.removeOfficialFeatureJars(distribution.home().resolve("lib"));
+        Collection<String> actualRemovedJarNames = PackagedDistributionPluginFixtureSupport.removeOfficialFeatureJars(distribution.home().resolve("lib"));
         assertTrue(actualRemovedJarNames.stream().anyMatch(each -> each.contains("shardingsphere-mcp-feature-encrypt")));
         assertTrue(actualRemovedJarNames.stream().anyMatch(each -> each.contains("shardingsphere-mcp-feature-mask")));
         assertTrue(actualRemovedJarNames.stream().anyMatch(each -> each.contains("shardingsphere-mcp-feature-broadcast")));
@@ -151,12 +158,18 @@ class PackagedDistributionE2EIT {
         }
     }
     
+    private PreparedPackagedDistribution preparePackagedDistribution(final String caseName, final RuntimeTransport transport) throws IOException, SQLException, URISyntaxException {
+        prepareMySQLContainer();
+        PreparedPackagedDistribution result = PackagedDistributionTestSupport.prepare(tempDir.resolve(caseName), transport,
+                MySQLRuntimeTestSupport.createRuntimeDatabases(mysqlContainer, LOGICAL_DATABASE_NAME));
+        installMySQLDriver(result.home());
+        return result;
+    }
+    
     @Test
     void assertLaunchContainerOverHttp() throws IOException, InterruptedException, SQLException {
         Path configFile = createDockerConfigurationFile(RuntimeTransport.HTTP);
-        try (
-                DockerImageHttpRuntime runtime = new DockerImageHttpRuntime(getConfiguredContainerImage(), configFile);
-                MCPInteractionClient interactionClient = runtime.openInteractionClient()) {
+        try (DockerImageHttpRuntime runtime = new DockerImageHttpRuntime(getConfiguredContainerImage(), configFile); MCPInteractionClient interactionClient = runtime.openInteractionClient()) {
             assertContainerRuntime(RuntimeTransport.HTTP, interactionClient);
         }
     }
@@ -172,9 +185,7 @@ class PackagedDistributionE2EIT {
     
     @Test
     void assertLaunchContainerWithDefaultHttpConfiguration() throws IOException, InterruptedException {
-        try (
-                DockerImageHttpRuntime runtime = new DockerImageHttpRuntime(getConfiguredContainerImage(), null);
-                MCPInteractionClient interactionClient = runtime.openInteractionClient()) {
+        try (DockerImageHttpRuntime runtime = new DockerImageHttpRuntime(getConfiguredContainerImage(), null); MCPInteractionClient interactionClient = runtime.openInteractionClient()) {
             assertDefaultContainerRuntime(RuntimeTransport.HTTP, interactionClient);
         }
     }
@@ -192,27 +203,16 @@ class PackagedDistributionE2EIT {
         preparePostgreSQLContainer();
         PreparedPackagedDistribution distribution = PackagedDistributionTestSupport.prepare(tempDir.resolve("postgresql-http"), RuntimeTransport.HTTP,
                 PostgreSQLRuntimeTestSupport.createRuntimeDatabases(postgresqlContainer, LOGICAL_DATABASE_NAME));
-        try (
-                PackagedDistributionHttpRuntime runtime = new PackagedDistributionHttpRuntime(distribution);
-                MCPInteractionClient interactionClient = runtime.openInteractionClient()) {
+        try (PackagedDistributionHttpRuntime runtime = new PackagedDistributionHttpRuntime(distribution); MCPInteractionClient interactionClient = runtime.openInteractionClient()) {
             assertOfficialRuntime(distribution.home(), RuntimeTransport.HTTP, interactionClient);
             assertPostgreSQLMetadata(interactionClient);
             assertExecuteQuery(interactionClient, "public");
         }
     }
     
-    private PreparedPackagedDistribution preparePackagedDistribution(final String caseName, final RuntimeTransport transport) throws IOException, SQLException, URISyntaxException {
-        prepareMySQLContainer();
-        PreparedPackagedDistribution result = PackagedDistributionTestSupport.prepare(tempDir.resolve(caseName), transport,
-                MySQLRuntimeTestSupport.createRuntimeDatabases(mysqlContainer, LOGICAL_DATABASE_NAME));
-        installMySQLDriver(result.home());
-        return result;
-    }
-    
     private PreparedPackagedDistribution prepareReusableOfficialPackagedDistribution(final RuntimeTransport transport) throws IOException, SQLException, URISyntaxException {
         prepareMySQLContainer();
-        PreparedPackagedDistribution result = PackagedDistributionTestSupport.prepareReusable(
-                tempDir.resolve("official-distribution-home-" + transport.name().toLowerCase(Locale.ENGLISH)), transport,
+        PreparedPackagedDistribution result = PackagedDistributionTestSupport.prepareReusable(tempDir.resolve("official-distribution-home-" + transport.name().toLowerCase(Locale.ENGLISH)), transport,
                 MySQLRuntimeTestSupport.createRuntimeDatabases(mysqlContainer, LOGICAL_DATABASE_NAME));
         installMySQLDriver(result.home());
         return result;
@@ -259,14 +259,22 @@ class PackagedDistributionE2EIT {
         return result;
     }
     
-    private void assertOfficialRuntime(final Path distributionHome, final RuntimeTransport transport,
-                                       final MCPInteractionClient interactionClient) throws IOException, InterruptedException {
+    private void assertOfficialRuntime(final Path distributionHome, final RuntimeTransport transport, final MCPInteractionClient interactionClient) throws IOException, InterruptedException {
         assertBootstrapDirectoriesCreated(distributionHome);
         assertRemovedExtensionDirectoryAbsent(distributionHome);
         assertOfficialFeatureJarsPackaged(distributionHome);
         assertRuntimeDiagnostics(interactionClient.readResource("shardingsphere://runtime"), transport, "available", "ready");
         assertDatabaseNames(interactionClient.readResource("shardingsphere://databases"));
         assertOfficialToolNames(interactionClient.listTools().stream().map(each -> String.valueOf(each.get("name"))).toList());
+    }
+    
+    private void assertBootstrapDirectoriesCreated(final Path distributionHome) {
+        assertTrue(Files.isDirectory(distributionHome.resolve("data")));
+        assertTrue(Files.isDirectory(distributionHome.resolve("logs")));
+        assertTrue(Files.isDirectory(distributionHome.resolve("plugins")));
+        assertTrue(Files.isRegularFile(distributionHome.resolve("LICENSE")));
+        assertTrue(Files.isRegularFile(distributionHome.resolve("NOTICE")));
+        assertTrue(Files.isDirectory(distributionHome.resolve("licenses")));
     }
     
     private void assertContainerRuntime(final RuntimeTransport transport, final MCPInteractionClient interactionClient) throws IOException, InterruptedException {
@@ -282,15 +290,6 @@ class PackagedDistributionE2EIT {
         assertOfficialToolNames(interactionClient.listTools().stream().map(each -> String.valueOf(each.get("name"))).toList());
     }
     
-    private void assertBootstrapDirectoriesCreated(final Path distributionHome) {
-        assertTrue(Files.isDirectory(distributionHome.resolve("data")));
-        assertTrue(Files.isDirectory(distributionHome.resolve("logs")));
-        assertTrue(Files.isDirectory(distributionHome.resolve("plugins")));
-        assertTrue(Files.isRegularFile(distributionHome.resolve("LICENSE")));
-        assertTrue(Files.isRegularFile(distributionHome.resolve("NOTICE")));
-        assertTrue(Files.isDirectory(distributionHome.resolve("licenses")));
-    }
-    
     private void assertRemovedExtensionDirectoryAbsent(final Path distributionHome) {
         assertFalse(Files.exists(distributionHome.resolve("ext-lib")));
     }
@@ -301,8 +300,7 @@ class PackagedDistributionE2EIT {
         Map<String, Object> actualDiagnostics = MCPInteractionPayloads.getRequiredObject(runtimeStatus, "diagnostics");
         assertThat(actualDiagnostics.get("current_category"), is(expectedCategory));
         assertTrue(((List<?>) actualDiagnostics.get("safe_categories")).contains("invalid_configuration"));
-        assertTrue(MCPInteractionPayloads.getRequiredObjectList(actualDiagnostics, "operator_next_actions").stream()
-                .anyMatch(each -> "invalid_configuration".equals(each.get("category"))));
+        assertTrue(MCPInteractionPayloads.getRequiredObjectList(actualDiagnostics, "operator_next_actions").stream().anyMatch(each -> "invalid_configuration".equals(each.get("category"))));
         assertRuntimeStatusSecretSafe(runtimeStatus);
     }
     
@@ -320,7 +318,7 @@ class PackagedDistributionE2EIT {
     
     private void assertOfficialFeatureJarsPackaged(final Path distributionHome) throws IOException {
         try (Stream<Path> paths = Files.list(distributionHome.resolve("lib"))) {
-            List<String> actualJarNames = paths.map(each -> each.getFileName().toString()).toList();
+            Collection<String> actualJarNames = paths.map(each -> each.getFileName().toString()).toList();
             for (String each : EXPECTED_RUNTIME_ARTIFACT_IDS) {
                 assertTrue(actualJarNames.stream().anyMatch(actual -> actual.contains(each)));
             }
@@ -366,7 +364,7 @@ class PackagedDistributionE2EIT {
     }
     
     private void assertDiscoveredResources(final Map<String, Object> payload) {
-        List<Map<String, Object>> actualResources = MCPInteractionPayloads.getRequiredObjectList(payload, "resources");
+        Collection<Map<String, Object>> actualResources = MCPInteractionPayloads.getRequiredObjectList(payload, "resources");
         assertTrue(actualResources.stream().anyMatch(each -> FIXTURE_RESOURCE_URI.equals(each.get("uri"))));
     }
     

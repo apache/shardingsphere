@@ -50,7 +50,7 @@ class ReadwriteSplittingQualifiedDataSourceChangedSubscriberTest {
     }
     
     @Test
-    void assertDeleteStorageNodeDataSourceDataSourceState() {
+    void assertDelete() {
         subscriber.delete(new QualifiedDataSourceDeletedEvent(new QualifiedDataSource("foo_db", "foo_group", "foo_ds")));
         verify(repository).delete("/nodes/qualified_data_sources/foo_db.foo_group.foo_ds");
     }

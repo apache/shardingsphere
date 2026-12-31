@@ -35,8 +35,8 @@ import static org.mockito.Mockito.mock;
 
 class AbstractExecuteErrorsCountAdviceTest {
     
-    private final MetricConfiguration config = new MetricConfiguration("jdbc_statement_execute_errors_total", MetricCollectorType.COUNTER,
-            "Total number of statement execute error", Collections.singletonList("statement_type"));
+    private final MetricConfiguration config = new MetricConfiguration("jdbc_statement_execute_errors_total", MetricCollectorType.COUNTER, "Total number of statement execute error",
+            Collections.singletonList("statement_type"));
     
     @AfterEach
     void reset() {

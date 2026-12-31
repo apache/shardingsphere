@@ -96,8 +96,8 @@ class LoadSingleTableExecutorTest {
     
     @ParameterizedTest(name = "{0}")
     @MethodSource("assertCheckBeforeUpdateWithPreValidationFailureArguments")
-    void assertCheckBeforeUpdateWithPreValidationFailure(final String name, final boolean schemaAvailable, final SingleTableSegment tableSegment,
-                                                         final boolean tableExists, final Class<? extends RuntimeException> expectedException) {
+    void assertCheckBeforeUpdateWithPreValidationFailure(final String name, final boolean schemaAvailable, final SingleTableSegment tableSegment, final boolean tableExists,
+                                                         final Class<? extends RuntimeException> expectedException) {
         prepareStorageUnits();
         prepareSchema(tableExists, schemaAvailable ? "foo_schema" : "foo_db");
         if (schemaAvailable) {
@@ -122,8 +122,8 @@ class LoadSingleTableExecutorTest {
     
     @ParameterizedTest(name = "{0}")
     @MethodSource("assertCheckBeforeUpdateWithActualTableValidationFailureArguments")
-    void assertCheckBeforeUpdateWithActualTableValidationFailure(final String name, final Map<String, DataSource> aggregatedDataSources,
-                                                                 final Map<String, Collection<String>> schemaTableNames, final Class<? extends RuntimeException> expectedException) {
+    void assertCheckBeforeUpdateWithActualTableValidationFailure(final String name, final Map<String, DataSource> aggregatedDataSources, final Map<String, Collection<String>> schemaTableNames,
+                                                                 final Class<? extends RuntimeException> expectedException) {
         prepareActualTableValidationScenario(aggregatedDataSources, schemaTableNames);
         assertThrows(expectedException, () -> executor.checkBeforeUpdate(new LoadSingleTableStatement(Collections.singletonList(new SingleTableSegment("foo_ds", "foo_tbl")))));
     }
@@ -150,8 +150,7 @@ class LoadSingleTableExecutorTest {
     void assertCheckBeforeUpdateRejectsNonDefaultSchemaWhenSchemaUnavailable() {
         when(DatabaseTypeEngine.getStorageType(any(DataSource.class))).thenReturn(TypedSPILoader.getService(DatabaseType.class, "MySQL"));
         prepareActualTableValidationScenario(Collections.singletonMap("foo_ds", new MockedDataSource()), Collections.singletonMap("bar_schema", Collections.singleton("foo_tbl")));
-        assertThrows(TableNotFoundException.class,
-                () -> executor.checkBeforeUpdate(new LoadSingleTableStatement(Collections.singletonList(new SingleTableSegment("foo_ds", "foo_tbl")))));
+        assertThrows(TableNotFoundException.class, () -> executor.checkBeforeUpdate(new LoadSingleTableStatement(Collections.singletonList(new SingleTableSegment("foo_ds", "foo_tbl")))));
     }
     
     @Test

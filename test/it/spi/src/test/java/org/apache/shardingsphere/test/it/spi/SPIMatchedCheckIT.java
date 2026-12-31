@@ -52,18 +52,17 @@ class SPIMatchedCheckIT {
         int spiCount = 0;
         Enumeration<URL> spiURLs = getClass().getClassLoader().getResources(SERVICES_PATH);
         while (spiURLs.hasMoreElements()) {
-            URL url = spiURLs.nextElement();
-            for (Entry<Path, Collection<String>> entry : listAndParseSPIs(url.toURI()).entrySet()) {
-                for (String each : entry.getValue()) {
-                    if (getSPIName(entry.getKey()).contains(".test.")) {
-                        continue;
-                    }
-                    assertSPIImplNameMatchInterface(entry.getKey(), each);
-                    spiCount++;
-                }
-            }
+            spiCount += assertServices(spiURLs.nextElement().toURI());
         }
         assertThat("The count of SPIs is too low, please check if the loading is correct.", spiCount, greaterThan(500));
+    }
+    
+    private int assertServices(final URI servicesURI) throws IOException, ReflectiveOperationException {
+        int result = 0;
+        for (Entry<Path, Collection<String>> entry : listAndParseSPIs(servicesURI).entrySet()) {
+            result += assertImplementations(entry.getKey(), entry.getValue());
+        }
+        return result;
     }
     
     private Map<Path, Collection<String>> listAndParseSPIs(final URI servicesURI) throws IOException {
@@ -76,6 +75,15 @@ class SPIMatchedCheckIT {
         }
     }
     
+    private Map<Path, Collection<String>> parseSPIImplNames(final Collection<Path> spiDefinePaths) throws IOException {
+        Map<Path, Collection<String>> result = new LinkedHashMap<>();
+        for (Path each : spiDefinePaths) {
+            Collection<String> spiImplNames = Files.readAllLines(each).stream().filter(lineText -> !lineText.startsWith("#") && !lineText.trim().isEmpty()).collect(Collectors.toList());
+            result.put(each, spiImplNames);
+        }
+        return result;
+    }
+    
     private Collection<Path> listSPIDefinePaths(final Path servicesPath) throws IOException {
         try (Stream<Path> pathStream = Files.list(servicesPath)) {
             return pathStream.filter(each -> SPI_PACKAGE_PREFIXES.stream().anyMatch(getSPIName(each)::startsWith)).collect(Collectors.toList());
@@ -86,11 +94,14 @@ class SPIMatchedCheckIT {
         return spiDefinePath.getFileName().toString();
     }
     
-    private Map<Path, Collection<String>> parseSPIImplNames(final Collection<Path> spiDefinePaths) throws IOException {
-        Map<Path, Collection<String>> result = new LinkedHashMap<>();
-        for (Path each : spiDefinePaths) {
-            Collection<String> spiImplNames = Files.readAllLines(each).stream().filter(lineText -> !lineText.startsWith("#") && !lineText.trim().isEmpty()).collect(Collectors.toList());
-            result.put(each, spiImplNames);
+    private int assertImplementations(final Path spiDefinePath, final Collection<String> implementations) throws ReflectiveOperationException {
+        int result = 0;
+        for (String each : implementations) {
+            if (getSPIName(spiDefinePath).contains(".test.")) {
+                continue;
+            }
+            assertSPIImplNameMatchInterface(spiDefinePath, each);
+            result++;
         }
         return result;
     }

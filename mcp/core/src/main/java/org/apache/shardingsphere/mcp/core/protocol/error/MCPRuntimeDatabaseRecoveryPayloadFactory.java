@@ -98,13 +98,12 @@ public final class MCPRuntimeDatabaseRecoveryPayloadFactory {
         Map<String, Object> readRuntime = MCPNextActionUtils.readResource("shardingsphere://runtime", "Read current MCP runtime status and configured database visibility.");
         if (!RuntimeDatabaseConnectionException.CATEGORY_DATABASE_NOT_VISIBLE.equals(category)) {
             return MCPNextActionUtils.ordered(readRuntime,
-                    MCPNextActionUtils.dependsOn(MCPNextActionUtils.askUser(
-                            "Ask the operator to fix the MCP runtime database configuration before retrying.", List.of("runtime_database_configuration")), 1));
+                    MCPNextActionUtils.dependsOn(MCPNextActionUtils.askUser("Ask the operator to fix the MCP runtime database configuration before retrying.",
+                            List.of("runtime_database_configuration")), 1));
         }
         return MCPNextActionUtils.ordered(readRuntime,
                 MCPNextActionUtils.dependsOn(MCPNextActionUtils.readResource("shardingsphere://databases", "Read visible logical databases before retrying."), 1),
-                MCPNextActionUtils.dependsOn(MCPNextActionUtils.askUser(
-                        "Ask the operator to choose a visible logical database or update runtimeDatabases before retrying.",
+                MCPNextActionUtils.dependsOn(MCPNextActionUtils.askUser("Ask the operator to choose a visible logical database or update runtimeDatabases before retrying.",
                         List.of(WorkflowFieldNames.DATABASE, "runtimeDatabases")), 2));
     }
 }

@@ -38,8 +38,8 @@ import static org.mockito.Mockito.when;
 class DefaultDataSourceChangedProcessorTest {
     
     @SuppressWarnings("unchecked")
-    private final RuleItemConfigurationChangedProcessor<SingleRuleConfiguration, String> processor = TypedSPILoader.getService(
-            RuleItemConfigurationChangedProcessor.class, new RuleChangedItemType("single", "default_data_source"));
+    private final RuleItemConfigurationChangedProcessor<SingleRuleConfiguration, String> processor = TypedSPILoader.getService(RuleItemConfigurationChangedProcessor.class,
+            new RuleChangedItemType("single", "default_data_source"));
     
     @Test
     void assertSwapRuleItemConfiguration() {

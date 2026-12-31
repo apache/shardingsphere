@@ -63,8 +63,7 @@ public final class DorisAlterRoutineLoadStatementAssert {
     private static void assertJobProperties(final SQLCaseAssertContext assertContext, final DorisAlterRoutineLoadStatement actual, final DorisAlterRoutineLoadStatementTestCase expected) {
         if (actual.getJobProperties().isPresent() && !expected.getJobProperties().isEmpty()) {
             assertNotNull(actual.getJobProperties().get(), assertContext.getText("Job properties should not be null"));
-            assertThat(assertContext.getText("Job properties size does not match: "), actual.getJobProperties().get().getProperties().size(),
-                    is(expected.getJobProperties().size()));
+            assertThat(assertContext.getText("Job properties size does not match: "), actual.getJobProperties().get().getProperties().size(), is(expected.getJobProperties().size()));
             for (int i = 0; i < expected.getJobProperties().size(); i++) {
                 assertProperty(assertContext, actual.getJobProperties().get().getProperties().get(i), expected.getJobProperties().get(i));
             }

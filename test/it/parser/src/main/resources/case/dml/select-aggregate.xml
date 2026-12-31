@@ -561,4 +561,13 @@
             <simple-table name="t_order" start-index="81" stop-index="87"/>
         </from>
     </select>
+    <select sql-case-id="select_group_concat_distinct_case_expression">
+        <projections start-index="7" stop-index="73">
+            <aggregation-distinct-projection type="GROUP_CONCAT" expression="GROUP_CONCAT(DISTINCT CASE WHEN ready = 1 THEN 'yes' ELSE 'no' END)"
+                                             distinct-inner-expression="CASE WHEN ready = 1 THEN 'yes' ELSE 'no' END" start-index="7" stop-index="73" />
+        </projections>
+        <from>
+            <simple-table name="t" start-index="80" stop-index="80" />
+        </from>
+    </select>
 </sql-parser-test-cases>

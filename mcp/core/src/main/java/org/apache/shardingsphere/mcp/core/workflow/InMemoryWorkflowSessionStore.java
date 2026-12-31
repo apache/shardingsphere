@@ -86,6 +86,10 @@ public final class InMemoryWorkflowSessionStore {
             getSnapshots().put(snapshot.getPlanId(), snapshot.copy());
         }
         
+        private Map<String, WorkflowContextSnapshot> getSnapshots() {
+            return sessionSnapshots.computeIfAbsent(sessionId, ignored -> new ConcurrentHashMap<>());
+        }
+        
         @Override
         public List<WorkflowContextSnapshot> list() {
             return findSnapshots().values().stream().map(WorkflowContextSnapshot::copy)
@@ -108,10 +112,6 @@ public final class InMemoryWorkflowSessionStore {
         public WorkflowContextSnapshot getRequired(final String planId) {
             return Optional.ofNullable(findSnapshots().get(planId)).map(WorkflowContextSnapshot::copy).orElseThrow(() -> new MCPWorkflowStateException(
                     String.format("Unknown or unavailable plan_id `%s`. Call the planning tool again in the current MCP session.", planId), planId));
-        }
-        
-        private Map<String, WorkflowContextSnapshot> getSnapshots() {
-            return sessionSnapshots.computeIfAbsent(sessionId, ignored -> new ConcurrentHashMap<>());
         }
         
         private Map<String, WorkflowContextSnapshot> findSnapshots() {

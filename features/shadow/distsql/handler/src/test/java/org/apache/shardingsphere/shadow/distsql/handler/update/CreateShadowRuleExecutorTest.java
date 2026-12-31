@@ -86,9 +86,8 @@ class CreateShadowRuleExecutorTest {
     
     @ParameterizedTest(name = "{0}")
     @MethodSource("checkBeforeUpdateFailureArguments")
-    void assertCheckBeforeUpdateWithInvalidInput(final String name, final CreateShadowRuleStatement sqlStatement, final ShadowRule rule,
-                                                 final Collection<String> notExistedStorageUnits, final Collection<DataSourceMapperRuleAttribute> ruleAttributes,
-                                                 final Class<? extends Exception> expectedException) {
+    void assertCheckBeforeUpdateWithInvalidInput(final String name, final CreateShadowRuleStatement sqlStatement, final ShadowRule rule, final Collection<String> notExistedStorageUnits,
+                                                 final Collection<DataSourceMapperRuleAttribute> ruleAttributes, final Class<? extends Exception> expectedException) {
         when(resourceMetaData.getNotExistedDataSources(any())).thenReturn(notExistedStorageUnits);
         when(database.getRuleMetaData().getAttributes(DataSourceMapperRuleAttribute.class)).thenReturn(ruleAttributes);
         executor.setRule(rule);
@@ -97,14 +96,14 @@ class CreateShadowRuleExecutorTest {
     
     @Test
     void assertCheckBeforeUpdate() {
-        assertDoesNotThrow(() -> executor.checkBeforeUpdate(new CreateShadowRuleStatement(
-                false, Collections.singleton(createShadowRuleSegment("rule_name", "ds_0", "algorithm_name", "SQL_HINT", "t_order")))));
+        assertDoesNotThrow(() -> executor.checkBeforeUpdate(new CreateShadowRuleStatement(false,
+                Collections.singleton(createShadowRuleSegment("rule_name", "ds_0", "algorithm_name", "SQL_HINT", "t_order")))));
     }
     
     @Test
     void assertBuildToBeCreatedRuleConfiguration() {
-        ShadowRuleConfiguration actual = executor.buildToBeCreatedRuleConfiguration(new CreateShadowRuleStatement(
-                false, Collections.singleton(createShadowRuleSegment("rule_name", "ds_0", "algorithm_name", "SQL_HINT", "t_order"))));
+        ShadowRuleConfiguration actual = executor.buildToBeCreatedRuleConfiguration(new CreateShadowRuleStatement(false,
+                Collections.singleton(createShadowRuleSegment("rule_name", "ds_0", "algorithm_name", "SQL_HINT", "t_order"))));
         assertThat(actual.getDataSources().size(), is(1));
         assertThat(actual.getTables().size(), is(1));
         assertThat(actual.getShadowAlgorithms().size(), is(1));

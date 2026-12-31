@@ -119,7 +119,8 @@ class AdditionalDQLE2EIT extends BaseDQLE2EIT {
         }
         try (
                 Connection connection = getEnvironmentEngine().getTargetDataSource(context.getAssertion().getTargetDataSourceName()).getConnection();
-                Statement statement = 2 == resultSetTypes.length ? connection.createStatement(resultSetTypes[0], resultSetTypes[1])
+                Statement statement = 2 == resultSetTypes.length
+                        ? connection.createStatement(resultSetTypes[0], resultSetTypes[1])
                         : connection.createStatement(resultSetTypes[0], resultSetTypes[1], resultSetTypes[2]);
                 ResultSet resultSet = statement.executeQuery(context.getSQL())) {
             assertResultSet(context, resultSet);
@@ -138,14 +139,15 @@ class AdditionalDQLE2EIT extends BaseDQLE2EIT {
         }
     }
     
-    private void assertExecuteQueryForStatementWithResultSetTypes(final SQLE2EITContext context,
-                                                                  final Connection actualConnection, final Connection expectedConnection,
+    private void assertExecuteQueryForStatementWithResultSetTypes(final SQLE2EITContext context, final Connection actualConnection, final Connection expectedConnection,
                                                                   final AssertionTestParameter testParam, final int... resultSetTypes) throws SQLException {
         try (
-                Statement actualStatement = 2 == resultSetTypes.length ? actualConnection.createStatement(resultSetTypes[0], resultSetTypes[1])
+                Statement actualStatement = 2 == resultSetTypes.length
+                        ? actualConnection.createStatement(resultSetTypes[0], resultSetTypes[1])
                         : actualConnection.createStatement(resultSetTypes[0], resultSetTypes[1], resultSetTypes[2]);
                 ResultSet actualResultSet = actualStatement.executeQuery(context.getSQL());
-                Statement expectedStatement = 2 == resultSetTypes.length ? expectedConnection.createStatement(resultSetTypes[0], resultSetTypes[1])
+                Statement expectedStatement = 2 == resultSetTypes.length
+                        ? expectedConnection.createStatement(resultSetTypes[0], resultSetTypes[1])
                         : expectedConnection.createStatement(resultSetTypes[0], resultSetTypes[1], resultSetTypes[2]);
                 ResultSet expectedResultSet = expectedStatement.executeQuery(context.getSQL())) {
             assertResultSet(actualResultSet, expectedResultSet, testParam);
@@ -155,17 +157,17 @@ class AdditionalDQLE2EIT extends BaseDQLE2EIT {
     private void assertExecuteQueryForPreparedStatementWithResultSetTypes(final SQLE2EITContext context, final Connection actualConnection, final Connection expectedConnection,
                                                                           final AssertionTestParameter testParam, final int... resultSetTypes) throws SQLException {
         try (
-                PreparedStatement actualPreparedStatement = 2 == resultSetTypes.length ? actualConnection.prepareStatement(context.getSQL(), resultSetTypes[0], resultSetTypes[1])
+                PreparedStatement actualPreparedStatement = 2 == resultSetTypes.length
+                        ? actualConnection.prepareStatement(context.getSQL(), resultSetTypes[0], resultSetTypes[1])
                         : actualConnection.prepareStatement(context.getSQL(), resultSetTypes[0], resultSetTypes[1], resultSetTypes[2]);
-                PreparedStatement expectedPreparedStatement = 2 == resultSetTypes.length ? expectedConnection.prepareStatement(context.getSQL(), resultSetTypes[0], resultSetTypes[1])
+                PreparedStatement expectedPreparedStatement = 2 == resultSetTypes.length
+                        ? expectedConnection.prepareStatement(context.getSQL(), resultSetTypes[0], resultSetTypes[1])
                         : expectedConnection.prepareStatement(context.getSQL(), resultSetTypes[0], resultSetTypes[1], resultSetTypes[2])) {
             for (SQLValue each : context.getAssertion().getSQLValues()) {
                 actualPreparedStatement.setObject(each.getIndex(), each.getValue());
                 expectedPreparedStatement.setObject(each.getIndex(), each.getValue());
             }
-            try (
-                    ResultSet actualResultSet = actualPreparedStatement.executeQuery();
-                    ResultSet expectedResultSet = expectedPreparedStatement.executeQuery()) {
+            try (ResultSet actualResultSet = actualPreparedStatement.executeQuery(); ResultSet expectedResultSet = expectedPreparedStatement.executeQuery()) {
                 assertResultSet(actualResultSet, expectedResultSet, testParam);
             }
         }
@@ -178,7 +180,8 @@ class AdditionalDQLE2EIT extends BaseDQLE2EIT {
         }
         try (
                 Connection connection = getEnvironmentEngine().getTargetDataSource(context.getAssertion().getTargetDataSourceName()).getConnection();
-                Statement statement = 2 == resultSetTypes.length ? connection.createStatement(resultSetTypes[0], resultSetTypes[1])
+                Statement statement = 2 == resultSetTypes.length
+                        ? connection.createStatement(resultSetTypes[0], resultSetTypes[1])
                         : connection.createStatement(resultSetTypes[0], resultSetTypes[1], resultSetTypes[2])) {
             assertTrue(statement.execute(context.getSQL()), "Not a query statement.");
             ResultSet resultSet = statement.getResultSet();
@@ -201,14 +204,14 @@ class AdditionalDQLE2EIT extends BaseDQLE2EIT {
     private void assertExecuteForStatementWithResultSetTypes(final SQLE2EITContext context, final Connection actualConnection, final Connection expectedConnection,
                                                              final AssertionTestParameter testParam, final int... resultSetTypes) throws SQLException {
         try (
-                Statement actualStatement = 2 == resultSetTypes.length ? actualConnection.createStatement(resultSetTypes[0], resultSetTypes[1])
+                Statement actualStatement = 2 == resultSetTypes.length
+                        ? actualConnection.createStatement(resultSetTypes[0], resultSetTypes[1])
                         : actualConnection.createStatement(resultSetTypes[0], resultSetTypes[1], resultSetTypes[2]);
-                Statement expectedStatement = 2 == resultSetTypes.length ? expectedConnection.createStatement(resultSetTypes[0], resultSetTypes[1])
+                Statement expectedStatement = 2 == resultSetTypes.length
+                        ? expectedConnection.createStatement(resultSetTypes[0], resultSetTypes[1])
                         : expectedConnection.createStatement(resultSetTypes[0], resultSetTypes[1], resultSetTypes[2])) {
             assertTrue(actualStatement.execute(context.getSQL()) && expectedStatement.execute(context.getSQL()), "Not a query statement.");
-            try (
-                    ResultSet actualResultSet = actualStatement.getResultSet();
-                    ResultSet expectedResultSet = expectedStatement.getResultSet()) {
+            try (ResultSet actualResultSet = actualStatement.getResultSet(); ResultSet expectedResultSet = expectedStatement.getResultSet()) {
                 assertResultSet(actualResultSet, expectedResultSet, testParam);
             }
         }
@@ -217,18 +220,18 @@ class AdditionalDQLE2EIT extends BaseDQLE2EIT {
     private void assertExecuteForPreparedStatementWithResultSetTypes(final SQLE2EITContext context, final Connection actualConnection, final Connection expectedConnection,
                                                                      final AssertionTestParameter testParam, final int... resultSetTypes) throws SQLException {
         try (
-                PreparedStatement actualPreparedStatement = 2 == resultSetTypes.length ? actualConnection.prepareStatement(context.getSQL(), resultSetTypes[0], resultSetTypes[1])
+                PreparedStatement actualPreparedStatement = 2 == resultSetTypes.length
+                        ? actualConnection.prepareStatement(context.getSQL(), resultSetTypes[0], resultSetTypes[1])
                         : actualConnection.prepareStatement(context.getSQL(), resultSetTypes[0], resultSetTypes[1], resultSetTypes[2]);
-                PreparedStatement expectedPreparedStatement = 2 == resultSetTypes.length ? expectedConnection.prepareStatement(context.getSQL(), resultSetTypes[0], resultSetTypes[1])
+                PreparedStatement expectedPreparedStatement = 2 == resultSetTypes.length
+                        ? expectedConnection.prepareStatement(context.getSQL(), resultSetTypes[0], resultSetTypes[1])
                         : expectedConnection.prepareStatement(context.getSQL(), resultSetTypes[0], resultSetTypes[1], resultSetTypes[2])) {
             for (SQLValue each : context.getAssertion().getSQLValues()) {
                 actualPreparedStatement.setObject(each.getIndex(), each.getValue());
                 expectedPreparedStatement.setObject(each.getIndex(), each.getValue());
             }
             assertTrue(actualPreparedStatement.execute() && expectedPreparedStatement.execute(), "Not a query statement.");
-            try (
-                    ResultSet actualResultSet = actualPreparedStatement.getResultSet();
-                    ResultSet expectedResultSet = expectedPreparedStatement.getResultSet()) {
+            try (ResultSet actualResultSet = actualPreparedStatement.getResultSet(); ResultSet expectedResultSet = expectedPreparedStatement.getResultSet()) {
                 assertResultSet(actualResultSet, expectedResultSet, testParam);
             }
         }

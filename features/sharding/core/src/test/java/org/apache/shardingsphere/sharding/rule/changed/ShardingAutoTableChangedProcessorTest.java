@@ -47,11 +47,11 @@ class ShardingAutoTableChangedProcessorTest {
     
     @Test
     void assertSwapRuleItemConfiguration() {
-        ShardingAutoTableRuleConfiguration actual = processor.swapRuleItemConfiguration(null, createYAMLContent());
+        ShardingAutoTableRuleConfiguration actual = processor.swapRuleItemConfiguration(null, createYamlContent());
         assertThat(actual, deepEqual(new ShardingAutoTableRuleConfiguration("foo_tbl", "foo_ds")));
     }
     
-    private String createYAMLContent() {
+    private String createYamlContent() {
         YamlShardingAutoTableRuleConfiguration yamlConfig = new YamlShardingAutoTableRuleConfiguration();
         yamlConfig.setLogicTable("foo_tbl");
         yamlConfig.setActualDataSources("foo_ds");

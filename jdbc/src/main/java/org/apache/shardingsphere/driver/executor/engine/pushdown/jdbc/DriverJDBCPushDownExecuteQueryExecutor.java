@@ -90,10 +90,9 @@ public final class DriverJDBCPushDownExecuteQueryExecutor {
      * @throws SQLException SQL exception
      */
     @SuppressWarnings("rawtypes")
-    public ResultSet executeQuery(final ShardingSphereDatabase database, final QueryContext queryContext,
-                                  final DriverExecutionPrepareEngine<JDBCExecutionUnit, Connection> prepareEngine, final Statement statement,
-                                  final Map<String, Integer> columnLabelAndIndexMap,
-                                  final StatementAddCallback addCallback, final StatementReplayCallback replayCallback) throws SQLException {
+    public ResultSet executeQuery(final ShardingSphereDatabase database, final QueryContext queryContext, final DriverExecutionPrepareEngine<JDBCExecutionUnit, Connection> prepareEngine,
+                                  final Statement statement, final Map<String, Integer> columnLabelAndIndexMap, final StatementAddCallback addCallback,
+                                  final StatementReplayCallback replayCallback) throws SQLException {
         List<QueryResult> queryResults = getQueryResults(database, queryContext, prepareEngine, addCallback, replayCallback);
         return new ShardingSphereResultSetFactory(connectionContext, metaData, props, statements).newInstance(database, queryContext, queryResults, statement, columnLabelAndIndexMap);
     }

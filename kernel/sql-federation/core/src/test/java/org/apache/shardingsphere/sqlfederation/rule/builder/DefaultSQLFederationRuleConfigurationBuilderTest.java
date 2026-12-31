@@ -36,8 +36,8 @@ class DefaultSQLFederationRuleConfigurationBuilderTest {
     @SuppressWarnings("rawtypes")
     @Test
     void assertBuild() {
-        Map<GlobalRuleBuilder, DefaultGlobalRuleConfigurationBuilder> builders = OrderedSPILoader.getServices(
-                DefaultGlobalRuleConfigurationBuilder.class, Collections.singleton(new SQLFederationRuleBuilder()));
+        Map<GlobalRuleBuilder, DefaultGlobalRuleConfigurationBuilder> builders = OrderedSPILoader.getServices(DefaultGlobalRuleConfigurationBuilder.class,
+                Collections.singleton(new SQLFederationRuleBuilder()));
         SQLFederationRuleConfiguration actual = (SQLFederationRuleConfiguration) builders.values().iterator().next().build();
         assertNull(actual.getProviderType());
         assertFalse(actual.isAllQueryUseSQLFederation());

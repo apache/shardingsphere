@@ -70,8 +70,8 @@ class JDBCMetaDataInfoExporterTest {
         when(resourceMetaData.getStorageUnits()).thenReturn(Collections.singletonMap("ds_0", storageUnit));
         ContextManager result = mock(ContextManager.class, RETURNS_DEEP_STUBS);
         RuleMetaData ruleMetaData = mock(RuleMetaData.class);
-        ShardingSphereDatabase database = new ShardingSphereDatabase(databaseName, databaseType, resourceMetaData, ruleMetaData,
-                Collections.emptyList(), new ConfigurationProperties(new Properties()));
+        ShardingSphereDatabase database = new ShardingSphereDatabase(databaseName, databaseType, resourceMetaData, ruleMetaData, Collections.emptyList(),
+                new ConfigurationProperties(new Properties()));
         when(result.getDatabase(databaseName)).thenReturn(database);
         when(result.getComputeNodeInstanceContext().getInstance().getMetaData().getId()).thenReturn(instanceId);
         return result;
@@ -79,8 +79,8 @@ class JDBCMetaDataInfoExporterTest {
     
     @AfterEach
     void clean() {
-        MetricConfiguration config = new MetricConfiguration("jdbc_meta_data_info",
-                MetricCollectorType.GAUGE_METRIC_FAMILY, "Meta data information of ShardingSphere-JDBC", Arrays.asList("driver_instance", "database", "type"), Collections.emptyMap());
+        MetricConfiguration config = new MetricConfiguration("jdbc_meta_data_info", MetricCollectorType.GAUGE_METRIC_FAMILY, "Meta data information of ShardingSphere-JDBC",
+                Arrays.asList("driver_instance", "database", "type"), Collections.emptyMap());
         ((MetricsCollectorFixture) MetricsCollectorRegistry.get(config, "FIXTURE")).reset();
         ShardingSphereDataSourceContextHolder.remove(instanceId);
     }

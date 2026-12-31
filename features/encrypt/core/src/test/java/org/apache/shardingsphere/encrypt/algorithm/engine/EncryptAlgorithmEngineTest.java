@@ -21,9 +21,9 @@ import org.apache.shardingsphere.encrypt.spi.EncryptAlgorithm;
 import org.apache.shardingsphere.encrypt.spi.EncryptAlgorithmMetaData;
 import org.apache.shardingsphere.infra.algorithm.core.config.AlgorithmConfiguration;
 import org.apache.shardingsphere.infra.algorithm.core.context.AlgorithmSQLContext;
+import org.apache.shardingsphere.infra.util.props.PropertiesBuilder;
+import org.apache.shardingsphere.infra.util.props.PropertiesBuilder.Property;
 import org.junit.jupiter.api.Test;
-import org.junit.jupiter.params.ParameterizedTest;
-import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.ArgumentCaptor;
 
 import java.nio.charset.StandardCharsets;
@@ -114,11 +114,16 @@ class EncryptAlgorithmEngineTest {
         assertThat(actualPlainValue, is("plain"));
     }
     
-    @ParameterizedTest(name = "{0}")
-    @ValueSource(strings = {"0", "GG"})
-    void assertDecryptWithInvalidHexEncoder(final String cipherValue) {
+    @Test
+    void assertDecryptWithOddLengthHexValue() {
         EncryptAlgorithm encryptAlgorithm = mockEncryptAlgorithm(byte[].class);
-        assertThrows(IllegalArgumentException.class, () -> EncryptAlgorithmEngine.decrypt(encryptAlgorithm, cipherValue, createAlgorithmSQLContext(), "HEX"));
+        assertThrows(IllegalArgumentException.class, () -> EncryptAlgorithmEngine.decrypt(encryptAlgorithm, "0", createAlgorithmSQLContext(), "HEX"));
+    }
+    
+    @Test
+    void assertDecryptWithInvalidHexDigits() {
+        EncryptAlgorithm encryptAlgorithm = mockEncryptAlgorithm(byte[].class);
+        assertThrows(IllegalArgumentException.class, () -> EncryptAlgorithmEngine.decrypt(encryptAlgorithm, "GG", createAlgorithmSQLContext(), "HEX"));
     }
     
     @Test
@@ -148,8 +153,7 @@ class EncryptAlgorithmEngineTest {
     
     @Test
     void assertFindEncoderFromConfiguration() {
-        Properties props = new Properties();
-        props.setProperty("aes-encoder", "HEX");
+        Properties props = PropertiesBuilder.build(new Property("aes-encoder", "HEX"));
         assertThat(EncryptAlgorithmEngine.findEncoder(new AlgorithmConfiguration("AES", props)), is(Optional.of("HEX")));
     }
     

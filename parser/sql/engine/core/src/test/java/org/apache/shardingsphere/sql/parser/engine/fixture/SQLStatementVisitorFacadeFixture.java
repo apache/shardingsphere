@@ -25,6 +25,9 @@ import org.apache.shardingsphere.sql.parser.api.visitor.statement.type.LCLStatem
 import org.apache.shardingsphere.sql.parser.api.visitor.statement.type.TCLStatementVisitor;
 import org.apache.shardingsphere.sql.parser.spi.SQLStatementVisitorFacade;
 
+/**
+ * SQL statement visitor facade fixture.
+ */
 public final class SQLStatementVisitorFacadeFixture implements SQLStatementVisitorFacade {
     
     @Override

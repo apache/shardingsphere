@@ -62,8 +62,7 @@ public final class SchemaMetaDataUtils {
      * @param material material
      * @return meta data loader materials
      */
-    public static Collection<MetaDataLoaderMaterial> getMetaDataLoaderMaterials(final Collection<String> tableNames, final DatabaseType protocolType,
-                                                                                final GenericSchemaBuilderMaterial material) {
+    public static Collection<MetaDataLoaderMaterial> getMetaDataLoaderMaterials(final Collection<String> tableNames, final DatabaseType protocolType, final GenericSchemaBuilderMaterial material) {
         Map<String, Collection<String>> dataSourceTableGroups = new LinkedHashMap<>();
         Collection<DatabaseType> unsupportedThreeTierStorageStructureDatabaseTypes = getUnsupportedThreeTierStorageStructureDatabaseTypes(material.getStorageUnits().values());
         DataNodes dataNodes = new DataNodes(material.getRules());
@@ -87,49 +86,37 @@ public final class SchemaMetaDataUtils {
         return result;
     }
     
-    private static String getDefaultSchemaName(final GenericSchemaBuilderMaterial material, final String dataSourceName, final DatabaseType storageType) {
-        DialectSchemaOption schemaOption = new DatabaseTypeRegistry(storageType).getDialectDatabaseMetaData().getSchemaOption();
-        return schemaOption.isSchemaAvailable() || DialectSchemaSemantics.DATABASE_AS_SCHEMA == schemaOption.getSchemaSemantics()
-                ? DefaultSchemaNameResolver.resolveStorage(storageType, getDataSource(material, dataSourceName), material.getDefaultSchemaName())
-                : material.getDefaultSchemaName();
-    }
-    
-    private static Collection<MetaDataLoaderMaterial> buildMaterials(final GenericSchemaBuilderMaterial material, final String dataSourceName, final Collection<String> actualTableNames,
-                                                                     final DatabaseType storageType, final String defaultSchemaName,
-                                                                     final int loadTableMetadataBatchSize) {
-        Collection<MetaDataLoaderMaterial> result = new LinkedList<>();
-        DataSource dataSource = getDataSource(material, dataSourceName);
-        for (List<String> each : Lists.partition(new ArrayList<>(actualTableNames), loadTableMetadataBatchSize)) {
-            result.add(new MetaDataLoaderMaterial(each, dataSourceName, dataSource, storageType, defaultSchemaName));
-        }
-        return result;
-    }
-    
-    private static DataSource getDataSource(final GenericSchemaBuilderMaterial material, final String dataSourceName) {
-        return material.getStorageUnits().get(dataSourceName.contains(".") ? dataSourceName.split("\\.")[0] : dataSourceName).getDataSource();
-    }
-    
-    private static void checkDataSourceTypeIncludeInstanceAndSetDatabaseTableMap(final Collection<DatabaseType> notSupportThreeTierStructureStorageTypes,
-                                                                                 final DataNodes dataNodes, final String tableName) {
-        for (DataNode dataNode : dataNodes.getDataNodes(tableName)) {
-            ShardingSpherePreconditions.checkState(notSupportThreeTierStructureStorageTypes.isEmpty() || !dataNode.getDataSourceName().contains("."),
-                    () -> new UnsupportedActualDataNodeStructureException(
-                            dataNode.getDataSourceName(), dataNode.getTableName(), notSupportThreeTierStructureStorageTypes.iterator().next().getJdbcUrlPrefixes()));
-            if (dataNode.getDataSourceName().contains(".")) {
-                String database = dataNode.getDataSourceName().split("\\.")[1];
-                GlobalDataSourceRegistry.getInstance().getCachedDatabaseTables().put(dataNode.getTableName(), database);
-            }
-        }
-    }
-    
     private static Collection<DatabaseType> getUnsupportedThreeTierStorageStructureDatabaseTypes(final Collection<StorageUnit> storageUnits) {
         return storageUnits.stream().map(StorageUnit::getStorageType)
                 .filter(each -> !new DatabaseTypeRegistry(each).getDialectDatabaseMetaData().getConnectionOption().isSupportThreeTierStorageStructure()).collect(Collectors.toList());
     }
     
-    private static void addOneActualTableDataNode(final GenericSchemaBuilderMaterial material,
-                                                  final Map<String, Collection<String>> dataSourceTableGroups, final DataNodes dataNodes, final String table,
-                                                  final DatabaseType protocolType, final boolean tableNameLoadedFromStorage) {
+    private static void checkDataSourceTypeIncludeInstanceAndSetDatabaseTableMap(final Collection<DatabaseType> notSupportThreeTierStructureStorageTypes, final DataNodes dataNodes,
+                                                                                 final String tableName) {
+        for (DataNode each : dataNodes.getDataNodes(tableName)) {
+            ShardingSpherePreconditions.checkState(notSupportThreeTierStructureStorageTypes.isEmpty() || !each.getDataSourceName().contains("."),
+                    () -> new UnsupportedActualDataNodeStructureException(each.getDataSourceName(), each.getTableName(),
+                            notSupportThreeTierStructureStorageTypes.iterator().next().getJdbcUrlPrefixes()));
+            if (each.getDataSourceName().contains(".")) {
+                String database = each.getDataSourceName().split("\\.")[1];
+                GlobalDataSourceRegistry.getInstance().getCachedDatabaseTables().put(each.getTableName(), database);
+            }
+        }
+    }
+    
+    private static void addAllActualTableDataNode(final GenericSchemaBuilderMaterial material, final Map<String, Collection<String>> dataSourceTableGroups, final DataNodes dataNodes,
+                                                  final String table, final DatabaseType protocolType, final boolean tableNameLoadedFromStorage) {
+        Collection<DataNode> tableDataNodes = dataNodes.getDataNodes(table);
+        if (tableDataNodes.isEmpty() && !material.getStorageUnits().isEmpty()) {
+            String dataSourceName = material.getStorageUnits().keySet().iterator().next();
+            addDataSourceTableGroups(dataSourceName, normalizeTableName(material, protocolType, dataSourceName, table), dataSourceTableGroups);
+        } else {
+            tableDataNodes.forEach(each -> addDataSourceTableGroups(each.getDataSourceName(), getTableName(material, protocolType, each, tableNameLoadedFromStorage), dataSourceTableGroups));
+        }
+    }
+    
+    private static void addOneActualTableDataNode(final GenericSchemaBuilderMaterial material, final Map<String, Collection<String>> dataSourceTableGroups, final DataNodes dataNodes,
+                                                  final String table, final DatabaseType protocolType, final boolean tableNameLoadedFromStorage) {
         Optional<DataNode> dataNode = dataNodes.getDataNodes(table).stream().filter(each -> isSameDataSourceNameSchemaName(material, each)).findFirst();
         if (!dataNode.isPresent() && !material.getStorageUnits().keySet().iterator().hasNext()) {
             return;
@@ -145,20 +132,28 @@ public final class SchemaMetaDataUtils {
         return material.getStorageUnits().containsKey(dataSourceName) && (null == dataNode.getSchemaName() || dataNode.getSchemaName().equalsIgnoreCase(material.getDefaultSchemaName()));
     }
     
-    private static void addAllActualTableDataNode(final GenericSchemaBuilderMaterial material,
-                                                  final Map<String, Collection<String>> dataSourceTableGroups, final DataNodes dataNodes, final String table,
-                                                  final DatabaseType protocolType, final boolean tableNameLoadedFromStorage) {
-        Collection<DataNode> tableDataNodes = dataNodes.getDataNodes(table);
-        if (tableDataNodes.isEmpty() && !material.getStorageUnits().isEmpty()) {
-            String dataSourceName = material.getStorageUnits().keySet().iterator().next();
-            addDataSourceTableGroups(dataSourceName, normalizeTableName(material, protocolType, dataSourceName, table), dataSourceTableGroups);
-        } else {
-            tableDataNodes.forEach(each -> addDataSourceTableGroups(each.getDataSourceName(), getTableName(material, protocolType, each, tableNameLoadedFromStorage), dataSourceTableGroups));
-        }
+    private static String getDefaultSchemaName(final GenericSchemaBuilderMaterial material, final String dataSourceName, final DatabaseType storageType) {
+        DialectSchemaOption schemaOption = new DatabaseTypeRegistry(storageType).getDialectDatabaseMetaData().getSchemaOption();
+        return schemaOption.isSchemaAvailable() || DialectSchemaSemantics.DATABASE_AS_SCHEMA == schemaOption.getSchemaSemantics()
+                ? DefaultSchemaNameResolver.resolveStorage(storageType, getDataSource(material, dataSourceName), material.getDefaultSchemaName())
+                : material.getDefaultSchemaName();
     }
     
-    private static String getTableName(final GenericSchemaBuilderMaterial material, final DatabaseType protocolType, final DataNode dataNode,
-                                       final boolean tableNameLoadedFromStorage) {
+    private static Collection<MetaDataLoaderMaterial> buildMaterials(final GenericSchemaBuilderMaterial material, final String dataSourceName, final Collection<String> actualTableNames,
+                                                                     final DatabaseType storageType, final String defaultSchemaName, final int loadTableMetadataBatchSize) {
+        Collection<MetaDataLoaderMaterial> result = new LinkedList<>();
+        DataSource dataSource = getDataSource(material, dataSourceName);
+        for (List<String> each : Lists.partition(new ArrayList<>(actualTableNames), loadTableMetadataBatchSize)) {
+            result.add(new MetaDataLoaderMaterial(each, dataSourceName, dataSource, storageType, defaultSchemaName));
+        }
+        return result;
+    }
+    
+    private static DataSource getDataSource(final GenericSchemaBuilderMaterial material, final String dataSourceName) {
+        return material.getStorageUnits().get(dataSourceName.contains(".") ? dataSourceName.split("\\.")[0] : dataSourceName).getDataSource();
+    }
+    
+    private static String getTableName(final GenericSchemaBuilderMaterial material, final DatabaseType protocolType, final DataNode dataNode, final boolean tableNameLoadedFromStorage) {
         return tableNameLoadedFromStorage ? dataNode.getTableName() : normalizeTableName(material, protocolType, dataNode.getDataSourceName(), dataNode.getTableName());
     }
     

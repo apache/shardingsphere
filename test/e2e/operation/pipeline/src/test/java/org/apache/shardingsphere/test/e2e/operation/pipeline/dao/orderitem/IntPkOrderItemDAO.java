@@ -34,6 +34,9 @@ import java.util.concurrent.ThreadLocalRandom;
 
 import static org.mockito.Mockito.mock;
 
+/**
+ * Integer primary key order item DAO.
+ */
 @Slf4j
 public final class IntPkOrderItemDAO {
     

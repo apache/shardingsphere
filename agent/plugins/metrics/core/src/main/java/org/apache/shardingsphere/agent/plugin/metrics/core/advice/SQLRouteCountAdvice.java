@@ -38,8 +38,8 @@ import java.util.Optional;
  */
 public final class SQLRouteCountAdvice extends AbstractInstanceMethodAdvice {
     
-    private final MetricConfiguration config = new MetricConfiguration("routed_sql_total",
-            MetricCollectorType.COUNTER, "Total count of routed SQL", Arrays.asList("database", "type"), Collections.emptyMap());
+    private final MetricConfiguration config = new MetricConfiguration("routed_sql_total", MetricCollectorType.COUNTER, "Total count of routed SQL", Arrays.asList("database", "type"),
+            Collections.emptyMap());
     
     @Override
     public void beforeMethod(final TargetAdviceObject target, final TargetAdviceMethod method, final Object[] args, final String pluginType) {

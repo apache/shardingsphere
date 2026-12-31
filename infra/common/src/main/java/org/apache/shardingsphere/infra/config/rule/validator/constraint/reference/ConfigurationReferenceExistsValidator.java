@@ -48,8 +48,7 @@ public final class ConfigurationReferenceExistsValidator implements ConstraintVa
             referencePaths.addPath(parseReferencePaths(each));
         }
         poolProperty = constraintAnnotation.pool();
-        ShardingSpherePreconditions.checkState(!poolProperty.isEmpty() && !poolProperty.contains("."),
-                () -> new ValidationException("Configuration pool must be a property on the annotated object."));
+        ShardingSpherePreconditions.checkState(!poolProperty.isEmpty() && !poolProperty.contains("."), () -> new ValidationException("Configuration pool must be a property on the annotated object."));
         allowEmpty = constraintAnnotation.allowEmpty();
     }
     
@@ -65,8 +64,8 @@ public final class ConfigurationReferenceExistsValidator implements ConstraintVa
     public boolean isValid(final Object value, final ConstraintValidatorContext context) {
         Object pool = getProperty(value, poolProperty);
         ShardingSpherePreconditions.checkState(null == pool || pool instanceof Map, () -> new ValidationException(String.format("Configuration pool property `%s` must be a map.", poolProperty)));
-        Map<?, ?> configurations = null == pool ? Collections.emptyMap() : (Map<?, ?>) pool;
-        return areReferencesValid(value, referencePaths, configurations, context, null, "");
+        Map<?, ?> configs = null == pool ? Collections.emptyMap() : (Map<?, ?>) pool;
+        return areReferencesValid(value, referencePaths, configs, context, null, "");
     }
     
     private Object getProperty(final Object value, final String property) {
@@ -78,8 +77,7 @@ public final class ConfigurationReferenceExistsValidator implements ConstraintVa
         }
     }
     
-    private boolean areReferencesValid(final Object value, final ReferencePathNode node, final Map<?, ?> pool,
-                                       final ConstraintValidatorContext context, final String rootProperty, final String path) {
+    private boolean areReferencesValid(final Object value, final ReferencePathNode node, final Map<?, ?> pool, final ConstraintValidatorContext context, final String rootProperty, final String path) {
         if (null == value) {
             return true;
         }
@@ -92,8 +90,8 @@ public final class ConfigurationReferenceExistsValidator implements ConstraintVa
         return (!node.pathEnd || isReferenceValid(value, pool, context, rootProperty, path)) && areChildReferencesValid(value, node, pool, context, rootProperty, path);
     }
     
-    private boolean areCollectionReferencesValid(final Collection<?> values, final ReferencePathNode node, final Map<?, ?> pool,
-                                                 final ConstraintValidatorContext context, final String rootProperty, final String path) {
+    private boolean areCollectionReferencesValid(final Collection<?> values, final ReferencePathNode node, final Map<?, ?> pool, final ConstraintValidatorContext context, final String rootProperty,
+                                                 final String path) {
         return values.stream().allMatch(each -> areReferencesValid(each, node, pool, context, rootProperty, path));
     }
     
@@ -107,10 +105,10 @@ public final class ConfigurationReferenceExistsValidator implements ConstraintVa
         return false;
     }
     
-    private boolean areChildReferencesValid(final Object value, final ReferencePathNode node, final Map<?, ?> pool,
-                                            final ConstraintValidatorContext context, final String rootProperty, final String path) {
-        return node.children.entrySet().stream().allMatch(each -> areReferencesValid(
-                getProperty(value, each.getKey()), each.getValue(), pool, context, null == rootProperty ? each.getKey() : rootProperty, path.isEmpty() ? each.getKey() : path + "." + each.getKey()));
+    private boolean areChildReferencesValid(final Object value, final ReferencePathNode node, final Map<?, ?> pool, final ConstraintValidatorContext context, final String rootProperty,
+                                            final String path) {
+        return node.children.entrySet().stream().allMatch(each -> areReferencesValid(getProperty(value, each.getKey()), each.getValue(), pool, context,
+                null == rootProperty ? each.getKey() : rootProperty, path.isEmpty() ? each.getKey() : path + "." + each.getKey()));
     }
     
     private static final class ReferencePathNode {
@@ -119,9 +117,9 @@ public final class ConfigurationReferenceExistsValidator implements ConstraintVa
         
         private boolean pathEnd;
         
-        private void addPath(final String[] properties) {
+        private void addPath(final String[] props) {
             ReferencePathNode current = this;
-            for (String each : properties) {
+            for (String each : props) {
                 current = current.children.computeIfAbsent(each, ignored -> new ReferencePathNode());
             }
             current.pathEnd = true;

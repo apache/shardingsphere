@@ -33,8 +33,7 @@ public final class SQLServerMCPDatabaseCapabilityOption implements MCPDatabaseCa
     
     @Override
     public Optional<String> getSequenceQuery() {
-        return Optional.of(
-                "SELECT schemas.name AS SEQUENCE_SCHEMA, seq.name AS SEQUENCE_NAME FROM sys.sequences seq INNER JOIN sys.schemas schemas ON seq.schema_id = schemas.schema_id");
+        return Optional.of("SELECT schemas.name AS SEQUENCE_SCHEMA, seq.name AS SEQUENCE_NAME FROM sys.sequences seq INNER JOIN sys.schemas schemas ON seq.schema_id = schemas.schema_id");
     }
     
     @Override

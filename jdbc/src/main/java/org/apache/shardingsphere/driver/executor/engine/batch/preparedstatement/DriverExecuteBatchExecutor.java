@@ -133,17 +133,20 @@ public final class DriverExecuteBatchExecutor {
             executionUnits.add(executionUnit);
         }
         new PushDownSQLExecutionCheckEngine().check(database, new ExecutionContext(executionContext.getQueryContext(), executionUnits, executionContext.getRouteContext()));
-        batchExecutor.init(prepareEngine
-                .prepare(database.getName(), executionContext, executionUnits, new ExecutionGroupReportContext(connection.getProcessId(), database.getName())));
+        batchExecutor.init(prepareEngine.prepare(database.getName(), executionContext, executionUnits, new ExecutionGroupReportContext(connection.getProcessId(), database.getName())));
         setBatchParameters(replayCallback);
     }
     
     private void setBatchParameters(final PreparedStatementParametersReplayCallback replayCallback) throws SQLException {
         for (Statement each : batchPreparedStatementExecutor.getStatements()) {
-            for (List<Object> eachParams : batchPreparedStatementExecutor.getParameterSet(each)) {
-                replayCallback.replay((PreparedStatement) each, eachParams);
-                ((PreparedStatement) each).addBatch();
-            }
+            replayBatchParameters(replayCallback, each);
+        }
+    }
+    
+    private void replayBatchParameters(final PreparedStatementParametersReplayCallback replayCallback, final Statement statement) throws SQLException {
+        for (List<Object> each : batchPreparedStatementExecutor.getParameterSet(statement)) {
+            replayCallback.replay((PreparedStatement) statement, each);
+            ((PreparedStatement) statement).addBatch();
         }
     }
     

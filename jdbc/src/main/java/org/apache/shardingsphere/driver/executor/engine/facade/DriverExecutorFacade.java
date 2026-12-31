@@ -104,8 +104,8 @@ public final class DriverExecutorFacade implements AutoCloseable {
                                   final Map<String, Integer> columnLabelAndIndexMap,
                                   final StatementAddCallback addCallback, final StatementReplayCallback replayCallback) throws SQLException {
         SQLAuditEngine.audit(queryContext, database);
-        return queryExecutor.executeQuery(
-                database, queryContext, createDriverExecutionPrepareEngine(database, metaData, jdbcDriverType), statement, columnLabelAndIndexMap, addCallback, replayCallback);
+        return queryExecutor.executeQuery(database, queryContext, createDriverExecutionPrepareEngine(database, metaData, jdbcDriverType), statement, columnLabelAndIndexMap, addCallback,
+                replayCallback);
     }
     
     /**

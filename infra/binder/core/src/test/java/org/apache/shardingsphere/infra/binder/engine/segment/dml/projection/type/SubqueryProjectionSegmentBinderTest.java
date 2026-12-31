@@ -45,7 +45,7 @@ import static org.mockito.Mockito.when;
 class SubqueryProjectionSegmentBinderTest {
     
     @Test
-    void assertBindWithAlias() {
+    void assertBind() {
         SubquerySegment subquerySegment = new SubquerySegment(0, 0, SelectStatement.builder().databaseType(mock(DatabaseType.class)).build(), "SELECT 1");
         SubqueryProjectionSegment projectionSegment = new SubqueryProjectionSegment(subquerySegment, "SELECT 1");
         AliasSegment aliasSegment = new AliasSegment(0, 0, new IdentifierValue("subquery_alias"));

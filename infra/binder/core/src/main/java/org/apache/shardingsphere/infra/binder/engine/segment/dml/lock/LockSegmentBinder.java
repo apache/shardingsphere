@@ -44,8 +44,7 @@ public final class LockSegmentBinder {
      * @param outerTableBinderContexts outer table binder contexts
      * @return bound lock segment
      */
-    public static LockSegment bind(final LockSegment segment, final SQLStatementBinderContext binderContext,
-                                   final Multimap<CaseInsensitiveString, TableSegmentBinderContext> tableBinderContexts,
+    public static LockSegment bind(final LockSegment segment, final SQLStatementBinderContext binderContext, final Multimap<CaseInsensitiveString, TableSegmentBinderContext> tableBinderContexts,
                                    final Multimap<CaseInsensitiveString, TableSegmentBinderContext> outerTableBinderContexts) {
         LockSegment result = new LockSegment(segment.getStartIndex(), segment.getStopIndex());
         result.getTables().addAll(segment.getTables());

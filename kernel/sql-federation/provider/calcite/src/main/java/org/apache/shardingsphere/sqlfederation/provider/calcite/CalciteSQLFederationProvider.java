@@ -17,6 +17,8 @@
 
 package org.apache.shardingsphere.sqlfederation.provider.calcite;
 
+import lombok.AccessLevel;
+import lombok.Getter;
 import org.apache.shardingsphere.infra.annotation.HighFrequencyInvocation;
 import org.apache.shardingsphere.infra.executor.sql.execute.engine.driver.jdbc.JDBCExecutor;
 import org.apache.shardingsphere.infra.executor.sql.process.ProcessEngine;
@@ -41,6 +43,7 @@ public final class CalciteSQLFederationProvider implements SQLFederationProvider
     
     private final AtomicReference<CompilerContext> compilerContext = new AtomicReference<>();
     
+    @Getter(AccessLevel.PACKAGE)
     private SQLFederationCacheOption executionPlanCache;
     
     @Override
@@ -64,21 +67,16 @@ public final class CalciteSQLFederationProvider implements SQLFederationProvider
         return compilerContext.get();
     }
     
-    SQLFederationCacheOption getExecutionPlanCache() {
-        return executionPlanCache;
-    }
-    
     @HighFrequencyInvocation
     @Override
-    public SQLFederationExecutor createExecutor(final String currentDatabaseName, final String currentSchemaName, final ShardingSphereStatistics statistics,
-                                                final JDBCExecutor jdbcExecutor, final ProcessEngine processEngine) {
+    public SQLFederationExecutor createExecutor(final String currentDatabaseName, final String currentSchemaName, final ShardingSphereStatistics statistics, final JDBCExecutor jdbcExecutor,
+                                                final ProcessEngine processEngine) {
         return new CalciteSQLFederationExecutor(currentDatabaseName, currentSchemaName, statistics, jdbcExecutor, processEngine, this);
     }
     
     @HighFrequencyInvocation
     @Override
-    public SQLFederationExecutor createPreviewExecutor(final String currentDatabaseName, final String currentSchemaName, final ShardingSphereStatistics statistics,
-                                                       final ProcessEngine processEngine) {
+    public SQLFederationExecutor createPreviewExecutor(final String currentDatabaseName, final String currentSchemaName, final ShardingSphereStatistics statistics, final ProcessEngine processEngine) {
         return new CalciteSQLFederationExecutor(currentDatabaseName, currentSchemaName, statistics, processEngine, this);
     }
     

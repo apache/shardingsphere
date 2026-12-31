@@ -24,7 +24,7 @@ import org.apache.shardingsphere.database.connector.core.jdbcurl.parser.Connecti
 import org.apache.shardingsphere.database.connector.core.jdbcurl.parser.StandardJdbcUrlParser;
 
 import java.util.Arrays;
-import java.util.List;
+import java.util.Collection;
 import java.util.Properties;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
@@ -52,7 +52,7 @@ public final class OracleConnectionPropertiesParser implements ConnectionPropert
     public ConnectionProperties parse(final String url, final String username, final String catalog) {
         String urlWithoutQuery = url.contains(QUERY_DELIMITER) ? url.substring(0, url.indexOf(QUERY_DELIMITER)) : url;
         Properties queryProps = url.contains(QUERY_DELIMITER) ? new StandardJdbcUrlParser().parseQueryProperties(url.substring(url.indexOf(QUERY_DELIMITER) + 1)) : new Properties();
-        List<Matcher> matchers = Arrays.asList(THIN_URL_PATTERN.matcher(urlWithoutQuery), CONNECT_DESCRIPTOR_URL_PATTERN.matcher(urlWithoutQuery));
+        Collection<Matcher> matchers = Arrays.asList(THIN_URL_PATTERN.matcher(urlWithoutQuery), CONNECT_DESCRIPTOR_URL_PATTERN.matcher(urlWithoutQuery));
         Matcher matcher = matchers.stream().filter(Matcher::matches).filter(each -> THIN_MATCH_GROUP_COUNT == each.groupCount() || hasNoDescriptorTail(urlWithoutQuery))
                 .findAny().orElseThrow(() -> new UnrecognizedDatabaseURLException(url, THIN_URL_PATTERN.pattern()));
         int groupCount = matcher.groupCount();
@@ -70,15 +70,20 @@ public final class OracleConnectionPropertiesParser implements ConnectionPropert
             if (')' != current || --depth > 0) {
                 continue;
             }
-            int nextIndex = index + 1;
-            while (nextIndex < url.length() && Character.isWhitespace(url.charAt(nextIndex))) {
-                nextIndex++;
-            }
+            int nextIndex = skipWhitespace(url, index + 1);
             if (nextIndex < url.length() && '(' != url.charAt(nextIndex) && ')' != url.charAt(nextIndex)) {
                 return false;
             }
         }
         return true;
+    }
+    
+    private int skipWhitespace(final String url, final int startIndex) {
+        int result = startIndex;
+        while (result < url.length() && Character.isWhitespace(url.charAt(result))) {
+            result++;
+        }
+        return result;
     }
     
     private ConnectionProperties getThinConnectionProperties(final String username, final Matcher matcher, final Properties queryProps) {
@@ -90,8 +95,7 @@ public final class OracleConnectionPropertiesParser implements ConnectionPropert
     
     private ConnectionProperties getStandardConnectionProperties(final String username, final Matcher matcher, final Properties queryProps) {
         String hostname = matcher.group(2);
-        return new ConnectionProperties(hostname.startsWith("[") ? hostname.substring(1, hostname.length() - 1) : hostname,
-                Integer.parseInt(matcher.group(3)), matcher.group(4), username, queryProps);
+        return new ConnectionProperties(hostname.startsWith("[") ? hostname.substring(1, hostname.length() - 1) : hostname, Integer.parseInt(matcher.group(3)), matcher.group(4), username, queryProps);
     }
     
     @Override

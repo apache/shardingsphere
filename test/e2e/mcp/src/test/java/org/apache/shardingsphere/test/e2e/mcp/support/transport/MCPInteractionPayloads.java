@@ -49,6 +49,27 @@ public final class MCPInteractionPayloads {
         }
     }
     
+    private static String normalizeJsonBody(final String responseBody) {
+        String result = responseBody.trim();
+        if (result.startsWith("{")) {
+            return result;
+        }
+        StringBuilder stringBuilder = new StringBuilder();
+        boolean hasDataLine = false;
+        for (String each : result.split("\\R")) {
+            String line = each.trim();
+            if (!line.startsWith("data:")) {
+                continue;
+            }
+            if (hasDataLine) {
+                stringBuilder.append(System.lineSeparator());
+            }
+            stringBuilder.append(line.substring("data:".length()).trim());
+            hasDataLine = true;
+        }
+        return hasDataLine ? stringBuilder.toString() : result;
+    }
+    
     /**
      * Check whether one JSON-RPC payload contains an error object.
      *
@@ -138,6 +159,17 @@ public final class MCPInteractionPayloads {
         return hasJsonRpcError(payload) ? createJsonRpcErrorPayload(payload.get("error")) : Map.of();
     }
     
+    private static Map<String, Object> createJsonRpcErrorPayload(final Object rawError) {
+        Map<String, Object> error = getRequiredObjectValue(rawError, "error");
+        Object rawData = error.get("data");
+        Map<String, Object> data = rawData instanceof Map ? getRequiredObjectValue(rawData, "error.data") : Map.of();
+        Map<String, Object> result = new LinkedHashMap<>(data.size() + 2, 1F);
+        result.putAll(data);
+        result.put("error_code", "json_rpc_error");
+        result.put("message", String.valueOf(error.getOrDefault("message", "Unknown JSON-RPC error.")));
+        return result;
+    }
+    
     /**
      * Get a required object field.
      *
@@ -206,43 +238,11 @@ public final class MCPInteractionPayloads {
         }
     }
     
-    private static Map<String, Object> createJsonRpcErrorPayload(final Object rawError) {
-        Map<String, Object> error = getRequiredObjectValue(rawError, "error");
-        Object rawData = error.get("data");
-        Map<String, Object> data = rawData instanceof Map ? getRequiredObjectValue(rawData, "error.data") : Map.of();
-        Map<String, Object> result = new LinkedHashMap<>(data.size() + 2, 1F);
-        result.putAll(data);
-        result.put("error_code", "json_rpc_error");
-        result.put("message", String.valueOf(error.getOrDefault("message", "Unknown JSON-RPC error.")));
-        return result;
-    }
-    
     private static String getRequiredString(final Map<String, Object> payload, final String fieldName) {
         Object value = payload.get(fieldName);
         if (!(value instanceof String)) {
             throw new IllegalStateException(String.format("MCP payload field `%s` must be a string.", fieldName));
         }
         return (String) value;
-    }
-    
-    private static String normalizeJsonBody(final String responseBody) {
-        String result = responseBody.trim();
-        if (result.startsWith("{")) {
-            return result;
-        }
-        StringBuilder stringBuilder = new StringBuilder();
-        boolean hasDataLine = false;
-        for (String each : result.split("\\R")) {
-            String line = each.trim();
-            if (!line.startsWith("data:")) {
-                continue;
-            }
-            if (hasDataLine) {
-                stringBuilder.append(System.lineSeparator());
-            }
-            stringBuilder.append(line.substring("data:".length()).trim());
-            hasDataLine = true;
-        }
-        return hasDataLine ? stringBuilder.toString() : result;
     }
 }

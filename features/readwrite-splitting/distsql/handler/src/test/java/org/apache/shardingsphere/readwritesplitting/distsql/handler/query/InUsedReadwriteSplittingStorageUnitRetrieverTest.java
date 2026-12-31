@@ -57,8 +57,8 @@ class InUsedReadwriteSplittingStorageUnitRetrieverTest {
     
     private ReadwriteSplittingRule mockRule() {
         ReadwriteSplittingRule result = mock(ReadwriteSplittingRule.class, RETURNS_DEEP_STUBS);
-        ReadwriteSplittingDataSourceGroupRuleConfiguration dataSourceGroupRuleConfig = new ReadwriteSplittingDataSourceGroupRuleConfiguration(
-                "foo_ds", "foo_unit_write", Collections.singletonList("foo_unit_read"), "");
+        ReadwriteSplittingDataSourceGroupRuleConfiguration dataSourceGroupRuleConfig = new ReadwriteSplittingDataSourceGroupRuleConfiguration("foo_ds", "foo_unit_write",
+                Collections.singletonList("foo_unit_read"), "");
         when(result.getConfiguration().getDataSourceGroups()).thenReturn(Collections.singleton(dataSourceGroupRuleConfig));
         return result;
     }

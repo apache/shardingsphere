@@ -164,22 +164,28 @@ public final class BatchPreparedStatementExecutor {
         int[] result = new int[batchCount];
         int count = 0;
         for (ExecutionGroup<JDBCExecutionUnit> each : executionGroupContext.getInputGroups()) {
-            for (JDBCExecutionUnit eachUnit : each.getInputs()) {
-                accumulate(executeResults.get(count), result, eachUnit);
-                count++;
-            }
+            count = accumulate(each, executeResults, result, count);
+        }
+        return result;
+    }
+    
+    private int accumulate(final ExecutionGroup<JDBCExecutionUnit> group, final List<int[]> executeResults, final int[] batchCounts, final int offset) {
+        int result = offset;
+        for (JDBCExecutionUnit each : group.getInputs()) {
+            accumulate(executeResults.get(result), batchCounts, each);
+            result++;
         }
         return result;
     }
     
     private void accumulate(final int[] executeResult, final int[] addBatchCounts, final JDBCExecutionUnit executionUnit) {
-        for (Entry<Integer, Integer> entry : getJDBCAndActualAddBatchCallTimesMap(executionUnit).entrySet()) {
+        for (Entry<Integer, Integer> entry : getJdbcAndActualAddBatchCallTimesMap(executionUnit).entrySet()) {
             int value = null == executeResult || 0 == executeResult.length ? 0 : executeResult[entry.getValue()];
             addBatchCounts[entry.getKey()] += value;
         }
     }
     
-    private Map<Integer, Integer> getJDBCAndActualAddBatchCallTimesMap(final JDBCExecutionUnit executionUnit) {
+    private Map<Integer, Integer> getJdbcAndActualAddBatchCallTimesMap(final JDBCExecutionUnit executionUnit) {
         for (BatchExecutionUnit each : batchExecutionUnits) {
             if (isSameDataSourceAndSQL(each, executionUnit)) {
                 return each.getJdbcAndActualAddBatchCallTimesMap();
@@ -200,13 +206,16 @@ public final class BatchPreparedStatementExecutor {
      */
     public List<Statement> getStatements() {
         List<Statement> result = new LinkedList<>();
-        for (ExecutionGroup<JDBCExecutionUnit> eachGroup : executionGroupContext.getInputGroups()) {
-            for (JDBCExecutionUnit eachUnit : eachGroup.getInputs()) {
-                Statement storageResource = eachUnit.getStorageResource();
-                result.add(storageResource);
-            }
+        for (ExecutionGroup<JDBCExecutionUnit> each : executionGroupContext.getInputGroups()) {
+            addStatements(each, result);
         }
         return result;
+    }
+    
+    private void addStatements(final ExecutionGroup<JDBCExecutionUnit> group, final Collection<Statement> statements) {
+        for (JDBCExecutionUnit each : group.getInputs()) {
+            statements.add(each.getStorageResource());
+        }
     }
     
     /**
@@ -217,7 +226,7 @@ public final class BatchPreparedStatementExecutor {
      */
     public List<List<Object>> getParameterSet(final Statement statement) {
         for (ExecutionGroup<JDBCExecutionUnit> each : executionGroupContext.getInputGroups()) {
-            Optional<JDBCExecutionUnit> result = findJDBCExecutionUnit(statement, each);
+            Optional<JDBCExecutionUnit> result = findJdbcExecutionUnit(statement, each);
             if (result.isPresent()) {
                 return getParameterSets(result.get());
             }
@@ -225,7 +234,7 @@ public final class BatchPreparedStatementExecutor {
         return Collections.emptyList();
     }
     
-    private Optional<JDBCExecutionUnit> findJDBCExecutionUnit(final Statement statement, final ExecutionGroup<JDBCExecutionUnit> executionGroup) {
+    private Optional<JDBCExecutionUnit> findJdbcExecutionUnit(final Statement statement, final ExecutionGroup<JDBCExecutionUnit> executionGroup) {
         for (JDBCExecutionUnit each : executionGroup.getInputs()) {
             if (each.getStorageResource().equals(statement)) {
                 return Optional.of(each);

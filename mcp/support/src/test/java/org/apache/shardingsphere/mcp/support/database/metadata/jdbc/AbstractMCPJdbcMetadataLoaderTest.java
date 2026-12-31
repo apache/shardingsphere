@@ -18,7 +18,6 @@
 package org.apache.shardingsphere.mcp.support.database.metadata.jdbc;
 
 import lombok.AccessLevel;
-import lombok.AllArgsConstructor;
 import lombok.Getter;
 import lombok.RequiredArgsConstructor;
 import org.apache.shardingsphere.database.connector.core.metadata.database.enums.TableType;
@@ -110,40 +109,32 @@ abstract class AbstractMCPJdbcMetadataLoaderTest {
     }
     
     protected List<MCPColumnMetadata> loadColumns(final RuntimeDatabaseConfiguration runtimeDatabaseConfig, final String schemaName, final String relationName) {
-        return loadMetadataDetail(runtimeDatabaseConfig, Map.of(),
-                (loader, profile) -> loader.loadColumns("logic_db", runtimeDatabaseConfig, profile, schemaName, relationName));
+        return loadMetadataDetail(runtimeDatabaseConfig, Map.of(), (loader, profile) -> loader.loadColumns("logic_db", runtimeDatabaseConfig, profile, schemaName, relationName));
     }
     
     protected List<MCPColumnMetadata> loadColumns(final RuntimeDatabaseConfiguration runtimeDatabaseConfig, final String schemaName, final String relationName,
                                                   final Map<String, DialectSchemaSemantics> schemaSemantics) {
-        return loadMetadataDetail(runtimeDatabaseConfig, schemaSemantics,
-                (loader, profile) -> loader.loadColumns("logic_db", runtimeDatabaseConfig, profile, schemaName, relationName));
+        return loadMetadataDetail(runtimeDatabaseConfig, schemaSemantics, (loader, profile) -> loader.loadColumns("logic_db", runtimeDatabaseConfig, profile, schemaName, relationName));
     }
     
     protected List<MCPColumnMetadata> loadSchemaColumns(final RuntimeDatabaseConfiguration runtimeDatabaseConfig, final String schemaName) {
-        return loadMetadataDetail(runtimeDatabaseConfig, Map.of(),
-                (loader, profile) -> loader.loadSchemaColumns("logic_db", runtimeDatabaseConfig, profile, schemaName));
+        return loadMetadataDetail(runtimeDatabaseConfig, Map.of(), (loader, profile) -> loader.loadSchemaColumns("logic_db", runtimeDatabaseConfig, profile, schemaName));
     }
     
-    protected List<MCPColumnMetadata> loadSchemaColumns(final RuntimeDatabaseConfiguration runtimeDatabaseConfig, final String schemaName,
-                                                        final Map<String, DialectSchemaSemantics> schemaSemantics) {
-        return loadMetadataDetail(runtimeDatabaseConfig, schemaSemantics,
-                (loader, profile) -> loader.loadSchemaColumns("logic_db", runtimeDatabaseConfig, profile, schemaName));
+    protected List<MCPColumnMetadata> loadSchemaColumns(final RuntimeDatabaseConfiguration runtimeDatabaseConfig, final String schemaName, final Map<String, DialectSchemaSemantics> schemaSemantics) {
+        return loadMetadataDetail(runtimeDatabaseConfig, schemaSemantics, (loader, profile) -> loader.loadSchemaColumns("logic_db", runtimeDatabaseConfig, profile, schemaName));
     }
     
     protected List<ShardingSphereIndex> loadIndexes(final RuntimeDatabaseConfiguration runtimeDatabaseConfig, final String schemaName, final String tableName) {
-        return loadMetadataDetail(runtimeDatabaseConfig, Map.of(),
-                (loader, profile) -> loader.loadIndexes("logic_db", runtimeDatabaseConfig, profile, schemaName, tableName));
+        return loadMetadataDetail(runtimeDatabaseConfig, Map.of(), (loader, profile) -> loader.loadIndexes("logic_db", runtimeDatabaseConfig, profile, schemaName, tableName));
     }
     
     protected List<ShardingSphereIndex> loadIndexes(final RuntimeDatabaseConfiguration runtimeDatabaseConfig, final String schemaName, final String tableName,
                                                     final Map<String, DialectSchemaSemantics> schemaSemantics) {
-        return loadMetadataDetail(runtimeDatabaseConfig, schemaSemantics,
-                (loader, profile) -> loader.loadIndexes("logic_db", runtimeDatabaseConfig, profile, schemaName, tableName));
+        return loadMetadataDetail(runtimeDatabaseConfig, schemaSemantics, (loader, profile) -> loader.loadIndexes("logic_db", runtimeDatabaseConfig, profile, schemaName, tableName));
     }
     
-    private <T> T loadMetadataDetail(final RuntimeDatabaseConfiguration runtimeDatabaseConfig,
-                                     final Map<String, DialectSchemaSemantics> schemaSemantics,
+    private <T> T loadMetadataDetail(final RuntimeDatabaseConfiguration runtimeDatabaseConfig, final Map<String, DialectSchemaSemantics> schemaSemantics,
                                      final BiFunction<MCPJdbcMetadataLoader, RuntimeDatabaseProfile, T> operation) {
         try (
                 MockedStatic<DatabaseTypeFactory> ignored = SupportDatabaseTypeFactoryMocker.mockByConnectionMetadata();
@@ -157,39 +148,36 @@ abstract class AbstractMCPJdbcMetadataLoaderTest {
     }
     
     private void mockDatabaseTypedSPI(final Collection<RuntimeDatabaseProfile> databaseProfiles, final Collection<String> sequenceSupportedDatabaseTypes,
-                                      final Map<String, Collection<String>> systemSchemas, final Map<String, DialectSchemaSemantics> schemaSemantics,
-                                      final MockedStatic<TypedSPILoader> typedSPILoader, final MockedStatic<DatabaseTypedSPILoader> databaseTypedSPILoader) {
+                                      final Map<String, Collection<String>> systemSchemas, final Map<String, DialectSchemaSemantics> schemaSemantics, final MockedStatic<TypedSPILoader> typedSPILoader,
+                                      final MockedStatic<DatabaseTypedSPILoader> databaseTypedSPILoader) {
         for (RuntimeDatabaseProfile each : databaseProfiles) {
             mockDatabaseTypedSPI(each.getDatabaseType(), sequenceSupportedDatabaseTypes, systemSchemas, schemaSemantics, typedSPILoader, databaseTypedSPILoader);
         }
     }
     
-    private void mockDatabaseTypedSPI(final String databaseType, final Collection<String> sequenceSupportedDatabaseTypes,
-                                      final Map<String, Collection<String>> systemSchemas, final Map<String, DialectSchemaSemantics> schemaSemantics,
-                                      final MockedStatic<TypedSPILoader> typedSPILoader, final MockedStatic<DatabaseTypedSPILoader> databaseTypedSPILoader) {
+    private void mockDatabaseTypedSPI(final String databaseType, final Collection<String> sequenceSupportedDatabaseTypes, final Map<String, Collection<String>> systemSchemas,
+                                      final Map<String, DialectSchemaSemantics> schemaSemantics, final MockedStatic<TypedSPILoader> typedSPILoader,
+                                      final MockedStatic<DatabaseTypedSPILoader> databaseTypedSPILoader) {
         DatabaseType databaseTypeFromSPI = mock(DatabaseType.class);
         when(databaseTypeFromSPI.getType()).thenReturn(databaseType);
         when(databaseTypeFromSPI.getTrunkDatabaseType()).thenReturn(Optional.empty());
         typedSPILoader.when(() -> TypedSPILoader.findService(DatabaseType.class, databaseType)).thenReturn(Optional.of(databaseTypeFromSPI));
         typedSPILoader.when(() -> TypedSPILoader.getService(DatabaseType.class, databaseType)).thenReturn(databaseTypeFromSPI);
         MCPDatabaseCapabilityOption capabilityOption = mock(MCPDatabaseCapabilityOption.class);
-        when(capabilityOption.getSequenceQuery()).thenReturn(
-                sequenceSupportedDatabaseTypes.contains(databaseType) ? Optional.of(SEQUENCE_METADATA_QUERY) : Optional.empty());
+        when(capabilityOption.getSequenceQuery()).thenReturn(sequenceSupportedDatabaseTypes.contains(databaseType) ? Optional.of(SEQUENCE_METADATA_QUERY) : Optional.empty());
         typedSPILoader.when(() -> TypedSPILoader.findService(MCPDatabaseCapabilityOption.class, databaseType)).thenReturn(Optional.of(capabilityOption));
         mockDialectDatabaseMetaData(databaseTypeFromSPI, schemaSemantics.getOrDefault(databaseType, DialectSchemaSemantics.NATIVE_SCHEMA), databaseTypedSPILoader);
         mockDialectSystemDatabase(databaseTypeFromSPI, systemSchemas.getOrDefault(databaseType, List.of()), databaseTypedSPILoader);
     }
     
-    private void mockDialectDatabaseMetaData(final DatabaseType databaseType, final DialectSchemaSemantics schemaSemantics,
-                                             final MockedStatic<DatabaseTypedSPILoader> databaseTypedSPILoader) {
+    private void mockDialectDatabaseMetaData(final DatabaseType databaseType, final DialectSchemaSemantics schemaSemantics, final MockedStatic<DatabaseTypedSPILoader> databaseTypedSPILoader) {
         DialectDatabaseMetaData result = mock(DialectDatabaseMetaData.class);
         when(result.getSchemaOption()).thenReturn(new DefaultSchemaOption(false, null, schemaSemantics));
         databaseTypedSPILoader.when(() -> DatabaseTypedSPILoader.findService(DialectDatabaseMetaData.class, databaseType)).thenReturn(Optional.of(result));
         databaseTypedSPILoader.when(() -> DatabaseTypedSPILoader.getService(DialectDatabaseMetaData.class, databaseType)).thenReturn(result);
     }
     
-    private void mockDialectSystemDatabase(final DatabaseType databaseType, final Collection<String> systemSchemas,
-                                           final MockedStatic<DatabaseTypedSPILoader> databaseTypedSPILoader) {
+    private void mockDialectSystemDatabase(final DatabaseType databaseType, final Collection<String> systemSchemas, final MockedStatic<DatabaseTypedSPILoader> databaseTypedSPILoader) {
         if (systemSchemas.isEmpty()) {
             databaseTypedSPILoader.when(() -> DatabaseTypedSPILoader.findService(DialectSystemDatabase.class, databaseType)).thenReturn(Optional.empty());
             return;
@@ -247,8 +235,7 @@ abstract class AbstractMCPJdbcMetadataLoaderTest {
         return result;
     }
     
-    protected Connection createConnectionWithSequenceMetadata(final String databaseType, final String sequenceSchema,
-                                                              final String sequenceName) throws SQLException {
+    protected Connection createConnectionWithSequenceMetadata(final String databaseType, final String sequenceSchema, final String sequenceName) throws SQLException {
         Connection result = mock(Connection.class);
         DatabaseMetaData databaseMetaData = mock(DatabaseMetaData.class);
         Statement statement = mock(Statement.class);
@@ -382,7 +369,7 @@ abstract class AbstractMCPJdbcMetadataLoaderTest {
         when(result.next()).thenAnswer(invocation -> rowIndex.incrementAndGet() < values.size());
         when(result.getString(anyString())).thenAnswer(invocation -> {
             int currentRowIndex = rowIndex.get();
-            Object value = 0 <= currentRowIndex && currentRowIndex < values.size() ? values.get(currentRowIndex).get(invocation.getArgument(0)) : null;
+            Object value = currentRowIndex >= 0 && currentRowIndex < values.size() ? values.get(currentRowIndex).get(invocation.getArgument(0)) : null;
             return null == value ? null : value.toString();
         });
         when(result.getInt(anyString())).thenAnswer(invocation -> getNumber(values, rowIndex.get(), invocation.getArgument(0)).intValue());
@@ -400,7 +387,7 @@ abstract class AbstractMCPJdbcMetadataLoaderTest {
     }
     
     private Object getValue(final List<? extends Map<String, ?>> values, final int rowIndex, final String columnName) {
-        return 0 <= rowIndex && rowIndex < values.size() ? values.get(rowIndex).get(columnName) : null;
+        return rowIndex >= 0 && rowIndex < values.size() ? values.get(rowIndex).get(columnName) : null;
     }
     
     protected String getMetadataJdbcUrl(final String databaseType) {
@@ -434,6 +421,18 @@ abstract class AbstractMCPJdbcMetadataLoaderTest {
         return result;
     }
     
+    protected boolean containsMetadata(final MCPMetadataSnapshot snapshot, final SupportedMCPMetadataObjectType objectType, final String objectName) {
+        int sequenceCount = 0;
+        for (ShardingSphereSchema each : snapshot.getSchemas()) {
+            sequenceCount += countSequenceMetadata(snapshot.getSequences(each.getName()), objectType, objectName);
+        }
+        return countMetadata(snapshot.getSchemas(), objectType, objectName) + sequenceCount > 0;
+    }
+    
+    protected boolean containsMetadata(final Collection<ShardingSphereSchema> schemas, final SupportedMCPMetadataObjectType objectType, final String objectName) {
+        return countMetadata(schemas, objectType, objectName) > 0;
+    }
+    
     private int countSequenceMetadata(final Collection<MCPSequenceMetadata> sequences, final SupportedMCPMetadataObjectType objectType, final String objectName) {
         int result = 0;
         for (MCPSequenceMetadata each : sequences) {
@@ -442,18 +441,6 @@ abstract class AbstractMCPJdbcMetadataLoaderTest {
             }
         }
         return result;
-    }
-    
-    protected boolean containsMetadata(final MCPMetadataSnapshot snapshot, final SupportedMCPMetadataObjectType objectType, final String objectName) {
-        int sequenceCount = 0;
-        for (ShardingSphereSchema each : snapshot.getSchemas()) {
-            sequenceCount += countSequenceMetadata(snapshot.getSequences(each.getName()), objectType, objectName);
-        }
-        return 0 < countMetadata(snapshot.getSchemas(), objectType, objectName) + sequenceCount;
-    }
-    
-    protected boolean containsMetadata(final Collection<ShardingSphereSchema> schemas, final SupportedMCPMetadataObjectType objectType, final String objectName) {
-        return 0 < countMetadata(schemas, objectType, objectName);
     }
     
     @RequiredArgsConstructor(access = AccessLevel.PRIVATE)
@@ -490,7 +477,7 @@ abstract class AbstractMCPJdbcMetadataLoaderTest {
         }
     }
     
-    @AllArgsConstructor(access = AccessLevel.PROTECTED)
+    @RequiredArgsConstructor(access = AccessLevel.PROTECTED)
     protected static final class MockDriver implements Driver {
         
         private final String jdbcUrl;

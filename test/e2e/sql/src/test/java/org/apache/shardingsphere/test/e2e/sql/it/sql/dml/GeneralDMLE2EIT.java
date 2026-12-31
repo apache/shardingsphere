@@ -50,13 +50,17 @@ class GeneralDMLE2EIT extends BaseDMLE2EIT {
         try {
             int actualUpdateCount;
             try (Connection connection = getEnvironmentEngine().getTargetDataSource(context.getAssertion().getTargetDataSourceName()).getConnection()) {
-                actualUpdateCount = SQLExecuteType.LITERAL == context.getSqlExecuteType()
-                        ? executeUpdateForStatement(context, connection)
-                        : executeUpdateForPreparedStatement(context, connection);
+                actualUpdateCount = SQLExecuteType.LITERAL == context.getSqlExecuteType() ? executeUpdateForStatement(context, connection) : executeUpdateForPreparedStatement(context, connection);
             }
             assertDataSet(context, actualUpdateCount, testParam);
         } finally {
             tearDown(context);
+        }
+    }
+    
+    private int executeUpdateForStatement(final SQLE2EITContext context, final Connection connection) throws SQLException {
+        try (Statement statement = connection.createStatement()) {
+            return statement.executeUpdate(context.getSQL());
         }
     }
     
@@ -68,12 +72,6 @@ class GeneralDMLE2EIT extends BaseDMLE2EIT {
     void tearDown(final SQLE2EITContext context) throws SQLException {
         tearDown();
         executeDestroySQLs(context.getAssertion());
-    }
-    
-    private int executeUpdateForStatement(final SQLE2EITContext context, final Connection connection) throws SQLException {
-        try (Statement statement = connection.createStatement()) {
-            return statement.executeUpdate(context.getSQL());
-        }
     }
     
     private int executeUpdateForPreparedStatement(final SQLE2EITContext context, final Connection connection) throws SQLException {
@@ -94,9 +92,7 @@ class GeneralDMLE2EIT extends BaseDMLE2EIT {
         try {
             int actualUpdateCount;
             try (Connection connection = getEnvironmentEngine().getTargetDataSource(context.getAssertion().getTargetDataSourceName()).getConnection()) {
-                actualUpdateCount = SQLExecuteType.LITERAL == context.getSqlExecuteType()
-                        ? executeForStatement(context, connection)
-                        : executeForPreparedStatement(context, connection);
+                actualUpdateCount = SQLExecuteType.LITERAL == context.getSqlExecuteType() ? executeForStatement(context, connection) : executeForPreparedStatement(context, connection);
             }
             assertDataSet(context, actualUpdateCount, testParam);
         } finally {

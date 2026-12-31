@@ -52,8 +52,8 @@ public abstract class MetaDataContextsInitFactory {
      */
     public abstract MetaDataContexts create(ContextManagerBuilderParameter param) throws SQLException;
     
-    protected final MetaDataContexts create(final Collection<RuleConfiguration> globalRuleConfigs, final Map<String, DataSource> globalDataSources,
-                                            final Collection<ShardingSphereDatabase> databases, final ConfigurationProperties props, final MetaDataPersistFacade persistFacade) {
+    protected final MetaDataContexts create(final Collection<RuleConfiguration> globalRuleConfigs, final Map<String, DataSource> globalDataSources, final Collection<ShardingSphereDatabase> databases,
+                                            final ConfigurationProperties props, final MetaDataPersistFacade persistFacade) {
         Collection<ShardingSphereRule> globalRules = GlobalRulesBuilder.buildRules(globalRuleConfigs, databases, props);
         ShardingSphereMetaData metaData = new ShardingSphereMetaData(databases, new ResourceMetaData(globalDataSources), new RuleMetaData(globalRules), props,
                 databases.isEmpty() ? DatabaseTypeEngine.getProtocolType(Collections.emptyMap(), props) : databases.iterator().next().getProtocolType());

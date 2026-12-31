@@ -33,6 +33,7 @@ import org.apache.shardingsphere.mcp.support.protocol.payload.MCPMapPayload;
 import org.apache.shardingsphere.mcp.support.resource.MCPUriPathSegmentUtils;
 import org.apache.shardingsphere.mcp.support.security.MCPRuntimeProtectionPolicy;
 
+import java.util.Collection;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
@@ -58,7 +59,7 @@ public final class RuntimeStatusHandler implements MCPResourceHandler<MCPFeature
     
     @Override
     public MCPSuccessPayload handle(final MCPFeatureRequestContext handlerContext, final MCPResourceURIVariables uriVariables) {
-        List<RuntimeDatabaseProfile> databases = handlerContext.getMetadataQueryFacade().queryDatabases();
+        Collection<RuntimeDatabaseProfile> databases = handlerContext.getMetadataQueryFacade().queryDatabases();
         boolean hasConfiguredDatabase = !databases.isEmpty();
         MCPTransportType activeTransport = handlerContext.getActiveTransport();
         String activeTransportName = activeTransport.name().toLowerCase(Locale.ENGLISH);
@@ -89,6 +90,26 @@ public final class RuntimeStatusHandler implements MCPResourceHandler<MCPFeature
         result.put("authentication", MCPTransportType.HTTP == activeTransport ? "not_enabled_by_mcp_transport" : "local_client_process");
         result.put("recommended_exposure", MCPTransportType.HTTP == activeTransport ? "loopback_or_trusted_gateway" : "local_stdio_session");
         result.put("model_action", "Do not request or echo JDBC URLs, credentials, raw environment variables, or stack traces.");
+        return result;
+    }
+    
+    private Map<String, Object> createDatabaseStatus(final MCPFeatureRequestContext handlerContext, final RuntimeDatabaseProfile database) {
+        Optional<MCPDatabaseCapability> capability = handlerContext.getCapabilityFacade().provide(database.getDatabase());
+        Map<String, Object> result = new LinkedHashMap<>(4, 1F);
+        result.put("database", database.getDatabase());
+        result.put("database_type", database.getDatabaseType());
+        result.put("capabilities", capability.map(this::createCapabilityStatus).orElseGet(this::createUnavailableCapabilityStatus));
+        result.put(MCPPayloadFieldNames.RESOURCE, MCPResourceHintUtils.create(String.format("shardingsphere://databases/%s", MCPUriPathSegmentUtils.encodePathSegment(database.getDatabase())),
+                "logical-database", "inspect_detail", "Read this logical database resource for metadata details.", "databases"));
+        return result;
+    }
+    
+    private Map<String, Object> createCapabilityStatus(final MCPDatabaseCapability capability) {
+        Map<String, Object> result = new LinkedHashMap<>(4, 1F);
+        result.put("available", true);
+        result.put("supports_explain", capability.supportsExplain());
+        result.put("supported_statement_classes", capability.getSupportedStatementClasses().stream().map(Enum::name).toList());
+        result.put("supported_metadata_object_types", capability.getSupportedMetadataObjectTypes().stream().map(Enum::name).toList());
         return result;
     }
     
@@ -125,26 +146,6 @@ public final class RuntimeStatusHandler implements MCPResourceHandler<MCPFeature
                 RuntimeDatabaseConnectionException.CATEGORY_DATABASE_NOT_VISIBLE);
     }
     
-    private List<Map<String, Object>> createDiagnosticOperatorActions() {
-        return List.of(
-                createDiagnosticOperatorAction(RuntimeDatabaseConnectionException.CATEGORY_MISSING_JDBC_DRIVER, "Install the configured runtime database JDBC driver."),
-                createDiagnosticOperatorAction(RuntimeDatabaseConnectionException.CATEGORY_AUTHENTICATION_FAILED, "Check runtime database credentials outside MCP."),
-                createDiagnosticOperatorAction(RuntimeDatabaseConnectionException.CATEGORY_AUTHORIZATION_FAILED, "Check metadata and SQL privileges for the configured runtime database account."),
-                createDiagnosticOperatorAction(RuntimeDatabaseConnectionException.CATEGORY_CONNECTION_TIMEOUT, "Check database reachability and timeout settings."),
-                createDiagnosticOperatorAction(RuntimeDatabaseConnectionException.CATEGORY_INVALID_CONFIGURATION, "Fix runtimeDatabases JDBC URL, driver, or binding configuration."),
-                createDiagnosticOperatorAction(RuntimeDatabaseConnectionException.CATEGORY_DATABASE_UNAVAILABLE, "Check database service availability and network access."),
-                createDiagnosticOperatorAction(RuntimeDatabaseConnectionException.CATEGORY_CONNECTION_FAILED, "Inspect runtime database connection settings outside MCP."),
-                createDiagnosticOperatorAction(RuntimeDatabaseConnectionException.CATEGORY_DATABASE_NOT_VISIBLE, "Check the configured logical database name and account visibility outside MCP."));
-    }
-    
-    private Map<String, Object> createDiagnosticOperatorAction(final String category, final String operatorAction) {
-        Map<String, Object> result = new LinkedHashMap<>(3, 1F);
-        result.put("category", category);
-        result.put("operator_action", operatorAction);
-        result.put("secret_safe", true);
-        return result;
-    }
-    
     private List<Map<String, Object>> createResourcesToRead(final boolean hasConfiguredDatabase) {
         Map<String, Object> capabilitiesResource = MCPResourceHintUtils.create("shardingsphere://capabilities", "capability", "read_first",
                 "Read full MCP capabilities before choosing tools.", MCPPayloadFieldNames.RESOURCES_TO_READ);
@@ -164,23 +165,23 @@ public final class RuntimeStatusHandler implements MCPResourceHandler<MCPFeature
                 "Ask the operator to configure at least one runtimeDatabases entry before metadata discovery or SQL execution.", List.of("runtimeDatabases")), 1));
     }
     
-    private Map<String, Object> createDatabaseStatus(final MCPFeatureRequestContext handlerContext, final RuntimeDatabaseProfile database) {
-        Optional<MCPDatabaseCapability> capability = handlerContext.getCapabilityFacade().provide(database.getDatabase());
-        Map<String, Object> result = new LinkedHashMap<>(4, 1F);
-        result.put("database", database.getDatabase());
-        result.put("database_type", database.getDatabaseType());
-        result.put("capabilities", capability.map(this::createCapabilityStatus).orElseGet(this::createUnavailableCapabilityStatus));
-        result.put(MCPPayloadFieldNames.RESOURCE, MCPResourceHintUtils.create(String.format("shardingsphere://databases/%s", MCPUriPathSegmentUtils.encodePathSegment(database.getDatabase())),
-                "logical-database", "inspect_detail", "Read this logical database resource for metadata details.", "databases"));
-        return result;
+    private List<Map<String, Object>> createDiagnosticOperatorActions() {
+        return List.of(
+                createDiagnosticOperatorAction(RuntimeDatabaseConnectionException.CATEGORY_MISSING_JDBC_DRIVER, "Install the configured runtime database JDBC driver."),
+                createDiagnosticOperatorAction(RuntimeDatabaseConnectionException.CATEGORY_AUTHENTICATION_FAILED, "Check runtime database credentials outside MCP."),
+                createDiagnosticOperatorAction(RuntimeDatabaseConnectionException.CATEGORY_AUTHORIZATION_FAILED, "Check metadata and SQL privileges for the configured runtime database account."),
+                createDiagnosticOperatorAction(RuntimeDatabaseConnectionException.CATEGORY_CONNECTION_TIMEOUT, "Check database reachability and timeout settings."),
+                createDiagnosticOperatorAction(RuntimeDatabaseConnectionException.CATEGORY_INVALID_CONFIGURATION, "Fix runtimeDatabases JDBC URL, driver, or binding configuration."),
+                createDiagnosticOperatorAction(RuntimeDatabaseConnectionException.CATEGORY_DATABASE_UNAVAILABLE, "Check database service availability and network access."),
+                createDiagnosticOperatorAction(RuntimeDatabaseConnectionException.CATEGORY_CONNECTION_FAILED, "Inspect runtime database connection settings outside MCP."),
+                createDiagnosticOperatorAction(RuntimeDatabaseConnectionException.CATEGORY_DATABASE_NOT_VISIBLE, "Check the configured logical database name and account visibility outside MCP."));
     }
     
-    private Map<String, Object> createCapabilityStatus(final MCPDatabaseCapability capability) {
-        Map<String, Object> result = new LinkedHashMap<>(4, 1F);
-        result.put("available", true);
-        result.put("supports_explain", capability.supportsExplain());
-        result.put("supported_statement_classes", capability.getSupportedStatementClasses().stream().map(Enum::name).toList());
-        result.put("supported_metadata_object_types", capability.getSupportedMetadataObjectTypes().stream().map(Enum::name).toList());
+    private Map<String, Object> createDiagnosticOperatorAction(final String category, final String operatorAction) {
+        Map<String, Object> result = new LinkedHashMap<>(3, 1F);
+        result.put("category", category);
+        result.put("operator_action", operatorAction);
+        result.put("secret_safe", true);
         return result;
     }
     

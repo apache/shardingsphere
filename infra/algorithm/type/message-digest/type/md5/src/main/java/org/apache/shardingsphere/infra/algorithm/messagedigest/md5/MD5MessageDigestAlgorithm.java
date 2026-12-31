@@ -46,7 +46,7 @@ public final class MD5MessageDigestAlgorithm implements MessageDigestAlgorithm {
         if (null == plainValue) {
             return null;
         }
-        String plainText = AlgorithmValueUtils.convertToUTF8Text(plainValue) + salt;
+        String plainText = new StringBuilder().append(AlgorithmValueUtils.convertToUTF8Text(plainValue)).append(salt).toString();
         return MD5MessageDigestEngine.digest(AlgorithmValueUtils.convertToBytes(plainText, null));
     }
     

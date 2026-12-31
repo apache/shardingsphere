@@ -25,6 +25,9 @@ import org.apache.shardingsphere.infra.config.rule.RuleConfiguration;
 import org.apache.shardingsphere.infra.yaml.config.pojo.rule.YamlGlobalRuleConfiguration;
 import org.apache.shardingsphere.mode.node.rule.tuple.annotation.RuleNodeTupleEntity;
 
+/**
+ * YAML leaf rule configuration.
+ */
 @RuleNodeTupleEntity(value = "leaf", leaf = true)
 @AllArgsConstructor
 @NoArgsConstructor

@@ -43,6 +43,9 @@ import static org.hamcrest.Matchers.isA;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 
+/**
+ * Assertions for parsed window clauses.
+ */
 @NoArgsConstructor(access = AccessLevel.PRIVATE)
 public final class WindowClauseAssert {
     

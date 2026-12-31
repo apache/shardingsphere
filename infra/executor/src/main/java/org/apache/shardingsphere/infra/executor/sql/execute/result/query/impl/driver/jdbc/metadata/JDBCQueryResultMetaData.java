@@ -89,7 +89,7 @@ public final class JDBCQueryResultMetaData implements QueryResultMetaData {
     
     @Override
     public boolean isNotNull(final int columnIndex) throws SQLException {
-        return resultSetMetaData.isNullable(columnIndex) == ResultSetMetaData.columnNoNulls;
+        return ResultSetMetaData.columnNoNulls == resultSetMetaData.isNullable(columnIndex);
     }
     
     @Override

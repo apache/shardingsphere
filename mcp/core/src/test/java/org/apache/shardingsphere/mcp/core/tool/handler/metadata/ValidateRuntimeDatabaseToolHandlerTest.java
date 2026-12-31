@@ -48,8 +48,8 @@ class ValidateRuntimeDatabaseToolHandlerTest {
     void assertHandle() {
         try (
                 MockedConstruction<RuntimeDatabaseValidationService> mocked =
-                        mockConstruction(RuntimeDatabaseValidationService.class, (mock, context) -> when(mock.validate(any(), any())).thenReturn(RuntimeDatabaseValidationResult.ready(
-                                "logic_db", List.of(RuntimeDatabaseValidationCheckResult.passed("configuration", "Validated the request.")))))) {
+                        mockConstruction(RuntimeDatabaseValidationService.class, (mock, context) -> when(mock.validate(any(), any())).thenReturn(RuntimeDatabaseValidationResult.ready("logic_db",
+                                List.of(RuntimeDatabaseValidationCheckResult.passed("configuration", "Validated the request.")))))) {
             MCPFeatureRequestContext requestContext = mock(MCPFeatureRequestContext.class);
             RuntimeDatabaseConfiguration runtimeDatabaseConfig = mock(RuntimeDatabaseConfiguration.class);
             when(requestContext.findRuntimeDatabaseConfiguration("logic_db")).thenReturn(Optional.of(runtimeDatabaseConfig));

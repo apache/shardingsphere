@@ -65,8 +65,7 @@ public final class ReadwriteSplittingStatusWorkflowPlanningService {
      * @param request workflow request
      * @return workflow snapshot
      */
-    public WorkflowContextSnapshot plan(final WorkflowSessionContext workflowSessionContext, final MCPFeatureQueryFacade queryFacade,
-                                        final ReadwriteSplittingStatusWorkflowRequest request) {
+    public WorkflowContextSnapshot plan(final WorkflowSessionContext workflowSessionContext, final MCPFeatureQueryFacade queryFacade, final ReadwriteSplittingStatusWorkflowRequest request) {
         WorkflowContextSnapshot result = workflowSessionContext.getOrCreate(request.getPlanId());
         ReadwriteSplittingStatusWorkflowRequest mergedRequest = prepareSnapshot(result, request);
         ClarifiedIntent clarifiedIntent = result.getClarifiedIntent();
@@ -87,8 +86,8 @@ public final class ReadwriteSplittingStatusWorkflowPlanningService {
     
     private ReadwriteSplittingStatusWorkflowRequest prepareSnapshot(final WorkflowContextSnapshot snapshot, final ReadwriteSplittingStatusWorkflowRequest request) {
         ReadwriteSplittingStatusWorkflowRequest result = ReadwriteSplittingStatusWorkflowRequest.merge(snapshot.getRequest(), request);
-        planningSupport.prepareSnapshot(snapshot, ReadwriteSplittingFeatureDefinition.STATUS_WORKFLOW_KIND, result, null,
-                new ClarifiedIntent(), "Readwrite-splitting status workflow plan.", INTERACTION_STEPS, VALIDATION_LAYERS);
+        planningSupport.prepareSnapshot(snapshot, ReadwriteSplittingFeatureDefinition.STATUS_WORKFLOW_KIND, result, null, new ClarifiedIntent(), "Readwrite-splitting status workflow plan.",
+                INTERACTION_STEPS, VALIDATION_LAYERS);
         snapshot.getResourceUriTemplates().add(ReadwriteSplittingFeatureDefinition.STORAGE_UNITS_RESOURCE_URI);
         return result;
     }
@@ -102,10 +101,9 @@ public final class ReadwriteSplittingStatusWorkflowPlanningService {
             return false;
         }
         if (!planningSupport.ensureOptionalSupportedIdentifiers("database", List.of(request.getDatabase()), snapshot, WorkflowLifecycle.STEP_INTAKING)
-                || !planningSupport.ensureOptionalSupportedIdentifiers(ReadwriteSplittingFeatureDefinition.RULE_FIELD, List.of(request.getRuleName()),
-                        snapshot, WorkflowLifecycle.STEP_INTAKING)
-                || !planningSupport.ensureOptionalSupportedIdentifiers(ReadwriteSplittingFeatureDefinition.STORAGE_UNIT_FIELD, List.of(request.getStorageUnit()),
-                        snapshot, WorkflowLifecycle.STEP_INTAKING)) {
+                || !planningSupport.ensureOptionalSupportedIdentifiers(ReadwriteSplittingFeatureDefinition.RULE_FIELD, List.of(request.getRuleName()), snapshot, WorkflowLifecycle.STEP_INTAKING)
+                || !planningSupport.ensureOptionalSupportedIdentifiers(ReadwriteSplittingFeatureDefinition.STORAGE_UNIT_FIELD, List.of(request.getStorageUnit()), snapshot,
+                        WorkflowLifecycle.STEP_INTAKING)) {
             snapshot.setStatus(WorkflowLifecycle.STATUS_FAILED);
             return false;
         }
@@ -116,23 +114,12 @@ public final class ReadwriteSplittingStatusWorkflowPlanningService {
         if (!missingInputs.isEmpty()) {
             clarifiedIntent.getClarificationMessages().add("Please provide readwrite-splitting rule name, read storage unit and target status.");
             snapshot.getIssues().add(new WorkflowIssue(WorkflowIssueCode.RULE_INPUT_REQUIRED, "error", WorkflowLifecycle.STEP_INTAKING,
-                    "Readwrite-splitting status DistSQL requires explicit rule, storage unit and status inputs.",
-                    "Provide target_status as enable or disable.", true, Map.of("missing_inputs", missingInputs)));
+                    "Readwrite-splitting status DistSQL requires explicit rule, storage unit and status inputs.", "Provide target_status as enable or disable.", true,
+                    Map.of("missing_inputs", missingInputs)));
             snapshot.setStatus(WorkflowLifecycle.STATUS_CLARIFYING);
             return false;
         }
         return true;
-    }
-    
-    private boolean ensureClusterMode(final String proxyMode, final WorkflowContextSnapshot snapshot) {
-        if (CLUSTER_MODE.equalsIgnoreCase(proxyMode)) {
-            return true;
-        }
-        snapshot.getIssues().add(new WorkflowIssue(WorkflowIssueCode.CLUSTER_MODE_REQUIRED, "error", WorkflowLifecycle.STEP_DISCOVERING,
-                String.format("Readwrite-splitting storage-unit status changes require Cluster mode; current Proxy mode is `%s`.", proxyMode),
-                "Connect MCP to a Cluster-mode ShardingSphere Proxy, then start a new readwrite-splitting status plan.", false,
-                Map.of("required_mode", CLUSTER_MODE, "actual_mode", proxyMode)));
-        return false;
     }
     
     private void addMissingInput(final List<String> missingInputs, final String value, final String fieldName) {
@@ -141,15 +128,24 @@ public final class ReadwriteSplittingStatusWorkflowPlanningService {
         }
     }
     
-    private boolean ensureTargetStatusRow(final ReadwriteSplittingStatusWorkflowRequest request, final List<Map<String, Object>> statuses,
-                                          final WorkflowContextSnapshot snapshot, final MCPFeatureQueryFacade queryFacade) {
+    private boolean ensureClusterMode(final String proxyMode, final WorkflowContextSnapshot snapshot) {
+        if (CLUSTER_MODE.equalsIgnoreCase(proxyMode)) {
+            return true;
+        }
+        snapshot.getIssues().add(new WorkflowIssue(WorkflowIssueCode.CLUSTER_MODE_REQUIRED, "error", WorkflowLifecycle.STEP_DISCOVERING,
+                String.format("Readwrite-splitting storage-unit status changes require Cluster mode; current Proxy mode is `%s`.", proxyMode),
+                "Connect MCP to a Cluster-mode ShardingSphere Proxy, then start a new readwrite-splitting status plan.", false, Map.of("required_mode", CLUSTER_MODE, "actual_mode", proxyMode)));
+        return false;
+    }
+    
+    private boolean ensureTargetStatusRow(final ReadwriteSplittingStatusWorkflowRequest request, final List<Map<String, Object>> statuses, final WorkflowContextSnapshot snapshot,
+                                          final MCPFeatureQueryFacade queryFacade) {
         if (statuses.stream().anyMatch(each -> matchesStatusTarget(request, each, queryFacade))) {
             return true;
         }
         snapshot.getIssues().add(new WorkflowIssue(WorkflowIssueCode.DROP_TARGET_RULE_NOT_FOUND, "error", WorkflowLifecycle.STEP_DISCOVERING,
                 String.format("Readwrite-splitting status target `%s.%s` does not exist.", request.getRuleName(), request.getStorageUnit()),
-                "Confirm the target rule and read storage unit before planning status changes.", false,
-                Map.of("rule", request.getRuleName(), "storage_unit", request.getStorageUnit())));
+                "Confirm the target rule and read storage unit before planning status changes.", false, Map.of("rule", request.getRuleName(), "storage_unit", request.getStorageUnit())));
         return false;
     }
     

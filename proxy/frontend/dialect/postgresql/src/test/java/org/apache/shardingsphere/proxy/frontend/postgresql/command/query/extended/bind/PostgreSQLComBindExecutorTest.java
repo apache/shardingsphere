@@ -125,8 +125,8 @@ class PostgreSQLComBindExecutorTest {
         when(connectionSession.getConnectionContext()).thenReturn(connectionContext);
         when(databaseConnectionManager.getConnectionSession()).thenReturn(connectionSession);
         String statementId = "S_1";
-        connectionSession.getServerPreparedStatementRegistry().addPreparedStatement(statementId, new PostgreSQLServerPreparedStatement(
-                "", new CommonSQLStatementContext(new EmptyStatement(databaseType)), new HintValueContext(), Collections.emptyList(), Collections.emptyList()));
+        connectionSession.getServerPreparedStatementRegistry().addPreparedStatement(statementId, new PostgreSQLServerPreparedStatement("",
+                new CommonSQLStatementContext(new EmptyStatement(databaseType)), new HintValueContext(), Collections.emptyList(), Collections.emptyList()));
         when(bindPacket.getStatementId()).thenReturn(statementId);
         when(bindPacket.getPortal()).thenReturn("C_1");
         when(bindPacket.readParameters(anyList())).thenReturn(Collections.emptyList());
@@ -166,7 +166,7 @@ class PostgreSQLComBindExecutorTest {
         when(bindPacket.readResultFormats()).thenReturn(Collections.emptyList());
         ContextManager contextManager = mockContextManager();
         when(ProxyContext.getInstance().getContextManager()).thenReturn(contextManager);
-        prepareJDBCBackendConnectionWithParamTypes(databaseConnectionManager);
+        prepareJdbcBackendConnectionWithParamTypes(databaseConnectionManager);
         Collection<DatabasePacket> actual = executor.execute();
         assertThat(actual.size(), is(1));
         assertThat(actual.iterator().next(), is(PostgreSQLBindCompletePacket.getInstance()));
@@ -209,7 +209,7 @@ class PostgreSQLComBindExecutorTest {
         return result;
     }
     
-    private void prepareJDBCBackendConnectionWithParamTypes(final ProxyDatabaseConnectionManager databaseConnectionManager) throws SQLException {
+    private void prepareJdbcBackendConnectionWithParamTypes(final ProxyDatabaseConnectionManager databaseConnectionManager) throws SQLException {
         ParameterMetaData parameterMetaData = mock(ParameterMetaData.class);
         when(parameterMetaData.getParameterType(1)).thenReturn(Types.INTEGER);
         when(parameterMetaData.getParameterTypeName(1)).thenReturn("int4");

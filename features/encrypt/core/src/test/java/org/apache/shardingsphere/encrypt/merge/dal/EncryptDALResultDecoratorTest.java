@@ -77,6 +77,14 @@ class EncryptDALResultDecoratorTest {
         assertThat(decorator.decorate(mock(MergedResult.class), queryContext), isA(EncryptShowColumnsMergedResult.class));
     }
     
+    private SQLStatementContext mockColumnInResultSetSQLStatementAttributeContext() {
+        SQLStatementContext result = mock(SQLStatementContext.class, RETURNS_DEEP_STUBS);
+        SimpleTableSegment simpleTableSegment = new SimpleTableSegment(new TableNameSegment(1, 7, new IdentifierValue("foo_tbl")));
+        when(result.getTablesContext().getSimpleTables()).thenReturn(Collections.singleton(simpleTableSegment));
+        when(result.getSqlStatement().getAttributes()).thenReturn(new SQLStatementAttributes(new ColumnInResultSetSQLStatementAttribute(1)));
+        return result;
+    }
+    
     @Test
     void assertMergedResultWithShowCreateTableStatement() {
         sqlStatementContext = mockTableInfoInResultSetAvailableStatementContext();
@@ -90,23 +98,6 @@ class EncryptDALResultDecoratorTest {
         assertThat(decorator.decorate(mock(MergedResult.class), queryContext), isA(EncryptShowCreateTableMergedResult.class));
     }
     
-    @Test
-    void assertMergedResultWithOtherStatement() {
-        sqlStatementContext = mock(SQLStatementContext.class, RETURNS_DEEP_STUBS);
-        QueryContext queryContext = mock(QueryContext.class);
-        when(queryContext.getSqlStatementContext()).thenReturn(sqlStatementContext);
-        EncryptDALResultDecorator decorator = new EncryptDALResultDecorator(database, mock(ShardingSphereMetaData.class));
-        assertThat(decorator.decorate(mock(MergedResult.class), queryContext), isA(MergedResult.class));
-    }
-    
-    private SQLStatementContext mockColumnInResultSetSQLStatementAttributeContext() {
-        SQLStatementContext result = mock(SQLStatementContext.class, RETURNS_DEEP_STUBS);
-        SimpleTableSegment simpleTableSegment = new SimpleTableSegment(new TableNameSegment(1, 7, new IdentifierValue("foo_tbl")));
-        when(result.getTablesContext().getSimpleTables()).thenReturn(Collections.singleton(simpleTableSegment));
-        when(result.getSqlStatement().getAttributes()).thenReturn(new SQLStatementAttributes(new ColumnInResultSetSQLStatementAttribute(1)));
-        return result;
-    }
-    
     private SQLStatementContext mockTableInfoInResultSetAvailableStatementContext() {
         SQLStatementContext result = mock(SQLStatementContext.class, RETURNS_DEEP_STUBS);
         when(result.getSqlStatement().getDatabaseType()).thenReturn(databaseType);
@@ -116,5 +107,14 @@ class EncryptDALResultDecoratorTest {
         when(sqlStatement.getAttributes()).thenReturn(new SQLStatementAttributes(new TableInResultSetSQLStatementAttribute(2)));
         when(result.getSqlStatement()).thenReturn(sqlStatement);
         return result;
+    }
+    
+    @Test
+    void assertMergedResultWithOtherStatement() {
+        sqlStatementContext = mock(SQLStatementContext.class, RETURNS_DEEP_STUBS);
+        QueryContext queryContext = mock(QueryContext.class);
+        when(queryContext.getSqlStatementContext()).thenReturn(sqlStatementContext);
+        EncryptDALResultDecorator decorator = new EncryptDALResultDecorator(database, mock(ShardingSphereMetaData.class));
+        assertThat(decorator.decorate(mock(MergedResult.class), queryContext), isA(MergedResult.class));
     }
 }

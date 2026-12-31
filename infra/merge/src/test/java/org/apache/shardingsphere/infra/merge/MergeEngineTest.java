@@ -63,8 +63,7 @@ class MergeEngineTest {
         when(queryResult.getValue(1, String.class)).thenReturn("test");
         MergedResult actual =
                 new MergeEngine(mock(ShardingSphereMetaData.class), database, new ConfigurationProperties(new Properties()), mock(ConnectionContext.class)).merge(
-                        Collections.singletonList(queryResult),
-                        mock(QueryContext.class));
+                        Collections.singletonList(queryResult), mock(QueryContext.class));
         assertThat(actual.getValue(1, String.class), is("test"));
     }
     
@@ -74,8 +73,7 @@ class MergeEngineTest {
         when(database.getRuleMetaData().findSingleRule(any())).thenReturn(Optional.of(new MergerRuleFixture()));
         MergedResult actual =
                 new MergeEngine(mock(ShardingSphereMetaData.class), database, new ConfigurationProperties(new Properties()), mock(ConnectionContext.class)).merge(
-                        Collections.singletonList(queryResult),
-                        mock(QueryContext.class));
+                        Collections.singletonList(queryResult), mock(QueryContext.class));
         assertThat(actual.getValue(1, String.class), is("merged_value"));
     }
     
@@ -92,8 +90,7 @@ class MergeEngineTest {
         when(database.getRuleMetaData().getRules()).thenReturn(Arrays.asList(new MergerRuleFixture(), new DecoratorRuleFixture()));
         MergedResult actual =
                 new MergeEngine(mock(ShardingSphereMetaData.class), database, new ConfigurationProperties(new Properties()), mock(ConnectionContext.class)).merge(
-                        Collections.singletonList(queryResult),
-                        mock(QueryContext.class));
+                        Collections.singletonList(queryResult), mock(QueryContext.class));
         assertThat(actual.getValue(1, String.class), is("decorated_merged_value"));
     }
 }

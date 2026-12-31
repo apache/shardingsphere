@@ -60,8 +60,8 @@ public final class ShardingRuleConfigurationValidator implements ConstraintValid
         return !(strategyConfig instanceof NoneShardingStrategyConfiguration) || addViolation("autoTables", "requires a sharding strategy other than `none`", context);
     }
     
-    private boolean isKeyGenerateStrategyValid(final KeyGenerateStrategyConfiguration strategyConfig, final String propertyName,
-                                               final ShardingRuleConfiguration ruleConfig, final ConstraintValidatorContext context) {
+    private boolean isKeyGenerateStrategyValid(final KeyGenerateStrategyConfiguration strategyConfig, final String propertyName, final ShardingRuleConfiguration ruleConfig,
+                                               final ConstraintValidatorContext context) {
         if (null == strategyConfig || ruleConfig.getKeyGenerators().containsKey(strategyConfig.getKeyGeneratorName())) {
             return true;
         }
@@ -82,8 +82,8 @@ public final class ShardingRuleConfigurationValidator implements ConstraintValid
         return true;
     }
     
-    private boolean isAuditStrategyValid(final ShardingAuditStrategyConfiguration strategyConfig, final String propertyName,
-                                         final ShardingRuleConfiguration ruleConfig, final ConstraintValidatorContext context) {
+    private boolean isAuditStrategyValid(final ShardingAuditStrategyConfiguration strategyConfig, final String propertyName, final ShardingRuleConfiguration ruleConfig,
+                                         final ConstraintValidatorContext context) {
         if (null == strategyConfig) {
             return true;
         }
@@ -91,8 +91,8 @@ public final class ShardingRuleConfigurationValidator implements ConstraintValid
                 .map(optional -> addViolation(propertyName, "references an unconfigured auditor", context)).orElse(true);
     }
     
-    private boolean isShardingStrategyValid(final ShardingStrategyConfiguration strategyConfig, final String propertyName,
-                                            final ShardingRuleConfiguration ruleConfig, final ConstraintValidatorContext context) {
+    private boolean isShardingStrategyValid(final ShardingStrategyConfiguration strategyConfig, final String propertyName, final ShardingRuleConfiguration ruleConfig,
+                                            final ConstraintValidatorContext context) {
         if (null == strategyConfig || strategyConfig instanceof NoneShardingStrategyConfiguration || ruleConfig.getShardingAlgorithms().containsKey(strategyConfig.getShardingAlgorithmName())) {
             return true;
         }

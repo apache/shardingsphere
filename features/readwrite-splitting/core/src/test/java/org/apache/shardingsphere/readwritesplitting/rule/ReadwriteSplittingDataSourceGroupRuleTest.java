@@ -34,7 +34,7 @@ class ReadwriteSplittingDataSourceGroupRuleTest {
         ReadwriteSplittingDataSourceGroupRule dataSourceGroupRule = new ReadwriteSplittingDataSourceGroupRule(
                 new ReadwriteSplittingDataSourceGroupRuleConfiguration("test_pr", "write_ds", Arrays.asList("read_ds_0", "read_ds_1"), TransactionalReadQueryStrategy.DYNAMIC, null),
                 TransactionalReadQueryStrategy.DYNAMIC, new RandomLoadBalanceAlgorithm());
-        String writeDataSourceName = dataSourceGroupRule.getWriteDataSource();
-        assertThat(writeDataSourceName, is("write_ds"));
+        String actual = dataSourceGroupRule.getWriteDataSource();
+        assertThat(actual, is("write_ds"));
     }
 }

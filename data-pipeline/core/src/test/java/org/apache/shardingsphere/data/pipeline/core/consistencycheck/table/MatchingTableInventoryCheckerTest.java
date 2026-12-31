@@ -115,13 +115,11 @@ class MatchingTableInventoryCheckerTest {
         return new RecordTableInventoryCheckCalculatedResult(1, Collections.singletonList(Collections.singletonMap("foo_id", value)));
     }
     
-    private MatchingTableInventoryChecker createChecker(final ConsistencyCheckJobItemProgressContext progressContext,
-                                                        final Iterable<TableInventoryCheckCalculatedResult> sourceResults,
+    private MatchingTableInventoryChecker createChecker(final ConsistencyCheckJobItemProgressContext progressContext, final Iterable<TableInventoryCheckCalculatedResult> sourceResults,
                                                         final Iterable<TableInventoryCheckCalculatedResult> targetResults) {
         PipelineDataSource dataSource = new PipelineDataSource(new MockedDataSource(), TypedSPILoader.getService(DatabaseType.class, "FIXTURE"));
         QualifiedTable table = new QualifiedTable("foo_schema", "foo_table");
-        TableInventoryCheckParameter param = new TableInventoryCheckParameter("foo_job", dataSource, dataSource, table, table,
-                Collections.emptyList(), Collections.emptyList(), null, progressContext);
+        TableInventoryCheckParameter param = new TableInventoryCheckParameter("foo_job", dataSource, dataSource, table, table, Collections.emptyList(), Collections.emptyList(), null, progressContext);
         return new StubMatchingTableInventoryChecker(param, Arrays.asList(new StubCalculator(sourceResults), new StubCalculator(targetResults)).iterator());
     }
     

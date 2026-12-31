@@ -39,7 +39,7 @@ public final class NumberLiteralValue implements LiteralValue<Number> {
     private Number getNumber(final String value) {
         try {
             return SQLUtils.getExactlyNumber(new BigInteger(value));
-        } catch (final NumberFormatException ex) {
+        } catch (final NumberFormatException ignored) {
             // TODO make sure with double and float
             return new BigDecimal(value);
         }

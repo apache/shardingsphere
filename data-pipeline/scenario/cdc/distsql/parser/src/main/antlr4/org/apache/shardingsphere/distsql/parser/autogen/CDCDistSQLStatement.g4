@@ -21,9 +21,9 @@ import Symbol, RALStatement;
 
 execute
     : (showStreamingList
-    | showStreamingStatus
-    | dropStreaming
-    | showStreamingRule
-    | alterStreamingRule
-    ) SEMI_? EOF
+      | showStreamingStatus
+      | dropStreaming
+      | showStreamingRule
+      | alterStreamingRule
+      ) SEMI_? EOF
     ;

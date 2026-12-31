@@ -29,6 +29,7 @@ import org.apache.shardingsphere.mcp.support.protocol.MCPPayloadFieldNames;
 import org.apache.shardingsphere.mcp.support.protocol.MCPResourceHintUtils;
 import org.apache.shardingsphere.mcp.support.workflow.model.WorkflowFieldNames;
 
+import java.util.Collection;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -51,8 +52,8 @@ final class MCPBasicRecoveryPayloadFactory {
     }
     
     static Map<String, Object> createUnsupportedResourceRecovery(final String resourceUri) {
-        Map<String, Object> result = MCPRecoveryPayloadSupport.createBaseRecovery(
-                "unsupported_resource", "Read one of the supported resources or templates returned by resources/list and resources/templates/list.");
+        Map<String, Object> result = MCPRecoveryPayloadSupport.createBaseRecovery("unsupported_resource",
+                "Read one of the supported resources or templates returned by resources/list and resources/templates/list.");
         result.put(MCPPayloadFieldNames.RESOURCE, MCPResourceHintUtils.create(resourceUri, "resource", "inspect_detail", "Unsupported resource URI requested.", MCPPayloadFieldNames.RECOVERY));
         result.put("discovery_methods", List.of("resources/list", "resources/templates/list"));
         result.put(MCPPayloadFieldNames.RESOURCES_TO_READ, MCPRecoveryPayloadSupport.createResourceHintList(
@@ -63,8 +64,7 @@ final class MCPBasicRecoveryPayloadFactory {
     }
     
     static Map<String, Object> createToolCallLimitRecovery(final MCPToolCallLimitExceededException cause) {
-        Map<String, Object> result = MCPRecoveryPayloadSupport.createBaseRecovery(
-                "tool_call_limit_exceeded", "Stop the current loop, summarize progress, or start a new MCP session before retrying.");
+        Map<String, Object> result = MCPRecoveryPayloadSupport.createBaseRecovery("tool_call_limit_exceeded", "Stop the current loop, summarize progress, or start a new MCP session before retrying.");
         result.put("identity_scope", "mcp_session");
         result.put("session_id", cause.getSessionId());
         result.put("tool_name", cause.getToolName());
@@ -76,8 +76,33 @@ final class MCPBasicRecoveryPayloadFactory {
     }
     
     static Map<String, Object> createInvalidToolArgumentRecovery(final MCPInvalidToolArgumentException cause) {
-        return createInvalidIntegerArgumentRecovery(cause.getArgumentPath(), cause.getSuggestedValue(), cause.getSourceTool(), cause.getTargetTool(), cause.getMinimumValue(),
-                cause.getMaximumValue());
+        return createInvalidIntegerArgumentRecovery(cause.getArgumentPath(), cause.getSuggestedValue(), cause.getSourceTool(), cause.getTargetTool(), cause.getMinimumValue(), cause.getMaximumValue());
+    }
+    
+    private static Map<String, Object> createInvalidIntegerArgumentRecovery(final String fieldName, final int suggestedValue, final String sourceTool, final String targetTool, final int minimumValue,
+                                                                            final int maximumValue) {
+        Map<String, Object> result = MCPRecoveryPayloadSupport.createBaseRecovery("invalid_integer_argument", "Retry with an integer value inside the documented bounds.");
+        result.put(MCPPayloadFieldNames.FIELD, fieldName);
+        if (!sourceTool.isEmpty()) {
+            result.put("source_tool", sourceTool);
+        }
+        if (!targetTool.isEmpty()) {
+            result.put("tool_name", targetTool);
+        }
+        result.put("minimum_value", minimumValue);
+        result.put("maximum_value", maximumValue);
+        result.put("suggested_value", suggestedValue);
+        Map<String, Object> suggestedArgs = Map.of(fieldName, suggestedValue);
+        result.put("suggested_arguments", suggestedArgs);
+        result.put(MCPPayloadFieldNames.NEXT_ACTIONS, createInvalidIntegerArgumentNextActions(fieldName, targetTool, suggestedArgs));
+        return result;
+    }
+    
+    private static List<Map<String, Object>> createInvalidIntegerArgumentNextActions(final String fieldName, final String targetTool, final Map<String, Object> suggestedArgs) {
+        if (targetTool.isEmpty()) {
+            return List.of(MCPNextActionUtils.askUser("Ask the user for a bounded integer value before retrying.", List.of(fieldName)));
+        }
+        return List.of(MCPNextActionUtils.retryTool(targetTool, "Retry with a bounded integer argument.", suggestedArgs));
     }
     
     static Map<String, Object> createToolArgumentContractViolationRecovery(final MCPToolArgumentContractViolationException cause) {
@@ -138,32 +163,6 @@ final class MCPBasicRecoveryPayloadFactory {
         return result;
     }
     
-    private static Map<String, Object> createInvalidIntegerArgumentRecovery(final String fieldName, final int suggestedValue, final String sourceTool, final String targetTool,
-                                                                            final int minimumValue, final int maximumValue) {
-        Map<String, Object> result = MCPRecoveryPayloadSupport.createBaseRecovery("invalid_integer_argument", "Retry with an integer value inside the documented bounds.");
-        result.put(MCPPayloadFieldNames.FIELD, fieldName);
-        if (!sourceTool.isEmpty()) {
-            result.put("source_tool", sourceTool);
-        }
-        if (!targetTool.isEmpty()) {
-            result.put("tool_name", targetTool);
-        }
-        result.put("minimum_value", minimumValue);
-        result.put("maximum_value", maximumValue);
-        result.put("suggested_value", suggestedValue);
-        Map<String, Object> suggestedArguments = Map.of(fieldName, suggestedValue);
-        result.put("suggested_arguments", suggestedArguments);
-        result.put(MCPPayloadFieldNames.NEXT_ACTIONS, createInvalidIntegerArgumentNextActions(fieldName, targetTool, suggestedArguments));
-        return result;
-    }
-    
-    private static List<Map<String, Object>> createInvalidIntegerArgumentNextActions(final String fieldName, final String targetTool, final Map<String, Object> suggestedArguments) {
-        if (targetTool.isEmpty()) {
-            return List.of(MCPNextActionUtils.askUser("Ask the user for a bounded integer value before retrying.", List.of(fieldName)));
-        }
-        return List.of(MCPNextActionUtils.retryTool(targetTool, "Retry with a bounded integer argument.", suggestedArguments));
-    }
-    
     private static List<Map<String, Object>> createMissingArgumentResourcesToRead(final String argumentName) {
         if (WorkflowFieldNames.DATABASE.equals(argumentName)) {
             return MCPRecoveryPayloadSupport.createResourceHintList(
@@ -177,7 +176,7 @@ final class MCPBasicRecoveryPayloadFactory {
     }
     
     private static List<Map<String, Object>> createMissingArgumentNextActions(final String argumentName) {
-        List<Map<String, Object>> resources = createMissingArgumentResourcesToRead(argumentName);
+        Collection<Map<String, Object>> resources = createMissingArgumentResourcesToRead(argumentName);
         if (resources.isEmpty()) {
             return List.of(MCPNextActionUtils.askUser("Ask the user for the missing argument.", List.of(argumentName)));
         }

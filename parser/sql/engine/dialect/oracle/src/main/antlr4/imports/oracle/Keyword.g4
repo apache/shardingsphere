@@ -376,8 +376,7 @@ DOUBLE
     ;
 
 BYTE
-    :
-    B Y T E
+    : B Y T E
     ;
 
 CHAR
@@ -506,7 +505,7 @@ DEFAULT
 
 DEFAULTS
     : D E F A U L T S
-    ;    
+    ;
 
 CURRENT
     : C U R R E N T
@@ -850,7 +849,7 @@ BULK
 
 COLLECT
     : C O L L E C T
-    ;    
+    ;
 
 INSERTING
     : I N S E R T I N G

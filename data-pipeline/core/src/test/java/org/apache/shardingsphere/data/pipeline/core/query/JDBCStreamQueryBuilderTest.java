@@ -50,7 +50,7 @@ class JDBCStreamQueryBuilderTest {
     private PreparedStatement preparedStatement;
     
     @Test
-    void assertBuildWithDialectJDBCStreamQueryBuilder() throws SQLException {
+    void assertBuildWithDialectJdbcStreamQueryBuilder() throws SQLException {
         DialectJDBCStreamQueryBuilder builder = mock(DialectJDBCStreamQueryBuilder.class);
         when(builder.build(connection, "SELECT 1", 1)).thenReturn(preparedStatement);
         when(DatabaseTypedSPILoader.findService(DialectJDBCStreamQueryBuilder.class, databaseType)).thenReturn(Optional.of(builder));
@@ -58,7 +58,7 @@ class JDBCStreamQueryBuilderTest {
     }
     
     @Test
-    void assertBuildWithoutDialectJDBCStreamQueryBuilder() throws SQLException {
+    void assertBuildWithoutDialectJdbcStreamQueryBuilder() throws SQLException {
         when(connection.prepareStatement("SELECT 1", ResultSet.TYPE_FORWARD_ONLY, ResultSet.CONCUR_READ_ONLY)).thenReturn(preparedStatement);
         assertThat(JDBCStreamQueryBuilder.build(databaseType, connection, "SELECT 1", 1), is(preparedStatement));
     }

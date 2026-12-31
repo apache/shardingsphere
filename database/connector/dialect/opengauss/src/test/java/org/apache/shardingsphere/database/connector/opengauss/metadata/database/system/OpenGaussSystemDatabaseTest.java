@@ -36,8 +36,23 @@ import static org.hamcrest.Matchers.is;
 
 class OpenGaussSystemDatabaseTest {
     
-    private static final Collection<String> EXPECTED_SYSTEM_SCHEMAS = Arrays.asList("information_schema", "pg_catalog", "blockchain",
-            "cstore", "db4ai", "dbe_perf", "dbe_pldebugger", "gaussdb", "oracle", "pkg_service", "snapshot", "sqladvisor", "dbe_pldeveloper", "pg_toast", "pkg_util", "shardingsphere");
+    private static final Collection<String> EXPECTED_SYSTEM_SCHEMAS = Arrays.asList(
+            "information_schema",
+            "pg_catalog",
+            "blockchain",
+            "cstore",
+            "db4ai",
+            "dbe_perf",
+            "dbe_pldebugger",
+            "gaussdb",
+            "oracle",
+            "pkg_service",
+            "snapshot",
+            "sqladvisor",
+            "dbe_pldeveloper",
+            "pg_toast",
+            "pkg_util",
+            "shardingsphere");
     
     private final DialectSystemDatabase systemDatabase = DatabaseTypedSPILoader.getService(DialectSystemDatabase.class, TypedSPILoader.getService(DatabaseType.class, "openGauss"));
     

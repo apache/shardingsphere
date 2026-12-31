@@ -69,8 +69,8 @@ public final class DatabaseRulesBuilder {
         Map<RuleConfiguration, DatabaseRuleBuilder> ruleBuilderMap = getRuleBuilderMap(databaseConfig);
         Collection<ShardingSphereRule> result = new LinkedList<>();
         for (Entry<RuleConfiguration, DatabaseRuleBuilder> entry : ruleBuilderMap.entrySet()) {
-            DatabaseRuleConfigurationChecker configChecker = OrderedSPILoader.getServicesByClass(
-                    DatabaseRuleConfigurationChecker.class, Collections.singleton(entry.getKey().getClass())).get(entry.getKey().getClass());
+            DatabaseRuleConfigurationChecker configChecker = OrderedSPILoader.getServicesByClass(DatabaseRuleConfigurationChecker.class,
+                    Collections.singleton(entry.getKey().getClass())).get(entry.getKey().getClass());
             if (null != configChecker) {
                 DatabaseRuleConfigurationCheckEngine.checkTableNamesNotDuplicated(entry.getKey(), databaseName, configChecker);
                 configChecker.check(databaseName, entry.getKey(), resourceMetaData.getDataSourceMap(), result);
@@ -125,8 +125,7 @@ public final class DatabaseRulesBuilder {
         if (!(ruleConfig instanceof DatabaseRuleConfiguration)) {
             return false;
         }
-        return TypedSPILoader.findService(DatabaseRuleConfigurationEmptyChecker.class, ruleConfig.getClass())
-                .map(checker -> checker.isEmpty((DatabaseRuleConfiguration) ruleConfig)).orElse(false);
+        return TypedSPILoader.findService(DatabaseRuleConfigurationEmptyChecker.class, ruleConfig.getClass()).map(optional -> optional.isEmpty((DatabaseRuleConfiguration) ruleConfig)).orElse(false);
     }
     
     @SuppressWarnings("rawtypes")

@@ -43,7 +43,7 @@ class PipelineJobDataSourcePreparerTest {
     private final DatabaseType databaseType = TypedSPILoader.getService(DatabaseType.class, "FIXTURE");
     
     @Test
-    void assertPrepareTargetSchemasWithSchemaNotAvailable() {
+    void assertPrepareTargetSchemas() {
         PrepareTargetSchemasParameter parameter = new PrepareTargetSchemasParameter(databaseType, null, null);
         assertDoesNotThrow(() -> new PipelineJobDataSourcePreparer(databaseType).prepareTargetSchemas(parameter));
     }

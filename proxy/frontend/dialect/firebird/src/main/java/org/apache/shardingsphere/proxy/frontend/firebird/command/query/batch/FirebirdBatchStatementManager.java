@@ -85,8 +85,8 @@ public final class FirebirdBatchStatementManager {
      * @param recordCounts whether record counts are requested
      * @param multiError whether multiple errors are requested
      */
-    public void registerBatchStatement(final int connectionId, final int statementId, final List<FirebirdBatchColumnDescriptor> columnDescriptors,
-                                       final long bufferSize, final boolean recordCounts, final boolean multiError) {
+    public void registerBatchStatement(final int connectionId, final int statementId, final List<FirebirdBatchColumnDescriptor> columnDescriptors, final long bufferSize, final boolean recordCounts,
+                                       final boolean multiError) {
         FirebirdBatchRegistry.getInstance().registerBatchStatement(connectionId, statementId, new FirebirdBatchStatement(statementId, columnDescriptors, bufferSize, recordCounts, multiError));
     }
     

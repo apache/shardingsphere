@@ -44,13 +44,39 @@ final class SQLStatementSafetyValidator {
     
     private static final Pattern WHITESPACE_PATTERN = Pattern.compile("\\s+");
     
-    private static final List<String> SIDE_EFFECTING_FUNCTION_NAMES = List.of("NEXTVAL", "NEXT VALUE FOR", "SETVAL", "GET_LOCK", "RELEASE_LOCK", "RELEASE_ALL_LOCKS",
-            "PG_ADVISORY_LOCK", "PG_ADVISORY_XACT_LOCK", "PG_TRY_ADVISORY_LOCK", "PG_TRY_ADVISORY_XACT_LOCK", "PG_ADVISORY_UNLOCK", "PG_ADVISORY_UNLOCK_ALL",
-            "SET_CONFIG", "PG_REPLICATION_SLOT_ADVANCE", "PG_LOGICAL_SLOT_GET_CHANGES", "PG_LOGICAL_SLOT_GET_BINARY_CHANGES", "PG_LOGICAL_EMIT_MESSAGE", "PG_SWITCH_WAL",
-            "PG_RELOAD_CONF", "PG_CANCEL_BACKEND", "PG_TERMINATE_BACKEND");
+    private static final List<String> SIDE_EFFECTING_FUNCTION_NAMES = List.of(
+            "NEXTVAL",
+            "NEXT VALUE FOR",
+            "SETVAL",
+            "GET_LOCK",
+            "RELEASE_LOCK",
+            "RELEASE_ALL_LOCKS",
+            "PG_ADVISORY_LOCK",
+            "PG_ADVISORY_XACT_LOCK",
+            "PG_TRY_ADVISORY_LOCK",
+            "PG_TRY_ADVISORY_XACT_LOCK",
+            "PG_ADVISORY_UNLOCK",
+            "PG_ADVISORY_UNLOCK_ALL",
+            "SET_CONFIG",
+            "PG_REPLICATION_SLOT_ADVANCE",
+            "PG_LOGICAL_SLOT_GET_CHANGES",
+            "PG_LOGICAL_SLOT_GET_BINARY_CHANGES",
+            "PG_LOGICAL_EMIT_MESSAGE",
+            "PG_SWITCH_WAL",
+            "PG_RELOAD_CONF",
+            "PG_CANCEL_BACKEND",
+            "PG_TERMINATE_BACKEND");
     
-    private static final List<String> METADATA_LOOKUP_FUNCTION_NAMES = List.of("TO_REGCLASS", "TO_REGTYPE", "TO_REGPROC", "TO_REGPROCEDURE", "TO_REGOPER",
-            "TO_REGOPERATOR", "TO_REGNAMESPACE", "TO_REGROLE", "OBJECT_ID");
+    private static final List<String> METADATA_LOOKUP_FUNCTION_NAMES = List.of(
+            "TO_REGCLASS",
+            "TO_REGTYPE",
+            "TO_REGPROC",
+            "TO_REGPROCEDURE",
+            "TO_REGOPER",
+            "TO_REGOPERATOR",
+            "TO_REGNAMESPACE",
+            "TO_REGROLE",
+            "OBJECT_ID");
     
     void checkLeadingStatement(final String upperSql, final boolean executableComment) {
         if (executableComment || upperSql.startsWith("USE ") || upperSql.startsWith("SET ") || upperSql.startsWith("COPY ") || upperSql.startsWith("LOAD ")
@@ -62,8 +88,29 @@ final class SQLStatementSafetyValidator {
         }
     }
     
+    private boolean isAlterSystemStatement(final String upperSql) {
+        String[] words = WHITESPACE_PATTERN.split(upperSql, 3);
+        return words.length >= 2 && "ALTER".equals(words[0]) && "SYSTEM".equals(words[1]);
+    }
+    
+    private boolean isMetadataIntrospectionStatement(final String upperSql) {
+        return "SHOW".equals(upperSql) || upperSql.startsWith("SHOW ") || "DESCRIBE".equals(upperSql) || upperSql.startsWith("DESCRIBE ") || "DESC".equals(upperSql) || upperSql.startsWith("DESC ");
+    }
+    
     void checkParsedStatement(final SQLStatement sqlStatement) {
         new SQLStatementTreeWalker(this::checkStatement, this::checkExpression).walk(sqlStatement);
+    }
+    
+    private void checkStatement(final SQLStatement sqlStatement) {
+        if (isBannedStatementType(sqlStatement) || containsExecutableComment(sqlStatement)) {
+            throw new MCPBannedSQLStatementException();
+        }
+        if (sqlStatement instanceof SelectStatement select) {
+            if (select.getInto().isPresent() || select.getOutfile().isPresent()) {
+                throw new MCPBannedSQLStatementException();
+            }
+            ShardingSpherePreconditions.checkState(!select.getLock().isPresent(), MCPLockingReadStatementException::new);
+        }
     }
     
     private boolean isBannedStatementType(final SQLStatement sqlStatement) {
@@ -90,20 +137,6 @@ final class SQLStatementSafetyValidator {
         return false;
     }
     
-    private void checkStatement(final SQLStatement sqlStatement) {
-        if (isBannedStatementType(sqlStatement) || containsExecutableComment(sqlStatement)) {
-            throw new MCPBannedSQLStatementException();
-        }
-        if (sqlStatement instanceof SelectStatement select) {
-            if (select.getInto().isPresent() || select.getOutfile().isPresent()) {
-                throw new MCPBannedSQLStatementException();
-            }
-            if (select.getLock().isPresent()) {
-                throw new MCPLockingReadStatementException();
-            }
-        }
-    }
-    
     private void checkExpression(final ExpressionSegment expression) {
         if (expression instanceof FunctionSegment function) {
             checkFunction(function);
@@ -120,16 +153,6 @@ final class SQLStatementSafetyValidator {
                 || "LAST_INSERT_ID".equals(functionName) && !function.getParameters().isEmpty()) {
             throw new MCPBannedSQLStatementException();
         }
-    }
-    
-    private boolean isMetadataIntrospectionStatement(final String upperSql) {
-        return "SHOW".equals(upperSql) || upperSql.startsWith("SHOW ") || "DESCRIBE".equals(upperSql) || upperSql.startsWith("DESCRIBE ")
-                || "DESC".equals(upperSql) || upperSql.startsWith("DESC ");
-    }
-    
-    private boolean isAlterSystemStatement(final String upperSql) {
-        String[] words = WHITESPACE_PATTERN.split(upperSql, 3);
-        return 2 <= words.length && "ALTER".equals(words[0]) && "SYSTEM".equals(words[1]);
     }
     
     private String extractStatementType(final String upperSql) {

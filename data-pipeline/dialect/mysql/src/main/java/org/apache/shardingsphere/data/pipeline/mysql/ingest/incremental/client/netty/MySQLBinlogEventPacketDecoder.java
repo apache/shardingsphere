@@ -51,6 +51,8 @@ import java.util.Optional;
 @Slf4j
 public final class MySQLBinlogEventPacketDecoder extends ByteToMessageDecoder {
     
+    private static final int GROUP_REPLICATION_TRAILER_LENGTH = 4;
+    
     private static final String TX_BEGIN_SQL = "BEGIN";
     
     private final MySQLBinlogContext binlogContext;
@@ -119,28 +121,6 @@ public final class MySQLBinlogEventPacketDecoder extends ByteToMessageDecoder {
         return true;
     }
     
-    private void processEventWithTX(final MySQLBaseBinlogEvent binlogEvent, final List<Object> out) {
-        if (binlogEvent instanceof MySQLQueryBinlogEvent queryEvent) {
-            if (TX_BEGIN_SQL.equals(queryEvent.getSql())) {
-                records = new LinkedList<>();
-            } else {
-                out.add(binlogEvent);
-            }
-        } else if (binlogEvent instanceof MySQLXidBinlogEvent) {
-            records.add(binlogEvent);
-            out.add(records);
-        } else {
-            records.add(binlogEvent);
-        }
-    }
-    
-    private void processEventIgnoreTX(final MySQLBaseBinlogEvent binlogEvent, final List<Object> out) {
-        if (binlogEvent instanceof MySQLQueryBinlogEvent queryEvent && TX_BEGIN_SQL.equals(queryEvent.getSql())) {
-            return;
-        }
-        out.add(binlogEvent);
-    }
-    
     private Optional<MySQLBaseBinlogEvent> decodeEvent(final MySQLBinlogEventHeader binlogEventHeader, final MySQLPacketPayload payload) {
         switch (MySQLBinlogEventType.valueOf(binlogEventHeader.getEventType()).orElse(MySQLBinlogEventType.UNKNOWN_EVENT)) {
             case ROTATE_EVENT:
@@ -174,10 +154,9 @@ public final class MySQLBinlogEventPacketDecoder extends ByteToMessageDecoder {
     
     private void decodeFormatDescriptionEvent(final MySQLBinlogEventHeader binlogEventHeader, final MySQLPacketPayload payload) {
         MySQLBinlogFormatDescriptionEventPacket packet = new MySQLBinlogFormatDescriptionEventPacket(binlogEventHeader, payload);
-        // MySQL MGR checksum length is 0, but the event ends up with 4 extra bytes, need to skip them.
         int readableBytes = payload.getByteBuf().readableBytes();
         if (binlogEventHeader.getChecksumLength() <= 0 && readableBytes > 0) {
-            if (readableBytes != 4) {
+            if (GROUP_REPLICATION_TRAILER_LENGTH != readableBytes) {
                 log.warn("the format description event has extra bytes, readable bytes length={}, binlogEventHeader={}, formatDescriptionEvent={}", readableBytes, binlogEventHeader, packet);
             }
             payload.getByteBuf().skipBytes(readableBytes);
@@ -192,33 +171,24 @@ public final class MySQLBinlogEventPacketDecoder extends ByteToMessageDecoder {
         MySQLBinlogRowsEventPacket packet = new MySQLBinlogRowsEventPacket(binlogEventHeader, payload);
         MySQLBinlogTableMapEventPacket tableMapEventPacket = binlogContext.getTableMapEvent(packet.getTableId());
         packet.readRows(tableMapEventPacket, payload);
-        return new MySQLWriteRowsBinlogEvent(binlogContext.getFileName(),
-                binlogEventHeader.getLogPos(), binlogEventHeader.getTimestamp(), tableMapEventPacket.getSchemaName(), tableMapEventPacket.getTableName(), packet.getRows());
+        return new MySQLWriteRowsBinlogEvent(binlogContext.getFileName(), binlogEventHeader.getLogPos(), binlogEventHeader.getTimestamp(), tableMapEventPacket.getSchemaName(),
+                tableMapEventPacket.getTableName(), packet.getRows());
     }
     
     private MySQLUpdateRowsBinlogEvent decodeUpdateRowsEventV2(final MySQLBinlogEventHeader binlogEventHeader, final MySQLPacketPayload payload) {
         MySQLBinlogRowsEventPacket packet = new MySQLBinlogRowsEventPacket(binlogEventHeader, payload);
         MySQLBinlogTableMapEventPacket tableMapEventPacket = binlogContext.getTableMapEvent(packet.getTableId());
         packet.readRows(tableMapEventPacket, payload);
-        return new MySQLUpdateRowsBinlogEvent(binlogContext.getFileName(),
-                binlogEventHeader.getLogPos(), binlogEventHeader.getTimestamp(), tableMapEventPacket.getSchemaName(), tableMapEventPacket.getTableName(), packet.getRows(), packet.getRows2());
+        return new MySQLUpdateRowsBinlogEvent(binlogContext.getFileName(), binlogEventHeader.getLogPos(), binlogEventHeader.getTimestamp(), tableMapEventPacket.getSchemaName(),
+                tableMapEventPacket.getTableName(), packet.getRows(), packet.getRows2());
     }
     
     private MySQLDeleteRowsBinlogEvent decodeDeleteRowsEventV2(final MySQLBinlogEventHeader binlogEventHeader, final MySQLPacketPayload payload) {
         MySQLBinlogRowsEventPacket packet = new MySQLBinlogRowsEventPacket(binlogEventHeader, payload);
         MySQLBinlogTableMapEventPacket tableMapEventPacket = binlogContext.getTableMapEvent(packet.getTableId());
         packet.readRows(tableMapEventPacket, payload);
-        return new MySQLDeleteRowsBinlogEvent(binlogContext.getFileName(),
-                binlogEventHeader.getLogPos(), binlogEventHeader.getTimestamp(), tableMapEventPacket.getSchemaName(), tableMapEventPacket.getTableName(), packet.getRows());
-    }
-    
-    private PlaceholderBinlogEvent decodePlaceholderEvent(final MySQLBinlogEventHeader binlogEventHeader, final MySQLPacketPayload payload) {
-        PlaceholderBinlogEvent result = new PlaceholderBinlogEvent(binlogContext.getFileName(), binlogEventHeader.getLogPos(), binlogEventHeader.getTimestamp());
-        int remainDataLength = binlogEventHeader.getEventSize() + 1 - binlogEventHeader.getChecksumLength() - payload.getByteBuf().readerIndex();
-        if (remainDataLength > 0) {
-            payload.skipReserved(remainDataLength);
-        }
-        return result;
+        return new MySQLDeleteRowsBinlogEvent(binlogContext.getFileName(), binlogEventHeader.getLogPos(), binlogEventHeader.getTimestamp(), tableMapEventPacket.getSchemaName(),
+                tableMapEventPacket.getTableName(), packet.getRows());
     }
     
     private MySQLQueryBinlogEvent decodeQueryEvent(final MySQLBinlogEventHeader binlogEventHeader, final MySQLPacketPayload payload) {
@@ -236,9 +206,40 @@ public final class MySQLBinlogEventPacketDecoder extends ByteToMessageDecoder {
         return new MySQLXidBinlogEvent(binlogContext.getFileName(), binlogEventHeader.getLogPos(), binlogEventHeader.getTimestamp(), payload.readInt8());
     }
     
+    private PlaceholderBinlogEvent decodePlaceholderEvent(final MySQLBinlogEventHeader binlogEventHeader, final MySQLPacketPayload payload) {
+        PlaceholderBinlogEvent result = new PlaceholderBinlogEvent(binlogContext.getFileName(), binlogEventHeader.getLogPos(), binlogEventHeader.getTimestamp());
+        int remainDataLength = binlogEventHeader.getEventSize() + 1 - binlogEventHeader.getChecksumLength() - payload.getByteBuf().readerIndex();
+        if (remainDataLength > 0) {
+            payload.skipReserved(remainDataLength);
+        }
+        return result;
+    }
+    
     private void skipChecksum(final int eventType, final ByteBuf in) {
-        if (0 < binlogContext.getChecksumLength() && MySQLBinlogEventType.FORMAT_DESCRIPTION_EVENT.getValue() != eventType) {
+        if (binlogContext.getChecksumLength() > 0 && MySQLBinlogEventType.FORMAT_DESCRIPTION_EVENT.getValue() != eventType) {
             in.skipBytes(binlogContext.getChecksumLength());
         }
+    }
+    
+    private void processEventWithTX(final MySQLBaseBinlogEvent binlogEvent, final List<Object> out) {
+        if (binlogEvent instanceof MySQLQueryBinlogEvent queryEvent) {
+            if (TX_BEGIN_SQL.equals(queryEvent.getSql())) {
+                records = new LinkedList<>();
+            } else {
+                out.add(binlogEvent);
+            }
+        } else if (binlogEvent instanceof MySQLXidBinlogEvent) {
+            records.add(binlogEvent);
+            out.add(records);
+        } else {
+            records.add(binlogEvent);
+        }
+    }
+    
+    private void processEventIgnoreTX(final MySQLBaseBinlogEvent binlogEvent, final List<Object> out) {
+        if (binlogEvent instanceof MySQLQueryBinlogEvent queryEvent && TX_BEGIN_SQL.equals(queryEvent.getSql())) {
+            return;
+        }
+        out.add(binlogEvent);
     }
 }

@@ -83,12 +83,13 @@ public final class MySQLComStmtPrepareExecutor implements CommandExecutor {
         SQLParserRule sqlParserRule = ProxyContext.getInstance().getContextManager().getMetaDataContexts().getMetaData().getGlobalRuleMetaData().getSingleRule(SQLParserRule.class);
         SQLStatement sqlStatement = sqlParserRule.getSQLParserEngine(databaseType).parse(packet.getSQL(), true);
         ShardingSpherePreconditions.checkState(MySQLComStmtPrepareChecker.isAllowedStatement(sqlStatement), UnsupportedPreparedStatementException::new);
-        SQLStatementContext sqlStatementContext = new SQLBindEngine(ProxyContext.getInstance().getContextManager().getMetaDataContexts().getMetaData(),
-                connectionSession.getCurrentDatabaseName(), packet.getHintValueContext()).bind(sqlStatement);
+        SQLStatementContext sqlStatementContext = new SQLBindEngine(ProxyContext.getInstance().getContextManager().getMetaDataContexts().getMetaData(), connectionSession.getCurrentDatabaseName(),
+                packet.getHintValueContext()).bind(sqlStatement);
         int statementId = MySQLStatementIdGenerator.getInstance().nextStatementId(connectionSession.getConnectionId());
         MySQLServerPreparedStatement serverPreparedStatement = new MySQLServerPreparedStatement(packet.getSQL(), sqlStatementContext, packet.getHintValueContext());
+        Collection<DatabasePacket> result = createPackets(sqlStatementContext, statementId, serverPreparedStatement);
         connectionSession.getServerPreparedStatementRegistry().addPreparedStatement(statementId, serverPreparedStatement);
-        return createPackets(sqlStatementContext, statementId, serverPreparedStatement);
+        return result;
     }
     
     private void failedIfContainsMultiStatements() {
@@ -140,7 +141,7 @@ public final class MySQLComStmtPrepareExecutor implements CommandExecutor {
             }
             ColumnProjection columnProjection = (ColumnProjection) each;
             if (null == Optional.ofNullable(schema.getTable(columnProjection.getOriginalTable().getValue()))
-                    .map(table -> table.getColumn(columnProjection.getOriginalColumn().getValue())).orElse(null)) {
+                    .map(optional -> optional.getColumn(columnProjection.getOriginalColumn().getValue())).orElse(null)) {
                 return false;
             }
         }
@@ -156,7 +157,7 @@ public final class MySQLComStmtPrepareExecutor implements CommandExecutor {
         for (Projection each : projections) {
             ColumnProjection columnProjection = (ColumnProjection) each;
             ShardingSphereColumn column = Optional.ofNullable(schema.getTable(columnProjection.getOriginalTable().getValue()))
-                    .map(table -> table.getColumn(columnProjection.getOriginalColumn().getValue())).orElse(null);
+                    .map(optional -> optional.getColumn(columnProjection.getOriginalColumn().getValue())).orElse(null);
             if (null == column) {
                 result.add(createMySQLColumnDefinition41Packet(characterSet, 0, MySQLBinaryColumnType.VAR_STRING));
             } else {
@@ -226,11 +227,11 @@ public final class MySQLComStmtPrepareExecutor implements CommandExecutor {
     
     private MySQLColumnDefinition41Packet createMySQLColumnDefinition41PacketByCache(final int characterSet, final Map<ShardingSphereColumn, MySQLColumnDefinition41Packet> columnPacketCache,
                                                                                      final ShardingSphereColumn column, final int columnDefinitionFlag, final MySQLBinaryColumnType columnType) {
-        MySQLColumnDefinition41Packet cachedPacket = columnPacketCache.get(column);
-        if (null != cachedPacket) {
-            return cachedPacket;
+        MySQLColumnDefinition41Packet result = columnPacketCache.get(column);
+        if (null != result) {
+            return result;
         }
-        MySQLColumnDefinition41Packet result = createMySQLColumnDefinition41Packet(characterSet, columnDefinitionFlag, columnType);
+        result = createMySQLColumnDefinition41Packet(characterSet, columnDefinitionFlag, columnType);
         columnPacketCache.put(column, result);
         return result;
     }
@@ -238,8 +239,7 @@ public final class MySQLComStmtPrepareExecutor implements CommandExecutor {
     private ShardingSphereSchema getSchema(final SQLStatementContext sqlStatementContext) {
         String databaseName = sqlStatementContext.getTablesContext().getDatabaseName().orElseGet(connectionSession::getCurrentDatabaseName);
         ShardingSphereDatabase database = ProxyContext.getInstance().getContextManager().getMetaDataContexts().getMetaData().getDatabase(databaseName);
-        return sqlStatementContext.getTablesContext().getSchemaName().map(database::getSchema)
-                .orElseGet(() -> database.findDefaultSchema().orElse(null));
+        return sqlStatementContext.getTablesContext().getSchemaName().map(database::getSchema).orElseGet(() -> database.findDefaultSchema().orElse(null));
     }
     
     private int calculateColumnDefinitionFlag(final ShardingSphereColumn column) {

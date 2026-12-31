@@ -32,6 +32,7 @@ import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.order.ite
 import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.order.item.OrderByItemSegment;
 import org.apache.shardingsphere.sql.parser.statement.core.statement.type.dml.SelectStatement;
 
+import javax.annotation.Nullable;
 import java.util.LinkedList;
 import java.util.List;
 
@@ -66,14 +67,15 @@ public final class OrderByContextEngine {
         return new OrderByContext(orderByItems, false);
     }
     
+    @Nullable
     private OrderByContext createOrderByContextForDistinctRowWithoutGroupBy(final SelectStatement selectStatement, final GroupByContext groupByContext) {
         if (groupByContext.getItems().isEmpty() && selectStatement.getProjections().isDistinctRow()) {
             int index = 0;
             List<OrderByItem> orderByItems = new LinkedList<>();
             NullsOrderType nullsOrderType = new DatabaseTypeRegistry(databaseType).getDialectDatabaseMetaData().getDefaultNullsOrderType().getResolvedOrderType(OrderDirection.ASC.name());
-            for (ProjectionSegment projectionSegment : selectStatement.getProjections().getProjections()) {
-                if (projectionSegment instanceof ColumnProjectionSegment) {
-                    ColumnProjectionSegment columnProjectionSegment = (ColumnProjectionSegment) projectionSegment;
+            for (ProjectionSegment each : selectStatement.getProjections().getProjections()) {
+                if (each instanceof ColumnProjectionSegment) {
+                    ColumnProjectionSegment columnProjectionSegment = (ColumnProjectionSegment) each;
                     ColumnOrderByItemSegment columnOrderByItemSegment = new ColumnOrderByItemSegment(columnProjectionSegment.getColumn(), OrderDirection.ASC, nullsOrderType);
                     OrderByItem item = new OrderByItem(columnOrderByItemSegment);
                     item.setIndex(index++);

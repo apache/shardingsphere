@@ -53,8 +53,7 @@ public final class TableMetaDataPersistService {
      * @return table meta data
      */
     public Collection<ShardingSphereTable> load(final String databaseName, final String schemaName) {
-        return repository.getChildrenKeys(NodePathGenerator.toPath(new TableMetaDataNodePath(databaseName, schemaName, null))).stream()
-                .map(each -> loadByPath(databaseName, schemaName, each))
+        return repository.getChildrenKeys(NodePathGenerator.toPath(new TableMetaDataNodePath(databaseName, schemaName, null))).stream().map(each -> loadByPath(databaseName, schemaName, each))
                 .filter(Optional::isPresent).map(Optional::get).collect(Collectors.toList());
     }
     

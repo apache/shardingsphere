@@ -49,8 +49,7 @@ public final class WorkflowRuntimeDefinitionRegistry {
         Map<WorkflowKind, WorkflowRuntimeDefinition> result = new LinkedHashMap<>(Math.max(definitions.size(), 1), 1F);
         for (WorkflowRuntimeDefinition each : definitions) {
             Objects.requireNonNull(each, "Workflow definition is required.");
-            WorkflowKind workflowKind = Objects.requireNonNull(each.getWorkflowKind(),
-                    () -> String.format("Workflow kind is required for `%s`.", each.getClass().getName()));
+            WorkflowKind workflowKind = Objects.requireNonNull(each.getWorkflowKind(), () -> String.format("Workflow kind is required for `%s`.", each.getClass().getName()));
             ShardingSpherePreconditions.checkNotNull(each.getRuntimeHandler(),
                     () -> new IllegalArgumentException(String.format("Workflow runtime handler is required for `%s`.", workflowKind.getValue())));
             ShardingSpherePreconditions.checkNotNull(each.getApplyArtifactValidator(),

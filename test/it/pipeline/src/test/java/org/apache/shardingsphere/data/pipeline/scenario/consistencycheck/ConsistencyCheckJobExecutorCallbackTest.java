@@ -83,17 +83,6 @@ class ConsistencyCheckJobExecutorCallbackTest {
         }
     }
     
-    @Test
-    void assertBuildTasksRunner() {
-        ConsistencyCheckJobConfiguration jobConfig = new ConsistencyCheckJobConfiguration("check_job", "parent_job", "DATA_MATCH", new Properties(), databaseType);
-        assertThat(new ConsistencyCheckJobExecutorCallback().buildTasksRunner(new ConsistencyCheckJobItemContext(jobConfig, 0, JobStatus.RUNNING, null)), isA(ConsistencyCheckTasksRunner.class));
-    }
-    
-    @Test
-    void assertPrepare() {
-        assertDoesNotThrow(() -> new ConsistencyCheckJobExecutorCallback().prepare(mock()));
-    }
-    
     private YamlTableCheckRangePosition createYamlTableCheckRangePosition() {
         YamlTableCheckRangePosition result = new YamlTableCheckRangePosition();
         result.setSplittingItem(0);
@@ -104,6 +93,17 @@ class ConsistencyCheckJobExecutorCallbackTest {
         result.setSourcePosition(100);
         result.setTargetPosition(100);
         return result;
+    }
+    
+    @Test
+    void assertBuildTasksRunner() {
+        ConsistencyCheckJobConfiguration jobConfig = new ConsistencyCheckJobConfiguration("check_job", "parent_job", "DATA_MATCH", new Properties(), databaseType);
+        assertThat(new ConsistencyCheckJobExecutorCallback().buildTasksRunner(new ConsistencyCheckJobItemContext(jobConfig, 0, JobStatus.RUNNING, null)), isA(ConsistencyCheckTasksRunner.class));
+    }
+    
+    @Test
+    void assertPrepare() {
+        assertDoesNotThrow(() -> new ConsistencyCheckJobExecutorCallback().prepare(mock()));
     }
     
     private YamlConsistencyCheckJobItemProgress createYamlConsistencyCheckJobItemProgress(final List<YamlTableCheckRangePosition> yamlTableCheckRangePositions) {

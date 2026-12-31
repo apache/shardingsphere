@@ -27,6 +27,9 @@ import java.util.HashMap;
 import java.util.LinkedList;
 import java.util.Map;
 
+/**
+ * Node rule configuration.
+ */
 @Getter
 @Setter
 public final class NodeRuleConfiguration implements DatabaseRuleConfiguration {

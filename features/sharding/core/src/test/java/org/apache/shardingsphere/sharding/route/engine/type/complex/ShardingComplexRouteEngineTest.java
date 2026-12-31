@@ -48,8 +48,8 @@ class ShardingComplexRouteEngineTest {
     
     @Test
     void assertRoutingForBindingTables() {
-        ShardingComplexRouteEngine routeEngine = new ShardingComplexRouteEngine(ShardingRouteEngineFixtureBuilder.createShardingConditions("t_order"),
-                mock(SQLStatementContext.class), new HintValueContext(), new ConfigurationProperties(new Properties()), Arrays.asList("t_order", "t_order_item"));
+        ShardingComplexRouteEngine routeEngine = new ShardingComplexRouteEngine(ShardingRouteEngineFixtureBuilder.createShardingConditions("t_order"), mock(SQLStatementContext.class),
+                new HintValueContext(), new ConfigurationProperties(new Properties()), Arrays.asList("t_order", "t_order_item"));
         RouteContext routeContext = routeEngine.route(ShardingRouteEngineFixtureBuilder.createBindingShardingRule());
         List<RouteUnit> routeUnits = new ArrayList<>(routeContext.getRouteUnits());
         assertThat(routeContext.getRouteUnits().size(), is(1));
@@ -61,8 +61,8 @@ class ShardingComplexRouteEngineTest {
     
     @Test
     void assertRoutingForShardingTableJoinBroadcastTable() {
-        ShardingComplexRouteEngine routeEngine = new ShardingComplexRouteEngine(ShardingRouteEngineFixtureBuilder.createShardingConditions("t_order"),
-                mock(SQLStatementContext.class), new HintValueContext(), new ConfigurationProperties(new Properties()), Arrays.asList("t_order", "t_config"));
+        ShardingComplexRouteEngine routeEngine = new ShardingComplexRouteEngine(ShardingRouteEngineFixtureBuilder.createShardingConditions("t_order"), mock(SQLStatementContext.class),
+                new HintValueContext(), new ConfigurationProperties(new Properties()), Arrays.asList("t_order", "t_config"));
         RouteContext routeContext = routeEngine.route(ShardingRouteEngineFixtureBuilder.createBroadcastShardingRule());
         List<RouteUnit> routeUnits = new ArrayList<>(routeContext.getRouteUnits());
         assertThat(routeContext.getRouteUnits().size(), is(1));
@@ -77,10 +77,9 @@ class ShardingComplexRouteEngineTest {
         ShardingCondition shardingCondition = new ShardingCondition();
         shardingCondition.getValues().add(new ListShardingConditionValue<>("user_id", "t_order", Collections.singleton(1L)));
         shardingCondition.getValues().add(new ListShardingConditionValue<>("user_id", "t_user", Collections.singleton(1L)));
-        ShardingConditions shardingConditions = new ShardingConditions(
-                Collections.singletonList(shardingCondition), mock(SQLStatementContext.class), mock(ShardingRule.class));
-        ShardingComplexRouteEngine routeEngine = new ShardingComplexRouteEngine(shardingConditions,
-                mock(SQLStatementContext.class), new HintValueContext(), new ConfigurationProperties(new Properties()), Arrays.asList("t_order", "t_user"));
+        ShardingConditions shardingConditions = new ShardingConditions(Collections.singletonList(shardingCondition), mock(SQLStatementContext.class), mock(ShardingRule.class));
+        ShardingComplexRouteEngine routeEngine = new ShardingComplexRouteEngine(shardingConditions, mock(SQLStatementContext.class), new HintValueContext(),
+                new ConfigurationProperties(new Properties()), Arrays.asList("t_order", "t_user"));
         RouteContext routeContext = routeEngine.route(ShardingRouteEngineFixtureBuilder.createAllShardingRule());
         List<RouteUnit> routeUnits = new ArrayList<>(routeContext.getRouteUnits());
         assertThat(routeUnits.size(), is(1));
@@ -93,8 +92,8 @@ class ShardingComplexRouteEngineTest {
     
     @Test
     void assertRoutingForShardingTableJoinWithUpperCase() {
-        ShardingComplexRouteEngine routeEngine = new ShardingComplexRouteEngine(ShardingRouteEngineFixtureBuilder.createShardingConditions("T_ORDER"),
-                mock(SQLStatementContext.class), new HintValueContext(), new ConfigurationProperties(new Properties()), Arrays.asList("T_ORDER", "T_CONFIG"));
+        ShardingComplexRouteEngine routeEngine = new ShardingComplexRouteEngine(ShardingRouteEngineFixtureBuilder.createShardingConditions("T_ORDER"), mock(SQLStatementContext.class),
+                new HintValueContext(), new ConfigurationProperties(new Properties()), Arrays.asList("T_ORDER", "T_CONFIG"));
         RouteContext routeContext = routeEngine.route(ShardingRouteEngineFixtureBuilder.createBroadcastShardingRule());
         List<RouteUnit> routeUnits = new ArrayList<>(routeContext.getRouteUnits());
         assertThat(routeContext.getRouteUnits().size(), is(1));
@@ -106,8 +105,8 @@ class ShardingComplexRouteEngineTest {
     
     @Test
     void assertRoutingForNonLogicTable() {
-        ShardingComplexRouteEngine routeEngine = new ShardingComplexRouteEngine(ShardingRouteEngineFixtureBuilder.createShardingConditions("t_order"),
-                mock(SQLStatementContext.class), new HintValueContext(), new ConfigurationProperties(new Properties()), Collections.emptyList());
+        ShardingComplexRouteEngine routeEngine = new ShardingComplexRouteEngine(ShardingRouteEngineFixtureBuilder.createShardingConditions("t_order"), mock(SQLStatementContext.class),
+                new HintValueContext(), new ConfigurationProperties(new Properties()), Collections.emptyList());
         assertThrows(ShardingTableRuleNotFoundException.class, () -> routeEngine.route(mock(ShardingRule.class)));
     }
 }

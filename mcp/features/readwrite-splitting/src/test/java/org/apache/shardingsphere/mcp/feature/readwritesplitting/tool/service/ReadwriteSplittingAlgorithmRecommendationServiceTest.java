@@ -26,6 +26,7 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
 
+import java.util.Collection;
 import java.util.LinkedList;
 import java.util.List;
 import java.util.Map;
@@ -71,7 +72,7 @@ class ReadwriteSplittingAlgorithmRecommendationServiceTest {
     @Test
     void assertRecommendWithoutAlgorithms() {
         List<WorkflowIssue> issues = new LinkedList<>();
-        List<AlgorithmCandidate> actual = service.recommendLoadBalanceAlgorithms(new ReadwriteSplittingRuleWorkflowRequest(), List.of(), issues);
+        Collection<AlgorithmCandidate> actual = service.recommendLoadBalanceAlgorithms(new ReadwriteSplittingRuleWorkflowRequest(), List.of(), issues);
         assertTrue(actual.isEmpty());
         assertThat(issues.getFirst().getCode(), is(WorkflowIssueCode.ALGORITHM_NOT_FOUND));
         assertThat(issues.getFirst().getMessage(), is("No load-balance algorithm is available from the current Proxy."));

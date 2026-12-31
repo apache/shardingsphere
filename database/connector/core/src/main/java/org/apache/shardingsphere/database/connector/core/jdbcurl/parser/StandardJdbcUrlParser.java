@@ -72,15 +72,15 @@ public final class StandardJdbcUrlParser {
         ShardingSpherePreconditions.checkState(matcher.matches(), () -> new UnrecognizedDatabaseURLException(jdbcUrl, CONNECTION_URL_PATTERN.pattern().replaceAll("%", "%%")));
         String authority = matcher.group(AUTHORITY_GROUP_KEY);
         ShardingSpherePreconditions.checkNotNull(authority, () -> new UnrecognizedDatabaseURLException(jdbcUrl, CONNECTION_URL_PATTERN.pattern().replaceAll("%", "%%")));
-        Properties queryProperties = parseQueryProperties(matcher.group(QUERY_GROUP_KEY));
+        Properties queryProps = parseQueryProperties(matcher.group(QUERY_GROUP_KEY));
         String database = matcher.group(PATH_GROUP_KEY);
-        String schema = queryProperties.getProperty(SCHEMA_KEY);
+        String schema = queryProps.getProperty(SCHEMA_KEY);
         if (authority.isEmpty()) {
-            return new ConnectionProperties("", defaultPort, database, schema, queryProperties);
+            return new ConnectionProperties("", defaultPort, database, schema, queryProps);
         }
         Matcher hostMatcher = HOST_PORT_PATTERN_PATTERN.matcher(authority);
         ShardingSpherePreconditions.checkState(hostMatcher.find(), () -> new UnrecognizedDatabaseURLException(jdbcUrl, CONNECTION_URL_PATTERN.pattern().replaceAll("%", "%%")));
-        return new ConnectionProperties(parseHostname(hostMatcher), parsePort(hostMatcher, defaultPort), database, schema, queryProperties);
+        return new ConnectionProperties(parseHostname(hostMatcher), parsePort(hostMatcher, defaultPort), database, schema, queryProps);
     }
     
     private String parseHostname(final Matcher hostMatcher) {

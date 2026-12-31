@@ -112,17 +112,17 @@ class MCPSyncServerFactoryTest {
         when(runtimeContext.getSessionManager()).thenReturn(mock(MCPSessionManager.class));
         try (
                 MockedConstruction<MCPToolSpecificationFactory> ignoredToolFactory = mockConstruction(MCPToolSpecificationFactory.class,
-                        (mock, context) -> when(mock.createToolSpecifications()).thenReturn(List.of(new SyncToolSpecification(
-                                createToolDescriptor(), (exchange, request) -> createFixtureToolResult()))));
+                        (mock, context) -> when(mock.createToolSpecifications()).thenReturn(List.of(new SyncToolSpecification(createToolDescriptor(),
+                                (exchange, request) -> createFixtureToolResult()))));
                 MockedConstruction<MCPResourceSpecificationFactory> ignoredResourceFactory = mockConstruction(MCPResourceSpecificationFactory.class, (mock, context) -> {
-                    when(mock.createResourceSpecifications()).thenReturn(List.of(new SyncResourceSpecification(
-                            createResourceDescriptor(), (exchange, request) -> createFixtureReadResourceResult(request.uri()))));
-                    when(mock.createResourceTemplateSpecifications()).thenReturn(List.of(new SyncResourceTemplateSpecification(
-                            createResourceTemplateDescriptor(), (exchange, request) -> createFixtureReadResourceResult(request.uri()))));
+                    when(mock.createResourceSpecifications()).thenReturn(List.of(new SyncResourceSpecification(createResourceDescriptor(),
+                            (exchange, request) -> createFixtureReadResourceResult(request.uri()))));
+                    when(mock.createResourceTemplateSpecifications()).thenReturn(List.of(new SyncResourceTemplateSpecification(createResourceTemplateDescriptor(),
+                            (exchange, request) -> createFixtureReadResourceResult(request.uri()))));
                 });
                 MockedConstruction<MCPPromptSpecificationFactory> ignoredPromptFactory = mockConstruction(MCPPromptSpecificationFactory.class,
-                        (mock, context) -> when(mock.createPromptSpecifications()).thenReturn(List.of(new SyncPromptSpecification(
-                                createPromptDescriptor(), (exchange, request) -> new McpSchema.GetPromptResult("Fixture prompt", List.of())))));
+                        (mock, context) -> when(mock.createPromptSpecifications()).thenReturn(List.of(new SyncPromptSpecification(createPromptDescriptor(),
+                                (exchange, request) -> new McpSchema.GetPromptResult("Fixture prompt", List.of())))));
                 MockedConstruction<MCPCompletionSpecificationFactory> ignoredCompletionFactory = mockConstruction(MCPCompletionSpecificationFactory.class,
                         (mock, context) -> when(mock.createCompletionSpecifications()).thenReturn(List.of(new SyncCompletionSpecification(new McpSchema.PromptReference("fixture_prompt"),
                                 (exchange, request) -> new McpSchema.CompleteResult(new McpSchema.CompleteResult.CompleteCompletion(List.of(), 0, false))))))) {
@@ -130,20 +130,12 @@ class MCPSyncServerFactoryTest {
         }
     }
     
+    private McpSchema.Tool createToolDescriptor() {
+        return McpSchema.Tool.builder().name("fixture_tool").description("Fixture tool").inputSchema(new McpSchema.JsonSchema("object", Map.of(), List.of(), false, Map.of(), Map.of())).build();
+    }
+    
     private McpSchema.CallToolResult createFixtureToolResult() {
         return McpSchema.CallToolResult.builder().addTextContent("ok").build();
-    }
-    
-    private McpSchema.ReadResourceResult createFixtureReadResourceResult(final String uri) {
-        return new McpSchema.ReadResourceResult(List.of(new McpSchema.TextResourceContents(uri, "application/json", "ok")));
-    }
-    
-    private McpSchema.Tool createToolDescriptor() {
-        return McpSchema.Tool.builder()
-                .name("fixture_tool")
-                .description("Fixture tool")
-                .inputSchema(new McpSchema.JsonSchema("object", Map.of(), List.of(), false, Map.of(), Map.of()))
-                .build();
     }
     
     private McpSchema.Resource createResourceDescriptor() {
@@ -153,6 +145,10 @@ class MCPSyncServerFactoryTest {
                 .description("Fixture resource")
                 .mimeType("application/json")
                 .build();
+    }
+    
+    private McpSchema.ReadResourceResult createFixtureReadResourceResult(final String uri) {
+        return new McpSchema.ReadResourceResult(List.of(new McpSchema.TextResourceContents(uri, "application/json", "ok")));
     }
     
     private McpSchema.ResourceTemplate createResourceTemplateDescriptor() {

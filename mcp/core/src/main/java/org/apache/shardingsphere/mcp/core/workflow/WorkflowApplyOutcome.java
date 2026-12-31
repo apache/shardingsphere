@@ -44,8 +44,7 @@ final class WorkflowApplyOutcome {
     
     void addFailedArtifact(final String artifactSql, final String errorMessage) {
         stepResults.add(createStepResult(WorkflowArtifactPayloadUtils.ARTIFACT_TYPE_RULE_DISTSQL, WorkflowLifecycle.STATUS_FAILED, artifactSql));
-        issues.add(new WorkflowIssue(WorkflowIssueCode.RULE_EXECUTION_FAILED, "error", WorkflowLifecycle.STEP_EXECUTING, errorMessage,
-                "Fix the failed artifact and retry execution.", true,
+        issues.add(new WorkflowIssue(WorkflowIssueCode.RULE_EXECUTION_FAILED, "error", WorkflowLifecycle.STEP_EXECUTING, errorMessage, "Fix the failed artifact and retry execution.", true,
                 Map.of("artifact_type", WorkflowArtifactPayloadUtils.ARTIFACT_TYPE_RULE_DISTSQL, "sql", artifactSql)).toMap());
     }
     
@@ -54,8 +53,8 @@ final class WorkflowApplyOutcome {
     }
     
     void addSynchronizationFailure(final String issueCode, final String errorMessage, final List<Map<String, Object>> mismatches) {
-        issues.add(new WorkflowIssue(issueCode, "error", WorkflowLifecycle.STEP_EXECUTED, errorMessage,
-                "Inspect mismatches and re-run validation after the Proxy state converges.", true, Map.of("mismatches", mismatches)).toMap());
+        issues.add(new WorkflowIssue(issueCode, "error", WorkflowLifecycle.STEP_EXECUTED, errorMessage, "Inspect mismatches and re-run validation after the Proxy state converges.", true,
+                Map.of("mismatches", mismatches)).toMap());
     }
     
     void addSecretReferenceManualExecutionRequired() {
@@ -65,8 +64,7 @@ final class WorkflowApplyOutcome {
     }
     
     Map<String, Object> createResponse(final String status, final WorkflowContextSnapshot snapshot, final String executionMode, final Map<String, Object> manualArtifactPackage) {
-        return new WorkflowApplyResponseBuilder().build(snapshot, status, executionMode,
-                issues, stepResults, manualArtifactPackage);
+        return new WorkflowApplyResponseBuilder().build(snapshot, status, executionMode, issues, stepResults, manualArtifactPackage);
     }
     
     private static Map<String, Object> createStepResult(final String artifactType, final String status, final String sql) {

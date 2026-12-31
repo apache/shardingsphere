@@ -19,6 +19,9 @@ package org.apache.shardingsphere.infra.merge.result.impl.stream.fixture;
 
 import org.apache.shardingsphere.infra.merge.result.impl.stream.StreamMergedResult;
 
+/**
+ * Test stream merged result.
+ */
 public final class TestStreamMergedResult extends StreamMergedResult {
     
     @Override

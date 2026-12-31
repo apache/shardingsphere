@@ -21,10 +21,10 @@ import Symbol, RDLStatement, RQLStatement, RALStatement;
 
 execute
     : (createEncryptRule
-    | alterEncryptRule
-    | dropEncryptRule
-    | showEncryptRules
-    | countEncryptRule
-    | showEncryptAlgorithmPlugins
-    ) SEMI_? EOF
+      | alterEncryptRule
+      | dropEncryptRule
+      | showEncryptRules
+      | countEncryptRule
+      | showEncryptAlgorithmPlugins
+      ) SEMI_? EOF
     ;

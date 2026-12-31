@@ -24,6 +24,7 @@ import org.apache.shardingsphere.mcp.support.workflow.service.WorkflowAlgorithmU
 import org.apache.shardingsphere.mcp.support.workflow.service.WorkflowDistSQLQueryUtils;
 import org.apache.shardingsphere.mcp.support.workflow.service.WorkflowSQLUtils;
 
+import java.util.Collection;
 import java.util.LinkedHashMap;
 import java.util.LinkedList;
 import java.util.List;
@@ -54,8 +55,7 @@ public final class EncryptRuleInspectionService {
      * @return encrypt rules
      */
     public List<Map<String, Object>> queryEncryptRules(final MCPFeatureQueryFacade queryFacade, final String databaseName, final String tableName) {
-        return WorkflowDistSQLQueryUtils.queryRuleRows(
-                queryFacade, databaseName,
+        return WorkflowDistSQLQueryUtils.queryRuleRows(queryFacade, databaseName,
                 String.format("SHOW ENCRYPT TABLE RULE %s FROM %s", WorkflowSQLUtils.formatDistSQLIdentifier(tableName), WorkflowSQLUtils.formatDistSQLIdentifier(databaseName)));
     }
     
@@ -70,7 +70,7 @@ public final class EncryptRuleInspectionService {
         for (Map<String, Object> each : queryFacade.queryWithAnyDatabase("SHOW ENCRYPT ALGORITHM PLUGINS")) {
             String type = WorkflowAlgorithmUtils.getAlgorithmType(each);
             Map<String, Boolean> capability = EncryptAlgorithmCatalog.findCapability(type);
-            List<AlgorithmPropertyRequirement> propertyTemplates = EncryptAlgorithmCatalog.findRequirements(EncryptFeatureDefinition.ALGORITHM_ROLE_PRIMARY, type);
+            Collection<AlgorithmPropertyRequirement> propertyTemplates = EncryptAlgorithmCatalog.findRequirements(EncryptFeatureDefinition.ALGORITHM_ROLE_PRIMARY, type);
             Map<String, Object> row = new LinkedHashMap<>(each);
             row.put(EncryptFeatureDefinition.ALGORITHM_CAPABILITY_DECRYPT, capability.get(EncryptFeatureDefinition.ALGORITHM_CAPABILITY_DECRYPT));
             row.put(EncryptFeatureDefinition.ALGORITHM_CAPABILITY_EQUIVALENT_FILTER, capability.get(EncryptFeatureDefinition.ALGORITHM_CAPABILITY_EQUIVALENT_FILTER));

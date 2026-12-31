@@ -30,11 +30,52 @@ import java.util.Set;
 final class ExplainSQLCandidateValidator {
     
     private static final Set<String> STATEMENT_START_KEYWORDS = Set.of(
-            "EXPLAIN", "SELECT", "WITH", "VALUES", "INSERT", "UPDATE", "DELETE", "MERGE", "REPLACE", "UPSERT",
-            "CREATE", "ALTER", "DROP", "TRUNCATE", "RENAME", "ATTACH", "DETACH", "EXCHANGE", "UNDROP", "OPTIMIZE",
-            "GRANT", "REVOKE", "CALL", "EXEC", "EXECUTE", "DECLARE", "PREPARE", "DEALLOCATE", "DESCRIBE", "SHOW",
-            "DO", "COPY", "LOAD", "UNLOAD", "IMPORT", "EXPORT", "BEGIN", "START", "COMMIT", "ROLLBACK", "SAVEPOINT", "RELEASE",
-            "SET", "RESET", "USE", "PARALLEL");
+            "EXPLAIN",
+            "SELECT",
+            "WITH",
+            "VALUES",
+            "INSERT",
+            "UPDATE",
+            "DELETE",
+            "MERGE",
+            "REPLACE",
+            "UPSERT",
+            "CREATE",
+            "ALTER",
+            "DROP",
+            "TRUNCATE",
+            "RENAME",
+            "ATTACH",
+            "DETACH",
+            "EXCHANGE",
+            "UNDROP",
+            "OPTIMIZE",
+            "GRANT",
+            "REVOKE",
+            "CALL",
+            "EXEC",
+            "EXECUTE",
+            "DECLARE",
+            "PREPARE",
+            "DEALLOCATE",
+            "DESCRIBE",
+            "SHOW",
+            "DO",
+            "COPY",
+            "LOAD",
+            "UNLOAD",
+            "IMPORT",
+            "EXPORT",
+            "BEGIN",
+            "START",
+            "COMMIT",
+            "ROLLBACK",
+            "SAVEPOINT",
+            "RELEASE",
+            "SET",
+            "RESET",
+            "USE",
+            "PARALLEL");
     
     private final MCPStatementAnalyzer statementAnalyzer;
     
@@ -44,10 +85,8 @@ final class ExplainSQLCandidateValidator {
                 () -> new MCPInvalidRequestException("database_gateway_execute_explain_query only supports QUERY statements as the explained SQL."));
         SQLStatementScanner scanner = new SQLStatementScanner(databaseCapability.getDatabaseType(), explainSql);
         String actualExplainSql = scanner.sql();
-        ShardingSpherePreconditions.checkState(!scanner.containsExecutableComment(),
-                () -> new MCPInvalidRequestException("Executable comments are not supported by the MCP explain query tool."));
-        ShardingSpherePreconditions.checkState(scanner.startsWithKeyword("EXPLAIN"),
-                () -> new MCPInvalidRequestException("explain_sql must start with EXPLAIN."));
+        ShardingSpherePreconditions.checkState(!scanner.containsExecutableComment(), () -> new MCPInvalidRequestException("Executable comments are not supported by the MCP explain query tool."));
+        ShardingSpherePreconditions.checkState(scanner.startsWithKeyword("EXPLAIN"), () -> new MCPInvalidRequestException("explain_sql must start with EXPLAIN."));
         SQLStatementScanner prefixScanner = scanner.scan(extractExplainPrefix(actualExplainSql, explainedStatement.getNormalizedSql()));
         ShardingSpherePreconditions.checkState(!prefixScanner.containsKeywordSequence("EXPLAIN", "PLAN", "FOR"),
                 () -> new MCPInvalidRequestException("EXPLAIN PLAN FOR workflows are not supported by the MCP explain query tool."));
@@ -61,8 +100,7 @@ final class ExplainSQLCandidateValidator {
     }
     
     private String extractExplainPrefix(final String explainSql, final String sql) {
-        ShardingSpherePreconditions.checkState(explainSql.endsWith(sql),
-                () -> new MCPInvalidRequestException("explain_sql must include the original sql argument without rewriting it."));
+        ShardingSpherePreconditions.checkState(explainSql.endsWith(sql), () -> new MCPInvalidRequestException("explain_sql must include the original sql argument without rewriting it."));
         return explainSql.substring(0, explainSql.length() - sql.length());
     }
 }

@@ -20,6 +20,10 @@ package org.apache.shardingsphere.sql.parser.engine.mysql.visitor.statement;
 import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.RequiredArgsConstructor;
+import org.antlr.v4.runtime.CharStream;
+import org.antlr.v4.runtime.CodePointBuffer;
+import org.antlr.v4.runtime.CodePointCharStream;
+import org.antlr.v4.runtime.CommonTokenStream;
 import org.antlr.v4.runtime.ParserRuleContext;
 import org.antlr.v4.runtime.Token;
 import org.antlr.v4.runtime.misc.Interval;
@@ -29,6 +33,7 @@ import org.apache.shardingsphere.database.connector.core.type.DatabaseType;
 import org.apache.shardingsphere.sql.parser.api.ASTNode;
 import org.apache.shardingsphere.sql.parser.autogen.MySQLStatementBaseVisitor;
 import org.apache.shardingsphere.sql.parser.autogen.MySQLStatementParser;
+import org.apache.shardingsphere.sql.parser.autogen.MySQLStatementParser.AggregationExpressionContext;
 import org.apache.shardingsphere.sql.parser.autogen.MySQLStatementParser.AggregationFunctionContext;
 import org.apache.shardingsphere.sql.parser.autogen.MySQLStatementParser.AliasContext;
 import org.apache.shardingsphere.sql.parser.autogen.MySQLStatementParser.AssignmentContext;
@@ -64,6 +69,8 @@ import org.apache.shardingsphere.sql.parser.autogen.MySQLStatementParser.ExprCon
 import org.apache.shardingsphere.sql.parser.autogen.MySQLStatementParser.ExtractFunctionContext;
 import org.apache.shardingsphere.sql.parser.autogen.MySQLStatementParser.FieldLengthContext;
 import org.apache.shardingsphere.sql.parser.autogen.MySQLStatementParser.FieldsContext;
+import org.apache.shardingsphere.sql.parser.autogen.MySQLStatementParser.FrameClauseContext;
+import org.apache.shardingsphere.sql.parser.autogen.MySQLStatementParser.FrameStartContext;
 import org.apache.shardingsphere.sql.parser.autogen.MySQLStatementParser.FromClauseContext;
 import org.apache.shardingsphere.sql.parser.autogen.MySQLStatementParser.FunctionCallContext;
 import org.apache.shardingsphere.sql.parser.autogen.MySQLStatementParser.FunctionNameContext;
@@ -135,8 +142,8 @@ import org.apache.shardingsphere.sql.parser.autogen.MySQLStatementParser.SimpleE
 import org.apache.shardingsphere.sql.parser.autogen.MySQLStatementParser.SingleTableClauseContext;
 import org.apache.shardingsphere.sql.parser.autogen.MySQLStatementParser.SpecialAnalysisFunctionContext;
 import org.apache.shardingsphere.sql.parser.autogen.MySQLStatementParser.SpecialFunctionContext;
+import org.apache.shardingsphere.sql.parser.autogen.MySQLStatementParser.StringContext;
 import org.apache.shardingsphere.sql.parser.autogen.MySQLStatementParser.StringLiteralsContext;
-import org.apache.shardingsphere.sql.parser.autogen.MySQLStatementParser.String_Context;
 import org.apache.shardingsphere.sql.parser.autogen.MySQLStatementParser.SubqueryContext;
 import org.apache.shardingsphere.sql.parser.autogen.MySQLStatementParser.SubstringFunctionContext;
 import org.apache.shardingsphere.sql.parser.autogen.MySQLStatementParser.SubstringParamContext;
@@ -171,6 +178,7 @@ import org.apache.shardingsphere.sql.parser.autogen.MySQLStatementParser.WindowI
 import org.apache.shardingsphere.sql.parser.autogen.MySQLStatementParser.WindowSpecificationContext;
 import org.apache.shardingsphere.sql.parser.autogen.MySQLStatementParser.WindowingClauseContext;
 import org.apache.shardingsphere.sql.parser.autogen.MySQLStatementParser.WithClauseContext;
+import org.apache.shardingsphere.sql.parser.engine.mysql.parser.MySQLLexer;
 import org.apache.shardingsphere.sql.parser.statement.core.enums.AggregationType;
 import org.apache.shardingsphere.sql.parser.statement.core.enums.CombineType;
 import org.apache.shardingsphere.sql.parser.statement.core.enums.JoinType;
@@ -275,11 +283,19 @@ import org.apache.shardingsphere.sql.parser.statement.core.value.literal.impl.Te
 import org.apache.shardingsphere.sql.parser.statement.core.value.parametermarker.ParameterMarkerValue;
 
 import java.math.BigDecimal;
+import java.nio.CharBuffer;
+import java.util.ArrayDeque;
 import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.BitSet;
 import java.util.Collection;
 import java.util.Collections;
+import java.util.Deque;
 import java.util.LinkedList;
 import java.util.List;
+import java.util.Map.Entry;
+import java.util.SortedMap;
+import java.util.TreeMap;
 import java.util.stream.Collectors;
 
 /**
@@ -289,9 +305,19 @@ import java.util.stream.Collectors;
 @Getter(AccessLevel.PROTECTED)
 public abstract class MySQLStatementVisitor extends MySQLStatementBaseVisitor<ASTNode> {
     
+    private static final int MINIMUM_GROUP_CONCAT_VERSION = 40100;
+    
+    private static final int FIRST_MYSQL_SIX_DIGIT_COMMENT_VERSION = 80400;
+    
     private final DatabaseType databaseType;
     
     private final Collection<ParameterMarkerSegment> parameterMarkerSegments = new LinkedList<>();
+    
+    @Getter(AccessLevel.NONE)
+    private List<Token> executableCommentTokens;
+    
+    @Getter(AccessLevel.NONE)
+    private BitSet versionedCommentTokenIndexes;
     
     @Override
     public final ASTNode visitParameterMarker(final ParameterMarkerContext ctx) {
@@ -326,14 +352,14 @@ public abstract class MySQLStatementVisitor extends MySQLStatementBaseVisitor<AS
     
     @Override
     public final ASTNode visitStringLiterals(final StringLiteralsContext ctx) {
-        if (!ctx.string_().isEmpty()) {
-            return new StringLiteralValue(ctx.string_().stream().map(each -> (StringLiteralValue) visit(each)).collect(Collectors.toList()));
+        if (!ctx.string().isEmpty()) {
+            return new StringLiteralValue(ctx.string().stream().map(each -> (StringLiteralValue) visit(each)).collect(Collectors.toList()));
         }
         return new StringLiteralValue(ctx.getText());
     }
     
     @Override
-    public ASTNode visitString_(final String_Context ctx) {
+    public ASTNode visitString(final StringContext ctx) {
         return new StringLiteralValue(ctx.getText());
     }
     
@@ -344,13 +370,9 @@ public abstract class MySQLStatementVisitor extends MySQLStatementBaseVisitor<AS
     
     @Override
     public ASTNode visitTemporalLiterals(final TemporalLiteralsContext ctx) {
-        String temporalType;
-        if (null != ctx.DATE()) {
-            temporalType = "DATE";
-        } else if (null != ctx.TIME()) {
-            temporalType = "TIME";
-        } else {
-            temporalType = "TIMESTAMP";
+        String temporalType = "DATE";
+        if (null == ctx.DATE()) {
+            temporalType = null == ctx.TIME() ? "TIMESTAMP" : "TIME";
         }
         return new TemporalLiteralValue(temporalType, ctx.textString().getText());
     }
@@ -537,22 +559,9 @@ public abstract class MySQLStatementVisitor extends MySQLStatementBaseVisitor<AS
         return visit(ctx.predicate());
     }
     
-    private ASTNode createAssignmentSegment(final BooleanPrimaryContext ctx) {
-        ExpressionSegment left = (ExpressionSegment) visit(ctx.booleanPrimary());
-        ExpressionSegment right = (ExpressionSegment) visit(ctx.predicate());
-        String operator = ctx.assignmentOperator().getText();
-        String text = ctx.start.getInputStream().getText(new Interval(ctx.start.getStartIndex(), ctx.stop.getStopIndex()));
-        return new BinaryOperationExpression(ctx.start.getStartIndex(), ctx.stop.getStopIndex(), left, right, operator, text);
-    }
-    
     private ASTNode createCompareSegment(final BooleanPrimaryContext ctx) {
         ExpressionSegment left = (ExpressionSegment) visit(ctx.booleanPrimary());
-        ExpressionSegment right;
-        if (null != ctx.predicate()) {
-            right = (ExpressionSegment) visit(ctx.predicate());
-        } else {
-            right = createRightExpression(ctx);
-        }
+        ExpressionSegment right = null == ctx.predicate() ? createRightExpression(ctx) : (ExpressionSegment) visit(ctx.predicate());
         String operator = null == ctx.SAFE_EQ_() ? ctx.comparisonOperator().getText() : ctx.SAFE_EQ_().getText();
         String text = ctx.start.getInputStream().getText(new Interval(ctx.start.getStartIndex(), ctx.stop.getStopIndex()));
         return new BinaryOperationExpression(ctx.start.getStartIndex(), ctx.stop.getStopIndex(), left, right, operator, text);
@@ -568,6 +577,14 @@ public abstract class MySQLStatementVisitor extends MySQLStatementBaseVisitor<AS
         } else {
             return result;
         }
+    }
+    
+    private ASTNode createAssignmentSegment(final BooleanPrimaryContext ctx) {
+        ExpressionSegment left = (ExpressionSegment) visit(ctx.booleanPrimary());
+        ExpressionSegment right = (ExpressionSegment) visit(ctx.predicate());
+        String operator = ctx.assignmentOperator().getText();
+        String text = ctx.start.getInputStream().getText(new Interval(ctx.start.getStartIndex(), ctx.stop.getStopIndex()));
+        return new BinaryOperationExpression(ctx.start.getStartIndex(), ctx.stop.getStopIndex(), left, right, operator, text);
     }
     
     @Override
@@ -606,6 +623,14 @@ public abstract class MySQLStatementVisitor extends MySQLStatementBaseVisitor<AS
         return new InExpression(ctx.start.getStartIndex(), ctx.stop.getStopIndex(), left, right, not);
     }
     
+    private BetweenExpression createBetweenSegment(final PredicateContext ctx) {
+        ExpressionSegment left = (ExpressionSegment) visit(ctx.bitExpr(0));
+        ExpressionSegment between = (ExpressionSegment) visit(ctx.bitExpr(1));
+        ExpressionSegment and = (ExpressionSegment) visit(ctx.predicate());
+        boolean not = null != ctx.NOT();
+        return new BetweenExpression(ctx.start.getStartIndex(), ctx.stop.getStopIndex(), left, between, and, not);
+    }
+    
     private BinaryOperationExpression createBinaryOperationExpressionFromLike(final PredicateContext ctx) {
         ExpressionSegment left = (ExpressionSegment) visit(ctx.bitExpr(0));
         String operator;
@@ -641,14 +666,6 @@ public abstract class MySQLStatementVisitor extends MySQLStatementBaseVisitor<AS
         return new BinaryOperationExpression(ctx.start.getStartIndex(), ctx.stop.getStopIndex(), left, right, operator, text);
     }
     
-    private BetweenExpression createBetweenSegment(final PredicateContext ctx) {
-        ExpressionSegment left = (ExpressionSegment) visit(ctx.bitExpr(0));
-        ExpressionSegment between = (ExpressionSegment) visit(ctx.bitExpr(1));
-        ExpressionSegment and = (ExpressionSegment) visit(ctx.predicate());
-        boolean not = null != ctx.NOT();
-        return new BetweenExpression(ctx.start.getStartIndex(), ctx.stop.getStopIndex(), left, between, and, not);
-    }
-    
     @Override
     public final ASTNode visitBitExpr(final BitExprContext ctx) {
         if (null != ctx.simpleExpr()) {
@@ -666,8 +683,8 @@ public abstract class MySQLStatementVisitor extends MySQLStatementBaseVisitor<AS
         int startIndex = ctx.start.getStartIndex();
         int stopIndex = ctx.stop.getStopIndex();
         if (null != ctx.subquery()) {
-            SubquerySegment subquerySegment = new SubquerySegment(
-                    ctx.subquery().getStart().getStartIndex(), ctx.subquery().getStop().getStopIndex(), (SelectStatement) visit(ctx.subquery()), getOriginalText(ctx.subquery()));
+            SubquerySegment subquerySegment = new SubquerySegment(ctx.subquery().getStart().getStartIndex(), ctx.subquery().getStop().getStopIndex(), (SelectStatement) visit(ctx.subquery()),
+                    getOriginalText(ctx.subquery()));
             if (null != ctx.EXISTS()) {
                 subquerySegment.setSelect(subquerySegment.getSelect().withSubqueryType(SubqueryType.EXISTS));
                 return new ExistsSubqueryExpression(startIndex, stopIndex, subquerySegment);
@@ -700,12 +717,12 @@ public abstract class MySQLStatementVisitor extends MySQLStatementBaseVisitor<AS
             return visit(ctx.matchExpression());
         }
         if (null != ctx.notOperator()) {
-            ASTNode expression = visit(ctx.simpleExpr(0));
-            if (expression instanceof ExistsSubqueryExpression) {
-                ((ExistsSubqueryExpression) expression).setNot(true);
-                return expression;
+            ASTNode result = visit(ctx.simpleExpr(0));
+            if (result instanceof ExistsSubqueryExpression) {
+                ((ExistsSubqueryExpression) result).setNot(true);
+                return result;
             }
-            return new NotExpression(startIndex, stopIndex, (ExpressionSegment) expression, "!".equalsIgnoreCase(ctx.notOperator().getText()));
+            return new NotExpression(startIndex, stopIndex, (ExpressionSegment) result, "!".equalsIgnoreCase(ctx.notOperator().getText()));
         }
         if (null != ctx.LP_() && 1 == ctx.expr().size()) {
             ASTNode result = visit(ctx.expr(0));
@@ -722,6 +739,52 @@ public abstract class MySQLStatementVisitor extends MySQLStatementBaseVisitor<AS
             return new BinaryOperationExpression(ctx.start.getStartIndex(), ctx.stop.getStopIndex(), left, right, ctx.VERTICAL_BAR_(0).getText() + ctx.VERTICAL_BAR_(1).getText(), text);
         }
         return visitRemainSimpleExpr(ctx);
+    }
+    
+    private ASTNode visitRemainSimpleExpr(final SimpleExprContext ctx) {
+        if (null != ctx.caseExpression()) {
+            return visit(ctx.caseExpression());
+        }
+        if (null != ctx.BINARY()) {
+            return new UnaryOperationExpression(ctx.start.getStartIndex(), ctx.stop.getStopIndex(), (ExpressionSegment) visit(ctx.simpleExpr(0)), ctx.BINARY().getText(), ctx.getText());
+        }
+        if (null != ctx.TILDE_()) {
+            return new UnaryOperationExpression(ctx.start.getStartIndex(), ctx.stop.getStopIndex(), (ExpressionSegment) visit(ctx.simpleExpr(0)), "~", ctx.getText());
+        }
+        if (null != ctx.PLUS_()) {
+            return new UnaryOperationExpression(ctx.start.getStartIndex(), ctx.stop.getStopIndex(), (ExpressionSegment) visit(ctx.simpleExpr(0)), "+", ctx.getText());
+        }
+        if (null != ctx.MINUS_()) {
+            return new UnaryOperationExpression(ctx.start.getStartIndex(), ctx.stop.getStopIndex(), (ExpressionSegment) visit(ctx.simpleExpr(0)), "-", ctx.getText());
+        }
+        if (null != ctx.variable()) {
+            return visit(ctx.variable());
+        }
+        if (null != ctx.LP_()) {
+            RowExpression result = new RowExpression(ctx.start.getStartIndex(), ctx.stop.getStopIndex(), ctx.getText());
+            for (ExprContext each : ctx.expr()) {
+                result.getItems().add((ExpressionSegment) visit(each));
+            }
+            return result;
+        }
+        if (null != ctx.RETURNING()) {
+            ListExpression result = new ListExpression(ctx.start.getStartIndex(), ctx.stop.getStopIndex());
+            result.getItems().add(new LiteralExpressionSegment(ctx.path().start.getStartIndex(), ctx.path().stop.getStopIndex(), ctx.path().getText()));
+            result.getItems().add(new LiteralExpressionSegment(ctx.RETURNING().getSymbol().getStartIndex(), ctx.RETURNING().getSymbol().getStopIndex(), ctx.RETURNING().getSymbol().getText()));
+            result.getItems().add((ExpressionSegment) visit(ctx.dataType()));
+            return result;
+        }
+        if (null != ctx.LBE_()) {
+            return visit(ctx.expr(0));
+        }
+        for (ExprContext each : ctx.expr()) {
+            visit(each);
+        }
+        for (SimpleExprContext each : ctx.simpleExpr()) {
+            visit(each);
+        }
+        String text = ctx.start.getInputStream().getText(new Interval(ctx.start.getStartIndex(), ctx.stop.getStopIndex()));
+        return new CommonExpressionSegment(ctx.getStart().getStartIndex(), ctx.getStop().getStopIndex(), text, Collections.emptyList());
     }
     
     @Override
@@ -774,12 +837,7 @@ public abstract class MySQLStatementVisitor extends MySQLStatementBaseVisitor<AS
     @Override
     public ASTNode visitQueryExpression(final QueryExpressionContext ctx) {
         WithSegment with = null == ctx.withClause() ? null : (WithSegment) visit(ctx.withClause());
-        SelectStatement result;
-        if (null != ctx.queryExpressionBody()) {
-            result = (SelectStatement) visit(ctx.queryExpressionBody());
-        } else {
-            result = (SelectStatement) visit(ctx.queryExpressionParens());
-        }
+        SelectStatement result = null == ctx.queryExpressionBody() ? (SelectStatement) visit(ctx.queryExpressionParens()) : (SelectStatement) visit(ctx.queryExpressionBody());
         SelectStatement.SelectStatementBuilder selectStatementBuilder = createSelectStatementBuilder(result);
         if (null != with) {
             selectStatementBuilder.with(with);
@@ -824,8 +882,7 @@ public abstract class MySQLStatementVisitor extends MySQLStatementBaseVisitor<AS
         String characterSet = null == ctx.charsetName() ? null : ctx.charsetName().getText();
         OutfileColumnsSegment columns = ctx.selectFieldsInto().isEmpty() ? null : createOutfileColumnsSegment(ctx);
         OutfileLinesSegment lines = ctx.selectLinesInto().isEmpty() ? null : createOutfileLinesSegment(ctx);
-        return new OutfileSegment(ctx.getStart().getStartIndex(), ctx.getStop().getStopIndex(), SQLUtils.getExactlyValue(ctx.string_().getText()),
-                null, null, characterSet, columns, lines);
+        return new OutfileSegment(ctx.getStart().getStartIndex(), ctx.getStop().getStopIndex(), SQLUtils.getExactlyValue(ctx.string().getText()), null, null, characterSet, columns, lines);
     }
     
     private OutfileColumnsSegment createOutfileColumnsSegment(final SelectIntoExpressionContext ctx) {
@@ -834,18 +891,18 @@ public abstract class MySQLStatementVisitor extends MySQLStatementBaseVisitor<AS
         String terminatedBy = null;
         String enclosedBy = null;
         String escapedBy = null;
-        boolean optionallyEnclosed = false;
+        boolean hasEnclosureModifier = false;
         for (SelectFieldsIntoContext each : ctx.selectFieldsInto()) {
             if (null != each.TERMINATED()) {
-                terminatedBy = SQLUtils.getExactlyValue(each.string_().getText());
+                terminatedBy = SQLUtils.getExactlyValue(each.string().getText());
             } else if (null != each.ENCLOSED()) {
-                enclosedBy = SQLUtils.getExactlyValue(each.string_().getText());
-                optionallyEnclosed = null != each.OPTIONALLY();
+                enclosedBy = SQLUtils.getExactlyValue(each.string().getText());
+                hasEnclosureModifier = null != each.OPTIONALLY();
             } else {
-                escapedBy = SQLUtils.getExactlyValue(each.string_().getText());
+                escapedBy = SQLUtils.getExactlyValue(each.string().getText());
             }
         }
-        return new OutfileColumnsSegment(startIndex, stopIndex, terminatedBy, enclosedBy, escapedBy, optionallyEnclosed);
+        return new OutfileColumnsSegment(startIndex, stopIndex, terminatedBy, enclosedBy, escapedBy, hasEnclosureModifier);
     }
     
     private OutfileLinesSegment createOutfileLinesSegment(final SelectIntoExpressionContext ctx) {
@@ -855,9 +912,9 @@ public abstract class MySQLStatementVisitor extends MySQLStatementBaseVisitor<AS
         String terminatedBy = null;
         for (SelectLinesIntoContext each : ctx.selectLinesInto()) {
             if (null != each.STARTING()) {
-                startingBy = SQLUtils.getExactlyValue(each.string_().getText());
+                startingBy = SQLUtils.getExactlyValue(each.string().getText());
             } else {
-                terminatedBy = SQLUtils.getExactlyValue(each.string_().getText());
+                terminatedBy = SQLUtils.getExactlyValue(each.string().getText());
             }
         }
         return new OutfileLinesSegment(startIndex, stopIndex, startingBy, terminatedBy);
@@ -899,17 +956,24 @@ public abstract class MySQLStatementVisitor extends MySQLStatementBaseVisitor<AS
     }
     
     private CombineSegment createCombineSegment(final QueryExpressionBodyContext ctx, final SubquerySegment left) {
-        CombineType combineType;
-        if (null != ctx.EXCEPT()) {
-            combineType = null == ctx.combineOption() || null == ctx.combineOption().ALL() ? CombineType.EXCEPT : CombineType.EXCEPT_ALL;
-        } else if (null != ctx.INTERSECT()) {
-            combineType = null == ctx.combineOption() || null == ctx.combineOption().ALL() ? CombineType.INTERSECT : CombineType.INTERSECT_ALL;
-        } else {
-            combineType = null == ctx.combineOption() || null == ctx.combineOption().ALL() ? CombineType.UNION : CombineType.UNION_ALL;
-        }
+        CombineType combineType = getCombineType(ctx);
         ParserRuleContext ruleContext = ctx.queryExpressionBody(1);
         SubquerySegment right = new SubquerySegment(ruleContext.start.getStartIndex(), ruleContext.stop.getStopIndex(), (SelectStatement) visit(ruleContext), getOriginalText(ruleContext));
         return new CombineSegment(ctx.getStart().getStartIndex(), ctx.getStop().getStopIndex(), left, combineType, right);
+    }
+    
+    private CombineType getCombineType(final QueryExpressionBodyContext ctx) {
+        if (null != ctx.EXCEPT()) {
+            return isCombineDistinct(ctx) ? CombineType.EXCEPT : CombineType.EXCEPT_ALL;
+        }
+        if (null != ctx.INTERSECT()) {
+            return isCombineDistinct(ctx) ? CombineType.INTERSECT : CombineType.INTERSECT_ALL;
+        }
+        return isCombineDistinct(ctx) ? CombineType.UNION : CombineType.UNION_ALL;
+    }
+    
+    private boolean isCombineDistinct(final QueryExpressionBodyContext ctx) {
+        return null == ctx.combineOption() || null == ctx.combineOption().ALL();
     }
     
     @Override
@@ -955,8 +1019,16 @@ public abstract class MySQLStatementVisitor extends MySQLStatementBaseVisitor<AS
                 outfile = (OutfileSegment) intoSegment;
             }
         }
-        return SelectStatement.builder().databaseType(databaseType).projections(projections).from(from).where(where).groupBy(groupBy).having(having).window(window).lock(lock)
-                .outfile(outfile).build();
+        return SelectStatement.builder().databaseType(databaseType).projections(projections).from(from).where(where).groupBy(groupBy).having(having).window(window).lock(lock).outfile(outfile).build();
+    }
+    
+    private boolean isDistinct(final QuerySpecificationContext ctx) {
+        for (SelectSpecificationContext each : ctx.selectSpecification()) {
+            if (((BooleanLiteralValue) visit(each)).getValue()) {
+                return true;
+            }
+        }
+        return false;
     }
     
     @Override
@@ -1038,7 +1110,8 @@ public abstract class MySQLStatementVisitor extends MySQLStatementBaseVisitor<AS
     
     @Override
     public ASTNode visitSpecialAnalysisFunction(final SpecialAnalysisFunctionContext ctx) {
-        return null == ctx.geomCollectionFunction() ? new ExpressionProjectionSegment(ctx.getStart().getStartIndex(), ctx.getStop().getStopIndex(), getOriginalText(ctx))
+        return null == ctx.geomCollectionFunction()
+                ? new ExpressionProjectionSegment(ctx.getStart().getStartIndex(), ctx.getStop().getStopIndex(), getOriginalText(ctx))
                 : visit(ctx.geomCollectionFunction());
     }
     
@@ -1059,9 +1132,140 @@ public abstract class MySQLStatementVisitor extends MySQLStatementBaseVisitor<AS
                 : new ExpressionProjectionSegment(ctx.getStart().getStartIndex(), ctx.getStop().getStopIndex(), getOriginalText(ctx));
     }
     
+    private ASTNode createAggregationSegment(final AggregationFunctionContext ctx, final String aggregationType) {
+        AggregationType type = AggregationType.valueOf(aggregationType.toUpperCase());
+        String separator = null;
+        if (null != ctx.separatorName()) {
+            separator = new StringLiteralValue(ctx.separatorName().string().getText()).getValue();
+        }
+        if (null != ctx.distinct()) {
+            String aggregationText = getOriginalText(ctx);
+            AggregationDistinctProjectionSegment result =
+                    new AggregationDistinctProjectionSegment(ctx.getStart().getStartIndex(), ctx.getStop().getStopIndex(), type, aggregationText, getDistinctExpression(ctx, aggregationText),
+                            separator);
+            if (AggregationType.GROUP_CONCAT == type) {
+                result.setVersionDependent(isVersionDependentGroupConcat(ctx, ",".equals(separator)));
+            }
+            result.getParameters().addAll(getExpressions(ctx.aggregationExpression().expr()));
+            return result;
+        }
+        AggregationProjectionSegment result = new AggregationProjectionSegment(ctx.getStart().getStartIndex(), ctx.getStop().getStopIndex(), type, getOriginalText(ctx), separator);
+        result.getParameters().addAll(getExpressions(ctx.aggregationExpression().expr()));
+        if (null != ctx.overClause()) {
+            result.setWindow((WindowItemSegment) visit(ctx.overClause()));
+        }
+        return result;
+    }
+    
+    private String getDistinctExpression(final AggregationFunctionContext ctx, final String aggregationText) {
+        return null == ctx.aggregationFunctionName().GROUP_CONCAT() ? ctx.aggregationExpression().getText() : getDistinctGroupConcatExpression(ctx, aggregationText);
+    }
+    
+    private String getDistinctGroupConcatExpression(final AggregationFunctionContext ctx, final String aggregationText) {
+        AggregationExpressionContext argument = ctx.aggregationExpression();
+        String argumentText = getOriginalText(argument);
+        CharStream input = ctx.getStart().getInputStream();
+        List<Token> tokens = getExecutableCommentTokens(input);
+        if (tokens.isEmpty() || !aggregationText.contains("/*!") && !aggregationText.contains("*/")) {
+            return preserveDistinctExpressionParentheses(argument, argumentText);
+        }
+        List<Token> aggregationTokens = tokens.subList(ctx.getStart().getTokenIndex(), ctx.getStop().getTokenIndex() + 1);
+        Interval argumentRange = includeAdjacentExecutableCommentDelimiters(aggregationTokens, Interval.of(argument.getStart().getStartIndex(), argument.getStop().getStopIndex()));
+        StringBuilder result = new StringBuilder(aggregationText.length());
+        for (Token each : findUnpairedExecutableCommentDelimiters(aggregationTokens, Interval.of(ctx.getStart().getStartIndex(), argumentRange.a - 1))) {
+            result.append(each.getText()).append(' ');
+        }
+        result.append(input.getText(argumentRange));
+        for (Token each : findUnpairedExecutableCommentDelimiters(aggregationTokens, Interval.of(argumentRange.b + 1, ctx.getStop().getStopIndex()))) {
+            result.append(' ').append(each.getText());
+        }
+        return preserveDistinctExpressionParentheses(argument, result.toString());
+    }
+    
+    private String preserveDistinctExpressionParentheses(final AggregationExpressionContext ctx, final String expression) {
+        int removedParentheses = expression.length() - SQLUtils.getExpressionWithoutOutsideParentheses(expression).length();
+        if (0 == removedParentheses) {
+            return expression;
+        }
+        if (null != versionedCommentTokenIndexes) {
+            int firstGuardedTokenIndex = versionedCommentTokenIndexes.nextSetBit(ctx.getStart().getTokenIndex());
+            if (firstGuardedTokenIndex >= 0 && firstGuardedTokenIndex <= ctx.getStop().getTokenIndex()) {
+                return expression + ' ';
+            }
+        }
+        String visibleText = ctx.getText();
+        return removedParentheses > visibleText.length() - SQLUtils.getExpressionWithoutOutsideParentheses(visibleText).length() ? expression + ' ' : expression;
+    }
+    
+    private Interval includeAdjacentExecutableCommentDelimiters(final Collection<? extends Token> tokens, final Interval argumentRange) {
+        int startIndex = argumentRange.a;
+        int stopIndex = argumentRange.b;
+        for (Token each : tokens) {
+            boolean executableCommentDelimiter = MySQLLexer.EXECUTABLE_COMMENT_START == each.getType() || MySQLLexer.EXECUTABLE_COMMENT_END == each.getType();
+            if (each.getStopIndex() < argumentRange.a) {
+                if (Token.DEFAULT_CHANNEL == each.getChannel()) {
+                    startIndex = argumentRange.a;
+                } else if (executableCommentDelimiter) {
+                    startIndex = Math.min(startIndex, each.getStartIndex());
+                }
+            } else if (each.getStartIndex() > argumentRange.b) {
+                if (Token.DEFAULT_CHANNEL == each.getChannel()) {
+                    break;
+                }
+                if (executableCommentDelimiter) {
+                    stopIndex = each.getStopIndex();
+                }
+            }
+        }
+        return Interval.of(startIndex, stopIndex);
+    }
+    
+    private Collection<Token> findUnpairedExecutableCommentDelimiters(final Collection<? extends Token> tokens, final Interval range) {
+        Collection<Token> result = new ArrayList<>();
+        Deque<Token> openDelimiters = new ArrayDeque<>();
+        for (Token each : tokens) {
+            if (each.getStartIndex() < range.a || each.getStartIndex() > range.b) {
+                continue;
+            }
+            if (MySQLLexer.EXECUTABLE_COMMENT_START == each.getType()) {
+                openDelimiters.addLast(each);
+            } else if (MySQLLexer.EXECUTABLE_COMMENT_END == each.getType()) {
+                if (openDelimiters.isEmpty()) {
+                    result.add(each);
+                } else {
+                    openDelimiters.removeLast();
+                }
+            }
+        }
+        result.addAll(openDelimiters);
+        return result;
+    }
+    
+    private boolean isVersionDependentGroupConcat(final AggregationFunctionContext ctx, final boolean explicitDefaultSeparator) {
+        if (null == versionedCommentTokenIndexes || versionedCommentTokenIndexes.isEmpty()) {
+            return false;
+        }
+        if (versionedCommentTokenIndexes.get(ctx.getStart().getTokenIndex()) || versionedCommentTokenIndexes.get(ctx.LP_().getSymbol().getTokenIndex())
+                || versionedCommentTokenIndexes.get(ctx.distinct().getStart().getTokenIndex()) || versionedCommentTokenIndexes.get(ctx.RP_().getSymbol().getTokenIndex())) {
+            return true;
+        }
+        AggregationExpressionContext args = ctx.aggregationExpression();
+        if (isVersionDependentGroupConcatArguments(args.COMMA_(), args.getStart().getTokenIndex(), args.getStop().getTokenIndex())) {
+            return true;
+        }
+        if (null != ctx.collateClause()) {
+            int guardedTokenIndex = versionedCommentTokenIndexes.nextSetBit(ctx.collateClause().getStart().getTokenIndex());
+            if (guardedTokenIndex >= 0 && guardedTokenIndex <= ctx.collateClause().getStop().getTokenIndex()) {
+                return true;
+            }
+        }
+        return null != ctx.separatorName() && isVersionDependentGroupConcatSeparator(ctx.separatorName().getStart().getTokenIndex(), ctx.separatorName().getStop().getTokenIndex(),
+                explicitDefaultSeparator);
+    }
+    
     @Override
     public ASTNode visitSeparatorName(final SeparatorNameContext ctx) {
-        return new StringLiteralValue(ctx.string_().getText());
+        return new StringLiteralValue(ctx.string().getText());
     }
     
     @Override
@@ -1075,12 +1279,12 @@ public abstract class MySQLStatementVisitor extends MySQLStatementBaseVisitor<AS
             for (ExprContext each : ctx.expr()) {
                 result.getParameters().add((ExpressionSegment) visit(each));
             }
-        } else if (null != ctx.JSON_SEPARATOR()) {
-            result = createJsonSeparatorFunction(ctx.JSON_SEPARATOR().getText(), ctx);
-        } else if (null != ctx.JSON_UNQUOTED_SEPARATOR()) {
-            result = createJsonSeparatorFunction(ctx.JSON_UNQUOTED_SEPARATOR().getText(), ctx);
         } else {
-            result = (FunctionSegment) visitJsonTableFunction(ctx.jsonTableFunction());
+            TerminalNode separator = ctx.JSON_SEPARATOR_();
+            if (null == separator) {
+                separator = ctx.JSON_UNQUOTED_SEPARATOR_();
+            }
+            result = null == separator ? (FunctionSegment) visitJsonTableFunction(ctx.jsonTableFunction()) : createJsonSeparatorFunction(separator.getText(), ctx);
         }
         return result;
     }
@@ -1103,24 +1307,168 @@ public abstract class MySQLStatementVisitor extends MySQLStatementBaseVisitor<AS
         return result;
     }
     
-    private ASTNode createAggregationSegment(final AggregationFunctionContext ctx, final String aggregationType) {
-        AggregationType type = AggregationType.valueOf(aggregationType.toUpperCase());
-        String separator = null;
-        if (null != ctx.separatorName()) {
-            separator = new StringLiteralValue(ctx.separatorName().string_().getText()).getValue();
+    private List<Token> getExecutableCommentTokens(final CharStream input) {
+        if (null == executableCommentTokens) {
+            String sql = input.getText(Interval.of(0, input.size() - 1));
+            executableCommentTokens = sql.contains("/*!") ? readExecutableCommentTokens(sql) : Collections.emptyList();
         }
-        if (null != ctx.distinct()) {
-            AggregationDistinctProjectionSegment result =
-                    new AggregationDistinctProjectionSegment(ctx.getStart().getStartIndex(), ctx.getStop().getStopIndex(), type, getOriginalText(ctx), getDistinctExpression(ctx), separator);
-            result.getParameters().addAll(getExpressions(ctx.aggregationExpression().expr()));
-            return result;
-        }
-        AggregationProjectionSegment result = new AggregationProjectionSegment(ctx.getStart().getStartIndex(), ctx.getStop().getStopIndex(), type, getOriginalText(ctx), separator);
-        result.getParameters().addAll(getExpressions(ctx.aggregationExpression().expr()));
-        if (null != ctx.overClause()) {
-            result.setWindow((WindowItemSegment) visit(ctx.overClause()));
+        return executableCommentTokens;
+    }
+    
+    private List<Token> readExecutableCommentTokens(final String sql) {
+        MySQLLexer lexer = new MySQLLexer(CodePointCharStream.fromBuffer(CodePointBuffer.withChars(CharBuffer.wrap(sql.toCharArray()))));
+        lexer.removeErrorListeners();
+        CommonTokenStream tokenStream = new CommonTokenStream(lexer);
+        tokenStream.fill();
+        List<Token> result = tokenStream.getTokens();
+        versionedCommentTokenIndexes = new BitSet();
+        Deque<Token> openDelimiters = new ArrayDeque<>();
+        for (Token each : result) {
+            if (MySQLLexer.EXECUTABLE_COMMENT_START == each.getType()) {
+                openDelimiters.addLast(each);
+            } else if (MySQLLexer.EXECUTABLE_COMMENT_END == each.getType() && !openDelimiters.isEmpty()) {
+                Token opener = openDelimiters.removeLast();
+                if (isVersionDependentExecutableComment(opener.getText())) {
+                    versionedCommentTokenIndexes.set(opener.getTokenIndex() + 1, each.getTokenIndex());
+                }
+            }
         }
         return result;
+    }
+    
+    private boolean isVersionDependentExecutableComment(final String opener) {
+        String version = opener.substring("/*!".length());
+        return !version.isEmpty() && (5 != version.length() || Integer.parseInt(version) > MINIMUM_GROUP_CONCAT_VERSION);
+    }
+    
+    private boolean isVersionDependentGroupConcatArguments(final Collection<TerminalNode> commas, final int startTokenIndex, final int stopTokenIndex) {
+        for (TerminalNode each : commas) {
+            if (versionedCommentTokenIndexes.get(each.getSymbol().getTokenIndex())) {
+                return true;
+            }
+        }
+        return canExposeNestedComma(startTokenIndex, stopTokenIndex);
+    }
+    
+    private boolean canExposeNestedComma(final int startTokenIndex, final int stopTokenIndex) {
+        int firstGuardedTokenIndex = versionedCommentTokenIndexes.nextSetBit(startTokenIndex);
+        if (firstGuardedTokenIndex < 0 || firstGuardedTokenIndex > stopTokenIndex) {
+            return false;
+        }
+        SortedMap<String, Integer> depthByVersion = new TreeMap<>();
+        int depth = 0;
+        int unguardedDepth = 0;
+        int minimumDepth = 0;
+        for (Token each : executableCommentTokens.subList(startTokenIndex, stopTokenIndex + 1)) {
+            int tokenType = each.getType();
+            int tokenIndex = each.getTokenIndex();
+            boolean guarded = versionedCommentTokenIndexes.get(tokenIndex);
+            if (MySQLLexer.LP_ == tokenType || MySQLLexer.RP_ == tokenType) {
+                int offset = MySQLLexer.LP_ == tokenType ? 1 : -1;
+                depth += offset;
+                if (guarded) {
+                    minimumDepth += updateParenthesisDepth(depthByVersion, getVersionGuardKey(tokenIndex), offset);
+                } else {
+                    unguardedDepth += offset;
+                    minimumDepth += offset;
+                }
+            } else if (MySQLLexer.COMMA_ == tokenType && depth > 0 && minimumDepth <= 0
+                    && isVersionDependentNestedComma(unguardedDepth, minimumDepth, depthByVersion, guarded ? getVersionGuardKey(tokenIndex) : "")) {
+                return true;
+            }
+        }
+        return false;
+    }
+    
+    private int updateParenthesisDepth(final SortedMap<String, Integer> depthByVersion, final String version, final int offset) {
+        int previousDepth = depthByVersion.getOrDefault(version, 0);
+        int currentDepth = previousDepth + offset;
+        if (0 == currentDepth) {
+            depthByVersion.remove(version);
+        } else {
+            depthByVersion.put(version, currentDepth);
+        }
+        return Math.min(currentDepth, 0) - Math.min(previousDepth, 0);
+    }
+    
+    private String getVersionGuardKey(final int guardedTokenIndex) {
+        Token opener = executableCommentTokens.get(versionedCommentTokenIndexes.previousClearBit(guardedTokenIndex));
+        String result = opener.getText().substring("/*!".length());
+        if (6 != result.length()) {
+            return result;
+        }
+        int nextIndex = opener.getStopIndex() + 1;
+        String nextCharacter = opener.getInputStream().getText(Interval.of(nextIndex, nextIndex));
+        char next = nextCharacter.charAt(0);
+        return ' ' == next || next >= '\t' && next <= '\r' ? result : result.concat(nextCharacter);
+    }
+    
+    private boolean isVersionDependentNestedComma(final int unguardedDepth, final int minimumDepth, final SortedMap<String, Integer> depthByVersion, final String commaVersion) {
+        int requiredDepth = Math.max(0, depthByVersion.getOrDefault(commaVersion, 0));
+        if (minimumDepth + requiredDepth > 0) {
+            return false;
+        }
+        if (!commaVersion.isEmpty() && 5 != commaVersion.length() && 6 != commaVersion.length()) {
+            return true;
+        }
+        boolean hasSixDigitVersion = 6 == commaVersion.length();
+        for (String each : depthByVersion.keySet()) {
+            if (5 != each.length() && 6 != each.length()) {
+                return true;
+            }
+            hasSixDigitVersion |= 6 == each.length();
+        }
+        if (!hasSixDigitVersion) {
+            return isTopLevelCommaAtSomeVersion(unguardedDepth, depthByVersion, commaVersion, MINIMUM_GROUP_CONCAT_VERSION, Integer.MAX_VALUE, false);
+        }
+        return isTopLevelCommaAtSomeVersion(unguardedDepth, depthByVersion, commaVersion, MINIMUM_GROUP_CONCAT_VERSION, FIRST_MYSQL_SIX_DIGIT_COMMENT_VERSION - 1, false)
+                || isTopLevelCommaAtSomeVersion(unguardedDepth, depthByVersion, commaVersion, FIRST_MYSQL_SIX_DIGIT_COMMENT_VERSION, Integer.MAX_VALUE, false)
+                || isTopLevelCommaAtSomeVersion(unguardedDepth, depthByVersion, commaVersion, MINIMUM_GROUP_CONCAT_VERSION, Integer.MAX_VALUE, true);
+    }
+    
+    private boolean isTopLevelCommaAtSomeVersion(final int unguardedDepth, final SortedMap<String, Integer> depthByVersion, final String commaVersion, final int firstVersion, final int lastVersion,
+                                                 final boolean mariaDB) {
+        boolean fiveDigitOnly = lastVersion < FIRST_MYSQL_SIX_DIGIT_COMMENT_VERSION;
+        int commaThreshold = parseVersionThreshold(commaVersion, fiveDigitOnly);
+        int firstCommaVersion = Math.max(firstVersion, commaThreshold);
+        if (firstCommaVersion > lastVersion || mariaDB && isIgnoredByMariaDB(commaThreshold)) {
+            return false;
+        }
+        SortedMap<Integer, Integer> effectiveDepths = new TreeMap<>();
+        for (Entry<String, Integer> entry : depthByVersion.entrySet()) {
+            int threshold = parseVersionThreshold(entry.getKey(), fiveDigitOnly);
+            if (threshold <= lastVersion && !(mariaDB && isIgnoredByMariaDB(threshold))) {
+                effectiveDepths.merge(threshold, entry.getValue(), Integer::sum);
+            }
+        }
+        int depth = unguardedDepth;
+        for (Entry<Integer, Integer> entry : effectiveDepths.entrySet()) {
+            if (depth <= 0 && entry.getKey() > firstCommaVersion) {
+                return true;
+            }
+            depth += entry.getValue();
+        }
+        return depth <= 0;
+    }
+    
+    private int parseVersionThreshold(final String version, final boolean fiveDigitOnly) {
+        if (version.isEmpty()) {
+            return 0;
+        }
+        return Integer.parseInt(fiveDigitOnly && 6 == version.length() ? version.substring(0, 5) : version);
+    }
+    
+    private boolean isIgnoredByMariaDB(final int version) {
+        return version >= 50700 && version <= 99999;
+    }
+    
+    private boolean isVersionDependentGroupConcatSeparator(final int keywordTokenIndex, final int valueTokenIndex, final boolean explicitDefaultSeparator) {
+        boolean versionedKeyword = versionedCommentTokenIndexes.get(keywordTokenIndex);
+        boolean versionedValue = versionedCommentTokenIndexes.get(valueTokenIndex);
+        if (!versionedKeyword && !versionedValue) {
+            return false;
+        }
+        return !versionedKeyword || !versionedValue || !explicitDefaultSeparator || !getVersionGuardKey(keywordTokenIndex).equals(getVersionGuardKey(valueTokenIndex));
     }
     
     protected Collection<ExpressionSegment> getExpressions(final List<ExprContext> exprList) {
@@ -1132,10 +1480,6 @@ public abstract class MySQLStatementVisitor extends MySQLStatementBaseVisitor<AS
             result.add((ExpressionSegment) visit(each));
         }
         return result;
-    }
-    
-    private String getDistinctExpression(final AggregationFunctionContext ctx) {
-        return ctx.aggregationExpression().getText();
     }
     
     @Override
@@ -1168,12 +1512,26 @@ public abstract class MySQLStatementVisitor extends MySQLStatementBaseVisitor<AS
             result.setOrderBySegment((OrderBySegment) visit(ctx.orderByClause()));
         }
         if (null != ctx.frameClause()) {
-            result.setFrameClause(new CommonExpressionSegment(ctx.frameClause().start.getStartIndex(), ctx.frameClause().stop.getStopIndex(), ctx.frameClause().getText(), Collections.emptyList()));
+            result.setFrameClause((ExpressionSegment) visit(ctx.frameClause()));
         }
         if (null != ctx.identifier()) {
             result.setWindowName(new IdentifierValue(ctx.identifier().getText()));
         }
         return result;
+    }
+    
+    @Override
+    public ASTNode visitFrameClause(final FrameClauseContext ctx) {
+        Collection<FrameStartContext> bounds = null == ctx.frameStart()
+                ? Arrays.asList(ctx.frameBetween().frameStart(), ctx.frameBetween().frameEnd().frameStart())
+                : Collections.singletonList(ctx.frameStart());
+        Collection<ExpressionSegment> expressions = new ArrayList<>(bounds.size());
+        for (FrameStartContext each : bounds) {
+            if (null != each.expr()) {
+                expressions.add((ExpressionSegment) visit(each.expr()));
+            }
+        }
+        return new CommonExpressionSegment(ctx.start.getStartIndex(), ctx.stop.getStopIndex(), ctx.getText(), expressions);
     }
     
     @Override
@@ -1210,22 +1568,21 @@ public abstract class MySQLStatementVisitor extends MySQLStatementBaseVisitor<AS
         return result;
     }
     
-    private void appendLeadLagParameters(final Collection<ExpressionSegment> parameters, final LeadLagInfoContext ctx) {
+    private void appendLeadLagParameters(final Collection<ExpressionSegment> params, final LeadLagInfoContext ctx) {
         if (null == ctx) {
             return;
         }
         if (null != ctx.NUMBER_()) {
-            parameters.add(
-                    new LiteralExpressionSegment(ctx.NUMBER_().getSymbol().getStartIndex(), ctx.NUMBER_().getSymbol().getStopIndex(), new NumberLiteralValue(ctx.NUMBER_().getText()).getValue()));
+            params.add(new LiteralExpressionSegment(ctx.NUMBER_().getSymbol().getStartIndex(), ctx.NUMBER_().getSymbol().getStopIndex(), new NumberLiteralValue(ctx.NUMBER_().getText()).getValue()));
         } else {
             int startIndex = ctx.QUESTION_().getSymbol().getStartIndex();
             int stopIndex = ctx.QUESTION_().getSymbol().getStopIndex();
             ParameterMarkerExpressionSegment parameterMarker = new ParameterMarkerExpressionSegment(startIndex, stopIndex, getParameterMarkerSegments().size());
             getParameterMarkerSegments().add(parameterMarker);
-            parameters.add(parameterMarker);
+            params.add(parameterMarker);
         }
         if (null != ctx.expr()) {
-            parameters.add((ExpressionSegment) visit(ctx.expr()));
+            params.add((ExpressionSegment) visit(ctx.expr()));
         }
     }
     
@@ -1296,11 +1653,34 @@ public abstract class MySQLStatementVisitor extends MySQLStatementBaseVisitor<AS
     
     @Override
     public final ASTNode visitGroupConcatFunction(final GroupConcatFunctionContext ctx) {
-        FunctionSegment result = new FunctionSegment(ctx.getStart().getStartIndex(), ctx.getStop().getStopIndex(), ctx.GROUP_CONCAT().getText(), getOriginalText(ctx));
+        String text = getOriginalText(ctx);
+        FunctionSegment result = new FunctionSegment(ctx.getStart().getStartIndex(), ctx.getStop().getStopIndex(), ctx.GROUP_CONCAT().getText(), text);
+        if (null != ctx.distinct() && null != ctx.orderByClause() && (text.contains("/*!") || text.contains("*/"))) {
+            result.setVersionDependent(isVersionDependentOrderedGroupConcat(ctx));
+        }
         for (ExprContext each : getTargetRuleContextFromParseTree(ctx, ExprContext.class)) {
             result.getParameters().add((ExpressionSegment) visit(each));
         }
         return result;
+    }
+    
+    private boolean isVersionDependentOrderedGroupConcat(final GroupConcatFunctionContext ctx) {
+        getExecutableCommentTokens(ctx.getStart().getInputStream());
+        if (null == versionedCommentTokenIndexes || versionedCommentTokenIndexes.isEmpty()) {
+            return false;
+        }
+        int argumentCount = ctx.expr().size() - (null == ctx.SEPARATOR() ? 0 : 1);
+        if (argumentCount > 0 && isVersionDependentGroupConcatArguments(ctx.COMMA_(), ctx.expr(0).getStart().getTokenIndex(), ctx.expr(argumentCount - 1).getStop().getTokenIndex())) {
+            return true;
+        }
+        if (null == ctx.SEPARATOR()) {
+            return false;
+        }
+        ExprContext separator = ctx.expr(argumentCount);
+        Token value = separator.getStart();
+        boolean explicitDefaultSeparator = value == separator.getStop() && (MySQLLexer.SINGLE_QUOTED_TEXT == value.getType() || MySQLLexer.DOUBLE_QUOTED_TEXT == value.getType())
+                && ",".equals(new StringLiteralValue(value.getText()).getValue());
+        return isVersionDependentGroupConcatSeparator(ctx.SEPARATOR().getSymbol().getTokenIndex(), separator.getStop().getTokenIndex(), explicitDefaultSeparator);
     }
     
     @Override
@@ -1409,6 +1789,13 @@ public abstract class MySQLStatementVisitor extends MySQLStatementBaseVisitor<AS
             }
         }
         return result;
+    }
+    
+    private static String getFunctionName(final SubstringFunctionContext ctx) {
+        if (null == ctx.SUBSTR()) {
+            return null == ctx.SUBSTRING() ? ctx.MID().getText() : ctx.SUBSTRING().getText();
+        }
+        return ctx.SUBSTR().getText();
     }
     
     @Override
@@ -1520,52 +1907,6 @@ public abstract class MySQLStatementVisitor extends MySQLStatementBaseVisitor<AS
         return result;
     }
     
-    private ASTNode visitRemainSimpleExpr(final SimpleExprContext ctx) {
-        if (null != ctx.caseExpression()) {
-            return visit(ctx.caseExpression());
-        }
-        if (null != ctx.BINARY()) {
-            return new UnaryOperationExpression(ctx.start.getStartIndex(), ctx.stop.getStopIndex(), (ExpressionSegment) visit(ctx.simpleExpr(0)), ctx.BINARY().getText(), ctx.getText());
-        }
-        if (null != ctx.TILDE_()) {
-            return new UnaryOperationExpression(ctx.start.getStartIndex(), ctx.stop.getStopIndex(), (ExpressionSegment) visit(ctx.simpleExpr(0)), "~", ctx.getText());
-        }
-        if (null != ctx.PLUS_()) {
-            return new UnaryOperationExpression(ctx.start.getStartIndex(), ctx.stop.getStopIndex(), (ExpressionSegment) visit(ctx.simpleExpr(0)), "+", ctx.getText());
-        }
-        if (null != ctx.MINUS_()) {
-            return new UnaryOperationExpression(ctx.start.getStartIndex(), ctx.stop.getStopIndex(), (ExpressionSegment) visit(ctx.simpleExpr(0)), "-", ctx.getText());
-        }
-        if (null != ctx.variable()) {
-            return visit(ctx.variable());
-        }
-        if (null != ctx.LP_()) {
-            RowExpression result = new RowExpression(ctx.start.getStartIndex(), ctx.stop.getStopIndex(), ctx.getText());
-            for (ExprContext each : ctx.expr()) {
-                result.getItems().add((ExpressionSegment) visit(each));
-            }
-            return result;
-        }
-        if (null != ctx.RETURNING()) {
-            ListExpression result = new ListExpression(ctx.start.getStartIndex(), ctx.stop.getStopIndex());
-            result.getItems().add(new LiteralExpressionSegment(ctx.path().start.getStartIndex(), ctx.path().stop.getStopIndex(), ctx.path().getText()));
-            result.getItems().add(new LiteralExpressionSegment(ctx.RETURNING().getSymbol().getStartIndex(), ctx.RETURNING().getSymbol().getStopIndex(), ctx.RETURNING().getSymbol().getText()));
-            result.getItems().add((ExpressionSegment) visit(ctx.dataType()));
-            return result;
-        }
-        if (null != ctx.LBE_()) {
-            return visit(ctx.expr(0));
-        }
-        for (ExprContext each : ctx.expr()) {
-            visit(each);
-        }
-        for (SimpleExprContext each : ctx.simpleExpr()) {
-            visit(each);
-        }
-        String text = ctx.start.getInputStream().getText(new Interval(ctx.start.getStartIndex(), ctx.stop.getStopIndex()));
-        return new CommonExpressionSegment(ctx.getStart().getStartIndex(), ctx.getStop().getStopIndex(), text, Collections.emptyList());
-    }
-    
     @Override
     public ASTNode visitCaseExpression(final CaseExpressionContext ctx) {
         Collection<ExpressionSegment> whenExprs = new LinkedList<>();
@@ -1666,23 +2007,16 @@ public abstract class MySQLStatementVisitor extends MySQLStatementBaseVisitor<AS
     
     @Override
     public final ASTNode visitOrderByItem(final OrderByItemContext ctx) {
-        OrderDirection orderDirection;
-        if (null != ctx.direction()) {
-            orderDirection = null == ctx.direction().DESC() ? OrderDirection.ASC : OrderDirection.DESC;
-        } else {
-            orderDirection = OrderDirection.ASC;
-        }
+        OrderDirection orderDirection = null != ctx.direction() && null != ctx.direction().DESC() ? OrderDirection.DESC : OrderDirection.ASC;
         if (null != ctx.numberLiterals()) {
             return new IndexOrderByItemSegment(ctx.numberLiterals().getStart().getStartIndex(), ctx.numberLiterals().getStop().getStopIndex(),
                     SQLUtils.getExactlyNumber(ctx.numberLiterals().getText(), 10).intValue(), orderDirection, null);
         } else {
             ASTNode expr = visitExpr(ctx.expr());
-            if (expr instanceof ColumnSegment) {
-                return new ColumnOrderByItemSegment((ColumnSegment) expr, orderDirection, null);
-            } else {
-                return new ExpressionOrderByItemSegment(ctx.expr().getStart().getStartIndex(),
-                        ctx.expr().getStop().getStopIndex(), getOriginalText(ctx.expr()), orderDirection, null, (ExpressionSegment) expr);
-            }
+            return expr instanceof ColumnSegment
+                    ? new ColumnOrderByItemSegment((ColumnSegment) expr, orderDirection, null)
+                    : new ExpressionOrderByItemSegment(ctx.expr().getStart().getStartIndex(), ctx.expr().getStop().getStopIndex(), getOriginalText(ctx.expr()), orderDirection, null,
+                            (ExpressionSegment) expr);
         }
     }
     
@@ -1702,14 +2036,13 @@ public abstract class MySQLStatementVisitor extends MySQLStatementBaseVisitor<AS
     
     @Override
     public ASTNode visitInsertBody(final InsertBodyContext ctx) {
-        InsertStatement result;
-        if (null != ctx.insertValuesClause()) {
-            result = (InsertStatement) visit(ctx.insertValuesClause());
-        } else if (null != ctx.insertSelectClause()) {
-            result = (InsertStatement) visit(ctx.insertSelectClause());
-        } else {
-            result = InsertStatement.builder().databaseType(databaseType).setAssignment((SetAssignmentSegment) visit(ctx.setAssignmentsClause())).build();
+        ParserRuleContext insertClause = ctx.insertValuesClause();
+        if (null == insertClause) {
+            insertClause = ctx.insertSelectClause();
         }
+        InsertStatement result = null == insertClause
+                ? InsertStatement.builder().databaseType(databaseType).setAssignment((SetAssignmentSegment) visit(ctx.setAssignmentsClause())).build()
+                : (InsertStatement) visit(insertClause);
         if (null != ctx.valueReference()) {
             InsertStatement actual = createInsertStatementBuilder(result).valueReference((ValueReferenceSegment) visit(ctx.valueReference())).build();
             copyInsertStatementMetadata(result, actual);
@@ -1727,29 +2060,13 @@ public abstract class MySQLStatementVisitor extends MySQLStatementBaseVisitor<AS
     public ASTNode visitInsertSelectClause(final InsertSelectClauseContext ctx) {
         InsertColumnsSegment insertColumns;
         if (null != ctx.LP_() && !ctx.LP_().isEmpty()) {
-            if (null != ctx.fields()) {
-                insertColumns = new InsertColumnsSegment(ctx.LP_().get(0).getSymbol().getStartIndex(), ctx.RP_().get(0).getSymbol().getStopIndex(), createInsertColumns(ctx.fields()));
-            } else {
-                insertColumns = new InsertColumnsSegment(ctx.LP_().get(0).getSymbol().getStartIndex(), ctx.RP_().get(0).getSymbol().getStopIndex(), Collections.emptyList());
-            }
+            FieldsContext fields = ctx.fields();
+            insertColumns = new InsertColumnsSegment(ctx.LP_().get(0).getSymbol().getStartIndex(), ctx.RP_().get(0).getSymbol().getStopIndex(),
+                    null == fields ? Collections.emptyList() : createInsertColumns(fields));
         } else {
             insertColumns = new InsertColumnsSegment(ctx.start.getStartIndex() - 1, ctx.start.getStartIndex() - 1, Collections.emptyList());
         }
         return InsertStatement.builder().databaseType(databaseType).insertColumns(insertColumns).insertSelect(createInsertSelectSegment(ctx)).build();
-    }
-    
-    private ValueReferenceSegment createValueReferenceFromSetRowAlias(final SetRowAliasContext ctx) {
-        AliasSegment alias = (AliasSegment) visit(ctx.alias());
-        Collection<ColumnSegment> derivedColumns = null;
-        if (null != ctx.derivedColumns()) {
-            derivedColumns = new LinkedList<>();
-            for (AliasContext each : ctx.derivedColumns().alias()) {
-                AliasSegment aliasSegment = (AliasSegment) visit(each);
-                ColumnSegment column = new ColumnSegment(each.getStart().getStartIndex(), each.getStop().getStopIndex(), aliasSegment.getIdentifier());
-                derivedColumns.add(column);
-            }
-        }
-        return new ValueReferenceSegment(ctx.getStart().getStartIndex(), ctx.getStop().getStopIndex(), alias, derivedColumns);
     }
     
     private SubquerySegment createInsertSelectSegment(final InsertSelectClauseContext ctx) {
@@ -1762,11 +2079,9 @@ public abstract class MySQLStatementVisitor extends MySQLStatementBaseVisitor<AS
     public ASTNode visitInsertValuesClause(final InsertValuesClauseContext ctx) {
         InsertColumnsSegment insertColumns;
         if (null != ctx.LP_()) {
-            if (null != ctx.fields()) {
-                insertColumns = new InsertColumnsSegment(ctx.LP_().getSymbol().getStartIndex(), ctx.RP_().getSymbol().getStopIndex(), createInsertColumns(ctx.fields()));
-            } else {
-                insertColumns = new InsertColumnsSegment(ctx.LP_().getSymbol().getStartIndex(), ctx.RP_().getSymbol().getStopIndex(), Collections.emptyList());
-            }
+            FieldsContext fields = ctx.fields();
+            insertColumns = new InsertColumnsSegment(ctx.LP_().getSymbol().getStartIndex(), ctx.RP_().getSymbol().getStopIndex(),
+                    null == fields ? Collections.emptyList() : createInsertColumns(fields));
         } else {
             insertColumns = new InsertColumnsSegment(ctx.start.getStartIndex() - 1, ctx.start.getStartIndex() - 1, Collections.emptyList());
         }
@@ -1777,14 +2092,6 @@ public abstract class MySQLStatementVisitor extends MySQLStatementBaseVisitor<AS
         Collection<InsertValuesSegment> insertValuesSegments =
                 null == ctx.rowConstructorList() ? createInsertValuesSegments(ctx.assignmentValues()) : createRowConstructorList(ctx.rowConstructorList());
         return InsertStatement.builder().databaseType(databaseType).insertColumns(insertColumns).valueReference(valueReference).values(insertValuesSegments).build();
-    }
-    
-    private Collection<InsertValuesSegment> createInsertValuesSegments(final Collection<AssignmentValuesContext> assignmentValuesContexts) {
-        Collection<InsertValuesSegment> result = new LinkedList<>();
-        for (AssignmentValuesContext each : assignmentValuesContexts) {
-            result.add((InsertValuesSegment) visit(each));
-        }
-        return result;
     }
     
     @Override
@@ -1829,56 +2136,18 @@ public abstract class MySQLStatementVisitor extends MySQLStatementBaseVisitor<AS
     @Override
     public ASTNode visitReplace(final ReplaceContext ctx) {
         // TODO :FIXME, since there is no segment for replaceValuesClause, ReplaceStatement is created by sub rule.
-        InsertStatement result;
-        if (null != ctx.replaceValuesClause()) {
-            result = (InsertStatement) visit(ctx.replaceValuesClause());
-        } else if (null != ctx.replaceSelectClause()) {
-            result = (InsertStatement) visit(ctx.replaceSelectClause());
-        } else {
-            result = InsertStatement.builder().databaseType(databaseType).setAssignment((SetAssignmentSegment) visit(ctx.setAssignmentsClause())).build();
+        ParserRuleContext replaceClause = ctx.replaceValuesClause();
+        if (null == replaceClause) {
+            replaceClause = ctx.replaceSelectClause();
         }
-        InsertStatement actual = createInsertStatementBuilder(result).replace(true).table((SimpleTableSegment) visit(ctx.tableName()))
-                .returning(null == ctx.returningClause() ? result.getReturning().orElse(null) : (ReturningSegment) visit(ctx.returningClause())).build();
-        copyInsertStatementMetadata(result, actual);
-        actual.addParameterMarkers(getParameterMarkerSegments());
-        return actual;
-    }
-    
-    @Override
-    public ASTNode visitReplaceSelectClause(final ReplaceSelectClauseContext ctx) {
-        InsertColumnsSegment insertColumns;
-        if (null != ctx.LP_()) {
-            if (null != ctx.fields()) {
-                insertColumns = new InsertColumnsSegment(ctx.LP_().getSymbol().getStartIndex(), ctx.RP_().getSymbol().getStopIndex(), createInsertColumns(ctx.fields()));
-            } else {
-                insertColumns = new InsertColumnsSegment(ctx.LP_().getSymbol().getStartIndex(), ctx.RP_().getSymbol().getStopIndex(), Collections.emptyList());
-            }
-        } else {
-            insertColumns = new InsertColumnsSegment(ctx.start.getStartIndex() - 1, ctx.start.getStartIndex() - 1, Collections.emptyList());
-        }
-        return InsertStatement.builder().databaseType(databaseType).insertColumns(insertColumns).insertSelect(createReplaceSelectSegment(ctx)).build();
-    }
-    
-    private SubquerySegment createReplaceSelectSegment(final ReplaceSelectClauseContext ctx) {
-        SelectStatement selectStatement = (SelectStatement) visit(ctx.select());
-        return new SubquerySegment(ctx.select().start.getStartIndex(), ctx.select().stop.getStopIndex(), selectStatement, getOriginalText(ctx.select()));
-    }
-    
-    @Override
-    public ASTNode visitReplaceValuesClause(final ReplaceValuesClauseContext ctx) {
-        InsertColumnsSegment insertColumns;
-        if (null != ctx.LP_()) {
-            if (null != ctx.fields()) {
-                insertColumns = new InsertColumnsSegment(ctx.LP_().getSymbol().getStartIndex(), ctx.RP_().getSymbol().getStopIndex(), createInsertColumns(ctx.fields()));
-            } else {
-                insertColumns = new InsertColumnsSegment(ctx.LP_().getSymbol().getStartIndex(), ctx.RP_().getSymbol().getStopIndex(), Collections.emptyList());
-            }
-        } else {
-            insertColumns = new InsertColumnsSegment(ctx.start.getStartIndex() - 1, ctx.start.getStartIndex() - 1, Collections.emptyList());
-        }
-        Collection<InsertValuesSegment> insertValuesSegments =
-                null == ctx.rowConstructorList() ? createInsertValuesSegments(ctx.assignmentValues()) : createRowConstructorList(ctx.rowConstructorList());
-        return InsertStatement.builder().databaseType(databaseType).insertColumns(insertColumns).values(insertValuesSegments).build();
+        InsertStatement insertStatement = null == replaceClause
+                ? InsertStatement.builder().databaseType(databaseType).setAssignment((SetAssignmentSegment) visit(ctx.setAssignmentsClause())).build()
+                : (InsertStatement) visit(replaceClause);
+        InsertStatement result = createInsertStatementBuilder(insertStatement).replace(true).table((SimpleTableSegment) visit(ctx.tableName()))
+                .returning(null == ctx.returningClause() ? insertStatement.getReturning().orElse(null) : (ReturningSegment) visit(ctx.returningClause())).build();
+        copyInsertStatementMetadata(insertStatement, result);
+        result.addParameterMarkers(getParameterMarkerSegments());
+        return result;
     }
     
     private InsertStatement.InsertStatementBuilder createInsertStatementBuilder(final InsertStatement insertStatement) {
@@ -1900,6 +2169,53 @@ public abstract class MySQLStatementVisitor extends MySQLStatementBaseVisitor<AS
         target.getComments().addAll(source.getComments());
     }
     
+    private ValueReferenceSegment createValueReferenceFromSetRowAlias(final SetRowAliasContext ctx) {
+        AliasSegment alias = (AliasSegment) visit(ctx.alias());
+        Collection<ColumnSegment> derivedColumns = null;
+        if (null != ctx.derivedColumns()) {
+            derivedColumns = new LinkedList<>();
+            for (AliasContext each : ctx.derivedColumns().alias()) {
+                AliasSegment aliasSegment = (AliasSegment) visit(each);
+                ColumnSegment column = new ColumnSegment(each.getStart().getStartIndex(), each.getStop().getStopIndex(), aliasSegment.getIdentifier());
+                derivedColumns.add(column);
+            }
+        }
+        return new ValueReferenceSegment(ctx.getStart().getStartIndex(), ctx.getStop().getStopIndex(), alias, derivedColumns);
+    }
+    
+    @Override
+    public ASTNode visitReplaceSelectClause(final ReplaceSelectClauseContext ctx) {
+        InsertColumnsSegment insertColumns;
+        if (null != ctx.LP_()) {
+            FieldsContext fields = ctx.fields();
+            insertColumns = new InsertColumnsSegment(ctx.LP_().getSymbol().getStartIndex(), ctx.RP_().getSymbol().getStopIndex(),
+                    null == fields ? Collections.emptyList() : createInsertColumns(fields));
+        } else {
+            insertColumns = new InsertColumnsSegment(ctx.start.getStartIndex() - 1, ctx.start.getStartIndex() - 1, Collections.emptyList());
+        }
+        return InsertStatement.builder().databaseType(databaseType).insertColumns(insertColumns).insertSelect(createReplaceSelectSegment(ctx)).build();
+    }
+    
+    private SubquerySegment createReplaceSelectSegment(final ReplaceSelectClauseContext ctx) {
+        SelectStatement selectStatement = (SelectStatement) visit(ctx.select());
+        return new SubquerySegment(ctx.select().start.getStartIndex(), ctx.select().stop.getStopIndex(), selectStatement, getOriginalText(ctx.select()));
+    }
+    
+    @Override
+    public ASTNode visitReplaceValuesClause(final ReplaceValuesClauseContext ctx) {
+        InsertColumnsSegment insertColumns;
+        if (null != ctx.LP_()) {
+            FieldsContext fields = ctx.fields();
+            insertColumns = new InsertColumnsSegment(ctx.LP_().getSymbol().getStartIndex(), ctx.RP_().getSymbol().getStopIndex(),
+                    null == fields ? Collections.emptyList() : createInsertColumns(fields));
+        } else {
+            insertColumns = new InsertColumnsSegment(ctx.start.getStartIndex() - 1, ctx.start.getStartIndex() - 1, Collections.emptyList());
+        }
+        Collection<InsertValuesSegment> insertValuesSegments =
+                null == ctx.rowConstructorList() ? createInsertValuesSegments(ctx.assignmentValues()) : createRowConstructorList(ctx.rowConstructorList());
+        return InsertStatement.builder().databaseType(databaseType).insertColumns(insertColumns).values(insertValuesSegments).build();
+    }
+    
     private List<ColumnSegment> createInsertColumns(final FieldsContext fields) {
         List<ColumnSegment> result = new LinkedList<>();
         for (InsertIdentifierContext each : fields.insertIdentifier()) {
@@ -1908,26 +2224,34 @@ public abstract class MySQLStatementVisitor extends MySQLStatementBaseVisitor<AS
         return result;
     }
     
+    private Collection<InsertValuesSegment> createInsertValuesSegments(final Collection<AssignmentValuesContext> assignmentValuesContexts) {
+        Collection<InsertValuesSegment> result = new LinkedList<>();
+        for (AssignmentValuesContext each : assignmentValuesContexts) {
+            result.add((InsertValuesSegment) visit(each));
+        }
+        return result;
+    }
+    
     @Override
     public ASTNode visitUpdate(final UpdateContext ctx) {
-        UpdateStatement.UpdateStatementBuilder result = UpdateStatement.builder().databaseType(databaseType).ignore(null != ctx.updateSpecification_().IGNORE());
+        UpdateStatement.UpdateStatementBuilder builder = UpdateStatement.builder().databaseType(databaseType).ignore(null != ctx.updateSpecification().IGNORE());
         if (null != ctx.withClause()) {
-            result.with((WithSegment) visit(ctx.withClause()));
+            builder.with((WithSegment) visit(ctx.withClause()));
         }
         TableSegment tableSegment = (TableSegment) visit(ctx.tableReferences());
-        result.table(tableSegment).setAssignment((SetAssignmentSegment) visit(ctx.setAssignmentsClause()));
+        builder.table(tableSegment).setAssignment((SetAssignmentSegment) visit(ctx.setAssignmentsClause()));
         if (null != ctx.whereClause()) {
-            result.where((WhereSegment) visit(ctx.whereClause()));
+            builder.where((WhereSegment) visit(ctx.whereClause()));
         }
         if (null != ctx.orderByClause()) {
-            result.orderBy((OrderBySegment) visit(ctx.orderByClause()));
+            builder.orderBy((OrderBySegment) visit(ctx.orderByClause()));
         }
         if (null != ctx.limitClause()) {
-            result.limit((LimitSegment) visit(ctx.limitClause()));
+            builder.limit((LimitSegment) visit(ctx.limitClause()));
         }
-        UpdateStatement updateStatement = result.build();
-        updateStatement.addParameterMarkers(getParameterMarkerSegments());
-        return updateStatement;
+        UpdateStatement result = builder.build();
+        result.addParameterMarkers(getParameterMarkerSegments());
+        return result;
     }
     
     @Override
@@ -1968,35 +2292,35 @@ public abstract class MySQLStatementVisitor extends MySQLStatementBaseVisitor<AS
     
     @Override
     public ASTNode visitBlobValue(final BlobValueContext ctx) {
-        return new StringLiteralValue(ctx.string_().getText());
+        return new StringLiteralValue(ctx.string().getText());
     }
     
     @Override
     public ASTNode visitDelete(final DeleteContext ctx) {
-        DeleteStatement.DeleteStatementBuilder result = DeleteStatement.builder().databaseType(databaseType);
+        DeleteStatement.DeleteStatementBuilder builder = DeleteStatement.builder().databaseType(databaseType);
         if (null != ctx.withClause()) {
-            result.with((WithSegment) visit(ctx.withClause()));
+            builder.with((WithSegment) visit(ctx.withClause()));
         }
         if (null != ctx.multipleTablesClause()) {
-            result.table((TableSegment) visit(ctx.multipleTablesClause()));
+            builder.table((TableSegment) visit(ctx.multipleTablesClause()));
         } else {
-            result.table((TableSegment) visit(ctx.singleTableClause()));
+            builder.table((TableSegment) visit(ctx.singleTableClause()));
         }
         if (null != ctx.whereClause()) {
-            result.where((WhereSegment) visit(ctx.whereClause()));
+            builder.where((WhereSegment) visit(ctx.whereClause()));
         }
         if (null != ctx.orderByClause()) {
-            result.orderBy((OrderBySegment) visit(ctx.orderByClause()));
+            builder.orderBy((OrderBySegment) visit(ctx.orderByClause()));
         }
         if (null != ctx.limitClause()) {
-            result.limit((LimitSegment) visit(ctx.limitClause()));
+            builder.limit((LimitSegment) visit(ctx.limitClause()));
         }
         if (null != ctx.returningClause()) {
-            result.returning((ReturningSegment) visit(ctx.returningClause()));
+            builder.returning((ReturningSegment) visit(ctx.returningClause()));
         }
-        DeleteStatement deleteStatement = result.build();
-        deleteStatement.addParameterMarkers(getParameterMarkerSegments());
-        return deleteStatement;
+        DeleteStatement result = builder.build();
+        result.addParameterMarkers(getParameterMarkerSegments());
+        return result;
     }
     
     @Override
@@ -2033,10 +2357,8 @@ public abstract class MySQLStatementVisitor extends MySQLStatementBaseVisitor<AS
             if (null != ctx.lockClauseList()) {
                 result = createSelectStatementBuilder(result).lock((LockSegment) visit(ctx.lockClauseList())).build();
             }
-        } else if (null != ctx.selectWithInto()) {
-            result = (SelectStatement) visit(ctx.selectWithInto());
         } else {
-            result = (SelectStatement) visit(ctx.getChild(0));
+            result = null == ctx.selectWithInto() ? (SelectStatement) visit(ctx.getChild(0)) : (SelectStatement) visit(ctx.selectWithInto());
         }
         result.addParameterMarkers(getParameterMarkerSegments());
         return result;
@@ -2052,15 +2374,6 @@ public abstract class MySQLStatementVisitor extends MySQLStatementBaseVisitor<AS
                 .lock(selectStatement.getLock().orElse(null)).window(selectStatement.getWindow().orElse(null))
                 .into(selectStatement.getInto().orElse(null)).model(selectStatement.getModel().orElse(null))
                 .outfile(selectStatement.getOutfile().orElse(null)).withTableHint(selectStatement.getWithTableHint().orElse(null));
-    }
-    
-    private boolean isDistinct(final QuerySpecificationContext ctx) {
-        for (SelectSpecificationContext each : ctx.selectSpecification()) {
-            if (((BooleanLiteralValue) visit(each)).getValue()) {
-                return true;
-            }
-        }
-        return false;
     }
     
     @Override
@@ -2129,14 +2442,14 @@ public abstract class MySQLStatementVisitor extends MySQLStatementBaseVisitor<AS
         return result;
     }
     
-    @Override
-    public ASTNode visitAlias(final AliasContext ctx) {
-        return new AliasSegment(ctx.start.getStartIndex(), ctx.stop.getStopIndex(), new IdentifierValue(ctx.textOrIdentifier().getText()));
-    }
-    
     private ASTNode createProjection(final ProjectionContext ctx, final AliasSegment alias, final ExpressionSegment projection) {
         if (projection instanceof AggregationProjectionSegment) {
-            ((AggregationProjectionSegment) projection).setAlias(alias);
+            AggregationProjectionSegment aggregation = (AggregationProjectionSegment) projection;
+            aggregation.setAlias(alias);
+            if (AggregationType.GROUP_CONCAT == aggregation.getType() && aggregation instanceof AggregationDistinctProjectionSegment && null != ctx.alias() && null != versionedCommentTokenIndexes
+                    && versionedCommentTokenIndexes.get(ctx.alias().getStart().getTokenIndex())) {
+                ((AggregationDistinctProjectionSegment) aggregation).setVersionDependent(true);
+            }
             return projection;
         }
         if (projection instanceof ExpressionProjectionSegment) {
@@ -2198,6 +2511,11 @@ public abstract class MySQLStatementVisitor extends MySQLStatementBaseVisitor<AS
     }
     
     @Override
+    public ASTNode visitAlias(final AliasContext ctx) {
+        return new AliasSegment(ctx.start.getStartIndex(), ctx.stop.getStopIndex(), new IdentifierValue(ctx.textOrIdentifier().getText()));
+    }
+    
+    @Override
     public ASTNode visitFromClause(final FromClauseContext ctx) {
         return visit(ctx.tableReferences());
     }
@@ -2247,42 +2565,6 @@ public abstract class MySQLStatementVisitor extends MySQLStatementBaseVisitor<AS
         return result;
     }
     
-    @SuppressWarnings("unchecked")
-    @Override
-    public ASTNode visitTableFactor(final TableFactorContext ctx) {
-        if (null != ctx.subquery()) {
-            SelectStatement subquery = (SelectStatement) visit(ctx.subquery());
-            SubquerySegment subquerySegment = new SubquerySegment(ctx.subquery().start.getStartIndex(), ctx.subquery().stop.getStopIndex(), subquery, getOriginalText(ctx.subquery()));
-            SubqueryTableSegment result = new SubqueryTableSegment(ctx.start.getStartIndex(), ctx.stop.getStopIndex(), subquerySegment);
-            if (null != ctx.alias()) {
-                result.setAlias((AliasSegment) visit(ctx.alias()));
-            }
-            if (null != ctx.columnNames()) {
-                result.getColumns().addAll(((CollectionValue<ColumnSegment>) visit(ctx.columnNames())).getValue());
-            }
-            return result;
-        }
-        if (null != ctx.tableName()) {
-            SimpleTableSegment result = (SimpleTableSegment) visit(ctx.tableName());
-            if (null != ctx.alias()) {
-                result.setAlias((AliasSegment) visit(ctx.alias()));
-            }
-            if (null != ctx.indexHintList()) {
-                ctx.indexHintList().indexHint().forEach(each -> result.getIndexHintSegments().add((IndexHintSegment) visit(each)));
-            }
-            return result;
-        }
-        if (null != ctx.expr()) {
-            ExpressionSegment exprSegment = (ExpressionSegment) visit(ctx.expr());
-            FunctionTableSegment result = new FunctionTableSegment(exprSegment.getStartIndex(), exprSegment.getStopIndex(), exprSegment);
-            if (null != ctx.alias()) {
-                result.setAlias((AliasSegment) visit(ctx.alias()));
-            }
-            return result;
-        }
-        return visit(ctx.tableReferences());
-    }
-    
     private JoinTableSegment visitJoinedTable(final JoinedTableContext ctx, final TableSegment tableSegment) {
         JoinTableSegment result = new JoinTableSegment();
         result.setLeft(tableSegment);
@@ -2318,15 +2600,51 @@ public abstract class MySQLStatementVisitor extends MySQLStatementBaseVisitor<AS
         return JoinType.INNER.name();
     }
     
-    private JoinTableSegment visitJoinSpecification(final JoinSpecificationContext ctx, final JoinTableSegment result) {
+    private JoinTableSegment visitJoinSpecification(final JoinSpecificationContext ctx, final JoinTableSegment joinTable) {
         if (null != ctx.expr()) {
             ExpressionSegment condition = (ExpressionSegment) visit(ctx.expr());
-            result.setCondition(condition);
+            joinTable.setCondition(condition);
         }
         if (null != ctx.USING()) {
-            result.setUsing(ctx.columnNames().columnName().stream().map(each -> (ColumnSegment) visit(each)).collect(Collectors.toList()));
+            joinTable.setUsing(ctx.columnNames().columnName().stream().map(each -> (ColumnSegment) visit(each)).collect(Collectors.toList()));
         }
-        return result;
+        return joinTable;
+    }
+    
+    @SuppressWarnings("unchecked")
+    @Override
+    public ASTNode visitTableFactor(final TableFactorContext ctx) {
+        if (null != ctx.subquery()) {
+            SelectStatement subquery = (SelectStatement) visit(ctx.subquery());
+            SubquerySegment subquerySegment = new SubquerySegment(ctx.subquery().start.getStartIndex(), ctx.subquery().stop.getStopIndex(), subquery, getOriginalText(ctx.subquery()));
+            SubqueryTableSegment result = new SubqueryTableSegment(ctx.start.getStartIndex(), ctx.stop.getStopIndex(), subquerySegment);
+            if (null != ctx.alias()) {
+                result.setAlias((AliasSegment) visit(ctx.alias()));
+            }
+            if (null != ctx.columnNames()) {
+                result.getColumns().addAll(((CollectionValue<ColumnSegment>) visit(ctx.columnNames())).getValue());
+            }
+            return result;
+        }
+        if (null != ctx.tableName()) {
+            SimpleTableSegment result = (SimpleTableSegment) visit(ctx.tableName());
+            if (null != ctx.alias()) {
+                result.setAlias((AliasSegment) visit(ctx.alias()));
+            }
+            if (null != ctx.indexHintList()) {
+                ctx.indexHintList().indexHint().forEach(each -> result.getIndexHintSegments().add((IndexHintSegment) visit(each)));
+            }
+            return result;
+        }
+        if (null != ctx.expr()) {
+            ExpressionSegment exprSegment = (ExpressionSegment) visit(ctx.expr());
+            FunctionTableSegment result = new FunctionTableSegment(exprSegment.getStartIndex(), exprSegment.getStopIndex(), exprSegment);
+            if (null != ctx.alias()) {
+                result.setAlias((AliasSegment) visit(ctx.alias()));
+            }
+            return result;
+        }
+        return visit(ctx.tableReferences());
     }
     
     @Override
@@ -2393,22 +2711,15 @@ public abstract class MySQLStatementVisitor extends MySQLStatementBaseVisitor<AS
         if (null != ctx.collationName()) {
             return new LiteralExpressionSegment(ctx.start.getStartIndex(), ctx.stop.getStopIndex(), ctx.collationName().textOrIdentifier().getText());
         }
-        ParameterMarkerExpressionSegment segment = new ParameterMarkerExpressionSegment(ctx.start.getStartIndex(), ctx.stop.getStopIndex(),
+        ParameterMarkerExpressionSegment result = new ParameterMarkerExpressionSegment(ctx.start.getStartIndex(), ctx.stop.getStopIndex(),
                 ((ParameterMarkerValue) visit(ctx.parameterMarker())).getValue());
-        parameterMarkerSegments.add(segment);
-        return segment;
+        parameterMarkerSegments.add(result);
+        return result;
     }
     
     @Override
     public ASTNode visitEngineRef(final EngineRefContext ctx) {
         return new EngineSegment(ctx.getStart().getStartIndex(), ctx.getStop().getStopIndex(), SQLUtils.getExactlyValue(ctx.textOrIdentifier().getText()));
-    }
-    
-    private static String getFunctionName(final SubstringFunctionContext ctx) {
-        if (null == ctx.SUBSTR()) {
-            return null == ctx.SUBSTRING() ? ctx.MID().getText() : ctx.SUBSTRING().getText();
-        }
-        return ctx.SUBSTR().getText();
     }
     
     protected String getOriginalText(final ParserRuleContext ctx) {

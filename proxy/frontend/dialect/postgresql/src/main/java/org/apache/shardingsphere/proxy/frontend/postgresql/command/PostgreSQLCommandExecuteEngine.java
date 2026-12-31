@@ -85,8 +85,7 @@ public final class PostgreSQLCommandExecuteEngine implements CommandExecuteEngin
         processSimpleQuery(context, databaseConnectionManager, queryCommandExecutor);
     }
     
-    private void processSimpleQuery(final ChannelHandlerContext context,
-                                    final ProxyDatabaseConnectionManager databaseConnectionManager, final QueryCommandExecutor queryExecutor) throws SQLException {
+    private void processSimpleQuery(final ChannelHandlerContext context, final ProxyDatabaseConnectionManager databaseConnectionManager, final QueryCommandExecutor queryExecutor) throws SQLException {
         if (ResponseType.QUERY == queryExecutor.getResponseType()) {
             long dataRows = writeDataPackets(context, databaseConnectionManager, queryExecutor);
             context.write(new PostgreSQLCommandCompletePacket(PostgreSQLCommand.SELECT.name(), dataRows));
@@ -98,7 +97,7 @@ public final class PostgreSQLCommandExecuteEngine implements CommandExecuteEngin
     
     private long writeDataPackets(final ChannelHandlerContext context, final ProxyDatabaseConnectionManager databaseConnectionManager,
                                   final QueryCommandExecutor queryCommandExecutor) throws SQLException {
-        long dataRows = 0L;
+        long result = 0L;
         int flushCount = 0;
         int proxyFrontendFlushThreshold = ProxyContext.getInstance()
                 .getContextManager().getMetaDataContexts().getMetaData().getProps().<Integer>getValue(ConfigurationPropertyKey.PROXY_FRONTEND_FLUSH_THRESHOLD);
@@ -112,9 +111,9 @@ public final class PostgreSQLCommandExecuteEngine implements CommandExecuteEngin
                 flushCount = 0;
             }
             if (resultValue instanceof PostgreSQLDataRowPacket) {
-                dataRows++;
+                result++;
             }
         }
-        return dataRows;
+        return result;
     }
 }

@@ -48,6 +48,11 @@ public final class FirebirdBlobHandleGenerator {
     
     private final Map<Integer, ConnectionBlobHandles> connectionRegistry = new ConcurrentHashMap<>();
     
+    /**
+     * Get the shared BLOB handle generator.
+     *
+     * @return BLOB handle generator
+     */
     public static FirebirdBlobHandleGenerator getInstance() {
         return INSTANCE;
     }

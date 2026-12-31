@@ -69,6 +69,10 @@ public final class DatabaseTypeFactory {
         }
     }
     
+    private static boolean matchURLs(final String url, final DatabaseType databaseType) {
+        return databaseType.getJdbcUrlPrefixes().stream().anyMatch(url::startsWith);
+    }
+    
     private static Optional<DatabaseType> findByDialectJdbcUrlFetcher(final Connection connection) throws SQLException {
         for (DialectJdbcUrlFetcher each : ShardingSphereServiceLoader.getServiceInstances(DialectJdbcUrlFetcher.class)) {
             if (each.getConnectionClass().isInstance(connection) || connection.isWrapperFor(each.getConnectionClass())) {
@@ -76,9 +80,5 @@ public final class DatabaseTypeFactory {
             }
         }
         return Optional.empty();
-    }
-    
-    private static boolean matchURLs(final String url, final DatabaseType databaseType) {
-        return databaseType.getJdbcUrlPrefixes().stream().anyMatch(url::startsWith);
     }
 }

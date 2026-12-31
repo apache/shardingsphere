@@ -61,11 +61,11 @@ public final class FirebirdDatabaseInfoReturnPacket extends FirebirdPacket {
     
     @Override
     protected void write(final FirebirdPacketPayload payload) {
-        for (FirebirdInfoPacketType type : infoItems) {
-            if (type.isCommon()) {
-                FirebirdCommonInfoPacketType.parseCommonInfo(payload, (FirebirdCommonInfoPacketType) type);
+        for (FirebirdInfoPacketType each : infoItems) {
+            if (each.isCommon()) {
+                FirebirdCommonInfoPacketType.parseCommonInfo(payload, (FirebirdCommonInfoPacketType) each);
             } else {
-                parseDatabaseInfo(payload, (FirebirdDatabaseInfoPacketType) type);
+                parseDatabaseInfo(payload, (FirebirdDatabaseInfoPacketType) each);
             }
         }
     }

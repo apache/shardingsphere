@@ -37,6 +37,9 @@ import java.util.Map.Entry;
 import java.util.Objects;
 import java.util.stream.Collectors;
 
+/**
+ * Base for JDBC sharding tests.
+ */
 public abstract class AbstractShardingDriverTest extends AbstractDriverTest {
     
     private static ShardingSphereDataSource dataSource;
@@ -57,8 +60,7 @@ public abstract class AbstractShardingDriverTest extends AbstractDriverTest {
     }
     
     private static File getFile() {
-        return new File(Objects.requireNonNull(
-                Thread.currentThread().getContextClassLoader().getResource(CONFIG_FILE), String.format("File `%s` is not existed.", CONFIG_FILE)).getFile());
+        return new File(Objects.requireNonNull(Thread.currentThread().getContextClassLoader().getResource(CONFIG_FILE), String.format("File `%s` is not existed.", CONFIG_FILE)).getFile());
     }
     
     @BeforeEach

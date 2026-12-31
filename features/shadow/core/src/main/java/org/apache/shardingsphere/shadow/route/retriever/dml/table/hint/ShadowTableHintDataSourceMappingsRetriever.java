@@ -48,8 +48,8 @@ public final class ShadowTableHintDataSourceMappingsRetriever implements ShadowT
     
     @SuppressWarnings("unchecked")
     private boolean isMatchDefaultAlgorithm(final ShadowRule rule) {
-        return rule.getDefaultShadowAlgorithm()
-                .filter(optional -> HintShadowAlgorithmDeterminer.isShadow((HintShadowAlgorithm<Comparable<?>>) optional, new ShadowCondition(), rule, isShadow)).isPresent();
+        return rule.getDefaultShadowAlgorithm().filter(algorithm -> HintShadowAlgorithmDeterminer.isShadow((HintShadowAlgorithm<Comparable<?>>) algorithm, new ShadowCondition(), rule, isShadow))
+                .isPresent();
     }
     
     private Map<String, String> findShadowDataSourceMappingsBySQLHints(final ShadowRule rule, final Collection<String> shadowTables) {

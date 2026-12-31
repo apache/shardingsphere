@@ -48,8 +48,7 @@ public final class ShardingTableReferenceRuleAssert {
             assertNotNull(actual, assertContext.getText("Actual sharding reference table should exist."));
             assertThat(assertContext.getText(String.format("`%s`'s sharding table reference rule segment assertion error: ",
                     actual.getClass().getSimpleName())), actual.getReference(), is(expected.getTableGroups()));
-            assertThat(assertContext.getText(String.format("`%s`'s sharding table reference rule name assertion error: ",
-                    actual.getClass().getName())), actual.getName(), is(expected.getName()));
+            assertThat(assertContext.getText(String.format("`%s`'s sharding table reference rule name assertion error: ", actual.getClass().getName())), actual.getName(), is(expected.getName()));
         }
     }
 }

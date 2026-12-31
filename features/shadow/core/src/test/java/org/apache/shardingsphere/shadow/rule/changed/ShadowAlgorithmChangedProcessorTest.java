@@ -39,8 +39,8 @@ import static org.mockito.Mockito.when;
 class ShadowAlgorithmChangedProcessorTest {
     
     @SuppressWarnings("unchecked")
-    private final RuleItemConfigurationChangedProcessor<ShadowRuleConfiguration, AlgorithmConfiguration> processor = TypedSPILoader.getService(
-            RuleItemConfigurationChangedProcessor.class, new RuleChangedItemType("shadow", "shadow_algorithms"));
+    private final RuleItemConfigurationChangedProcessor<ShadowRuleConfiguration, AlgorithmConfiguration> processor = TypedSPILoader.getService(RuleItemConfigurationChangedProcessor.class,
+            new RuleChangedItemType("shadow", "shadow_algorithms"));
     
     @Test
     void assertFindRuleConfigurationWhenAbsent() {

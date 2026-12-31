@@ -37,8 +37,8 @@ import static org.mockito.Mockito.when;
 
 class BroadcastRuleChangedProcessorTest {
     
-    private final BroadcastRuleChangedProcessor processor = (BroadcastRuleChangedProcessor) TypedSPILoader.getService(
-            RuleItemConfigurationChangedProcessor.class, new RuleChangedItemType("broadcast", null));
+    private final BroadcastRuleChangedProcessor processor = (BroadcastRuleChangedProcessor) TypedSPILoader.getService(RuleItemConfigurationChangedProcessor.class,
+            new RuleChangedItemType("broadcast", null));
     
     @Test
     void assertSwapRuleItemConfiguration() {

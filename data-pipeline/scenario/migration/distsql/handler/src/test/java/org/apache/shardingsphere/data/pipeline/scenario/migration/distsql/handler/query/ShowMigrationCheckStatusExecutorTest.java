@@ -21,7 +21,9 @@ import org.apache.shardingsphere.data.pipeline.core.consistencycheck.pojo.Consis
 import org.apache.shardingsphere.data.pipeline.core.job.JobStatus;
 import org.apache.shardingsphere.data.pipeline.scenario.consistencycheck.api.ConsistencyCheckJobAPI;
 import org.apache.shardingsphere.data.pipeline.scenario.migration.distsql.statement.queryable.ShowMigrationCheckStatusStatement;
+import org.apache.shardingsphere.distsql.handler.executor.spi.query.DistSQLQueryExecutor;
 import org.apache.shardingsphere.infra.merge.result.impl.local.LocalDataQueryResultRow;
+import org.apache.shardingsphere.infra.spi.type.typed.TypedSPILoader;
 import org.apache.shardingsphere.mode.manager.ContextManager;
 import org.junit.jupiter.api.Test;
 import org.mockito.internal.configuration.plugins.Plugins;
@@ -37,7 +39,7 @@ import static org.mockito.Mockito.when;
 
 class ShowMigrationCheckStatusExecutorTest {
     
-    private final ShowMigrationCheckStatusExecutor executor = new ShowMigrationCheckStatusExecutor();
+    private final ShowMigrationCheckStatusExecutor executor = (ShowMigrationCheckStatusExecutor) TypedSPILoader.getService(DistSQLQueryExecutor.class, ShowMigrationCheckStatusStatement.class);
     
     @Test
     void assertGetColumnNames() {

@@ -51,8 +51,7 @@ class DropIndexPushDownMetaDataRefresherTest {
     
     private final DatabaseType databaseType = TypedSPILoader.getService(DatabaseType.class, "FIXTURE");
     
-    private final DropIndexPushDownMetaDataRefresher refresher =
-            (DropIndexPushDownMetaDataRefresher) TypedSPILoader.getService(PushDownMetaDataRefresher.class, DropIndexStatement.class);
+    private final DropIndexPushDownMetaDataRefresher refresher = (DropIndexPushDownMetaDataRefresher) TypedSPILoader.getService(PushDownMetaDataRefresher.class, DropIndexStatement.class);
     
     @Test
     void assertRefreshSkipWhenLogicTableNotFound() {
@@ -77,14 +76,14 @@ class DropIndexPushDownMetaDataRefresherTest {
                 .simpleTable(new SimpleTableSegment(new TableNameSegment(0, 0, new IdentifierValue("foo_tbl"))))
                 .indexes(Collections.singleton(new IndexSegment(0, 0, new IndexNameSegment(0, 0, new IdentifierValue("idx_foo")))))
                 .build();
-        assertThrows(TableNotFoundException.class, () -> refresher.refresh(new PushDownMetaDataManagerPersistServiceFixture(),
-                database, "logic_ds", "Foo_Schema", databaseType, sqlStatement, new ConfigurationProperties(new Properties())));
+        assertThrows(TableNotFoundException.class, () -> refresher.refresh(new PushDownMetaDataManagerPersistServiceFixture(), database, "logic_ds", "Foo_Schema", databaseType, sqlStatement,
+                new ConfigurationProperties(new Properties())));
     }
     
     @Test
     void assertRefreshWithoutSimpleTableResolvesByMetaData() {
-        ShardingSphereTable table = new ShardingSphereTable(
-                "Foo_Tbl", Collections.emptyList(), Collections.singleton(new ShardingSphereIndex("Idx_Foo", Collections.emptyList(), false)), Collections.emptyList());
+        ShardingSphereTable table = new ShardingSphereTable("Foo_Tbl", Collections.emptyList(), Collections.singleton(new ShardingSphereIndex("Idx_Foo", Collections.emptyList(), false)),
+                Collections.emptyList());
         ShardingSphereSchema schema = new ShardingSphereSchema("Foo_Schema", databaseType, Collections.singleton(table), Collections.emptyList());
         ShardingSphereDatabase database = createDatabase(Collections.singleton(schema));
         DropIndexStatement sqlStatement = DropIndexStatement.builder()

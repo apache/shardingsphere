@@ -113,7 +113,7 @@ public final class E2EContainers implements Startable {
                     try {
                         return !each.isHealthy();
                         // CHECKSTYLE:OFF
-                    } catch (final RuntimeException ex) {
+                    } catch (final RuntimeException ignored) {
                         // CHECKSTYLE:ON
                         return false;
                     }
