@@ -147,7 +147,10 @@ class FirebirdPrepareStatementCommandExecutorTest {
         ShardingSphereTable table = new ShardingSphereTable("foo_tbl", Arrays.asList(column, blobColumn), Collections.emptyList(), Collections.emptyList());
         ShardingSphereColumn upperCaseColumn = new ShardingSphereColumn("ID", Types.INTEGER, false, false, true, true, false, true);
         ShardingSphereTable upperCaseTable = new ShardingSphereTable("bar_tbl", Collections.singletonList(upperCaseColumn), Collections.emptyList(), Collections.emptyList());
-        ShardingSphereSchema schema = new ShardingSphereSchema("foo_db", databaseType, Arrays.asList(table, upperCaseTable), Collections.emptyList());
+        ShardingSphereColumn bigintColumn = new ShardingSphereColumn("ID", Types.BIGINT, false, false, true, true, false, true);
+        ShardingSphereColumn nameColumn = new ShardingSphereColumn("NAME", Types.VARCHAR, false, false, true, true, false, true);
+        ShardingSphereTable bigintTable = new ShardingSphereTable("baz_tbl", Arrays.asList(bigintColumn, nameColumn), Collections.emptyList(), Collections.emptyList());
+        ShardingSphereSchema schema = new ShardingSphereSchema("foo_db", databaseType, Arrays.asList(table, upperCaseTable, bigintTable), Collections.emptyList());
         ShardingSphereDatabase database = spy(new ShardingSphereDatabase("foo_db", databaseType, new ResourceMetaData(Collections.emptyMap()), new RuleMetaData(Collections.emptyList()),
                 Collections.singleton(schema), new ConfigurationProperties(new Properties())));
         doReturn(Optional.of(schema)).when(database).findDefaultSchema();
@@ -163,6 +166,7 @@ class FirebirdPrepareStatementCommandExecutorTest {
         FirebirdBlobInfoRegistry.refreshTable("foo_db", "foo_tbl", Collections.emptyMap());
         FirebirdBlobInfoRegistry.refreshTable("foo_db", "foo_tbl_0", Collections.emptyMap());
         FirebirdNonFixedLengthColumnSizeRegistry.refreshTable("foo_db", "octets_tbl", Collections.emptyMap());
+        FirebirdNonFixedLengthColumnSizeRegistry.refreshTable("foo_db", "baz_tbl", Collections.emptyMap());
     }
     
     @Test
@@ -626,6 +630,62 @@ class FirebirdPrepareStatementCommandExecutorTest {
         assertThat(actualReturnPacket.getDescribeSelect().size(), is(2));
         assertColumnTypeAndAlias(actualReturnPacket.getDescribeSelect().get(0), FirebirdBinaryColumnType.INT64, "n");
         assertColumnTypeAndAlias(actualReturnPacket.getDescribeSelect().get(1), FirebirdBinaryColumnType.LONG, "n");
+    }
+    
+    @ParameterizedTest(name = "{0}")
+    @MethodSource("assertDescribeMergedColumnTypeArguments")
+    void assertDescribeMergedColumnType(final String name, final String sql, final FirebirdBinaryColumnType expectedType, final String expectedAlias) throws Exception {
+        when(packet.getSQL()).thenReturn(sql);
+        mockDescribeTypeAndAliasRequest();
+        assertColumnTypeAndAlias(executeAndGetReturnPacket().getDescribeSelect().get(0), expectedType, expectedAlias);
+    }
+    
+    private static Stream<Arguments> assertDescribeMergedColumnTypeArguments() {
+        return Stream.of(
+                Arguments.of("wildcard_with_physical_right_source", "WITH foo_cte (id) AS (SELECT 1 FROM foo_tbl) SELECT * FROM foo_cte JOIN baz_tbl USING (id)", FirebirdBinaryColumnType.INT64, "ID"),
+                Arguments.of("wildcard_with_physical_left_source", "WITH foo_cte (id) AS (SELECT 1 FROM foo_tbl) SELECT * FROM baz_tbl RIGHT JOIN foo_cte USING (id)",
+                        FirebirdBinaryColumnType.INT64, "ID"),
+                Arguments.of("wildcard_with_physical_natural_join", "WITH foo_cte (id) AS (SELECT 1 FROM foo_tbl) SELECT * FROM foo_cte NATURAL JOIN baz_tbl", FirebirdBinaryColumnType.INT64, "ID"),
+                Arguments.of("wildcard_with_chained_physical_source", "WITH foo_cte (id) AS (SELECT 1 FROM foo_tbl) SELECT * FROM foo_cte JOIN bar_tbl USING (id) JOIN baz_tbl USING (id)",
+                        FirebirdBinaryColumnType.INT64, "ID"),
+                Arguments.of("column_with_physical_right_source", "WITH foo_cte (id) AS (SELECT 1 FROM foo_tbl) SELECT id FROM foo_cte JOIN baz_tbl USING (id)", FirebirdBinaryColumnType.INT64, "ID"),
+                Arguments.of("column_with_physical_left_source", "WITH foo_cte (id) AS (SELECT 2147483648 FROM foo_tbl) SELECT id FROM bar_tbl JOIN foo_cte USING (id)",
+                        FirebirdBinaryColumnType.INT64, "id"),
+                Arguments.of("wildcard_with_chained_using_join", "WITH a (n) AS (SELECT 1 FROM foo_tbl), b (n) AS (SELECT 2147483648 FROM foo_tbl), c (n) AS (SELECT 2 FROM foo_tbl)"
+                        + " SELECT * FROM a JOIN b USING (n) JOIN c USING (n)", FirebirdBinaryColumnType.INT64, "n"),
+                Arguments.of("wildcard_with_chained_natural_join", "WITH a (n) AS (SELECT 1 FROM foo_tbl), b (n) AS (SELECT 2147483648 FROM foo_tbl), c (n) AS (SELECT 2 FROM foo_tbl)"
+                        + " SELECT * FROM a NATURAL JOIN b NATURAL JOIN c", FirebirdBinaryColumnType.INT64, "n"),
+                Arguments.of("common_table_expression_with_union", "WITH a (n) AS (SELECT 1 FROM foo_tbl UNION ALL SELECT 2147483648 FROM foo_tbl) SELECT n FROM a",
+                        FirebirdBinaryColumnType.INT64, "n"),
+                Arguments.of("common_table_expression_with_three_unions", "WITH a (n) AS (SELECT 1 FROM foo_tbl UNION ALL SELECT 2 FROM foo_tbl UNION ALL SELECT 2147483648 FROM foo_tbl)"
+                        + " SELECT * FROM a", FirebirdBinaryColumnType.INT64, "n"),
+                Arguments.of("derived_table_with_union", "SELECT d.n FROM (SELECT 1 AS n FROM foo_tbl UNION ALL SELECT 2147483648 FROM foo_tbl) d", FirebirdBinaryColumnType.INT64, "n"),
+                Arguments.of("recursive_common_table_expression", "WITH RECURSIVE a (n) AS (SELECT 1 FROM foo_tbl UNION ALL SELECT 2147483648 FROM a WHERE n < 3) SELECT n FROM a",
+                        FirebirdBinaryColumnType.LONG, "n"),
+                Arguments.of("recursive_with_clause_without_self_reference", "WITH RECURSIVE a (n) AS (SELECT 1 FROM foo_tbl UNION ALL SELECT 2147483648 FROM foo_tbl) SELECT n FROM a",
+                        FirebirdBinaryColumnType.INT64, "n"));
+    }
+    
+    @ParameterizedTest(name = "{0}")
+    @MethodSource("assertDescribeMergedColumnLengthArguments")
+    void assertDescribeMergedColumnLength(final String name, final String sql, final int expectedLength) throws Exception {
+        FirebirdNonFixedLengthColumnSizeRegistry.refreshTable("foo_db", "baz_tbl", Collections.singletonMap("NAME", 20));
+        when(packet.getSQL()).thenReturn(sql);
+        when(packet.nextItem()).thenReturn(true, true, true, true, true, true, false);
+        when(packet.getCurrentItem()).thenReturn(FirebirdSQLInfoPacketType.STMT_TYPE, FirebirdSQLInfoPacketType.SELECT, FirebirdSQLInfoPacketType.TYPE, FirebirdSQLInfoPacketType.TYPE,
+                FirebirdSQLInfoPacketType.LENGTH, FirebirdSQLInfoPacketType.LENGTH, FirebirdSQLInfoPacketType.DESCRIBE_END, FirebirdSQLInfoPacketType.DESCRIBE_END);
+        FirebirdPacketPayload payload = mock(FirebirdPacketPayload.class);
+        executeAndGetReturnPacket().getDescribeSelect().get(0).write(payload);
+        verify(payload).writeInt4LE(FirebirdBinaryColumnType.VARYING.getValue() + 1);
+        verify(payload).writeInt4LE(expectedLength);
+    }
+    
+    private static Stream<Arguments> assertDescribeMergedColumnLengthArguments() {
+        return Stream.of(
+                Arguments.of("full_join", "WITH a (n) AS (SELECT 'x' FROM foo_tbl), b (n) AS (SELECT 'long' FROM foo_tbl) SELECT * FROM a FULL JOIN b USING (n)", 4),
+                Arguments.of("union", "WITH a (n) AS (SELECT 'long' FROM foo_tbl UNION ALL SELECT 'x' FROM foo_tbl) SELECT n FROM a", 4),
+                Arguments.of("literal_with_physical_column", "WITH a (name) AS (SELECT 'x' FROM foo_tbl) SELECT * FROM a JOIN baz_tbl USING (name)", 20),
+                Arguments.of("physical_column_with_literal", "WITH a (n) AS (SELECT name FROM baz_tbl UNION ALL SELECT 'x' FROM foo_tbl) SELECT n FROM a", 20));
     }
     
     @Test

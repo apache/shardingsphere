@@ -107,10 +107,10 @@ import org.jspecify.annotations.Nullable;
 import java.sql.SQLException;
 import java.sql.Types;
 import java.util.ArrayList;
-import java.util.Arrays;
 import java.util.Collection;
 import java.util.Collections;
 import java.util.Comparator;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.IdentityHashMap;
 import java.util.Iterator;
@@ -145,7 +145,7 @@ public final class FirebirdPrepareStatementCommandExecutor implements CommandExe
     
     private final Map<SelectStatement, Collection<TableSegment>> tableSources = new IdentityHashMap<>();
     
-    private final Map<SelectStatement, Collection<ProjectionSegment>> expandedProjectionSegments = new IdentityHashMap<>();
+    private final Map<SelectStatement, List<ProjectionSegment>> expandedProjectionSegments = new IdentityHashMap<>();
     
     private final Map<SelectStatement, Collection<ColumnSegmentBoundInfo>> shorthandColumnBoundInfos = new IdentityHashMap<>();
     
@@ -158,6 +158,12 @@ public final class FirebirdPrepareStatementCommandExecutor implements CommandExe
     private final Map<ProjectionSegment, Collection<ProjectionSegment>> mergedJoinColumnSegments = new IdentityHashMap<>();
     
     private final Map<Projection, Collection<ProjectionSegment>> mergedJoinColumnProjections = new IdentityHashMap<>();
+    
+    private final Map<SelectStatement, Map<String, Collection<ProjectionSegment>>> mergedJoinColumnScopes = new IdentityHashMap<>();
+    
+    private final Map<Projection, Integer> mergedColumnLengths = new IdentityHashMap<>();
+    
+    private final Collection<CommonTableExpressionSegment> recursiveCommonTableExpressions = Collections.newSetFromMap(new IdentityHashMap<>());
     
     @Override
     public Collection<DatabasePacket> execute() throws SQLException {
@@ -287,7 +293,8 @@ public final class FirebirdPrepareStatementCommandExecutor implements CommandExe
             if (projection instanceof ColumnProjection) {
                 ShardingSphereTable table = getTable(getTableName(sqlStatementContext, (ColumnProjection) projection), database, schema);
                 ShardingSphereColumn column = table.getColumn(((ColumnProjection) projection).getOriginalColumn().getValue());
-                processColumn(describeColumns, requestedItems, table, column, ((ColumnProjection) projection).getOwner().orElse(null), columnAlias, ++columnCount);
+                processColumn(describeColumns, requestedItems, table, column, ((ColumnProjection) projection).getOwner().orElse(null), columnAlias, mergedColumnLengths.get(projection),
+                        ++columnCount);
             } else if (projection instanceof ExpressionProjection) {
                 processExpressionProjection((ExpressionProjection) projection, columnAlias, describeColumns, requestedItems, ++columnCount);
             } else if (projection instanceof AggregationProjection) {
@@ -400,6 +407,9 @@ public final class FirebirdPrepareStatementCommandExecutor implements CommandExe
             return outerCommonTableExpressions;
         }
         Collection<CommonTableExpressionSegment> localCommonTableExpressions = select.getWith().get().getCommonTableExpressions();
+        if (select.getWith().get().isRecursive()) {
+            recursiveCommonTableExpressions.addAll(localCommonTableExpressions);
+        }
         List<CommonTableExpressionSegment> result = new ArrayList<>(outerCommonTableExpressions.size() + localCommonTableExpressions.size());
         result.addAll(outerCommonTableExpressions);
         result.addAll(localCommonTableExpressions);
@@ -549,8 +559,8 @@ public final class FirebirdPrepareStatementCommandExecutor implements CommandExe
     
     private Collection<ProjectionSegment> getJoinTableColumnSegments(final List<CommonTableExpressionSegment> commonTableExpressions, final SelectStatement select,
                                                                      final JoinTableSegment joinTable, final Collection<ProjectionSegment> actualColumns) {
-        Collection<ProjectionSegment> leftColumns = getTableSourceColumnSegments(commonTableExpressions, select, joinTable.getLeft(), actualColumns);
-        Collection<ProjectionSegment> rightColumns = getTableSourceColumnSegments(commonTableExpressions, select, joinTable.getRight(), actualColumns);
+        Collection<ProjectionSegment> leftColumns = getTableSourceColumnSegments(commonTableExpressions, select, joinTable.getLeft(), getActualColumns(joinTable.getLeft(), actualColumns));
+        Collection<ProjectionSegment> rightColumns = getTableSourceColumnSegments(commonTableExpressions, select, joinTable.getRight(), getActualColumns(joinTable.getRight(), actualColumns));
         Collection<String> usingColumnKeys = joinTable.isNatural() ? getNaturalJoinColumnKeys(joinTable, leftColumns, rightColumns) : getUsingColumnKeys(joinTable.getUsing());
         Collection<ProjectionSegment> result = new LinkedList<>();
         if (usingColumnKeys.isEmpty()) {
@@ -560,16 +570,21 @@ public final class FirebirdPrepareStatementCommandExecutor implements CommandExe
         }
         boolean rightJoin = JoinType.RIGHT.name().equalsIgnoreCase(joinTable.getJoinType());
         for (String each : usingColumnKeys) {
-            Optional<ProjectionSegment> usingColumn = findColumnSegment(rightJoin ? rightColumns : leftColumns, each);
-            Optional<ProjectionSegment> otherUsingColumn = findColumnSegment(rightJoin ? leftColumns : rightColumns, each);
-            if (usingColumn.isPresent() && otherUsingColumn.isPresent()) {
-                mergedJoinColumnSegments.put(usingColumn.get(), Arrays.asList(usingColumn.get(), otherUsingColumn.get()));
+            Optional<ProjectionSegment> leftColumn = findJoinColumnSegment(commonTableExpressions, joinTable.getLeft(), leftColumns, each);
+            Optional<ProjectionSegment> rightColumn = findJoinColumnSegment(commonTableExpressions, joinTable.getRight(), rightColumns, each);
+            if (leftColumn.isPresent() && rightColumn.isPresent()) {
+                result.add(rightJoin ? createMergedJoinColumnSegment(rightColumn.get(), leftColumn.get()) : createMergedJoinColumnSegment(leftColumn.get(), rightColumn.get()));
+            } else {
+                (leftColumn.isPresent() ? leftColumn : rightColumn).ifPresent(result::add);
             }
-            (usingColumn.isPresent() ? usingColumn : otherUsingColumn).ifPresent(result::add);
         }
         addRemainingColumnSegments(leftColumns, usingColumnKeys, result);
         addRemainingColumnSegments(rightColumns, usingColumnKeys, result);
         return result;
+    }
+    
+    private Collection<ProjectionSegment> getActualColumns(final TableSegment tableSource, final Collection<ProjectionSegment> actualColumns) {
+        return tableSource instanceof JoinTableSegment ? ((JoinTableSegment) tableSource).getDerivedJoinTableProjectionSegments() : actualColumns;
     }
     
     private Collection<String> getNaturalJoinColumnKeys(final JoinTableSegment joinTable, final Collection<ProjectionSegment> leftColumns, final Collection<ProjectionSegment> rightColumns) {
@@ -599,13 +614,31 @@ public final class FirebirdPrepareStatementCommandExecutor implements CommandExe
         return result;
     }
     
-    private Optional<ProjectionSegment> findColumnSegment(final Collection<ProjectionSegment> columns, final String columnKey) {
+    private Optional<ProjectionSegment> findJoinColumnSegment(final List<CommonTableExpressionSegment> commonTableExpressions, final TableSegment tableSource,
+                                                              final Collection<ProjectionSegment> columns, final String columnKey) {
         for (ProjectionSegment each : columns) {
             if (columnKey.equals(getColumnLabelKey(each))) {
                 return Optional.of(each);
             }
         }
-        return Optional.empty();
+        return tableSource instanceof SimpleTableSegment && !containsDerivedTableSource(commonTableExpressions, tableSource)
+                ? Optional.of(createPhysicalColumnSegment((SimpleTableSegment) tableSource, new IdentifierValue(columnKey)))
+                : Optional.empty();
+    }
+    
+    private ProjectionSegment createPhysicalColumnSegment(final SimpleTableSegment table, final IdentifierValue columnName) {
+        ColumnSegment result = new ColumnSegment(0, 0, columnName);
+        result.setOwner(new OwnerSegment(0, 0, getTableAliasOrName(table)));
+        result.setColumnBoundInfo(new ColumnSegmentBoundInfo(new TableSegmentBoundInfo(null, null), table.getTableName().getIdentifier(), columnName, TableSourceType.PHYSICAL_TABLE));
+        return new ColumnProjectionSegment(result);
+    }
+    
+    private ProjectionSegment createMergedJoinColumnSegment(final ProjectionSegment usingColumn, final ProjectionSegment otherUsingColumn) {
+        Collection<ProjectionSegment> joinColumns = new LinkedList<>(mergedJoinColumnSegments.getOrDefault(usingColumn, Collections.singletonList(usingColumn)));
+        joinColumns.addAll(mergedJoinColumnSegments.getOrDefault(otherUsingColumn, Collections.singletonList(otherUsingColumn)));
+        ProjectionSegment result = usingColumn instanceof ColumnProjectionSegment ? new ColumnProjectionSegment(((ColumnProjectionSegment) usingColumn).getColumn()) : usingColumn;
+        mergedJoinColumnSegments.put(result, joinColumns);
+        return result;
     }
     
     private String getColumnLabelKey(final ProjectionSegment projection) {
@@ -624,11 +657,11 @@ public final class FirebirdPrepareStatementCommandExecutor implements CommandExe
     }
     
     private SelectStatement getAnchorSelect(final SelectStatement select) {
-        return select.getCombine().map(optional -> optional.getLeft().getSelect()).orElse(select);
+        return select.getCombine().map(optional -> getAnchorSelect(optional.getLeft().getSelect())).orElse(select);
     }
     
-    private Collection<ProjectionSegment> getExpandedProjectionSegments(final List<CommonTableExpressionSegment> commonTableExpressions, final SelectStatement select) {
-        Collection<ProjectionSegment> result = expandedProjectionSegments.get(select);
+    private List<ProjectionSegment> getExpandedProjectionSegments(final List<CommonTableExpressionSegment> commonTableExpressions, final SelectStatement select) {
+        List<ProjectionSegment> result = expandedProjectionSegments.get(select);
         if (null == result) {
             result = expandProjectionSegments(commonTableExpressions, select);
             expandedProjectionSegments.put(select, result);
@@ -636,8 +669,8 @@ public final class FirebirdPrepareStatementCommandExecutor implements CommandExe
         return result;
     }
     
-    private Collection<ProjectionSegment> expandProjectionSegments(final List<CommonTableExpressionSegment> commonTableExpressions, final SelectStatement select) {
-        Collection<ProjectionSegment> result = new LinkedList<>();
+    private List<ProjectionSegment> expandProjectionSegments(final List<CommonTableExpressionSegment> commonTableExpressions, final SelectStatement select) {
+        List<ProjectionSegment> result = new ArrayList<>(select.getProjections().getProjections().size());
         for (ProjectionSegment each : select.getProjections().getProjections()) {
             if (each instanceof ShorthandProjectionSegment) {
                 ShorthandProjectionSegment shorthandProjection = (ShorthandProjectionSegment) each;
@@ -694,17 +727,41 @@ public final class FirebirdPrepareStatementCommandExecutor implements CommandExe
         }
         SelectStatement selectStatement = (SelectStatement) sqlStatementContext.getSqlStatement();
         List<CommonTableExpressionSegment> commonTableExpressions = getCommonTableExpressions(Collections.emptyList(), selectStatement);
-        Collection<ProjectionSegment> joinColumns = mergedJoinColumnProjections.get(projection);
-        if (null != joinColumns) {
+        ColumnProjection columnProjection = (ColumnProjection) projection;
+        Collection<ProjectionSegment> joinColumns = mergedJoinColumnProjections.containsKey(projection)
+                ? mergedJoinColumnProjections.get(projection)
+                : findMergedJoinColumns(commonTableExpressions, selectStatement, columnProjection.getOwner().orElse(null), columnProjection.getName());
+        if (!joinColumns.isEmpty()) {
             return findCommonTypeProjection(sqlStatementContext, getJoinColumnOriginProjectionSegments(commonTableExpressions, selectStatement, joinColumns), database, schema);
         }
-        ColumnProjection columnProjection = (ColumnProjection) projection;
         if (!isDerivedColumn(columnProjection.getColumnBoundInfo())) {
             return Optional.empty();
         }
         Collection<ProjectionSegment> result = findOriginProjectionSegments(commonTableExpressions, selectStatement, columnProjection.getOwner().orElse(null), columnProjection.getName(),
                 columnProjection.getColumnBoundInfo(), true);
         return findCommonTypeProjection(sqlStatementContext, result, database, schema);
+    }
+    
+    private Collection<ProjectionSegment> findMergedJoinColumns(final List<CommonTableExpressionSegment> commonTableExpressions, final SelectStatement select, @Nullable final IdentifierValue owner,
+                                                                final IdentifierValue columnName) {
+        if (null != owner) {
+            return Collections.emptyList();
+        }
+        return mergedJoinColumnScopes.computeIfAbsent(select, key -> getMergedJoinColumns(commonTableExpressions, key)).getOrDefault(getIdentifierKey(columnName), Collections.emptyList());
+    }
+    
+    private Map<String, Collection<ProjectionSegment>> getMergedJoinColumns(final List<CommonTableExpressionSegment> commonTableExpressions, final SelectStatement select) {
+        Optional<TableSegment> joinTable = select.getFrom().filter(optional -> optional instanceof JoinTableSegment && isExpandableBySource(optional));
+        if (!joinTable.isPresent() || !containsDerivedTableSource(commonTableExpressions, joinTable.get())) {
+            return Collections.emptyMap();
+        }
+        Map<String, Collection<ProjectionSegment>> result = new HashMap<>();
+        for (ProjectionSegment each : getTableSourceColumnSegments(commonTableExpressions, select, joinTable.get(), ((JoinTableSegment) joinTable.get()).getDerivedJoinTableProjectionSegments())) {
+            if (mergedJoinColumnSegments.containsKey(each)) {
+                result.put(getColumnLabelKey(each), mergedJoinColumnSegments.get(each));
+            }
+        }
+        return result;
     }
     
     private Collection<ProjectionSegment> getJoinColumnOriginProjectionSegments(final List<CommonTableExpressionSegment> commonTableExpressions, final SelectStatement select,
@@ -728,13 +785,21 @@ public final class FirebirdPrepareStatementCommandExecutor implements CommandExe
             return result;
         }
         int resultDataType = getDataType(sqlStatementContext, result.get(), database, schema);
+        int resultLength = getColumnLength(sqlStatementContext, result.get(), database, schema);
         while (iterator.hasNext()) {
             Optional<Projection> projection = projectionEngine.createProjection(iterator.next());
-            int dataType = projection.isPresent() ? getDataType(sqlStatementContext, projection.get(), database, schema) : Types.NULL;
+            if (!projection.isPresent()) {
+                continue;
+            }
+            int dataType = getDataType(sqlStatementContext, projection.get(), database, schema);
+            resultLength = Math.max(resultLength, getColumnLength(sqlStatementContext, projection.get(), database, schema));
             if (isBroaderDataType(dataType, resultDataType)) {
                 result = projection;
                 resultDataType = dataType;
             }
+        }
+        if (resultLength > 0) {
+            mergedColumnLengths.put(result.get(), resultLength);
         }
         return result;
     }
@@ -765,9 +830,25 @@ public final class FirebirdPrepareStatementCommandExecutor implements CommandExe
         return expr instanceof LiteralExpressionSegment ? getLiteralType(((LiteralExpressionSegment) expr).getLiterals()) : Types.NULL;
     }
     
+    private int getColumnLength(final SQLStatementContext sqlStatementContext, final Projection projection, final Supplier<ShardingSphereDatabase> database,
+                                final Supplier<Optional<ShardingSphereSchema>> schema) {
+        if (projection instanceof ColumnProjection) {
+            ShardingSphereTable table = getTable(getTableName(sqlStatementContext, (ColumnProjection) projection), database, schema);
+            Integer result = resolveColumnLength(table, table.getColumn(((ColumnProjection) projection).getOriginalColumn().getValue()));
+            return null == result ? 0 : result;
+        }
+        ExpressionSegment expr = projection instanceof ExpressionProjection ? ((ExpressionProjection) projection).getExpressionSegment().getExpr() : null;
+        return expr instanceof LiteralExpressionSegment && ((LiteralExpressionSegment) expr).getLiterals() instanceof String
+                ? getStringLiteralLength((String) ((LiteralExpressionSegment) expr).getLiterals())
+                : 0;
+    }
+    
     private boolean isBroaderDataType(final int dataType, final int currentDataType) {
         if (Types.NULL == currentDataType) {
             return Types.NULL != dataType;
+        }
+        if (Types.CHAR == currentDataType || Types.BINARY == currentDataType) {
+            return Types.VARCHAR == dataType || Types.VARBINARY == dataType;
         }
         int currentPrecedence = getNumericTypePrecedence(currentDataType);
         return currentPrecedence > 0 && getNumericTypePrecedence(dataType) > currentPrecedence;
@@ -852,8 +933,8 @@ public final class FirebirdPrepareStatementCommandExecutor implements CommandExe
         if (tableSource instanceof SubqueryTableSegment) {
             SubqueryTableSegment subqueryTable = (SubqueryTableSegment) tableSource;
             SelectStatement subquerySelect = subqueryTable.getSubquery().getSelect();
-            return findDerivedColumnProjectionSegments(getCommonTableExpressions(commonTableExpressions, subquerySelect), subquerySelect, subqueryTable.getColumns(), columnName, exactMatch,
-                    traceOrigin);
+            return findDerivedColumnProjectionSegments(getCommonTableExpressions(commonTableExpressions, subquerySelect), subquerySelect, getOperandSelects(subquerySelect), subqueryTable.getColumns(),
+                    columnName, exactMatch, traceOrigin);
         }
         int commonTableExpressionIndex = findCommonTableExpressionIndex(commonTableExpressions, tableSource);
         if (commonTableExpressionIndex < 0) {
@@ -862,18 +943,71 @@ public final class FirebirdPrepareStatementCommandExecutor implements CommandExe
         CommonTableExpressionSegment commonTableExpression = commonTableExpressions.get(commonTableExpressionIndex);
         SelectStatement commonTableExpressionSelect = commonTableExpression.getSubquery().getSelect();
         List<CommonTableExpressionSegment> scopedCommonTableExpressions = getCommonTableExpressions(commonTableExpressions.subList(0, commonTableExpressionIndex), commonTableExpressionSelect);
-        return findDerivedColumnProjectionSegments(scopedCommonTableExpressions, commonTableExpressionSelect, commonTableExpression.getColumns(), columnName, exactMatch, traceOrigin);
+        return findDerivedColumnProjectionSegments(scopedCommonTableExpressions, commonTableExpressionSelect, getTypedOperandSelects(commonTableExpression), commonTableExpression.getColumns(),
+                columnName, exactMatch, traceOrigin);
+    }
+    
+    private Collection<SelectStatement> getOperandSelects(final SelectStatement select) {
+        Collection<SelectStatement> result = new LinkedList<>();
+        addOperandSelects(select, result);
+        return result;
+    }
+    
+    private void addOperandSelects(final SelectStatement select, final Collection<SelectStatement> operandSelects) {
+        if (select.getCombine().isPresent()) {
+            addOperandSelects(select.getCombine().get().getLeft().getSelect(), operandSelects);
+            addOperandSelects(select.getCombine().get().getRight().getSelect(), operandSelects);
+        } else {
+            operandSelects.add(select);
+        }
+    }
+    
+    private Collection<SelectStatement> getTypedOperandSelects(final CommonTableExpressionSegment commonTableExpression) {
+        Collection<SelectStatement> result = getOperandSelects(commonTableExpression.getSubquery().getSelect());
+        if (recursiveCommonTableExpressions.contains(commonTableExpression)) {
+            result.removeIf(each -> isRecursiveMember(commonTableExpression, each));
+        }
+        return result;
+    }
+    
+    private boolean isRecursiveMember(final CommonTableExpressionSegment commonTableExpression, final SelectStatement select) {
+        for (TableSegment each : getTableSources(select)) {
+            if (findCommonTableExpressionIndex(Collections.singletonList(commonTableExpression), each) >= 0) {
+                return true;
+            }
+        }
+        return false;
     }
     
     private Collection<ProjectionSegment> findDerivedColumnProjectionSegments(final List<CommonTableExpressionSegment> commonTableExpressions, final SelectStatement derivedSelect,
-                                                                              final Collection<ColumnSegment> declaredColumns, final IdentifierValue columnName, final boolean exactMatch,
-                                                                              final boolean traceOrigin) {
+                                                                              final Collection<SelectStatement> operandSelects, final Collection<ColumnSegment> declaredColumns,
+                                                                              final IdentifierValue columnName, final boolean exactMatch, final boolean traceOrigin) {
         SelectStatement select = getAnchorSelect(derivedSelect);
-        Optional<ProjectionSegment> result = findProjectionSegment(commonTableExpressions, select, declaredColumns, columnName, exactMatch);
-        if (!result.isPresent()) {
+        Optional<ProjectionSegment> projection = findProjectionSegment(commonTableExpressions, select, declaredColumns, columnName, exactMatch);
+        if (!projection.isPresent()) {
             return Collections.emptyList();
         }
-        return traceOrigin ? getOriginProjectionSegments(commonTableExpressions, select, result.get()) : Collections.singletonList(result.get());
+        if (!traceOrigin) {
+            return Collections.singletonList(projection.get());
+        }
+        int projectionIndex = getProjectionIndex(getExpandedProjectionSegments(commonTableExpressions, select), projection.get());
+        Collection<ProjectionSegment> result = new LinkedList<>();
+        for (SelectStatement each : operandSelects) {
+            List<CommonTableExpressionSegment> operandCommonTableExpressions = getCommonTableExpressions(commonTableExpressions, each);
+            List<ProjectionSegment> operandProjections = getExpandedProjectionSegments(operandCommonTableExpressions, each);
+            if (projectionIndex < operandProjections.size()) {
+                result.addAll(getOriginProjectionSegments(operandCommonTableExpressions, each, operandProjections.get(projectionIndex)));
+            }
+        }
+        return result;
+    }
+    
+    private int getProjectionIndex(final List<ProjectionSegment> projections, final ProjectionSegment projection) {
+        int result = 0;
+        while (projection != projections.get(result)) {
+            result++;
+        }
+        return result;
     }
     
     private Optional<ProjectionSegment> findProjectionSegment(final List<CommonTableExpressionSegment> commonTableExpressions, final SelectStatement select,
@@ -913,7 +1047,13 @@ public final class FirebirdPrepareStatementCommandExecutor implements CommandExe
     private Collection<ProjectionSegment> getOriginProjectionSegments(final List<CommonTableExpressionSegment> commonTableExpressions, final SelectStatement select,
                                                                       final ProjectionSegment projection) {
         Collection<ProjectionSegment> joinColumns = mergedJoinColumnSegments.get(projection);
-        return null == joinColumns ? traceOriginProjectionSegments(commonTableExpressions, select, projection) : getJoinColumnOriginProjectionSegments(commonTableExpressions, select, joinColumns);
+        if (null == joinColumns && projection instanceof ColumnProjectionSegment) {
+            ColumnSegment column = ((ColumnProjectionSegment) projection).getColumn();
+            joinColumns = findMergedJoinColumns(commonTableExpressions, select, column.getOwner().map(OwnerSegment::getIdentifier).orElse(null), column.getIdentifier());
+        }
+        return null == joinColumns || joinColumns.isEmpty()
+                ? traceOriginProjectionSegments(commonTableExpressions, select, projection)
+                : getJoinColumnOriginProjectionSegments(commonTableExpressions, select, joinColumns);
     }
     
     private Collection<ProjectionSegment> traceOriginProjectionSegments(final List<CommonTableExpressionSegment> commonTableExpressions, final SelectStatement select,
@@ -1109,7 +1249,7 @@ public final class FirebirdPrepareStatementCommandExecutor implements CommandExe
             processCustomColumn(null, operationName, columnAlias, operationType, describeColumns, requestedItems, columnCount);
         } else if (exprSegment instanceof LiteralExpressionSegment) {
             Object value = ((LiteralExpressionSegment) exprSegment).getLiterals();
-            processLiteralColumn(value, columnAlias, getLiteralType(value), describeColumns, requestedItems, columnCount);
+            processLiteralColumn(value, columnAlias, getLiteralType(value), mergedColumnLengths.get(expr), describeColumns, requestedItems, columnCount);
         }
     }
     
@@ -1155,12 +1295,12 @@ public final class FirebirdPrepareStatementCommandExecutor implements CommandExe
     }
     
     @HighFrequencyInvocation
-    private void processLiteralColumn(@Nullable final Object value, @Nullable final IdentifierValue columnAlias, final int dataType, final Collection<FirebirdReturnColumnPacket> describeColumns,
-                                      final Collection<FirebirdSQLInfoPacketType> requestedItems, final int columnCount) {
+    private void processLiteralColumn(@Nullable final Object value, @Nullable final IdentifierValue columnAlias, final int dataType, @Nullable final Integer mergedColumnLength,
+                                      final Collection<FirebirdReturnColumnPacket> describeColumns, final Collection<FirebirdSQLInfoPacketType> requestedItems, final int columnCount) {
         ShardingSphereColumn column = new ShardingSphereColumn("CONSTANT", dataType, false, false, true, true, false, false);
         String columnAliasString = null == columnAlias ? column.getName() : columnAlias.getValue();
         String owner = connectionSession.getConnectionContext().getGrantee().getUsername();
-        Integer columnLength = value instanceof String ? getStringLiteralLength((String) value) : null;
+        Integer columnLength = value instanceof String && null == mergedColumnLength ? Integer.valueOf(getStringLiteralLength((String) value)) : mergedColumnLength;
         describeColumns.add(new FirebirdReturnColumnPacket(requestedItems, columnCount, LITERAL_TABLE, column, null, columnAliasString, owner, columnLength, false, null));
     }
     
@@ -1178,12 +1318,17 @@ public final class FirebirdPrepareStatementCommandExecutor implements CommandExe
     
     private void processColumn(final Collection<FirebirdReturnColumnPacket> describeColumns, final Collection<FirebirdSQLInfoPacketType> requestedItems, final ShardingSphereTable table,
                                final ShardingSphereColumn column, final IdentifierValue tableAlias, final IdentifierValue columnAlias, final int idx) {
+        processColumn(describeColumns, requestedItems, table, column, tableAlias, columnAlias, null, idx);
+    }
+    
+    private void processColumn(final Collection<FirebirdReturnColumnPacket> describeColumns, final Collection<FirebirdSQLInfoPacketType> requestedItems, final ShardingSphereTable table,
+                               final ShardingSphereColumn column, final IdentifierValue tableAlias, final IdentifierValue columnAlias, @Nullable final Integer mergedColumnLength, final int idx) {
         String tableAliasString = null == tableAlias ? table.getName() : tableAlias.getValue();
         String columnAliasString = null == columnAlias ? column.getName() : columnAlias.getValue();
         String owner = connectionSession.getConnectionContext().getGrantee().getUsername();
         boolean blobColumn = isBlobColumn(table, column);
         Integer blobSubtype = blobColumn ? resolveBlobSubtype(table, column) : null;
-        Integer columnLength = blobColumn ? null : resolveColumnLength(table, column);
+        Integer columnLength = blobColumn || null != mergedColumnLength ? mergedColumnLength : resolveColumnLength(table, column);
         describeColumns.add(new FirebirdReturnColumnPacket(requestedItems, idx, table, column, tableAliasString, columnAliasString, owner, columnLength, blobColumn, blobSubtype));
     }
     
