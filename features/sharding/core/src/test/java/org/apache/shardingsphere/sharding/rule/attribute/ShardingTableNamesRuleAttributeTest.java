@@ -27,6 +27,7 @@ import java.util.LinkedList;
 
 import static org.hamcrest.MatcherAssert.assertThat;
 import static org.hamcrest.Matchers.is;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
@@ -60,5 +61,10 @@ class ShardingTableNamesRuleAttributeTest {
     @Test
     void assertGetEnhancedTableMapper() {
         assertThat(new LinkedList<>(ruleAttribute.getEnhancedTableNames()), is(Collections.singletonList("foo_tbl")));
+    }
+    
+    @Test
+    void assertGetEnhancedTableMapperWithDifferentCase() {
+        assertTrue(ruleAttribute.getEnhancedTableNames().contains("FOO_TBL"));
     }
 }

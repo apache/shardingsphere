@@ -29,6 +29,7 @@ import org.apache.shardingsphere.sql.parser.autogen.FirebirdStatementParser.Alia
 import org.apache.shardingsphere.sql.parser.autogen.FirebirdStatementParser.AssignmentContext;
 import org.apache.shardingsphere.sql.parser.autogen.FirebirdStatementParser.AssignmentValueContext;
 import org.apache.shardingsphere.sql.parser.autogen.FirebirdStatementParser.AssignmentValuesContext;
+import org.apache.shardingsphere.sql.parser.autogen.FirebirdStatementParser.ColumnNameContext;
 import org.apache.shardingsphere.sql.parser.autogen.FirebirdStatementParser.ColumnNamesContext;
 import org.apache.shardingsphere.sql.parser.autogen.FirebirdStatementParser.CombineClauseContext;
 import org.apache.shardingsphere.sql.parser.autogen.FirebirdStatementParser.DeleteContext;
@@ -64,6 +65,9 @@ import org.apache.shardingsphere.sql.parser.autogen.FirebirdStatementParser.Tabl
 import org.apache.shardingsphere.sql.parser.autogen.FirebirdStatementParser.TableReferenceContext;
 import org.apache.shardingsphere.sql.parser.autogen.FirebirdStatementParser.TableReferencesContext;
 import org.apache.shardingsphere.sql.parser.autogen.FirebirdStatementParser.UpdateContext;
+import org.apache.shardingsphere.sql.parser.autogen.FirebirdStatementParser.UpdateOrInsertStringLiteralContext;
+import org.apache.shardingsphere.sql.parser.autogen.FirebirdStatementParser.UpdateOrInsertValueContext;
+import org.apache.shardingsphere.sql.parser.autogen.FirebirdStatementParser.UpdateOrInsertValuesClauseContext;
 import org.apache.shardingsphere.sql.parser.autogen.FirebirdStatementParser.WhereClauseContext;
 import org.apache.shardingsphere.sql.parser.engine.firebird.visitor.statement.FirebirdStatementVisitor;
 import org.apache.shardingsphere.sql.parser.statement.core.enums.CombineType;
@@ -112,10 +116,12 @@ import org.apache.shardingsphere.sql.parser.statement.core.statement.type.dml.In
 import org.apache.shardingsphere.sql.parser.statement.core.statement.type.dml.MergeStatement;
 import org.apache.shardingsphere.sql.parser.statement.core.statement.type.dml.SelectStatement;
 import org.apache.shardingsphere.sql.parser.statement.core.statement.type.dml.UpdateStatement;
+import org.apache.shardingsphere.sql.parser.statement.core.util.SQLUtils;
 import org.apache.shardingsphere.sql.parser.statement.core.value.collection.CollectionValue;
 import org.apache.shardingsphere.sql.parser.statement.core.value.identifier.IdentifierValue;
 import org.apache.shardingsphere.sql.parser.statement.core.value.literal.impl.BooleanLiteralValue;
 import org.apache.shardingsphere.sql.parser.statement.core.value.literal.impl.NumberLiteralValue;
+import org.apache.shardingsphere.sql.parser.statement.core.value.literal.impl.StringLiteralValue;
 import org.apache.shardingsphere.sql.parser.statement.core.value.parametermarker.ParameterMarkerValue;
 
 import javax.annotation.Nullable;
@@ -136,9 +142,9 @@ public final class FirebirdDMLStatementVisitor extends FirebirdStatementVisitor 
     
     @Override
     public ASTNode visitInsert(final InsertContext ctx) {
-        InsertStatement insertValuesStatement = (InsertStatement) visit(ctx.insertValuesClause());
+        InsertStatement insertValuesStatement = (InsertStatement) visit(null == ctx.UPDATE() ? ctx.insertValuesClause() : ctx.updateOrInsertValuesClause());
         InsertStatement result = InsertStatement.builder().databaseType(getDatabaseType()).table((SimpleTableSegment) visit(ctx.tableName()))
-                .insertColumns(insertValuesStatement.getInsertColumns().orElse(null)).values(insertValuesStatement.getValues())
+                .insertColumns(insertValuesStatement.getInsertColumns().orElse(null)).updateOrInsert(null != ctx.UPDATE()).values(insertValuesStatement.getValues())
                 .returning(null == ctx.returningClause() ? null : (ReturningSegment) visit(ctx.returningClause())).build();
         result.addParameterMarkers(getParameterMarkerSegments());
         return result;
@@ -164,6 +170,39 @@ public final class FirebirdDMLStatementVisitor extends FirebirdStatementVisitor 
             result.add((InsertValuesSegment) visit(each));
         }
         return result;
+    }
+    
+    @Override
+    public ASTNode visitUpdateOrInsertValuesClause(final UpdateOrInsertValuesClauseContext ctx) {
+        Collection<ColumnSegment> columnSegments = new LinkedList<>();
+        for (ColumnNameContext each : ctx.columnName()) {
+            columnSegments.add((ColumnSegment) visit(each));
+        }
+        InsertColumnsSegment insertColumns = new InsertColumnsSegment(ctx.start.getStartIndex(), ctx.RP_(0).getSymbol().getStopIndex(), columnSegments);
+        List<ExpressionSegment> valueSegments = new LinkedList<>();
+        for (UpdateOrInsertValueContext each : ctx.updateOrInsertValue()) {
+            valueSegments.add((ExpressionSegment) visit(each));
+        }
+        InsertValuesSegment values = new InsertValuesSegment(ctx.LP_(ctx.LP_().size() - 1).getSymbol().getStartIndex(), ctx.stop.getStopIndex(), valueSegments);
+        return InsertStatement.builder().databaseType(getDatabaseType()).insertColumns(insertColumns).values(Collections.singletonList(values)).build();
+    }
+    
+    @Override
+    public ASTNode visitUpdateOrInsertValue(final UpdateOrInsertValueContext ctx) {
+        int startIndex = ctx.getStart().getStartIndex();
+        int stopIndex = ctx.getStop().getStopIndex();
+        if (null == ctx.parameterMarker()) {
+            return SQLUtils.createLiteralExpression(visit(ctx.getChild(0)), startIndex, stopIndex, getOriginalText(ctx));
+        }
+        ParameterMarkerValue parameterMarker = (ParameterMarkerValue) visit(ctx.parameterMarker());
+        ParameterMarkerExpressionSegment result = new ParameterMarkerExpressionSegment(startIndex, stopIndex, parameterMarker.getValue(), parameterMarker.getType());
+        getParameterMarkerSegments().add(result);
+        return result;
+    }
+    
+    @Override
+    public ASTNode visitUpdateOrInsertStringLiteral(final UpdateOrInsertStringLiteralContext ctx) {
+        return new StringLiteralValue(ctx.STRING_().stream().map(each -> new StringLiteralValue(getSingleQuotedText(each.getText()))).collect(Collectors.toList()));
     }
     
     @Override

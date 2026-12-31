@@ -21,10 +21,23 @@ import BaseRule;
 
 insert
     : INSERT INTO? tableName (insertValuesClause | insertSelectClause) returningClause?
+    | UPDATE OR INSERT INTO tableName updateOrInsertValuesClause
     ;
 
 insertValuesClause
     : columnNames? (VALUES | VALUE) assignmentValues (COMMA_ assignmentValues)*
+    ;
+
+updateOrInsertValuesClause
+    : LP_ columnName (COMMA_ columnName)* RP_ VALUES LP_ updateOrInsertValue (COMMA_ updateOrInsertValue)* RP_
+    ;
+
+updateOrInsertValue
+    : parameterMarker | updateOrInsertStringLiteral | numberLiterals | booleanLiterals | nullValueLiterals
+    ;
+
+updateOrInsertStringLiteral
+    : UNDERSCORE_CHARSET? STRING_+
     ;
 
 insertSelectClause

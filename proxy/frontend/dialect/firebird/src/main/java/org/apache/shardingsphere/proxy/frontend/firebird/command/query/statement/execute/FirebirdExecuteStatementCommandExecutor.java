@@ -29,11 +29,14 @@ import org.apache.shardingsphere.database.protocol.firebird.packet.command.query
 import org.apache.shardingsphere.database.protocol.firebird.packet.generic.FirebirdGenericResponsePacket;
 import org.apache.shardingsphere.database.protocol.firebird.packet.generic.FirebirdSQLResponsePacket;
 import org.apache.shardingsphere.database.protocol.packet.DatabasePacket;
+import org.apache.shardingsphere.infra.annotation.HighFrequencyInvocation;
 import org.apache.shardingsphere.infra.binder.context.aware.ParameterAware;
 import org.apache.shardingsphere.infra.binder.context.statement.SQLStatementContext;
 import org.apache.shardingsphere.infra.exception.ShardingSpherePreconditions;
 import org.apache.shardingsphere.infra.session.query.QueryContext;
 import org.apache.shardingsphere.infra.spi.type.typed.TypedSPILoader;
+import org.apache.shardingsphere.proxy.backend.connector.DatabaseProxyConnector;
+import org.apache.shardingsphere.proxy.backend.connector.records.ExecutionRecordCounts;
 import org.apache.shardingsphere.proxy.backend.context.ProxyContext;
 import org.apache.shardingsphere.proxy.backend.handler.ProxyBackendHandler;
 import org.apache.shardingsphere.proxy.backend.handler.ProxyBackendHandlerFactory;
@@ -49,6 +52,8 @@ import org.apache.shardingsphere.proxy.frontend.firebird.command.query.statement
 import org.apache.shardingsphere.proxy.frontend.firebird.command.query.statement.FirebirdStatementResourceCleaner;
 import org.apache.shardingsphere.proxy.frontend.firebird.command.query.statement.fetch.FirebirdFetchStatementCache;
 import org.apache.shardingsphere.proxy.frontend.firebird.command.query.transaction.FirebirdTransactionIdGenerator;
+import org.apache.shardingsphere.sql.parser.statement.core.statement.SQLStatement;
+import org.apache.shardingsphere.sql.parser.statement.core.statement.type.dml.InsertStatement;
 
 import java.sql.SQLException;
 import java.util.Collection;
@@ -84,7 +89,9 @@ public final class FirebirdExecuteStatementCommandExecutor implements CommandExe
                 connectionSession.getDatabaseConnectionManager().markResourceInUse(proxyBackendHandler);
             } else {
                 responseType = ResponseType.UPDATE;
-                preparedStatement.setAffectedRows(((UpdateResponseHeader) responseHeader).getUpdateCount());
+                long updateCount = ((UpdateResponseHeader) responseHeader).getUpdateCount();
+                preparedStatement.setAffectedRows(updateCount);
+                setExecutionRecordCounts(preparedStatement, updateCount);
             }
             Collection<DatabasePacket> result = new LinkedList<>();
             if (packet.isStoredProcedure() && proxyBackendHandler.next()) {
@@ -141,6 +148,17 @@ public final class FirebirdExecuteStatementCommandExecutor implements CommandExe
             ShardingSpherePreconditions.checkState(FirebirdBlobWriteCache.getInstance().isClosedInTransaction(connectionSession.getConnectionId(), transactionId, blobId),
                     () -> new InvalidSegstrIdException(blobId));
             params.set(i, FirebirdBlobWriteCache.getInstance().getBlobData(connectionSession.getConnectionId(), blobId).get());
+        }
+    }
+    
+    @HighFrequencyInvocation
+    private void setExecutionRecordCounts(final FirebirdServerPreparedStatement preparedStatement, final long updateCount) {
+        SQLStatement sqlStatement = preparedStatement.getSqlStatementContext().getSqlStatement();
+        if (sqlStatement instanceof InsertStatement && ((InsertStatement) sqlStatement).isUpdateOrInsert()) {
+            ExecutionRecordCounts defaultRecordCounts = new ExecutionRecordCounts(updateCount, 0L);
+            preparedStatement.setExecutionRecordCounts(proxyBackendHandler instanceof DatabaseProxyConnector
+                    ? ((DatabaseProxyConnector) proxyBackendHandler).getExecutionRecordCounts().orElse(defaultRecordCounts)
+                    : defaultRecordCounts);
         }
     }
     

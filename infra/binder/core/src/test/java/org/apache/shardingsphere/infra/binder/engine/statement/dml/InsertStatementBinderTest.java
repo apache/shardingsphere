@@ -88,6 +88,15 @@ class InsertStatementBinderTest {
     }
     
     @Test
+    void assertBindUpdateOrInsert() {
+        InsertStatement statement = InsertStatement.builder().databaseType(databaseType).table(new SimpleTableSegment(new TableNameSegment(0, 0, new IdentifierValue("t_order"))))
+                .insertColumns(new InsertColumnsSegment(0, 0, Collections.singletonList(new ColumnSegment(0, 0, new IdentifierValue("order_id")))))
+                .values(Collections.singletonList(new InsertValuesSegment(0, 0, Collections.singletonList(new LiteralExpressionSegment(0, 0, 1))))).updateOrInsert(true).build();
+        InsertStatement actual = new InsertStatementBinder().bind(statement, new SQLStatementBinderContext(createMetaData(), "foo_db", new HintValueContext(), statement, Collections.emptyList()));
+        assertTrue(actual.isUpdateOrInsert());
+    }
+    
+    @Test
     void assertBindInsertValues() {
         ErrorLoggingSegment errorLogging = new ErrorLoggingSegment(0, 0, null, null, "UNLIMITED");
         InsertStatement insertStatement = InsertStatement.builder().databaseType(databaseType)

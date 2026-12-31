@@ -22,6 +22,7 @@ import lombok.RequiredArgsConstructor;
 import lombok.Setter;
 import org.apache.shardingsphere.infra.binder.context.statement.SQLStatementContext;
 import org.apache.shardingsphere.infra.hint.HintValueContext;
+import org.apache.shardingsphere.proxy.backend.connector.records.ExecutionRecordCounts;
 import org.apache.shardingsphere.proxy.backend.session.ServerPreparedStatement;
 
 /**
@@ -31,6 +32,8 @@ import org.apache.shardingsphere.proxy.backend.session.ServerPreparedStatement;
 @Getter
 public final class FirebirdServerPreparedStatement implements ServerPreparedStatement {
     
+    private static final ExecutionRecordCounts ZERO_RECORD_COUNTS = new ExecutionRecordCounts(0L, 0L);
+    
     private final String sql;
     
     private final SQLStatementContext sqlStatementContext;
@@ -39,4 +42,7 @@ public final class FirebirdServerPreparedStatement implements ServerPreparedStat
     
     @Setter
     private long affectedRows;
+    
+    @Setter
+    private ExecutionRecordCounts executionRecordCounts = ZERO_RECORD_COUNTS;
 }

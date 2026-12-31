@@ -75,6 +75,7 @@ import org.apache.shardingsphere.proxy.backend.connector.jdbc.executor.callback.
 import org.apache.shardingsphere.proxy.backend.connector.jdbc.fixture.QueryHeaderBuilderFixture;
 import org.apache.shardingsphere.proxy.backend.connector.jdbc.statement.JDBCBackendStatement;
 import org.apache.shardingsphere.proxy.backend.connector.jdbc.transaction.ProxyBackendTransactionManager;
+import org.apache.shardingsphere.proxy.backend.connector.records.ExecutionRecordCounts;
 import org.apache.shardingsphere.proxy.backend.context.BackendExecutorContext;
 import org.apache.shardingsphere.proxy.backend.context.ProxyContext;
 import org.apache.shardingsphere.proxy.backend.response.data.QueryResponseCell;
@@ -940,6 +941,85 @@ class StandardDatabaseProxyConnectorTest {
             assertThat(mockedKernelProcessor.constructed().size(), is(1));
             assertThat(mockedDatabaseTypeRegistry.constructed().size(), is(1));
             assertTrue(mockedTransactionManager.constructed().isEmpty());
+        }
+    }
+    
+    @Test
+    void assertGetExecutionRecordCountsWithoutAccumulate() throws SQLException {
+        UpdateResult firstResult = new UpdateResult(1, 0L);
+        UpdateResult secondResult = new UpdateResult(1, 0L);
+        DatabaseProxyConnector engine = createUpdateOrInsertConnector(false);
+        engine.add(secondResult, new ExecutionRecordCounts(0L, 1L));
+        engine.add(firstResult, new ExecutionRecordCounts(1L, 0L));
+        executeUpdate(engine, Arrays.asList(firstResult, secondResult));
+        ExecutionRecordCounts actual = engine.getExecutionRecordCounts().get();
+        assertThat(actual.getInserted(), is(1L));
+        assertThat(actual.getUpdated(), is(0L));
+    }
+    
+    @Test
+    void assertGetExecutionRecordCountsWithAccumulate() throws SQLException {
+        UpdateResult firstResult = new UpdateResult(1, 0L);
+        UpdateResult secondResult = new UpdateResult(1, 0L);
+        DatabaseProxyConnector engine = createUpdateOrInsertConnector(true);
+        assertFalse(engine.getExecutionRecordCounts().isPresent());
+        engine.add(secondResult, new ExecutionRecordCounts(0L, 1L));
+        engine.add(firstResult, new ExecutionRecordCounts(1L, 0L));
+        executeUpdate(engine, Arrays.asList(firstResult, secondResult));
+        ExecutionRecordCounts actual = engine.getExecutionRecordCounts().get();
+        assertThat(actual.getInserted(), is(1L));
+        assertThat(actual.getUpdated(), is(1L));
+    }
+    
+    @Test
+    void assertGetExecutionRecordCountsWithAccumulateAndPartialCounts() throws SQLException {
+        UpdateResult firstResult = new UpdateResult(1, 0L);
+        UpdateResult secondResult = new UpdateResult(1, 0L);
+        DatabaseProxyConnector engine = createUpdateOrInsertConnector(true);
+        engine.add(firstResult, new ExecutionRecordCounts(1L, 0L));
+        executeUpdate(engine, Arrays.asList(firstResult, secondResult));
+        assertFalse(engine.getExecutionRecordCounts().isPresent());
+    }
+    
+    @Test
+    void assertGetExecutionRecordCountsWithoutAccumulateAndFirstResultWithoutCounts() throws SQLException {
+        UpdateResult firstResult = new UpdateResult(1, 0L);
+        UpdateResult secondResult = new UpdateResult(1, 0L);
+        DatabaseProxyConnector engine = createUpdateOrInsertConnector(false);
+        engine.add(secondResult, new ExecutionRecordCounts(0L, 1L));
+        executeUpdate(engine, Arrays.asList(firstResult, secondResult));
+        assertFalse(engine.getExecutionRecordCounts().isPresent());
+    }
+    
+    @Test
+    void assertGetExecutionRecordCountsWithoutAddedCounts() throws SQLException {
+        DatabaseProxyConnector engine = createUpdateOrInsertConnector(false);
+        executeUpdate(engine, Collections.singletonList(new UpdateResult(1, 0L)));
+        assertFalse(engine.getExecutionRecordCounts().isPresent());
+    }
+    
+    private DatabaseProxyConnector createUpdateOrInsertConnector(final boolean accumulate) {
+        SQLStatementContext sqlStatementContext = createSQLStatementContext(InsertStatement.builder().databaseType(databaseType).updateOrInsert(true).build());
+        DataNodeRuleAttribute dataNodeRuleAttribute = mock(DataNodeRuleAttribute.class);
+        when(dataNodeRuleAttribute.isNeedAccumulate(any(Collection.class))).thenReturn(accumulate);
+        ShardingSphereDatabase database = mockDatabase();
+        when(database.getRuleMetaData().getAttributes(DataNodeRuleAttribute.class)).thenReturn(Collections.singleton(dataNodeRuleAttribute));
+        return createDatabaseProxyConnector(JDBCDriverType.STATEMENT, createQueryContext(sqlStatementContext, database));
+    }
+    
+    private void executeUpdate(final DatabaseProxyConnector engine, final List<ExecuteResult> updateResults) throws SQLException {
+        ProxySQLExecutor proxySQLExecutor = mock(ProxySQLExecutor.class, RETURNS_DEEP_STUBS);
+        setField(engine, "proxySQLExecutor", proxySQLExecutor);
+        ExecutionContext executionContext = mock(ExecutionContext.class, RETURNS_DEEP_STUBS);
+        when(executionContext.getExecutionUnits()).thenReturn(Collections.singletonList(mock(ExecutionUnit.class)));
+        when(proxySQLExecutor.execute(executionContext)).thenReturn(updateResults);
+        try (
+                MockedConstruction<KernelProcessor> ignoredKernelProcessor = mockConstruction(KernelProcessor.class,
+                        (mock, context) -> when(mock.generateExecutionContext(any(QueryContext.class), any(RuleMetaData.class), any(ConfigurationProperties.class))).thenReturn(executionContext));
+                MockedConstruction<DatabaseTypeRegistry> ignoredDatabaseTypeRegistry = mockConstruction(DatabaseTypeRegistry.class,
+                        (mock, context) -> when(mock.getDialectDatabaseMetaData()).thenReturn(mock(DialectDatabaseMetaData.class)));
+                MockedStatic<ShardingSphereServiceLoader> ignoredServiceLoader = mockStatic(ShardingSphereServiceLoader.class)) {
+            engine.execute();
         }
     }
     

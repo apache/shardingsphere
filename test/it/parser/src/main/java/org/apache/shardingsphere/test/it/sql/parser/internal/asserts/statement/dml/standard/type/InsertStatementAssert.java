@@ -73,6 +73,7 @@ public final class InsertStatementAssert {
      * @param expected expected insert statement test case
      */
     public static void assertIs(final SQLCaseAssertContext assertContext, final InsertStatement actual, final InsertStatementTestCase expected) {
+        assertUpdateOrInsert(assertContext, actual, expected);
         assertTable(assertContext, actual, expected);
         assertInsertColumnsClause(assertContext, actual, expected);
         assertDerivedInsertColumns(assertContext, actual, expected);
@@ -91,6 +92,14 @@ public final class InsertStatementAssert {
         assertInsertExecClause(assertContext, actual, expected);
         assertWithTableHintClause(assertContext, actual, expected);
         assertRowSetFunctionClause(assertContext, actual, expected);
+    }
+    
+    private static void assertUpdateOrInsert(final SQLCaseAssertContext assertContext, final InsertStatement actual, final InsertStatementTestCase expected) {
+        if (expected.isUpdateOrInsert()) {
+            assertTrue(actual.isUpdateOrInsert(), assertContext.getText("Actual statement should be update or insert."));
+        } else {
+            assertFalse(actual.isUpdateOrInsert(), assertContext.getText("Actual statement should not be update or insert."));
+        }
     }
     
     private static void assertTable(final SQLCaseAssertContext assertContext, final InsertStatement actual, final InsertStatementTestCase expected) {
