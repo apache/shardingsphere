@@ -78,9 +78,17 @@
             <fileMode>0644</fileMode>
             <excludes>
                 <exclude>org.apache.shardingsphere:shardingsphere-agent*</exclude>
+                <exclude>org.apache.shardingsphere:*-firebird</exclude>
                 <exclude>org.apache.shardingsphere:*-hive</exclude>
                 <exclude>org.apache.shardingsphere:*-seata-at</exclude>
             </excludes>
+        </dependencySet>
+        <dependencySet>
+            <outputDirectory>opt-lib/firebird</outputDirectory>
+            <fileMode>0644</fileMode>
+            <includes>
+                <include>org.apache.shardingsphere:*-firebird</include>
+            </includes>
         </dependencySet>
         <dependencySet>
             <outputDirectory>opt-lib/hive</outputDirectory>

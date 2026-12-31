@@ -107,4 +107,4 @@ Replace `<profiles>` with the required profiles, separated by commas.
 
 `<version>` is the project version of the source being built.
 
-The Proxy archive's `lib` directory contains runtime dependencies, selected Hive and Seata AT modules are placed in `opt-lib`, and `ext-lib` is for user-supplied dependencies.
+The Proxy archive's `lib` directory contains runtime dependencies, selected Firebird, Hive and Seata AT modules are placed in `opt-lib`, and `ext-lib` is for user-supplied dependencies.
