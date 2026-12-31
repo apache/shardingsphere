@@ -128,8 +128,8 @@ class PortalTest {
     
     @Test
     void assertGetName() throws SQLException {
-        PostgreSQLServerPreparedStatement preparedStatement = new PostgreSQLServerPreparedStatement("",
-                new CommonSQLStatementContext(new EmptyStatement(databaseType)), new HintValueContext(), Collections.emptyList(), Collections.emptyList());
+        PostgreSQLServerPreparedStatement preparedStatement = new PostgreSQLServerPreparedStatement("", new CommonSQLStatementContext(new EmptyStatement(databaseType)), new HintValueContext(),
+                Collections.emptyList(), Collections.emptyList());
         assertThat(new Portal("", preparedStatement, Collections.emptyList(), Collections.emptyList(), databaseConnectionManager).getName(), is(""));
     }
     
@@ -150,10 +150,10 @@ class PortalTest {
         when(sqlStatementContext.getSqlStatement()).thenReturn(SelectStatement.builder().databaseType(databaseType).build());
         when(sqlStatementContext.getTablesContext().getDatabaseName()).thenReturn(Optional.empty());
         Portal portal = createPortal(sqlStatementContext, Arrays.asList(PostgreSQLValueFormat.TEXT, PostgreSQLValueFormat.BINARY));
-        PostgreSQLPacket portalDescription = portal.describe();
-        assertThat(portalDescription, isA(PostgreSQLRowDescriptionPacket.class));
+        PostgreSQLPacket actual = portal.describe();
+        assertThat(actual, isA(PostgreSQLRowDescriptionPacket.class));
         Collection<PostgreSQLColumnDescription> columnDescriptions = (Collection<PostgreSQLColumnDescription>) Plugins.getMemberAccessor()
-                .get(PostgreSQLRowDescriptionPacket.class.getDeclaredField("columnDescriptions"), portalDescription);
+                .get(PostgreSQLRowDescriptionPacket.class.getDeclaredField("columnDescriptions"), actual);
         Iterator<PostgreSQLColumnDescription> columnDescriptionIterator = columnDescriptions.iterator();
         PostgreSQLColumnDescription textColumnDescription = columnDescriptionIterator.next();
         PostgreSQLColumnDescription binaryColumnDescription = columnDescriptionIterator.next();
@@ -185,7 +185,7 @@ class PortalTest {
         when(selectStatementContext.getTablesContext().getDatabaseName()).thenReturn(Optional.empty());
         Portal portal = createPortal(selectStatementContext, Arrays.asList(PostgreSQLValueFormat.TEXT, PostgreSQLValueFormat.BINARY));
         assertThat(portal.describe(), isA(PostgreSQLRowDescriptionPacket.class));
-        List<DatabasePacket> actualPackets = portal.execute(2);
+        Collection<DatabasePacket> actualPackets = portal.execute(2);
         assertThat(actualPackets.size(), is(3));
         Iterator<DatabasePacket> actualPacketsIterator = actualPackets.iterator();
         assertThat(actualPacketsIterator.next(), isA(PostgreSQLDataRowPacket.class));
@@ -194,8 +194,7 @@ class PortalTest {
     }
     
     private Portal createPortal(final SQLStatementContext sqlStatementContext, final List<PostgreSQLValueFormat> resultFormats) throws SQLException {
-        PostgreSQLServerPreparedStatement preparedStatement = new PostgreSQLServerPreparedStatement(
-                "", sqlStatementContext, new HintValueContext(), Collections.emptyList(), Collections.emptyList());
+        PostgreSQLServerPreparedStatement preparedStatement = new PostgreSQLServerPreparedStatement("", sqlStatementContext, new HintValueContext(), Collections.emptyList(), Collections.emptyList());
         Portal result = new Portal("", preparedStatement, Collections.emptyList(), resultFormats, databaseConnectionManager);
         result.bind();
         return result;
@@ -208,12 +207,12 @@ class PortalTest {
         InsertStatementContext insertStatementContext = mock(InsertStatementContext.class, RETURNS_DEEP_STUBS);
         when(insertStatementContext.getSqlStatement()).thenReturn(InsertStatement.builder().databaseType(databaseType).build());
         when(insertStatementContext.getTablesContext().getDatabaseName()).thenReturn(Optional.empty());
-        PostgreSQLServerPreparedStatement preparedStatement = new PostgreSQLServerPreparedStatement(
-                "", insertStatementContext, new HintValueContext(), Collections.emptyList(), Collections.emptyList());
+        PostgreSQLServerPreparedStatement preparedStatement = new PostgreSQLServerPreparedStatement("", insertStatementContext, new HintValueContext(), Collections.emptyList(),
+                Collections.emptyList());
         Portal portal = new Portal("INSERT INTO t VALUES (1)", preparedStatement, Collections.emptyList(), Collections.emptyList(), databaseConnectionManager);
         portal.bind();
         assertThat(portal.describe(), is(PostgreSQLNoDataPacket.getInstance()));
-        List<DatabasePacket> actualPackets = portal.execute(0);
+        Collection<DatabasePacket> actualPackets = portal.execute(0);
         assertThat(actualPackets.iterator().next(), isA(PostgreSQLCommandCompletePacket.class));
     }
     
@@ -221,12 +220,12 @@ class PortalTest {
     void assertExecuteEmptyStatement() throws SQLException {
         when(proxyBackendHandler.execute()).thenReturn(mock(UpdateResponseHeader.class));
         when(proxyBackendHandler.next()).thenReturn(false);
-        PostgreSQLServerPreparedStatement preparedStatement = new PostgreSQLServerPreparedStatement(
-                "", new CommonSQLStatementContext(new EmptyStatement(databaseType)), new HintValueContext(), Collections.emptyList(), Collections.emptyList());
+        PostgreSQLServerPreparedStatement preparedStatement = new PostgreSQLServerPreparedStatement("", new CommonSQLStatementContext(new EmptyStatement(databaseType)), new HintValueContext(),
+                Collections.emptyList(), Collections.emptyList());
         Portal portal = new Portal("", preparedStatement, Collections.emptyList(), Collections.emptyList(), databaseConnectionManager);
         portal.bind();
         assertThat(portal.describe(), is(PostgreSQLNoDataPacket.getInstance()));
-        List<DatabasePacket> actualPackets = portal.execute(0);
+        Collection<DatabasePacket> actualPackets = portal.execute(0);
         assertThat(actualPackets.iterator().next(), isA(PostgreSQLEmptyQueryResponsePacket.class));
     }
     
@@ -236,8 +235,8 @@ class PortalTest {
         when(proxyBackendHandler.next()).thenReturn(false);
         String sql = "set client_encoding = utf8";
         SetStatement setStatement = new SetStatement(databaseType, Collections.singletonList(new VariableAssignSegment(0, 0, new VariableSegment(0, 0, "client_encoding"), null)));
-        PostgreSQLServerPreparedStatement preparedStatement = new PostgreSQLServerPreparedStatement(
-                sql, new CommonSQLStatementContext(setStatement), new HintValueContext(), Collections.emptyList(), Collections.emptyList());
+        PostgreSQLServerPreparedStatement preparedStatement = new PostgreSQLServerPreparedStatement(sql, new CommonSQLStatementContext(setStatement), new HintValueContext(), Collections.emptyList(),
+                Collections.emptyList());
         Portal portal = new Portal("", preparedStatement, Collections.emptyList(), Collections.emptyList(), databaseConnectionManager);
         portal.bind();
         List<DatabasePacket> actualPackets = portal.execute(0);
@@ -258,8 +257,8 @@ class PortalTest {
     
     @Test
     void assertClose() throws SQLException {
-        PostgreSQLServerPreparedStatement preparedStatement = new PostgreSQLServerPreparedStatement("",
-                new CommonSQLStatementContext(new EmptyStatement(databaseType)), new HintValueContext(), Collections.emptyList(), Collections.emptyList());
+        PostgreSQLServerPreparedStatement preparedStatement = new PostgreSQLServerPreparedStatement("", new CommonSQLStatementContext(new EmptyStatement(databaseType)), new HintValueContext(),
+                Collections.emptyList(), Collections.emptyList());
         new Portal("", preparedStatement, Collections.emptyList(), Collections.emptyList(), databaseConnectionManager).close();
         verify(databaseConnectionManager).unmarkResourceInUse(proxyBackendHandler);
         verify(proxyBackendHandler).close();
@@ -276,10 +275,10 @@ class PortalTest {
         SelectStatementContext sqlStatementContext = mock(SelectStatementContext.class, RETURNS_DEEP_STUBS);
         when(sqlStatementContext.getSqlStatement()).thenReturn(SelectStatement.builder().databaseType(databaseType).build());
         when(sqlStatementContext.getTablesContext().getDatabaseName()).thenReturn(Optional.empty());
-        PostgreSQLPacket description = createPortal(sqlStatementContext, Collections.emptyList()).describe();
-        assertThat(description, isA(PostgreSQLRowDescriptionPacket.class));
+        PostgreSQLPacket actual = createPortal(sqlStatementContext, Collections.emptyList()).describe();
+        assertThat(actual, isA(PostgreSQLRowDescriptionPacket.class));
         Collection<PostgreSQLColumnDescription> columnDescriptions = (Collection<PostgreSQLColumnDescription>) Plugins.getMemberAccessor()
-                .get(PostgreSQLRowDescriptionPacket.class.getDeclaredField("columnDescriptions"), description);
+                .get(PostgreSQLRowDescriptionPacket.class.getDeclaredField("columnDescriptions"), actual);
         for (PostgreSQLColumnDescription each : columnDescriptions) {
             assertThat(each.getDataFormat(), is(PostgreSQLValueFormat.TEXT.getCode()));
         }
@@ -322,8 +321,8 @@ class PortalTest {
         when(proxyBackendHandler.next()).thenReturn(false);
         VariableAssignSegment assignSegment = new VariableAssignSegment(0, 0, new VariableSegment(0, 0, "client_encoding"), "'utf8'");
         SetStatement setStatement = new SetStatement(databaseType, Collections.singletonList(assignSegment));
-        PostgreSQLServerPreparedStatement preparedStatement = new PostgreSQLServerPreparedStatement(
-                "", new CommonSQLStatementContext(setStatement), new HintValueContext(), Collections.emptyList(), Collections.emptyList());
+        PostgreSQLServerPreparedStatement preparedStatement = new PostgreSQLServerPreparedStatement("", new CommonSQLStatementContext(setStatement), new HintValueContext(), Collections.emptyList(),
+                Collections.emptyList());
         Portal portal = new Portal("", preparedStatement, Collections.emptyList(), Collections.emptyList(), databaseConnectionManager);
         portal.bind();
         List<DatabasePacket> actualPackets = portal.execute(0);
@@ -340,8 +339,8 @@ class PortalTest {
         when(proxyBackendHandler.next()).thenReturn(false);
         VariableAssignSegment assignSegment = new VariableAssignSegment(0, 0, new VariableSegment(0, 0, "client_encoding"), "DEFAULT");
         SetStatement setStatement = new SetStatement(databaseType, Collections.singletonList(assignSegment));
-        PostgreSQLServerPreparedStatement preparedStatement = new PostgreSQLServerPreparedStatement(
-                "", new CommonSQLStatementContext(setStatement), new HintValueContext(), Collections.emptyList(), Collections.emptyList());
+        PostgreSQLServerPreparedStatement preparedStatement = new PostgreSQLServerPreparedStatement("", new CommonSQLStatementContext(setStatement), new HintValueContext(), Collections.emptyList(),
+                Collections.emptyList());
         Portal portal = new Portal("", preparedStatement, Collections.emptyList(), Collections.emptyList(), databaseConnectionManager);
         portal.bind();
         List<DatabasePacket> actualPackets = portal.execute(0);
@@ -356,8 +355,8 @@ class PortalTest {
         when(proxyBackendHandler.execute()).thenReturn(responseHeader);
         when(proxyBackendHandler.next()).thenReturn(false);
         PostgreSQLResetParameterStatement resetStatement = new PostgreSQLResetParameterStatement(databaseType, "client_encoding");
-        PostgreSQLServerPreparedStatement preparedStatement = new PostgreSQLServerPreparedStatement(
-                "", new CommonSQLStatementContext(resetStatement), new HintValueContext(), Collections.emptyList(), Collections.emptyList());
+        PostgreSQLServerPreparedStatement preparedStatement = new PostgreSQLServerPreparedStatement("", new CommonSQLStatementContext(resetStatement), new HintValueContext(), Collections.emptyList(),
+                Collections.emptyList());
         Portal portal = new Portal("", preparedStatement, Collections.emptyList(), Collections.emptyList(), databaseConnectionManager);
         portal.bind();
         List<DatabasePacket> actualPackets = portal.execute(0);
@@ -375,8 +374,8 @@ class PortalTest {
         when(proxyBackendHandler.execute()).thenThrow(new InvalidParameterValueException("client_encoding", "latin1"));
         VariableAssignSegment assignSegment = new VariableAssignSegment(0, 0, new VariableSegment(0, 0, "client_encoding"), "'LATIN1'");
         SetStatement setStatement = new SetStatement(databaseType, Collections.singletonList(assignSegment));
-        PostgreSQLServerPreparedStatement preparedStatement = new PostgreSQLServerPreparedStatement(
-                "", new CommonSQLStatementContext(setStatement), new HintValueContext(), Collections.emptyList(), Collections.emptyList());
+        PostgreSQLServerPreparedStatement preparedStatement = new PostgreSQLServerPreparedStatement("", new CommonSQLStatementContext(setStatement), new HintValueContext(), Collections.emptyList(),
+                Collections.emptyList());
         Portal portal = new Portal("", preparedStatement, Collections.emptyList(), Collections.emptyList(), databaseConnectionManager);
         assertThrows(InvalidParameterValueException.class, portal::bind);
     }
@@ -389,11 +388,10 @@ class PortalTest {
         when(proxyBackendHandler.next()).thenReturn(false);
         SQLStatement sqlStatement = new SQLStatement(databaseType);
         CommonSQLStatementContext sqlStatementContext = new CommonSQLStatementContext(sqlStatement);
-        PostgreSQLServerPreparedStatement preparedStatement = new PostgreSQLServerPreparedStatement(
-                "", sqlStatementContext, new HintValueContext(), Collections.emptyList(), Collections.emptyList());
+        PostgreSQLServerPreparedStatement preparedStatement = new PostgreSQLServerPreparedStatement("", sqlStatementContext, new HintValueContext(), Collections.emptyList(), Collections.emptyList());
         Portal portal = new Portal("", preparedStatement, Collections.emptyList(), Collections.emptyList(), databaseConnectionManager);
         portal.bind();
-        List<DatabasePacket> actualPackets = portal.execute(1);
+        Collection<DatabasePacket> actualPackets = portal.execute(1);
         PostgreSQLCommandCompletePacket commandCompletePacket = (PostgreSQLCommandCompletePacket) actualPackets.iterator().next();
         String actualSqlCommand = (String) Plugins.getMemberAccessor().get(PostgreSQLCommandCompletePacket.class.getDeclaredField("sqlCommand"), commandCompletePacket);
         long actualRowCount = (long) Plugins.getMemberAccessor().get(PostgreSQLCommandCompletePacket.class.getDeclaredField("rowCount"), commandCompletePacket);

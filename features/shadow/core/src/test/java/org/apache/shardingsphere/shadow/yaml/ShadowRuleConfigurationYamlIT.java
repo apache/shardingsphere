@@ -37,12 +37,12 @@ class ShadowRuleConfigurationYamlIT extends YamlRuleConfigurationIT {
     private static ShadowRuleConfiguration getExpectedRuleConfiguration() {
         ShadowRuleConfiguration result = new ShadowRuleConfiguration();
         result.getDataSources().add(new ShadowDataSourceConfiguration("shadowDataSource", "ds", "ds_shadow"));
-        result.getTables().put("t_order", new ShadowTableConfiguration(
-                Collections.singletonList("shadowDataSource"), Arrays.asList("user-id-insert-match-algorithm", "user-id-select-match-algorithm")));
-        result.getTables().put("t_order_item", new ShadowTableConfiguration(
-                Collections.singletonList("shadowDataSource"), Arrays.asList("user-id-insert-match-algorithm", "user-id-update-match-algorithm", "user-id-select-match-algorithm")));
-        result.getTables().put("t_address", new ShadowTableConfiguration(
-                Collections.singletonList("shadowDataSource"), Arrays.asList("user-id-insert-match-algorithm", "user-id-select-match-algorithm", "sql-hint-algorithm")));
+        result.getTables().put("t_order", new ShadowTableConfiguration(Collections.singletonList("shadowDataSource"),
+                Arrays.asList("user-id-insert-match-algorithm", "user-id-select-match-algorithm")));
+        result.getTables().put("t_order_item", new ShadowTableConfiguration(Collections.singletonList("shadowDataSource"),
+                Arrays.asList("user-id-insert-match-algorithm", "user-id-update-match-algorithm", "user-id-select-match-algorithm")));
+        result.getTables().put("t_address", new ShadowTableConfiguration(Collections.singletonList("shadowDataSource"),
+                Arrays.asList("user-id-insert-match-algorithm", "user-id-select-match-algorithm", "sql-hint-algorithm")));
         result.getShadowAlgorithms().put("user-id-insert-match-algorithm", new AlgorithmConfiguration("REGEX_MATCH",
                 PropertiesBuilder.build(new Property("regex", "[1]"), new Property("column", "user_id"), new Property("operation", "insert"))));
         result.getShadowAlgorithms().put("user-id-update-match-algorithm", new AlgorithmConfiguration("REGEX_MATCH",

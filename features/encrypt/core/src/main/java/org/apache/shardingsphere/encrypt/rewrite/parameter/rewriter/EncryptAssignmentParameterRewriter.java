@@ -66,8 +66,7 @@ public final class EncryptAssignmentParameterRewriter implements ParameterRewrit
     
     @Override
     public void rewrite(final ParameterBuilder paramBuilder, final SQLStatementContext sqlStatementContext, final List<Object> params) {
-        String schemaName = sqlStatementContext.getTablesContext().getSchemaName()
-                .orElseGet(database::getDefaultSchemaName);
+        String schemaName = sqlStatementContext.getTablesContext().getSchemaName().orElseGet(database::getDefaultSchemaName);
         for (ColumnAssignmentSegment each : getSetAssignmentSegment(sqlStatementContext.getSqlStatement()).getAssignments()) {
             String columnName = each.getColumns().get(0).getIdentifier().getValue();
             String tableName = each.getColumns().get(0).getColumnBoundInfo().getOriginalTable().getValue();
@@ -94,8 +93,8 @@ public final class EncryptAssignmentParameterRewriter implements ParameterRewrit
         return ((UpdateStatement) sqlStatement).getSetAssignment();
     }
     
-    private void encryptParameters(final StandardParameterBuilder paramBuilder, final String schemaName,
-                                   final String tableName, final EncryptColumn encryptColumn, final int parameterMarkerIndex, final List<Object> params) {
+    private void encryptParameters(final StandardParameterBuilder paramBuilder, final String schemaName, final String tableName, final EncryptColumn encryptColumn, final int parameterMarkerIndex,
+                                   final List<Object> params) {
         String columnName = encryptColumn.getName();
         Object originalValue = params.get(parameterMarkerIndex);
         Object cipherValue = encryptColumn.getCipher().encrypt(database.getName(), schemaName, tableName, columnName, Collections.singletonList(originalValue)).iterator().next();

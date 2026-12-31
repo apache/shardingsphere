@@ -143,10 +143,20 @@ public final class KernelDistSQLStatementVisitor extends KernelDistSQLStatementB
         String password = null == ctx.password() ? "" : new StringLiteralValue(DistSQLStringEscapeDecoder.decode(ctx.password().getText())).getValue();
         Properties props = getProperties(ctx.propertiesDefinition());
         return null == ctx.urlSource()
-                ? new HostnameAndPortBasedDataSourceSegment(IdentifierValueUtils.getValue(ctx.storageUnitName()),
-                        IdentifierValueUtils.getValue(ctx.simpleSource().hostname()), ctx.simpleSource().port().getText(), IdentifierValueUtils.getValue(ctx.simpleSource().dbName()), user, password,
-                        props)
+                ? new HostnameAndPortBasedDataSourceSegment(IdentifierValueUtils.getValue(ctx.storageUnitName()), IdentifierValueUtils.getValue(ctx.simpleSource().hostname()),
+                        ctx.simpleSource().port().getText(), IdentifierValueUtils.getValue(ctx.simpleSource().dbName()), user, password, props)
                 : new URLBasedDataSourceSegment(IdentifierValueUtils.getValue(ctx.storageUnitName()), IdentifierValueUtils.getValue(ctx.urlSource().url()), user, password, props);
+    }
+    
+    private Properties getProperties(final PropertiesDefinitionContext ctx) {
+        Properties result = new Properties();
+        if (null == ctx || null == ctx.properties()) {
+            return result;
+        }
+        for (PropertyContext each : ctx.properties().property()) {
+            result.setProperty(QuoteCharacter.unwrapText(each.key.getText()), QuoteCharacter.unwrapText(each.value.getText()));
+        }
+        return result;
     }
     
     @Override
@@ -183,24 +193,12 @@ public final class KernelDistSQLStatementVisitor extends KernelDistSQLStatementB
         return new AlterComputeNodeStatement(IdentifierValueUtils.getValue(ctx.instanceId()), IdentifierValueUtils.getValue(ctx.variableName()), IdentifierValueUtils.getValue(ctx.variableValues()));
     }
     
-    private Properties getProperties(final PropertiesDefinitionContext ctx) {
-        Properties result = new Properties();
-        if (null == ctx || null == ctx.properties()) {
-            return result;
-        }
-        for (PropertyContext each : ctx.properties().property()) {
-            result.setProperty(QuoteCharacter.unwrapText(each.key.getText()), QuoteCharacter.unwrapText(each.value.getText()));
-        }
-        return result;
-    }
-    
     @Override
     public ASTNode visitUnregisterStorageUnit(final UnregisterStorageUnitContext ctx) {
         boolean ignoreSingleTables = ctx.ignoreTables() instanceof IgnoreSingleAndBroadcastTablesContext || ctx.ignoreTables() instanceof IgnoreSingleTablesContext;
         boolean ignoreBroadcastTables = ctx.ignoreTables() instanceof IgnoreSingleAndBroadcastTablesContext || ctx.ignoreTables() instanceof IgnoreBroadcastTablesContext;
         return new UnregisterStorageUnitStatement(null != ctx.ifExists(),
-                ctx.storageUnitName().stream().map(ParseTree::getText).map(each -> new IdentifierValue(each).getValue()).collect(Collectors.toList()),
-                ignoreSingleTables, ignoreBroadcastTables);
+                ctx.storageUnitName().stream().map(ParseTree::getText).map(each -> new IdentifierValue(each).getValue()).collect(Collectors.toList()), ignoreSingleTables, ignoreBroadcastTables);
     }
     
     @Override
@@ -270,8 +268,8 @@ public final class KernelDistSQLStatementVisitor extends KernelDistSQLStatementB
     
     @Override
     public ASTNode visitExportStorageNodes(final ExportStorageNodesContext ctx) {
-        return new ExportStorageNodesStatement(
-                null == ctx.databaseName() ? null : IdentifierValueUtils.getValue(ctx.databaseName()), null == ctx.filePath() ? null : IdentifierValueUtils.getValue(ctx.filePath()));
+        return new ExportStorageNodesStatement(null == ctx.databaseName() ? null : IdentifierValueUtils.getValue(ctx.databaseName()),
+                null == ctx.filePath() ? null : IdentifierValueUtils.getValue(ctx.filePath()));
     }
     
     @Override

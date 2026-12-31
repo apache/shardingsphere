@@ -67,8 +67,8 @@ public final class UpdateStatementBinder implements SQLStatementBinder<UpdateSta
         OrderBySegment boundOrderBy = sqlStatement.getOrderBy()
                 .map(optional -> OrderBySegmentBinder.bind(optional, binderContext, tableBinderContexts, tableBinderContexts, outerTableBinderContexts)).orElse(null);
         ReturningSegment boundReturning = sqlStatement.getReturning()
-                .map(optional -> ReturningSegmentBinder.bind(optional, binderContext, getReturningTableScope(optional, boundTable, boundFrom, tableBinderContexts),
-                        tableBinderContexts, outerTableBinderContexts))
+                .map(optional -> ReturningSegmentBinder.bind(optional, binderContext, getReturningTableScope(optional, boundTable, boundFrom, tableBinderContexts), tableBinderContexts,
+                        outerTableBinderContexts))
                 .orElse(null);
         return copy(sqlStatement, boundWith, boundTable, boundFrom, boundSetAssignment, boundWhere, boundOrderBy, boundReturning);
     }
@@ -85,8 +85,7 @@ public final class UpdateStatementBinder implements SQLStatementBinder<UpdateSta
         return table;
     }
     
-    private JoinTableSegment createReturningTableScope(final TableSegment table, final TableSegment from,
-                                                       final Multimap<CaseInsensitiveString, TableSegmentBinderContext> tableContexts) {
+    private JoinTableSegment createReturningTableScope(final TableSegment table, final TableSegment from, final Multimap<CaseInsensitiveString, TableSegmentBinderContext> tableContexts) {
         JoinTableSegment result = new JoinTableSegment();
         result.setStartIndex(table.getStartIndex());
         result.setStopIndex(from.getStopIndex());
@@ -99,8 +98,7 @@ public final class UpdateStatementBinder implements SQLStatementBinder<UpdateSta
     }
     
     private UpdateStatement copy(final UpdateStatement sqlStatement, final WithSegment boundWith, final TableSegment boundTable, final TableSegment boundFrom,
-                                 final SetAssignmentSegment boundSetAssignment, final WhereSegment boundWhere, final OrderBySegment boundOrderBy,
-                                 final ReturningSegment boundReturning) {
+                                 final SetAssignmentSegment boundSetAssignment, final WhereSegment boundWhere, final OrderBySegment boundOrderBy, final ReturningSegment boundReturning) {
         UpdateStatement result = UpdateStatement.builder().databaseType(sqlStatement.getDatabaseType()).with(boundWith).table(boundTable).ignore(sqlStatement.isIgnore())
                 .from(boundFrom).setAssignment(boundSetAssignment).where(boundWhere).orderBy(boundOrderBy).limit(sqlStatement.getLimit().orElse(null))
                 .returning(boundReturning).errorLogging(sqlStatement.getErrorLogging().orElse(null))

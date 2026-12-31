@@ -25,6 +25,9 @@ import org.apache.shardingsphere.data.pipeline.core.datasource.PipelineDataSourc
 import java.util.HashMap;
 import java.util.Map;
 
+/**
+ * Data source test utilities.
+ */
 @NoArgsConstructor(access = AccessLevel.NONE)
 public final class DataSourceTestUtils {
     

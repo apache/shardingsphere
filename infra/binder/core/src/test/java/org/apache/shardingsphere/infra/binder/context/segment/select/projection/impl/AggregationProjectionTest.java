@@ -44,8 +44,8 @@ class AggregationProjectionTest {
     
     @Test
     void assertGetColumnLabelWithAliasNoQuote() {
-        assertThat(new AggregationProjection(AggregationType.COUNT,
-                new AggregationProjectionSegment(0, 0, AggregationType.COUNT, "COUNT( A.\"DIRECTION\" )"), new IdentifierValue("DIRECTION_COUNT"), databaseType).getColumnLabel(),
+        assertThat(new AggregationProjection(AggregationType.COUNT, new AggregationProjectionSegment(0, 0, AggregationType.COUNT, "COUNT( A.\"DIRECTION\" )"), new IdentifierValue("DIRECTION_COUNT"),
+                databaseType).getColumnLabel(),
                 is("DIRECTION_COUNT"));
     }
     
@@ -63,8 +63,8 @@ class AggregationProjectionTest {
     
     @Test
     void assertGetAlias() {
-        Projection projection = new AggregationProjection(AggregationType.COUNT,
-                new AggregationProjectionSegment(0, 0, AggregationType.COUNT, "COUNT( A.\"DIRECTION\" )"), new IdentifierValue("AVG_DERIVED_COUNT_0"), databaseType);
+        Projection projection = new AggregationProjection(AggregationType.COUNT, new AggregationProjectionSegment(0, 0, AggregationType.COUNT, "COUNT( A.\"DIRECTION\" )"),
+                new IdentifierValue("AVG_DERIVED_COUNT_0"), databaseType);
         Optional<IdentifierValue> actual = projection.getAlias();
         assertTrue(actual.isPresent());
         assertThat(actual.get().getValue(), is("AVG_DERIVED_COUNT_0"));

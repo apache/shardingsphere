@@ -69,17 +69,21 @@ public final class DistSQLResultSet {
         result.setMetaData(metaData);
         List<LocalDataQueryResultRow> orderedRows = new ArrayList<>(rows);
         for (int rowIndex = orderedRows.size() - 1; rowIndex >= 0; rowIndex--) {
-            result.moveToInsertRow();
-            for (int i = 1; i <= columnNames.size(); i++) {
-                result.updateObject(i, orderedRows.get(rowIndex).getCell(i));
-            }
-            result.insertRow();
-            result.moveToCurrentRow();
+            insertRow(result, orderedRows.get(rowIndex), columnNames.size());
         }
         result.beforeFirst();
         result.setType(statement.getResultSetType());
         result.setConcurrency(statement.getResultSetConcurrency());
         return (ResultSet) Proxy.newProxyInstance(DistSQLResultSet.class.getClassLoader(), new Class<?>[]{ResultSet.class}, new LifecycleHandler(result, statement));
+    }
+    
+    private static void insertRow(final CachedRowSet rowSet, final LocalDataQueryResultRow row, final int columnCount) throws SQLException {
+        rowSet.moveToInsertRow();
+        for (int i = 1; i <= columnCount; i++) {
+            rowSet.updateObject(i, row.getCell(i));
+        }
+        rowSet.insertRow();
+        rowSet.moveToCurrentRow();
     }
     
     private static final class LifecycleHandler implements InvocationHandler {

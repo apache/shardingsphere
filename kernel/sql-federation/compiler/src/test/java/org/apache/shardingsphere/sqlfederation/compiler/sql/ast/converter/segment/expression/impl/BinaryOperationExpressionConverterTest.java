@@ -97,8 +97,7 @@ class BinaryOperationExpressionConverterTest {
     
     @ParameterizedTest(name = "{0}")
     @MethodSource("provideIsOperatorCases")
-    void assertConvertIsOperatorVariants(final String displayName, final String rightLiteral, final Supplier<SqlNode> leftSupplier,
-                                         final SqlOperator expectedOperator, final Boolean expectedBoolean) {
+    void assertConvertIsOperatorVariants(final String displayName, final String rightLiteral, final Supplier<SqlNode> leftSupplier, final SqlOperator expectedOperator, final Boolean expectedBoolean) {
         LiteralExpressionSegment left = new LiteralExpressionSegment(0, 0, 1);
         LiteralExpressionSegment right = new LiteralExpressionSegment(0, 0, rightLiteral);
         SqlNode leftNode = leftSupplier.get();
@@ -133,10 +132,10 @@ class BinaryOperationExpressionConverterTest {
                 Arguments.of("IS NOT NULL keeps operand", "NOT NULL", (Supplier<SqlNode>) () -> mock(SqlNode.class), SqlStdOperatorTable.IS_NOT_NULL, null),
                 Arguments.of("IS FALSE zero -> false", "FALSE", (Supplier<SqlNode>) () -> SqlLiteral.createExactNumeric("0", SqlParserPos.ZERO), SqlStdOperatorTable.IS_FALSE, false),
                 Arguments.of("IS FALSE null numeric -> false", "FALSE", (Supplier<SqlNode>) () -> {
-                    SqlNumericLiteral literal = mock(SqlNumericLiteral.class);
-                    when(literal.getValueAs(Long.class)).thenReturn(null);
-                    when(literal.getParserPosition()).thenReturn(SqlParserPos.ZERO);
-                    return literal;
+                    SqlNumericLiteral result = mock(SqlNumericLiteral.class);
+                    when(result.getValueAs(Long.class)).thenReturn(null);
+                    when(result.getParserPosition()).thenReturn(SqlParserPos.ZERO);
+                    return result;
                 }, SqlStdOperatorTable.IS_FALSE, false),
                 Arguments.of("IS NOT FALSE non-zero -> true", "NOT FALSE", (Supplier<SqlNode>) () -> SqlLiteral.createExactNumeric("2", SqlParserPos.ZERO), SqlStdOperatorTable.IS_NOT_FALSE, true),
                 Arguments.of("IS TRUE non-numeric keeps operand", "TRUE", (Supplier<SqlNode>) () -> mock(SqlNode.class), SqlStdOperatorTable.IS_TRUE, null),

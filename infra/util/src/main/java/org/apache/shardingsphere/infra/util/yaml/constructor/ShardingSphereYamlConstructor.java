@@ -30,6 +30,7 @@ import org.yaml.snakeyaml.introspector.Property;
 import org.yaml.snakeyaml.nodes.MappingNode;
 import org.yaml.snakeyaml.nodes.Node;
 
+import javax.annotation.Nullable;
 import java.util.Collection;
 import java.util.Collections;
 import java.util.HashMap;
@@ -109,6 +110,7 @@ public final class ShardingSphereYamlConstructor extends Constructor {
         }
     }
     
+    @Nullable
     private Object getEmptyCollection(final Class<?> propertyType) {
         if (Properties.class.isAssignableFrom(propertyType)) {
             return new Properties();

@@ -128,7 +128,7 @@ public final class FirebirdExecuteStatementPacket extends FirebirdCommandPacket 
      * @return Whether the operation is a stored procedure
      */
     public boolean isStoredProcedure() {
-        return type == FirebirdCommandPacketType.EXECUTE2;
+        return FirebirdCommandPacketType.EXECUTE2 == type;
     }
     
     @Override
@@ -143,7 +143,6 @@ public final class FirebirdExecuteStatementPacket extends FirebirdCommandPacket 
      * @return length of packet
      */
     public static int getLength(final FirebirdPacketPayload payload, final FirebirdProtocolVersion protocolVersion) {
-        // because parameter type is send without length it is easier to just parse whole packet
         new FirebirdExecuteStatementPacket(payload, protocolVersion);
         int length = payload.getByteBuf().readerIndex();
         payload.getByteBuf().resetReaderIndex();

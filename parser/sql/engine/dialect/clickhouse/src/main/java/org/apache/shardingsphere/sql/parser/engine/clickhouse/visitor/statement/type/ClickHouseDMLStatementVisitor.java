@@ -147,28 +147,28 @@ public final class ClickHouseDMLStatementVisitor extends ClickHouseStatementVisi
     
     @Override
     public ASTNode visitUpdate(final ClickHouseStatementParser.UpdateContext ctx) {
-        UpdateStatement.UpdateStatementBuilder result = UpdateStatement.builder()
+        UpdateStatement.UpdateStatementBuilder builder = UpdateStatement.builder()
                 .databaseType(getDatabaseType())
                 .table((TableSegment) visit(ctx.tableReferences()))
                 .setAssignment((SetAssignmentSegment) visit(ctx.setAssignmentsClause()));
         if (null != ctx.whereClause()) {
-            result.where((WhereSegment) visit(ctx.whereClause()));
+            builder.where((WhereSegment) visit(ctx.whereClause()));
         }
-        UpdateStatement updateStatement = result.build();
-        updateStatement.addParameterMarkers(getParameterMarkerSegments());
-        return updateStatement;
+        UpdateStatement result = builder.build();
+        result.addParameterMarkers(getParameterMarkerSegments());
+        return result;
     }
     
     @Override
     public ASTNode visitSetAssignmentsClause(final ClickHouseStatementParser.SetAssignmentsClauseContext ctx) {
-        return new SetAssignmentSegment(
-                ctx.getStart().getStartIndex(), ctx.getStop().getStopIndex(), ctx.assignment().stream().map(each -> (ColumnAssignmentSegment) visit(each)).collect(Collectors.toList()));
+        return new SetAssignmentSegment(ctx.getStart().getStartIndex(), ctx.getStop().getStopIndex(),
+                ctx.assignment().stream().map(each -> (ColumnAssignmentSegment) visit(each)).collect(Collectors.toList()));
     }
     
     @Override
     public ASTNode visitAssignmentValues(final AssignmentValuesContext ctx) {
-        return new InsertValuesSegment(
-                ctx.getStart().getStartIndex(), ctx.getStop().getStopIndex(), ctx.assignmentValue().stream().map(each -> (ExpressionSegment) visit(each)).collect(Collectors.toList()));
+        return new InsertValuesSegment(ctx.getStart().getStartIndex(), ctx.getStop().getStopIndex(),
+                ctx.assignmentValue().stream().map(each -> (ExpressionSegment) visit(each)).collect(Collectors.toList()));
     }
     
     @Override
@@ -188,13 +188,13 @@ public final class ClickHouseDMLStatementVisitor extends ClickHouseStatementVisi
     
     @Override
     public ASTNode visitDelete(final DeleteContext ctx) {
-        DeleteStatement.DeleteStatementBuilder result = DeleteStatement.builder().databaseType(getDatabaseType()).table((SimpleTableSegment) visit(ctx.tableName()));
+        DeleteStatement.DeleteStatementBuilder builder = DeleteStatement.builder().databaseType(getDatabaseType()).table((SimpleTableSegment) visit(ctx.tableName()));
         if (null != ctx.whereClause()) {
-            result.where((WhereSegment) visit(ctx.whereClause()));
+            builder.where((WhereSegment) visit(ctx.whereClause()));
         }
-        DeleteStatement deleteStatement = result.build();
-        deleteStatement.addParameterMarkers(getParameterMarkerSegments());
-        return deleteStatement;
+        DeleteStatement result = builder.build();
+        result.addParameterMarkers(getParameterMarkerSegments());
+        return result;
     }
     
     @Override
@@ -262,13 +262,13 @@ public final class ClickHouseDMLStatementVisitor extends ClickHouseStatementVisi
         return result.build();
     }
     
+    private boolean isDistinct(final ClickHouseStatementParser.SelectSpecificationContext ctx) {
+        return ((BooleanLiteralValue) visit(ctx.duplicateSpecification())).getValue();
+    }
+    
     @Override
     public ASTNode visitHavingClause(final ClickHouseStatementParser.HavingClauseContext ctx) {
         return new HavingSegment(ctx.getStart().getStartIndex(), ctx.getStop().getStopIndex(), (ExpressionSegment) visit(ctx.expr()));
-    }
-    
-    private boolean isDistinct(final ClickHouseStatementParser.SelectSpecificationContext ctx) {
-        return ((BooleanLiteralValue) visit(ctx.duplicateSpecification())).getValue();
     }
     
     @Override
@@ -310,22 +310,17 @@ public final class ClickHouseDMLStatementVisitor extends ClickHouseStatementVisi
         return createProjection(ctx, alias);
     }
     
-    @Override
-    public ASTNode visitAlias(final ClickHouseStatementParser.AliasContext ctx) {
-        return null == ctx.identifier()
-                ? new AliasSegment(ctx.start.getStartIndex(), ctx.stop.getStopIndex(), new IdentifierValue(ctx.STRING_().getText()))
-                : new AliasSegment(ctx.start.getStartIndex(), ctx.stop.getStopIndex(), (IdentifierValue) visit(ctx.identifier()));
-    }
-    
     private ASTNode createProjection(final ClickHouseStatementParser.ProjectionContext ctx, final AliasSegment alias) {
         ASTNode projection = visit(ctx.expr());
         if (projection instanceof AggregationProjectionSegment) {
-            ((AggregationProjectionSegment) projection).setAlias(alias);
-            return projection;
+            AggregationProjectionSegment result = (AggregationProjectionSegment) projection;
+            result.setAlias(alias);
+            return result;
         }
         if (projection instanceof ExpressionProjectionSegment) {
-            ((ExpressionProjectionSegment) projection).setAlias(alias);
-            return projection;
+            ExpressionProjectionSegment result = (ExpressionProjectionSegment) projection;
+            result.setAlias(alias);
+            return result;
         }
         if (projection instanceof FunctionSegment) {
             FunctionSegment segment = (FunctionSegment) projection;
@@ -369,7 +364,7 @@ public final class ClickHouseDMLStatementVisitor extends ClickHouseStatementVisi
         if (projection instanceof ParameterMarkerExpressionSegment) {
             ParameterMarkerExpressionSegment result = (ParameterMarkerExpressionSegment) projection;
             result.setAlias(alias);
-            return projection;
+            return result;
         }
         ExpressionSegment column = (ExpressionSegment) projection;
         ExpressionProjectionSegment result;
@@ -381,6 +376,13 @@ public final class ClickHouseDMLStatementVisitor extends ClickHouseStatementVisi
         }
         result.setAlias(alias);
         return result;
+    }
+    
+    @Override
+    public ASTNode visitAlias(final ClickHouseStatementParser.AliasContext ctx) {
+        return null == ctx.identifier()
+                ? new AliasSegment(ctx.start.getStartIndex(), ctx.stop.getStopIndex(), new IdentifierValue(ctx.STRING_().getText()))
+                : new AliasSegment(ctx.start.getStartIndex(), ctx.stop.getStopIndex(), (IdentifierValue) visit(ctx.identifier()));
     }
     
     @Override
@@ -428,34 +430,6 @@ public final class ClickHouseDMLStatementVisitor extends ClickHouseStatementVisi
         return result;
     }
     
-    @Override
-    public ASTNode visitTableFactor(final ClickHouseStatementParser.TableFactorContext ctx) {
-        if (null != ctx.regularFunction()) {
-            FunctionTableSegment result = new FunctionTableSegment(ctx.start.getStartIndex(), ctx.stop.getStopIndex(), (FunctionSegment) visit(ctx.regularFunction()));
-            if (null != ctx.alias()) {
-                result.setAlias((AliasSegment) visit(ctx.alias()));
-            }
-            return result;
-        }
-        if (null != ctx.subquery()) {
-            SelectStatement subquery = (SelectStatement) visit(ctx.subquery());
-            SubquerySegment subquerySegment = new SubquerySegment(ctx.subquery().start.getStartIndex(), ctx.subquery().stop.getStopIndex(), subquery, getOriginalText(ctx.subquery()));
-            SubqueryTableSegment result = new SubqueryTableSegment(ctx.start.getStartIndex(), ctx.stop.getStopIndex(), subquerySegment);
-            if (null != ctx.alias()) {
-                result.setAlias((AliasSegment) visit(ctx.alias()));
-            }
-            return result;
-        }
-        if (null != ctx.tableName()) {
-            SimpleTableSegment result = (SimpleTableSegment) visit(ctx.tableName());
-            if (null != ctx.alias()) {
-                result.setAlias((AliasSegment) visit(ctx.alias()));
-            }
-            return result;
-        }
-        return visit(ctx.tableReferences());
-    }
-    
     private JoinTableSegment visitJoinedTable(final ClickHouseStatementParser.JoinedTableContext ctx, final TableSegment tableSegment) {
         JoinTableSegment result = new JoinTableSegment();
         result.setLeft(tableSegment);
@@ -493,6 +467,34 @@ public final class ClickHouseDMLStatementVisitor extends ClickHouseStatementVisi
         if (null != ctx.USING()) {
             joinTableSource.setUsing(ctx.columnNames().columnName().stream().map(each -> (ColumnSegment) visit(each)).collect(Collectors.toList()));
         }
+    }
+    
+    @Override
+    public ASTNode visitTableFactor(final ClickHouseStatementParser.TableFactorContext ctx) {
+        if (null != ctx.regularFunction()) {
+            FunctionTableSegment result = new FunctionTableSegment(ctx.start.getStartIndex(), ctx.stop.getStopIndex(), (FunctionSegment) visit(ctx.regularFunction()));
+            if (null != ctx.alias()) {
+                result.setAlias((AliasSegment) visit(ctx.alias()));
+            }
+            return result;
+        }
+        if (null != ctx.subquery()) {
+            SelectStatement subquery = (SelectStatement) visit(ctx.subquery());
+            SubquerySegment subquerySegment = new SubquerySegment(ctx.subquery().start.getStartIndex(), ctx.subquery().stop.getStopIndex(), subquery, getOriginalText(ctx.subquery()));
+            SubqueryTableSegment result = new SubqueryTableSegment(ctx.start.getStartIndex(), ctx.stop.getStopIndex(), subquerySegment);
+            if (null != ctx.alias()) {
+                result.setAlias((AliasSegment) visit(ctx.alias()));
+            }
+            return result;
+        }
+        if (null != ctx.tableName()) {
+            SimpleTableSegment result = (SimpleTableSegment) visit(ctx.tableName());
+            if (null != ctx.alias()) {
+                result.setAlias((AliasSegment) visit(ctx.alias()));
+            }
+            return result;
+        }
+        return visit(ctx.tableReferences());
     }
     
     @Override

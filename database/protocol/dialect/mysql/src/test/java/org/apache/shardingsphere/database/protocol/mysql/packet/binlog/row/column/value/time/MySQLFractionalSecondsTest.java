@@ -40,11 +40,7 @@ class MySQLFractionalSecondsTest {
     }
     
     private static Stream<Arguments> fractionalSecondsArguments() {
-        return Stream.of(
-                Arguments.of(1, writeByte(10), 100000000, 0),
-                Arguments.of(3, writeShort(2), 200000, 0),
-                Arguments.of(5, writeMedium(3), 3000, 0),
-                Arguments.of(0, writeByte(1), 0, 1));
+        return Stream.of(Arguments.of(1, writeByte(10), 100000000, 0), Arguments.of(3, writeShort(2), 200000, 0), Arguments.of(5, writeMedium(3), 3000, 0), Arguments.of(0, writeByte(1), 0, 1));
     }
     
     private static ByteBuf writeByte(final int value) {

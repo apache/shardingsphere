@@ -69,6 +69,7 @@ import static org.hamcrest.MatcherAssert.assertThat;
 import static org.hamcrest.Matchers.is;
 import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.RETURNS_DEEP_STUBS;
 import static org.mockito.Mockito.mock;
@@ -105,7 +106,7 @@ class SingleRouteEngineTest {
         SingleRouteEngine engine = new SingleRouteEngine(Arrays.asList(new QualifiedTable("foo_db", "t_order"), new QualifiedTable("foo_db", "t_order_item")), sqlStatement, mock());
         SingleRule singleRule = new SingleRule(new SingleRuleConfiguration(), "foo_db", databaseType, createDataSourceMap(), Collections.emptyList());
         RouteContext routeContext = new RouteContext();
-        assertThat(routeContext.getOriginalDataNodes().size(), is(0));
+        assertTrue(routeContext.getOriginalDataNodes().isEmpty());
         engine.route(routeContext, singleRule, mockDatabase());
         List<RouteUnit> routeUnits = new ArrayList<>(routeContext.getRouteUnits());
         assertThat(routeContext.getRouteUnits().size(), is(1));
@@ -122,7 +123,7 @@ class SingleRouteEngineTest {
         SingleRouteEngine engine = new SingleRouteEngine(Arrays.asList(new QualifiedTable("foo_db", "t_order"), new QualifiedTable("foo_db", "t_order_item")), sqlStatement, mock());
         SingleRule singleRule = new SingleRule(new SingleRuleConfiguration(Collections.emptyList(), "ds_0"), "foo_db", databaseType, createDataSourceMap(), Collections.emptyList());
         RouteContext routeContext = new RouteContext();
-        assertThat(routeContext.getRouteUnits().size(), is(0));
+        assertTrue(routeContext.getRouteUnits().isEmpty());
         engine.route(routeContext, singleRule, mockDatabase());
         List<RouteUnit> routeUnits = new ArrayList<>(routeContext.getRouteUnits());
         assertThat(routeContext.getRouteUnits().size(), is(1));
@@ -168,7 +169,7 @@ class SingleRouteEngineTest {
     void assertRouteWithNonCreateDDLStatement() {
         SingleRouteEngine engine = new SingleRouteEngine(Collections.singleton(new QualifiedTable("foo_db", "t_order")), mock(DDLStatement.class), mock(HintValueContext.class));
         RouteContext routeContext = new RouteContext();
-        assertThat(routeContext.getRouteUnits().size(), is(0));
+        assertTrue(routeContext.getRouteUnits().isEmpty());
         engine.route(routeContext, mockSingleRuleWithTableDataNode(new DataNode("ds_0", "foo_db", "t_order")), mockDatabase());
         List<RouteUnit> routeUnits = new ArrayList<>(routeContext.getRouteUnits());
         assertThat(routeUnits.size(), is(1));
@@ -179,8 +180,17 @@ class SingleRouteEngineTest {
     void assertRouteWhenSingleTableNotFound() {
         SingleRouteEngine engine = new SingleRouteEngine(Collections.singleton(new QualifiedTable("foo_db", "t_order")), mock(SQLStatement.class), mock(HintValueContext.class));
         RouteContext routeContext = new RouteContext();
-        assertThat(routeContext.getRouteUnits().size(), is(0));
+        assertTrue(routeContext.getRouteUnits().isEmpty());
         assertThrows(SingleTableNotFoundException.class, () -> engine.route(routeContext, mockSingleRuleWithoutTableDataNode(), mockDatabase()));
+    }
+    
+    private SingleRule mockSingleRuleWithoutTableDataNode() {
+        SingleRule result = mock(SingleRule.class);
+        MutableDataNodeRuleAttribute ruleAttribute = mock(MutableDataNodeRuleAttribute.class);
+        when(result.findTableDataNode(any(), any())).thenReturn(Optional.empty());
+        when(result.getAttributes()).thenReturn(new RuleAttributes(ruleAttribute));
+        when(result.isAllTablesInSameComputeNode(any(), any(), any())).thenReturn(true);
+        return result;
     }
     
     private Map<String, DataSource> createDataSourceMap() throws SQLException {
@@ -226,15 +236,6 @@ class SingleRouteEngineTest {
     private SingleRule mockSingleRuleWithTableDataNode(final DataNode tableDataNode, final boolean allTablesInSameComputeNode) {
         SingleRule result = mockSingleRuleWithTableDataNode(tableDataNode);
         when(result.isAllTablesInSameComputeNode(any(), any(), any())).thenReturn(allTablesInSameComputeNode);
-        return result;
-    }
-    
-    private SingleRule mockSingleRuleWithoutTableDataNode() {
-        SingleRule result = mock(SingleRule.class);
-        MutableDataNodeRuleAttribute ruleAttribute = mock(MutableDataNodeRuleAttribute.class);
-        when(result.findTableDataNode(any(), any())).thenReturn(Optional.empty());
-        when(result.getAttributes()).thenReturn(new RuleAttributes(ruleAttribute));
-        when(result.isAllTablesInSameComputeNode(any(), any(), any())).thenReturn(true);
         return result;
     }
     

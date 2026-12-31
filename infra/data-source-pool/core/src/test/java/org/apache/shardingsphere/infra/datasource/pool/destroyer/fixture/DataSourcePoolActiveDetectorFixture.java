@@ -23,6 +23,9 @@ import org.apache.shardingsphere.test.infra.fixture.jdbc.MockedDataSource;
 import javax.sql.DataSource;
 import java.sql.SQLException;
 
+/**
+ * Data source pool active detector fixture.
+ */
 public final class DataSourcePoolActiveDetectorFixture implements DataSourcePoolActiveDetector {
     
     @Override

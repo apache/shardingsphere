@@ -59,6 +59,7 @@ import org.apache.shardingsphere.sql.parser.statement.core.segment.generic.Owner
 import org.apache.shardingsphere.sql.parser.statement.core.segment.generic.ParenthesesSegment;
 import org.apache.shardingsphere.sql.parser.statement.core.value.identifier.IdentifierValue;
 
+import javax.annotation.Nullable;
 import java.util.Collection;
 import java.util.Collections;
 import java.util.HashSet;
@@ -100,9 +101,7 @@ public final class EncryptProjectionTokenGenerator {
      * @return generated SQL tokens
      */
     public Collection<SQLToken> generateSQLTokens(final SQLStatementContext sqlStatementContext) {
-        Collection<SQLToken> sqlTokens = sqlStatementContext instanceof SelectStatementContext
-                ? generateSelectSQLTokens((SelectStatementContext) sqlStatementContext)
-                : Collections.emptyList();
+        Collection<SQLToken> sqlTokens = sqlStatementContext instanceof SelectStatementContext ? generateSelectSQLTokens((SelectStatementContext) sqlStatementContext) : Collections.emptyList();
         Collection<SQLToken> result = new LinkedList<>(sqlTokens);
         Collection<Integer> processedSubqueryIndexes = new HashSet<>();
         Map<Integer, SelectStatementContext> subqueryContexts = getSubqueryContexts(sqlStatementContext);
@@ -130,48 +129,6 @@ public final class EncryptProjectionTokenGenerator {
             }
         }
         return result;
-    }
-    
-    private Map<Integer, SelectStatementContext> getSubqueryContexts(final SQLStatementContext sqlStatementContext) {
-        if (sqlStatementContext instanceof SelectStatementContext) {
-            return ((SelectStatementContext) sqlStatementContext).getSubqueryContexts();
-        }
-        return Collections.emptyMap();
-    }
-    
-    private void checkBinaryOperationEncryptor(final BinaryOperationExpression binaryExpression) {
-        SubqueryNestedInBinaryOperationEncryptorChecker.checkIsSame(binaryExpression.getLeft(), binaryExpression.getRight(), rule, "binary operation with subquery");
-    }
-    
-    private void checkInExpressionEncryptor(final InExpression inExpression) {
-        SubqueryNestedInBinaryOperationEncryptorChecker.checkIsSame(inExpression.getLeft(), inExpression.getRight(), rule, "IN expression with subquery");
-    }
-    
-    private void generateExpressionSQLTokens(final ExpressionSegment expressionSegment, final Map<Integer, SelectStatementContext> subqueryContexts,
-                                             final Collection<Integer> processedSubqueryIndexes, final Collection<SQLToken> sqlTokens) {
-        Integer subqueryStartIndex = getSubqueryStartIndex(expressionSegment);
-        if (null != subqueryStartIndex && processedSubqueryIndexes.add(subqueryStartIndex)) {
-            SelectStatementContext subqueryContext = subqueryContexts.get(subqueryStartIndex);
-            if (null != subqueryContext) {
-                sqlTokens.addAll(generateSQLTokens(subqueryContext));
-            }
-        }
-    }
-    
-    private Integer getSubqueryStartIndex(final ExpressionSegment expressionSegment) {
-        if (expressionSegment instanceof SubqueryExpressionSegment) {
-            return ((SubqueryExpressionSegment) expressionSegment).getSubquery().getStartIndex();
-        }
-        if (expressionSegment instanceof SubquerySegment) {
-            return expressionSegment.getStartIndex();
-        }
-        if (expressionSegment instanceof QuantifySubqueryExpression) {
-            return ((QuantifySubqueryExpression) expressionSegment).getSubquery().getStartIndex();
-        }
-        if (expressionSegment instanceof ExistsSubqueryExpression) {
-            return ((ExistsSubqueryExpression) expressionSegment).getSubquery().getStartIndex();
-        }
-        return null;
     }
     
     private Collection<SQLToken> generateSelectSQLTokens(final SelectStatementContext selectStatementContext) {
@@ -227,20 +184,6 @@ public final class EncryptProjectionTokenGenerator {
         return new SubstitutableColumnNameToken(startIndex, segment.getStopIndex(), projections, databaseType, selectStatementContext.getSqlStatement().getProjections().isTableShorthand());
     }
     
-    private int getStartIndex(final ColumnProjectionSegment columnSegment) {
-        if (columnSegment.getColumn().getLeftParentheses().isPresent()) {
-            return columnSegment.getColumn().getLeftParentheses().get().getStartIndex();
-        }
-        return columnSegment.getColumn().getOwner().isPresent() ? columnSegment.getColumn().getOwner().get().getStartIndex() : columnSegment.getColumn().getStartIndex();
-    }
-    
-    private int getStopIndex(final ColumnProjectionSegment columnSegment) {
-        if (columnSegment.getAliasSegment().isPresent()) {
-            return columnSegment.getAliasSegment().get().getStopIndex();
-        }
-        return columnSegment.getColumn().getRightParentheses().isPresent() ? columnSegment.getColumn().getRightParentheses().get().getStopIndex() : columnSegment.getColumn().getStopIndex();
-    }
-    
     private ColumnProjection buildColumnProjection(final ColumnProjectionSegment segment) {
         IdentifierValue owner = segment.getColumn().getOwner().map(OwnerSegment::getIdentifier).orElse(null);
         return new ColumnProjection(owner, segment.getColumn().getIdentifier(), segment.getAliasName().isPresent() ? segment.getAlias().orElse(null) : null, databaseType,
@@ -272,16 +215,73 @@ public final class EncryptProjectionTokenGenerator {
         QuoteCharacter quoteCharacter = getQuoteCharacter(columnProjection);
         IdentifierValue cipherColumnName = new IdentifierValue(encryptColumnName, quoteCharacter);
         IdentifierValue cipherColumnAlias = columnProjection.getAlias().orElse(columnProjection.getName());
-        return new ColumnProjection(columnProjection.getOwner().orElse(null), cipherColumnName, cipherColumnAlias,
-                databaseType, columnProjection.getLeftParentheses().orElse(null), columnProjection.getRightParentheses().orElse(null));
+        return new ColumnProjection(columnProjection.getOwner().orElse(null), cipherColumnName, cipherColumnAlias, databaseType, columnProjection.getLeftParentheses().orElse(null),
+                columnProjection.getRightParentheses().orElse(null));
+    }
+    
+    private int getStartIndex(final ColumnProjectionSegment columnSegment) {
+        if (columnSegment.getColumn().getLeftParentheses().isPresent()) {
+            return columnSegment.getColumn().getLeftParentheses().get().getStartIndex();
+        }
+        return columnSegment.getColumn().getOwner().isPresent() ? columnSegment.getColumn().getOwner().get().getStartIndex() : columnSegment.getColumn().getStartIndex();
+    }
+    
+    private int getStopIndex(final ColumnProjectionSegment columnSegment) {
+        if (columnSegment.getAliasSegment().isPresent()) {
+            return columnSegment.getAliasSegment().get().getStopIndex();
+        }
+        return columnSegment.getColumn().getRightParentheses().isPresent() ? columnSegment.getColumn().getRightParentheses().get().getStopIndex() : columnSegment.getColumn().getStopIndex();
+    }
+    
+    private Map<Integer, SelectStatementContext> getSubqueryContexts(final SQLStatementContext sqlStatementContext) {
+        if (sqlStatementContext instanceof SelectStatementContext) {
+            return ((SelectStatementContext) sqlStatementContext).getSubqueryContexts();
+        }
+        return Collections.emptyMap();
+    }
+    
+    private void checkBinaryOperationEncryptor(final BinaryOperationExpression binaryExpression) {
+        SubqueryNestedInBinaryOperationEncryptorChecker.checkIsSame(binaryExpression.getLeft(), binaryExpression.getRight(), rule, "binary operation with subquery");
+    }
+    
+    private void generateExpressionSQLTokens(final ExpressionSegment expressionSegment, final Map<Integer, SelectStatementContext> subqueryContexts, final Collection<Integer> processedSubqueryIndexes,
+                                             final Collection<SQLToken> sqlTokens) {
+        Integer subqueryStartIndex = getSubqueryStartIndex(expressionSegment);
+        if (null != subqueryStartIndex && processedSubqueryIndexes.add(subqueryStartIndex)) {
+            SelectStatementContext subqueryContext = subqueryContexts.get(subqueryStartIndex);
+            if (null != subqueryContext) {
+                sqlTokens.addAll(generateSQLTokens(subqueryContext));
+            }
+        }
+    }
+    
+    @Nullable
+    private Integer getSubqueryStartIndex(final ExpressionSegment expressionSegment) {
+        if (expressionSegment instanceof SubqueryExpressionSegment) {
+            return ((SubqueryExpressionSegment) expressionSegment).getSubquery().getStartIndex();
+        }
+        if (expressionSegment instanceof SubquerySegment) {
+            return expressionSegment.getStartIndex();
+        }
+        if (expressionSegment instanceof QuantifySubqueryExpression) {
+            return ((QuantifySubqueryExpression) expressionSegment).getSubquery().getStartIndex();
+        }
+        if (expressionSegment instanceof ExistsSubqueryExpression) {
+            return ((ExistsSubqueryExpression) expressionSegment).getSubquery().getStartIndex();
+        }
+        return null;
+    }
+    
+    private void checkInExpressionEncryptor(final InExpression inExpression) {
+        SubqueryNestedInBinaryOperationEncryptorChecker.checkIsSame(inExpression.getLeft(), inExpression.getRight(), rule, "IN expression with subquery");
     }
     
     private ColumnProjection generateViewDefinitionProjection(final EncryptColumn encryptColumn, final ColumnProjection columnProjection) {
         String encryptColumnName = getEncryptColumnName(columnProjection, encryptColumn);
         QuoteCharacter quoteCharacter = getQuoteCharacter(columnProjection);
         IdentifierValue cipherColumnName = new IdentifierValue(encryptColumnName, quoteCharacter);
-        return new ColumnProjection(columnProjection.getOwner().orElse(null), cipherColumnName, null,
-                databaseType, columnProjection.getLeftParentheses().orElse(null), columnProjection.getRightParentheses().orElse(null));
+        return new ColumnProjection(columnProjection.getOwner().orElse(null), cipherColumnName, null, databaseType, columnProjection.getLeftParentheses().orElse(null),
+                columnProjection.getRightParentheses().orElse(null));
     }
     
     private QuoteCharacter getQuoteCharacter(final ColumnProjection columnProjection) {
@@ -304,8 +304,7 @@ public final class EncryptProjectionTokenGenerator {
     private Collection<Projection> generateCipherProjectionsInTableSegmentSubquery(final EncryptColumn encryptColumn, final ColumnProjection columnProjection) {
         Collection<Projection> result = new LinkedList<>();
         IdentifierValue cipherColumnName = TableSourceType.TEMPORARY_TABLE == columnProjection.getColumnBoundInfo().getTableSourceType()
-                ? new IdentifierValue(EncryptDerivedColumnSuffix.CIPHER.getDerivedColumnName(columnProjection.getName().getValue(), identifierContext),
-                        columnProjection.getName().getQuoteCharacter())
+                ? new IdentifierValue(EncryptDerivedColumnSuffix.CIPHER.getDerivedColumnName(columnProjection.getName().getValue(), identifierContext), columnProjection.getName().getQuoteCharacter())
                 : new IdentifierValue(encryptColumn.getCipher().getName(), dialectDatabaseMetaData.getQuoteCharacter());
         IdentifierValue columnAlias = columnProjection.getAlias().orElse(columnProjection.getName());
         IdentifierValue cipherColumnAlias = getEncryptColumnAliasInTableSegmentSubquery(columnProjection, columnAlias, EncryptDerivedColumnSuffix.CIPHER);
@@ -321,30 +320,30 @@ public final class EncryptProjectionTokenGenerator {
     
     private IdentifierValue getEncryptColumnAliasInTableSegmentSubquery(final ColumnProjection columnProjection, final IdentifierValue columnAlias, final EncryptDerivedColumnSuffix suffix) {
         if (TableSourceType.TEMPORARY_TABLE == columnProjection.getColumnBoundInfo().getTableSourceType()) {
-            return columnProjection.getAlias()
-                    .map(optional -> new IdentifierValue(suffix.getDerivedColumnName(optional.getValue(), identifierContext), optional.getQuoteCharacter())).orElse(null);
+            return columnProjection.getAlias().map(optional -> new IdentifierValue(suffix.getDerivedColumnName(optional.getValue(), identifierContext), optional.getQuoteCharacter())).orElse(null);
         }
         return new IdentifierValue(suffix.getDerivedColumnName(columnAlias.getValue(), identifierContext), columnAlias.getQuoteCharacter());
     }
     
     private void addAssistedQueryColumn(final ColumnProjection columnProjection, final AssistedQueryColumnItem assistedQueryColumnItem, final IdentifierValue columnAlias,
-                                        final Collection<Projection> result) {
+                                        final Collection<Projection> projections) {
         IdentifierValue assistedQueryName = TableSourceType.TEMPORARY_TABLE == columnProjection.getColumnBoundInfo().getTableSourceType()
                 ? new IdentifierValue(EncryptDerivedColumnSuffix.ASSISTED_QUERY.getDerivedColumnName(columnProjection.getName().getValue(), identifierContext),
                         columnProjection.getName().getQuoteCharacter())
                 : new IdentifierValue(assistedQueryColumnItem.getName(), columnProjection.getName().getQuoteCharacter());
         IdentifierValue assistedQueryAlias = getEncryptColumnAliasInTableSegmentSubquery(columnProjection, columnAlias, EncryptDerivedColumnSuffix.ASSISTED_QUERY);
-        result.add(new ColumnProjection(columnProjection.getOwner().orElse(null), assistedQueryName, assistedQueryAlias, databaseType, columnProjection.getLeftParentheses().orElse(null),
+        projections.add(new ColumnProjection(columnProjection.getOwner().orElse(null), assistedQueryName, assistedQueryAlias, databaseType, columnProjection.getLeftParentheses().orElse(null),
                 columnProjection.getRightParentheses().orElse(null)));
     }
     
-    private void addLikeQueryColumn(final ColumnProjection columnProjection, final LikeQueryColumnItem likeQueryColumnItem, final IdentifierValue columnAlias, final Collection<Projection> result) {
+    private void addLikeQueryColumn(final ColumnProjection columnProjection, final LikeQueryColumnItem likeQueryColumnItem, final IdentifierValue columnAlias,
+                                    final Collection<Projection> projections) {
         IdentifierValue likeQueryName = TableSourceType.TEMPORARY_TABLE == columnProjection.getColumnBoundInfo().getTableSourceType()
                 ? new IdentifierValue(EncryptDerivedColumnSuffix.LIKE_QUERY.getDerivedColumnName(columnProjection.getName().getValue(), identifierContext),
                         columnProjection.getName().getQuoteCharacter())
                 : new IdentifierValue(likeQueryColumnItem.getName(), columnProjection.getName().getQuoteCharacter());
         IdentifierValue likeQueryAlias = getEncryptColumnAliasInTableSegmentSubquery(columnProjection, columnAlias, EncryptDerivedColumnSuffix.LIKE_QUERY);
-        result.add(new ColumnProjection(columnProjection.getOwner().orElse(null), likeQueryName, likeQueryAlias, databaseType, columnProjection.getLeftParentheses().orElse(null),
+        projections.add(new ColumnProjection(columnProjection.getOwner().orElse(null), likeQueryName, likeQueryAlias, databaseType, columnProjection.getLeftParentheses().orElse(null),
                 columnProjection.getRightParentheses().orElse(null)));
     }
     
@@ -358,8 +357,8 @@ public final class EncryptProjectionTokenGenerator {
         if (!derivedColumnName.isPresent()) {
             columnProjectionName = encryptColumn.getAssistedQuery().map(AssistedQueryColumnItem::getName).orElse(encryptColumn.getCipher().getName());
         }
-        return new ColumnProjection(owner, new IdentifierValue(columnProjectionName, quoteCharacter),
-                columnProjection.getAlias().orElse(columnProjection.getName()), databaseType, leftParentheses, rightParentheses);
+        return new ColumnProjection(owner, new IdentifierValue(columnProjectionName, quoteCharacter), columnProjection.getAlias().orElse(columnProjection.getName()), databaseType, leftParentheses,
+                rightParentheses);
     }
     
     private Optional<String> getDerivedColumnName(final EncryptColumn encryptColumn, final ColumnProjection columnProjection) {
@@ -388,11 +387,11 @@ public final class EncryptProjectionTokenGenerator {
         result.add(new ColumnProjection(columnProjection.getOwner().orElse(null), columnName, null, databaseType, leftParentheses, rightParentheses));
         IdentifierValue columOwner = columnProjection.getOwner().orElse(null);
         encryptColumn.getAssistedQuery().ifPresent(optional -> result.add(new ColumnProjection(columOwner,
-                new IdentifierValue(getDerivedColumnName(columnProjection, optional.getName(), EncryptDerivedColumnSuffix.ASSISTED_QUERY), quoteCharacter), null,
-                databaseType, leftParentheses, rightParentheses)));
+                new IdentifierValue(getDerivedColumnName(columnProjection, optional.getName(), EncryptDerivedColumnSuffix.ASSISTED_QUERY), quoteCharacter), null, databaseType, leftParentheses,
+                rightParentheses)));
         encryptColumn.getLikeQuery().ifPresent(optional -> result.add(new ColumnProjection(columOwner,
-                new IdentifierValue(getDerivedColumnName(columnProjection, optional.getName(), EncryptDerivedColumnSuffix.LIKE_QUERY), quoteCharacter), null, databaseType,
-                leftParentheses, rightParentheses)));
+                new IdentifierValue(getDerivedColumnName(columnProjection, optional.getName(), EncryptDerivedColumnSuffix.LIKE_QUERY), quoteCharacter), null, databaseType, leftParentheses,
+                rightParentheses)));
         return result;
     }
     

@@ -42,6 +42,9 @@ import java.util.LinkedList;
 import java.util.List;
 import java.util.Map;
 
+/**
+ * Base for MCP runtime tests backed by configuration files.
+ */
 public abstract class AbstractConfigBackedRuntimeE2EIT {
     
     private static final String LOOPBACK_BIND_HOST = "127.0.0.1";
@@ -104,9 +107,7 @@ public abstract class AbstractConfigBackedRuntimeE2EIT {
     
     private MCPInteractionClient createInteractionClient(final Path configFile, final StreamableHttpMCPServer httpServer) {
         RuntimeTransport transport = getTransport();
-        return RuntimeTransport.HTTP == transport
-                ? new MCPHttpInteractionClient(getEndpointUri(httpServer), HttpClient.newHttpClient())
-                : new MCPStdioInteractionClient(configFile);
+        return RuntimeTransport.HTTP == transport ? new MCPHttpInteractionClient(getEndpointUri(httpServer), HttpClient.newHttpClient()) : new MCPStdioInteractionClient(configFile);
     }
     
     protected final MCPInteractionClient createOpenedInteractionClient() throws IOException, InterruptedException {

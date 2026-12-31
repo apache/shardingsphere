@@ -50,7 +50,6 @@ import org.apache.shardingsphere.sharding.spi.ShardingAlgorithm;
 import java.util.Collection;
 import java.util.HashMap;
 import java.util.LinkedList;
-import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.stream.Collectors;
@@ -87,8 +86,7 @@ public final class ShardingTableRuleStatementConverter {
     
     private static Map<String, AlgorithmConfiguration> createKeyGeneratorConfiguration(final AbstractTableRuleSegment ruleSegment) {
         Map<String, AlgorithmConfiguration> result = new HashMap<>();
-        Optional.ofNullable(ruleSegment.getKeyGenerateStrategySegment())
-                .filter(optional -> optional.getAlgorithmSegment().isPresent())
+        Optional.ofNullable(ruleSegment.getKeyGenerateStrategySegment()).filter(strategy -> strategy.getAlgorithmSegment().isPresent())
                 .ifPresent(optional -> result.put(getKeyGeneratorName(ruleSegment.getLogicTable(), optional.getKeyGenerateAlgorithmSegment().getName()),
                         createAlgorithmConfiguration(optional.getKeyGenerateAlgorithmSegment())));
         return result;
@@ -98,9 +96,12 @@ public final class ShardingTableRuleStatementConverter {
         Map<String, KeyGenerateStrategiesConfiguration> result = new HashMap<>();
         Optional.ofNullable(ruleSegment.getKeyGenerateStrategySegment())
                 .ifPresent(optional -> result.put(getKeyGenerateStrategyName(ruleSegment.getLogicTable(), optional.getKeyGenerateColumn()),
-                        new ColumnKeyGenerateStrategiesRuleConfiguration(getKeyGeneratorName(ruleSegment.getLogicTable(), optional),
-                                ruleSegment.getLogicTable(), optional.getKeyGenerateColumn())));
+                        new ColumnKeyGenerateStrategiesRuleConfiguration(getKeyGeneratorName(ruleSegment.getLogicTable(), optional), ruleSegment.getLogicTable(), optional.getKeyGenerateColumn())));
         return result;
+    }
+    
+    private static String getKeyGenerateStrategyName(final String tableName, final String keyGenerateColumn) {
+        return String.format("%s_%s", tableName, keyGenerateColumn).toLowerCase();
     }
     
     private static Map<String, AlgorithmConfiguration> createAuditorConfiguration(final AbstractTableRuleSegment ruleSegment) {
@@ -148,27 +149,25 @@ public final class ShardingTableRuleStatementConverter {
     private static ShardingAutoTableRuleConfiguration createAutoTableRuleConfiguration(final AutoTableRuleSegment ruleSegment) {
         ShardingAutoTableRuleConfiguration result = new ShardingAutoTableRuleConfiguration(ruleSegment.getLogicTable(), String.join(",", ruleSegment.getDataSourceNodes()));
         result.setShardingStrategy(createAutoTableStrategyConfiguration(ruleSegment));
-        Optional.ofNullable(ruleSegment.getAuditStrategySegment())
-                .ifPresent(optional -> result.setAuditStrategy(createShardingAuditStrategyConfiguration(ruleSegment.getAuditStrategySegment())));
+        Optional.ofNullable(ruleSegment.getAuditStrategySegment()).ifPresent(optional -> result.setAuditStrategy(createShardingAuditStrategyConfiguration(ruleSegment.getAuditStrategySegment())));
         return result;
     }
     
     private static ShardingStrategyConfiguration createAutoTableStrategyConfiguration(final AutoTableRuleSegment ruleSegment) {
-        return createStrategyConfiguration(ShardingStrategyType.STANDARD.name(),
-                ruleSegment.getShardingColumn(), getAutoTableShardingAlgorithmName(ruleSegment.getLogicTable(), ruleSegment.getShardingAlgorithmSegment().getName()));
+        return createStrategyConfiguration(ShardingStrategyType.STANDARD.name(), ruleSegment.getShardingColumn(),
+                getAutoTableShardingAlgorithmName(ruleSegment.getLogicTable(), ruleSegment.getShardingAlgorithmSegment().getName()));
     }
     
     private static ShardingTableRuleConfiguration createTableRuleConfiguration(final TableRuleSegment ruleSegment) {
         String dataSourceNodes = String.join(",", ruleSegment.getDataSourceNodes());
         ShardingTableRuleConfiguration result = new ShardingTableRuleConfiguration(ruleSegment.getLogicTable(), dataSourceNodes);
         Optional.ofNullable(ruleSegment.getTableStrategySegment())
-                .ifPresent(optional -> result.setTableShardingStrategy(createShardingStrategyConfiguration(ruleSegment.getLogicTable(),
-                        ShardingStrategyLevelType.TABLE, optional.getType(), optional)));
+                .ifPresent(optional -> result.setTableShardingStrategy(createShardingStrategyConfiguration(ruleSegment.getLogicTable(), ShardingStrategyLevelType.TABLE, optional.getType(),
+                        optional)));
         Optional.ofNullable(ruleSegment.getDatabaseStrategySegment())
-                .ifPresent(optional -> result.setDatabaseShardingStrategy(createShardingStrategyConfiguration(ruleSegment.getLogicTable(),
-                        ShardingStrategyLevelType.DATABASE, optional.getType(), optional)));
-        Optional.ofNullable(ruleSegment.getAuditStrategySegment())
-                .ifPresent(optional -> result.setAuditStrategy(createShardingAuditStrategyConfiguration(optional)));
+                .ifPresent(optional -> result.setDatabaseShardingStrategy(createShardingStrategyConfiguration(ruleSegment.getLogicTable(), ShardingStrategyLevelType.DATABASE, optional.getType(),
+                        optional)));
+        Optional.ofNullable(ruleSegment.getAuditStrategySegment()).ifPresent(optional -> result.setAuditStrategy(createShardingAuditStrategyConfiguration(optional)));
         return result;
     }
     
@@ -215,10 +214,6 @@ public final class ShardingTableRuleStatementConverter {
         return strategySegment.getKeyGeneratorName().orElseGet(() -> getKeyGeneratorName(tableName, strategySegment.getKeyGenerateAlgorithmSegment().getName()));
     }
     
-    private static String getKeyGenerateStrategyName(final String tableName, final String keyGenerateColumn) {
-        return String.format("%s_%s", tableName, keyGenerateColumn).toLowerCase();
-    }
-    
     /**
      * Convert rule segments to data nodes.
      *
@@ -246,7 +241,7 @@ public final class ShardingTableRuleStatementConverter {
     public static Collection<DataNode> getActualDataNodes(final TableRuleSegment ruleSegment) {
         Collection<DataNode> result = new LinkedList<>();
         for (String each : ruleSegment.getDataSourceNodes()) {
-            List<String> dataNodes = InlineExpressionParserFactory.newInstance(each).splitAndEvaluate();
+            Collection<String> dataNodes = InlineExpressionParserFactory.newInstance(each).splitAndEvaluate();
             result.addAll(dataNodes.stream().map(DataNode::new).collect(Collectors.toList()));
         }
         return result;
@@ -263,8 +258,8 @@ public final class ShardingTableRuleStatementConverter {
                 TypedSPILoader.getService(ShardingAlgorithm.class, ruleSegment.getShardingAlgorithmSegment().getName(), ruleSegment.getShardingAlgorithmSegment().getProps());
         ShardingSpherePreconditions.checkState(shardingAlgorithm instanceof ShardingAutoTableAlgorithm,
                 () -> new AlgorithmInitializationException(shardingAlgorithm, "Auto sharding algorithm is required for table '%s'", ruleSegment.getLogicTable()));
-        List<String> dataNodes = DataNodeUtils.getFormattedDataNodes(((ShardingAutoTableAlgorithm) shardingAlgorithm).getAutoTablesAmount(),
-                ruleSegment.getLogicTable(), ruleSegment.getDataSourceNodes());
+        Collection<String> dataNodes = DataNodeUtils.getFormattedDataNodes(((ShardingAutoTableAlgorithm) shardingAlgorithm).getAutoTablesAmount(), ruleSegment.getLogicTable(),
+                ruleSegment.getDataSourceNodes());
         return dataNodes.stream().map(DataNode::new).collect(Collectors.toList());
     }
 }

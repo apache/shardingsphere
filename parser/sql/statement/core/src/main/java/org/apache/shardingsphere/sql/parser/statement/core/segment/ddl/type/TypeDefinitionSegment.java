@@ -22,6 +22,9 @@ import lombok.RequiredArgsConstructor;
 import org.apache.shardingsphere.sql.parser.statement.core.segment.ddl.CreateDefinitionSegment;
 import org.apache.shardingsphere.sql.parser.statement.core.segment.generic.DataTypeSegment;
 
+/**
+ * SQL type definition segment.
+ */
 @RequiredArgsConstructor
 @Getter
 public final class TypeDefinitionSegment implements CreateDefinitionSegment {

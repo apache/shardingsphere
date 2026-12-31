@@ -31,8 +31,8 @@ import java.util.List;
 public final class OneCasePerFileExternalTestParameterLoadTemplate implements ExternalTestParameterLoadTemplate {
     
     @Override
-    public Collection<ExternalSQLTestParameter> load(final String sqlCaseFileName, final List<String> sqlCaseFileContent, final List<String> resultFileContent,
-                                                     final String databaseType, final String reportType) {
+    public Collection<ExternalSQLTestParameter> load(final String sqlCaseFileName, final List<String> sqlCaseFileContent, final List<String> resultFileContent, final String databaseType,
+                                                     final String reportType) {
         removePrefixedComments(sqlCaseFileContent);
         String sql = String.join(System.lineSeparator(), sqlCaseFileContent).trim();
         return Collections.singleton(new ExternalSQLTestParameter(sqlCaseFileName, databaseType, sql, reportType));

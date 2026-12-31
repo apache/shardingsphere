@@ -42,7 +42,6 @@ public final class MySQLDatabasePrivilegeChecker implements DialectDatabasePrivi
     
     private static final int MYSQL_MAJOR_VERSION_8 = 8;
     
-    // BINLOG MONITOR is a synonym for REPLICATION CLIENT for MariaDB
     private static final String[][] PIPELINE_REQUIRED_PRIVILEGES =
             {{"ALL PRIVILEGES", "ON *.*"}, {"REPLICATION SLAVE", "REPLICATION CLIENT", "ON *.*"}, {"REPLICATION SLAVE", "BINLOG MONITOR", "ON *.*"}};
     
@@ -69,9 +68,7 @@ public final class MySQLDatabasePrivilegeChecker implements DialectDatabasePrivi
     }
     
     private void checkPrivilege(final Connection connection, final PrivilegeCheckType privilegeCheckType) {
-        try (
-                PreparedStatement preparedStatement = connection.prepareStatement(SHOW_GRANTS_SQL);
-                ResultSet resultSet = preparedStatement.executeQuery()) {
+        try (PreparedStatement preparedStatement = connection.prepareStatement(SHOW_GRANTS_SQL); ResultSet resultSet = preparedStatement.executeQuery()) {
             while (resultSet.next()) {
                 String privilege = resultSet.getString(1).toUpperCase();
                 if (matchPrivileges(privilege, getRequiredPrivileges(connection, privilegeCheckType))) {
@@ -82,6 +79,11 @@ public final class MySQLDatabasePrivilegeChecker implements DialectDatabasePrivi
             throw new CheckDatabaseEnvironmentFailedException(ex);
         }
         throw new MissingRequiredPrivilegeException(REQUIRED_PRIVILEGES_FOR_MESSAGE.get(privilegeCheckType));
+    }
+    
+    private boolean matchPrivileges(final String grantedPrivileges, final String[][] requiredPrivileges) {
+        String normalizedGrantedPrivileges = grantedPrivileges.replace("\\", "");
+        return Arrays.stream(requiredPrivileges).anyMatch(each -> Arrays.stream(each).allMatch(normalizedGrantedPrivileges::contains));
     }
     
     private String[][] getRequiredPrivileges(final Connection connection, final PrivilegeCheckType privilegeCheckType) throws SQLException {
@@ -100,11 +102,6 @@ public final class MySQLDatabasePrivilegeChecker implements DialectDatabasePrivi
     private String[][] getSelectRequiredPrivilege(final Connection connection) throws SQLException {
         String onCatalog = String.format("ON `%s`.*", connection.getCatalog().toUpperCase());
         return new String[][]{{"ALL PRIVILEGES", "ON *.*"}, {"SELECT", "ON *.*"}, {"ALL PRIVILEGES", onCatalog}, {"SELECT", onCatalog}};
-    }
-    
-    private boolean matchPrivileges(final String grantedPrivileges, final String[][] requiredPrivileges) {
-        String normalizedGrantedPrivileges = grantedPrivileges.replace("\\", "");
-        return Arrays.stream(requiredPrivileges).anyMatch(each -> Arrays.stream(each).allMatch(normalizedGrantedPrivileges::contains));
     }
     
     @Override

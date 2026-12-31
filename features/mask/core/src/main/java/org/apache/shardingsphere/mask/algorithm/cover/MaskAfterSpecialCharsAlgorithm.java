@@ -62,7 +62,7 @@ public final class MaskAfterSpecialCharsAlgorithm implements MaskAlgorithm<Objec
         }
         int index = result.contains(specialChars) ? result.indexOf(specialChars) + specialChars.length() : -1;
         char[] chars = result.toCharArray();
-        for (int i = index; i != -1 && i < chars.length; i++) {
+        for (int i = index; -1 != i && i < chars.length; i++) {
             chars[i] = replaceChar;
         }
         return new String(chars);

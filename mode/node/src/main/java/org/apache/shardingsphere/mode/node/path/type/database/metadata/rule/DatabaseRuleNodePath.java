@@ -74,8 +74,7 @@ public final class DatabaseRuleNodePath implements NodePath {
      * @return true if the path is a rule type path, otherwise false
      */
     public static boolean isRuleTypePath(final String databaseName, final String path) {
-        return NodePathSearcher.find(path, new NodePathSearchCriteria(new DatabaseRuleNodePath(databaseName, NodePathPattern.IDENTIFIER, null), false, 1))
-                .isPresent();
+        return NodePathSearcher.find(path, new NodePathSearchCriteria(new DatabaseRuleNodePath(databaseName, NodePathPattern.IDENTIFIER, null), false, 1)).isPresent();
     }
     
     /**
@@ -102,7 +101,6 @@ public final class DatabaseRuleNodePath implements NodePath {
      * @return true if the path is a unique rule item path, otherwise false
      */
     public static boolean isUniqueRuleItemPath(final String databaseName, final String ruleType, final String ruleItemType, final String path) {
-        return NodePathSearcher.isMatchedPath(path, new NodePathSearchCriteria(new DatabaseRuleNodePath(databaseName, ruleType,
-                new DatabaseRuleItem(ruleItemType, null)), false, 0));
+        return NodePathSearcher.isMatchedPath(path, new NodePathSearchCriteria(new DatabaseRuleNodePath(databaseName, ruleType, new DatabaseRuleItem(ruleItemType, null)), false, 0));
     }
 }

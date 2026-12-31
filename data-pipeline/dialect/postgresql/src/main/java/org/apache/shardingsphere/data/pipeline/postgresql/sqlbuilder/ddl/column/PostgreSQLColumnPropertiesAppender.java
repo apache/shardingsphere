@@ -73,11 +73,7 @@ public final class PostgreSQLColumnPropertiesAppender {
         Collection<Map<String, Object>> typeAndInheritedColumns = getTypeAndInheritedColumns(context);
         Collection<Map<String, Object>> allColumns = templateExecutor.executeByTemplate(context, "component/columns/%s/properties.ftl");
         for (Map<String, Object> each : allColumns) {
-            for (Map<String, Object> column : typeAndInheritedColumns) {
-                if (each.get("name").equals(column.get("name"))) {
-                    each.put(getInheritedFromTableOrType(context), column.get("inheritedfrom"));
-                }
-            }
+            appendInheritedColumnProperties(context, each, typeAndInheritedColumns);
         }
         if (!allColumns.isEmpty()) {
             Map<String, Collection<String>> editTypes = getEditTypes(allColumns);
@@ -120,6 +116,14 @@ public final class PostgreSQLColumnPropertiesAppender {
             }
         }
         return result;
+    }
+    
+    private void appendInheritedColumnProperties(final Map<String, Object> context, final Map<String, Object> target, final Collection<Map<String, Object>> typeAndInheritedColumns) {
+        for (Map<String, Object> each : typeAndInheritedColumns) {
+            if (target.get("name").equals(each.get("name"))) {
+                target.put(getInheritedFromTableOrType(context), each.get("inheritedfrom"));
+            }
+        }
     }
     
     private String getInheritedFromTableOrType(final Map<String, Object> context) {
@@ -209,6 +213,86 @@ public final class PostgreSQLColumnPropertiesAppender {
         }
     }
     
+    private String getFullDataType(final Map<String, Object> column) {
+        String namespace = (String) column.get("typnspname");
+        String typeName = (String) column.get("typname");
+        Integer numdims = (Integer) column.get("attndims");
+        String schema = null == namespace ? "" : namespace;
+        String name = checkSchemaInName(typeName, schema);
+        if (name.startsWith("_")) {
+            if (null == numdims || 0 == numdims) {
+                numdims = 1;
+            }
+            name = name.substring(1);
+        }
+        if (name.endsWith("[]")) {
+            if (null == numdims || 0 == numdims) {
+                numdims = 1;
+            }
+            name = name.substring(0, name.length() - 2);
+        }
+        if (name.startsWith("\"") && name.endsWith("\"")) {
+            name = name.substring(1, name.length() - 1);
+        }
+        Integer typmod = (Integer) column.get("atttypmod");
+        String length = -1 == typmod ? "" : checkTypmod(typmod, name);
+        return getFullTypeValue(name, schema, length, 1 == numdims ? "[]" : "");
+    }
+    
+    private String checkSchemaInName(final String typname, final String schema) {
+        if (typname.contains(schema + "\".")) {
+            return typname.substring(schema.length() + 3);
+        }
+        if (typname.contains(schema + ".")) {
+            return typname.substring(schema.length() + 1);
+        }
+        return typname;
+    }
+    
+    private String checkTypmod(final Integer typmod, final String name) {
+        String result = "(";
+        if ("numeric".equals(name)) {
+            int len = (typmod - 4) >> 16;
+            int prec = (typmod - 4) & 0xffff;
+            result += String.valueOf(len);
+            result += "," + prec;
+        } else if (TIME_TYPE_NAMES.contains(name) || BIT_TYPE_NAMES.contains(name)) {
+            int len = typmod;
+            result += String.valueOf(len);
+        } else if ("interval".equals(name)) {
+            int len = typmod & 0xffff;
+            result += len > 6 ? "" : String.valueOf(len);
+        } else if ("date".equals(name)) {
+            result = "";
+        } else {
+            int len = typmod - 4;
+            result += String.valueOf(len);
+        }
+        if (!result.isEmpty()) {
+            result += ")";
+        }
+        return result;
+    }
+    
+    private String getFullTypeValue(final String name, final String schema, final String length, final String array) {
+        if ("char".equals(name) && "pg_catalog".equals(schema)) {
+            return "\"char\"" + array;
+        }
+        if ("time with time zone".equals(name)) {
+            return "time" + length + " with time zone" + array;
+        }
+        if ("time without time zone".equals(name)) {
+            return "time" + length + " without time zone" + array;
+        }
+        if ("timestamp with time zone".equals(name)) {
+            return "timestamp" + length + " with time zone" + array;
+        }
+        if ("timestamp without time zone".equals(name)) {
+            return "timestamp" + length + " without time zone" + array;
+        }
+        return name + length + array;
+    }
+    
     private void handleLengthPrecision(final Long elemoid, final Map<String, Object> column, final String fullType) {
         switch (PostgreSQLDDLColumnType.valueOf(elemoid)) {
             case NUMERIC:
@@ -238,86 +322,6 @@ public final class PostgreSQLColumnPropertiesAppender {
         }
     }
     
-    private String getFullDataType(final Map<String, Object> column) {
-        String namespace = (String) column.get("typnspname");
-        String typeName = (String) column.get("typname");
-        Integer numdims = (Integer) column.get("attndims");
-        String schema = null == namespace ? "" : namespace;
-        String name = checkSchemaInName(typeName, schema);
-        if (name.startsWith("_")) {
-            if (null == numdims || 0 == numdims) {
-                numdims = 1;
-            }
-            name = name.substring(1);
-        }
-        if (name.endsWith("[]")) {
-            if (null == numdims || 0 == numdims) {
-                numdims = 1;
-            }
-            name = name.substring(0, name.length() - 2);
-        }
-        if (name.startsWith("\"") && name.endsWith("\"")) {
-            name = name.substring(1, name.length() - 1);
-        }
-        Integer typmod = (Integer) column.get("atttypmod");
-        String length = -1 == typmod ? "" : checkTypmod(typmod, name);
-        return getFullTypeValue(name, schema, length, numdims == 1 ? "[]" : "");
-    }
-    
-    private String checkSchemaInName(final String typname, final String schema) {
-        if (typname.contains(schema + "\".")) {
-            return typname.substring(schema.length() + 3);
-        }
-        if (typname.contains(schema + ".")) {
-            return typname.substring(schema.length() + 1);
-        }
-        return typname;
-    }
-    
-    private String getFullTypeValue(final String name, final String schema, final String length, final String array) {
-        if ("char".equals(name) && "pg_catalog".equals(schema)) {
-            return "\"char\"" + array;
-        }
-        if ("time with time zone".equals(name)) {
-            return "time" + length + " with time zone" + array;
-        }
-        if ("time without time zone".equals(name)) {
-            return "time" + length + " without time zone" + array;
-        }
-        if ("timestamp with time zone".equals(name)) {
-            return "timestamp" + length + " with time zone" + array;
-        }
-        if ("timestamp without time zone".equals(name)) {
-            return "timestamp" + length + " without time zone" + array;
-        }
-        return name + length + array;
-    }
-    
-    private String checkTypmod(final Integer typmod, final String name) {
-        String result = "(";
-        if ("numeric".equals(name)) {
-            int len = (typmod - 4) >> 16;
-            int prec = (typmod - 4) & 0xffff;
-            result += String.valueOf(len);
-            result += "," + prec;
-        } else if (TIME_TYPE_NAMES.contains(name) || BIT_TYPE_NAMES.contains(name)) {
-            int len = typmod;
-            result += String.valueOf(len);
-        } else if ("interval".equals(name)) {
-            int len = typmod & 0xffff;
-            result += len > 6 ? "" : String.valueOf(len);
-        } else if ("date".equals(name)) {
-            result = "";
-        } else {
-            int len = typmod - 4;
-            result += String.valueOf(len);
-        }
-        if (!result.isEmpty()) {
-            result += ")";
-        }
-        return result;
-    }
-    
     private void formatColumnVariables(final Map<String, Object> column) throws SQLException {
         if (null == column.get("attoptions")) {
             return;
@@ -325,7 +329,7 @@ public final class PostgreSQLColumnPropertiesAppender {
         Collection<Map<String, String>> attOptions = new LinkedList<>();
         Collection<String> columnVariables = Arrays.stream((String[]) ((Array) column.get("attoptions")).getArray()).toList();
         for (String each : columnVariables) {
-            Map<String, String> columnVariable = new LinkedHashMap<>();
+            Map<String, String> columnVariable = new LinkedHashMap<>(3);
             columnVariable.put("name", each.substring(0, each.indexOf(ATT_OPTION_SPLIT)));
             columnVariable.put("value", each.substring(each.indexOf(ATT_OPTION_SPLIT) + 1));
             attOptions.add(columnVariable);

@@ -68,12 +68,12 @@ literals
     | nullValueLiterals
     ;
 
-string_
+string
     : DOUBLE_QUOTED_TEXT | SINGLE_QUOTED_TEXT
     ;
 
 stringLiterals
-    : (UNDERSCORE_CHARSET | UL_BINARY )? string_ | NCHAR_TEXT
+    : (UNDERSCORE_CHARSET | UL_BINARY )? string | NCHAR_TEXT
     ;
 
 numberLiterals
@@ -576,7 +576,7 @@ identifierKeywordsAmbiguous4SystemVariables
     ;
 
 textOrIdentifier
-    : identifier | string_ | ipAddress
+    : identifier | string | ipAddress
     ;
 
 ipAddress
@@ -669,7 +669,7 @@ macroName
     ;
 
 configurationName
-    : string_
+    : string
     ;
 
 oldColumn
@@ -682,7 +682,7 @@ newColumn
 
 delimiterName
     : textOrIdentifier | ('\\'. | ~('\'' | '"' | '`' | '\\'))+
-    ; 
+    ;
 
 userIdentifierOrText
     : textOrIdentifier (AT_ textOrIdentifier)?
@@ -698,7 +698,7 @@ eventName
 
 serverName
     : textOrIdentifier
-    ; 
+    ;
 
 wrapperName
     : textOrIdentifier
@@ -753,7 +753,7 @@ shardLibraryName
     ;
 
 componentName
-    : string_
+    : string
     ;
 
 pluginName
@@ -761,7 +761,7 @@ pluginName
     ;
 
 hostname
-    : string_
+    : string
     ;
 
 port
@@ -773,7 +773,7 @@ cloneInstance
     ;
 
 cloneDir
-    : string_
+    : string
     ;
 
 channelName
@@ -789,7 +789,7 @@ roleName
     ;
 
 roleIdentifierOrText
-    : identifier | string_
+    : identifier | string
     ;
 
 engineRef
@@ -911,15 +911,15 @@ simpleExpr
     | ROW? LP_ expr (COMMA_ expr)* RP_
     | EXISTS? subquery
     | LBE_ identifier expr RBE_
-    | identifier (JSON_SEPARATOR | JSON_UNQUOTED_SEPARATOR) string_
-    | path (RETURNING dataType)? onEmptyError? 
+    | identifier (JSON_SEPARATOR_ | JSON_UNQUOTED_SEPARATOR_) string
+    | path (RETURNING dataType)? onEmptyError?
     | matchExpression
     | caseExpression
     | intervalExpression
     ;
 
 path
-    : string_
+    : string
     ;
 
 onEmptyError
@@ -947,12 +947,12 @@ aggregationFunction
     ;
 
 jsonFunction
-    : columnRef (JSON_SEPARATOR | JSON_UNQUOTED_SEPARATOR) path
+    : columnRef (JSON_SEPARATOR_ | JSON_UNQUOTED_SEPARATOR_) path
     | jsonFunctionName LP_ (expr? | expr (COMMA_ expr)*) RP_
     ;
 
 jsonFunctionName
-    : JSON_ARRAY | JSON_ARRAY_APPEND |  JSON_ARRAY_INSERT |  JSON_CONTAINS
+    : JSON_ARRAY | JSON_ARRAY_APPEND | JSON_ARRAY_INSERT | JSON_CONTAINS
     | JSON_CONTAINS_PATH | JSON_DEPTH | JSON_EXTRACT | JSON_INSERT | JSON_KEYS | JSON_LENGTH | JSON_MERGE | JSON_MERGE_PATCH
     | JSON_MERGE_PRESERVE | JSON_OBJECT | JSON_OVERLAPS | JSON_PRETTY | JSON_QUOTE | JSON_REMOVE | JSON_REPLACE
     | JSON_SCHEMA_VALID | JSON_SCHEMA_VALIDATION_REPORT | JSON_SEARCH | JSON_SET | JSON_STORAGE_FREE | JSON_STORAGE_SIZE
@@ -1213,13 +1213,13 @@ stringList
     ;
 
 textString
-    : string_
+    : string
     | HEX_DIGIT_
     | BIT_NUM_
     ;
 
 textStringHash
-    : string_ | HEX_DIGIT_
+    : string | HEX_DIGIT_
     ;
 
 fieldOptions
@@ -1262,7 +1262,7 @@ defaultCollation
     ;
 
 defaultEncryption
-    : DEFAULT? ENCRYPTION EQ_? string_
+    : DEFAULT? ENCRYPTION EQ_? string
     ;
 
 defaultCharset
@@ -1343,7 +1343,7 @@ noWriteToBinLog
     ;
 
 channelOption
-    : FOR CHANNEL string_
+    : FOR CHANNEL string
     ;
 
 propertyListCommonClause
@@ -1355,7 +1355,7 @@ propertyList
     ;
 
 property
-    : string_ EQ_ string_
+    : string EQ_ string
     ;
 
 rowFormat
@@ -1364,20 +1364,20 @@ rowFormat
 
 rowFormatType
     : DELIMITED rowFormatDelimited
-    | SERDE string_ (WITH SERDEPROPERTIES propertyListCommonClause)?
+    | SERDE string (WITH SERDEPROPERTIES propertyListCommonClause)?
     ;
 
 rowFormatDelimited
-    : ((COLUMNS | FIELDS) TERMINATED BY string_ (ESCAPED BY string_)?)?
-      (COLLECTION ITEMS TERMINATED BY string_)?
-      (MAP KEYS TERMINATED BY string_)?
-      (LINES TERMINATED BY string_)?
-      (NULL DEFINED AS string_)?
+    : ((COLUMNS | FIELDS) TERMINATED BY string (ESCAPED BY string)?)?
+      (COLLECTION ITEMS TERMINATED BY string)?
+      (MAP KEYS TERMINATED BY string)?
+      (LINES TERMINATED BY string)?
+      (NULL DEFINED AS string)?
     ;
 
 storedClause
     : STORED AS fileFormat
-    | STORED BY string_ (WITH SERDEPROPERTIES propertyListCommonClause)?
+    | STORED BY string (WITH SERDEPROPERTIES propertyListCommonClause)?
     ;
 
 fileFormat
@@ -1388,5 +1388,5 @@ fileFormat
     | PARQUET
     | AVRO
     | JSONFILE
-    | INPUTFORMAT string_ OUTPUTFORMAT string_
+    | INPUTFORMAT string OUTPUTFORMAT string
     ;

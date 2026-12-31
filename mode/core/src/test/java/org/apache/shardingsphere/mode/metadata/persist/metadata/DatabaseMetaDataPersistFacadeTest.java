@@ -109,10 +109,8 @@ class DatabaseMetaDataPersistFacadeTest {
     
     @Test
     void assertPersistReloadDatabase() {
-        when(GenericSchemaManager.getToBeAlteredSchemasWithTablesDropped(any(), any()))
-                .thenReturn(Collections.singleton(new ShardingSphereSchema("Foo_Dropped", mock(DatabaseType.class))));
-        when(GenericSchemaManager.getToBeAlteredSchemasWithTablesAdded(any(), any()))
-                .thenReturn(Collections.singleton(new ShardingSphereSchema("Foo_Added", mock(DatabaseType.class))));
+        when(GenericSchemaManager.getToBeAlteredSchemasWithTablesDropped(any(), any())).thenReturn(Collections.singleton(new ShardingSphereSchema("Foo_Dropped", mock(DatabaseType.class))));
+        when(GenericSchemaManager.getToBeAlteredSchemasWithTablesAdded(any(), any())).thenReturn(Collections.singleton(new ShardingSphereSchema("Foo_Added", mock(DatabaseType.class))));
         databaseMetaDataFacade.persistReloadDatabase("foo_db", mock(ShardingSphereDatabase.class), mock(ShardingSphereDatabase.class));
         verify(tableMetaDataService).persist(eq("foo_db"), eq("Foo_Added"), anyCollection());
         verify(tableMetaDataService).drop(eq("foo_db"), eq("Foo_Dropped"), anyCollection());
@@ -120,8 +118,7 @@ class DatabaseMetaDataPersistFacadeTest {
     
     @Test
     void assertPersistReloadDatabaseByUnloadSingleTable() {
-        when(GenericSchemaManager.getToBeAlteredSchemasWithTablesDropped(any(), any()))
-                .thenReturn(Collections.singleton(new ShardingSphereSchema("Foo_Dropped", mock(DatabaseType.class))));
+        when(GenericSchemaManager.getToBeAlteredSchemasWithTablesDropped(any(), any())).thenReturn(Collections.singleton(new ShardingSphereSchema("Foo_Dropped", mock(DatabaseType.class))));
         databaseMetaDataFacade.persistReloadDatabaseByUnloadSingleTable("foo_db", mock(ShardingSphereDatabase.class), mock(ShardingSphereDatabase.class));
         verify(tableMetaDataService).drop(eq("foo_db"), eq("Foo_Dropped"), anyCollection());
         verify(tableMetaDataService, never()).persist(anyString(), anyString(), anyCollection());
@@ -137,8 +134,7 @@ class DatabaseMetaDataPersistFacadeTest {
     
     @Test
     void assertRenameSchemaWhenSchemaNotEmpty() {
-        ShardingSphereTable table = new ShardingSphereTable("foo_table",
-                Collections.singleton(new ShardingSphereColumn("foo_column", 0, false, false, false, true, false, true)),
+        ShardingSphereTable table = new ShardingSphereTable("foo_table", Collections.singleton(new ShardingSphereColumn("foo_column", 0, false, false, false, true, false, true)),
                 Collections.emptyList(), Collections.emptyList());
         ShardingSphereSchema schema = new ShardingSphereSchema("foo_schema", databaseType, Collections.singleton(table), Collections.singleton(new ShardingSphereView("foo_view", "select 1")));
         ShardingSphereDatabase database = createDatabase("foo_db", Collections.singleton(schema));
@@ -155,8 +151,7 @@ class DatabaseMetaDataPersistFacadeTest {
         ShardingSphereDatabase database = spy(createDatabase("foo_db", Collections.singleton(schema)));
         doReturn("foo_default_schema").when(database).getDefaultSchemaName();
         ShardingSphereTable toBeDroppedTable = new ShardingSphereTable("foo_table", Collections.emptyList(), Collections.emptyList(), Collections.emptyList());
-        when(GenericSchemaBuilder.build(eq(databaseType), argThat(each -> "foo_default_schema".equals(each.getDefaultSchemaName()))))
-                .thenReturn(Collections.singletonMap("foo_schema", schema));
+        when(GenericSchemaBuilder.build(eq(databaseType), argThat(each -> "foo_default_schema".equals(each.getDefaultSchemaName())))).thenReturn(Collections.singletonMap("foo_schema", schema));
         when(GenericSchemaManager.getToBeDroppedTables(schema, schema)).thenReturn(Collections.singleton(toBeDroppedTable));
         databaseMetaDataFacade.unregisterStorageUnits("foo_db", new MetaDataContexts(createMetaData(database), mock()));
         verify(tableMetaDataService).drop("foo_db", "foo_schema", "foo_table");
@@ -208,12 +203,12 @@ class DatabaseMetaDataPersistFacadeTest {
     }
     
     private ShardingSphereDatabase createDatabase(final String databaseName, final Collection<ShardingSphereSchema> schemas) {
-        return new ShardingSphereDatabase(databaseName, databaseType,
-                new ResourceMetaData(Collections.emptyMap(), Collections.emptyMap()), new RuleMetaData(Collections.emptyList()), schemas, new ConfigurationProperties(new Properties()));
+        return new ShardingSphereDatabase(databaseName, databaseType, new ResourceMetaData(Collections.emptyMap(), Collections.emptyMap()), new RuleMetaData(Collections.emptyList()), schemas,
+                new ConfigurationProperties(new Properties()));
     }
     
     private ShardingSphereMetaData createMetaData(final ShardingSphereDatabase database) {
-        return new ShardingSphereMetaData(Collections.singleton(database),
-                new ResourceMetaData(Collections.emptyMap(), Collections.emptyMap()), new RuleMetaData(Collections.emptyList()), new ConfigurationProperties(new Properties()));
+        return new ShardingSphereMetaData(Collections.singleton(database), new ResourceMetaData(Collections.emptyMap(), Collections.emptyMap()), new RuleMetaData(Collections.emptyList()),
+                new ConfigurationProperties(new Properties()));
     }
 }

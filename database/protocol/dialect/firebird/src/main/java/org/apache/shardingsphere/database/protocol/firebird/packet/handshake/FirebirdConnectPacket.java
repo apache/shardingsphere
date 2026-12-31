@@ -74,8 +74,7 @@ public final class FirebirdConnectPacket extends FirebirdPacket {
             FirebirdUserDataType type = FirebirdUserDataType.valueOf(userInfo.readUnsignedByte());
             int length = userInfo.readUnsignedByte();
             ByteBuf data = userInfo.readSlice(length);
-            if (type == FirebirdUserDataType.CNCT_SPECIFIC_DATA) {
-                // specific data can be split into chunks and (I think) can be in payload in random order
+            if (FirebirdUserDataType.CNCT_SPECIFIC_DATA == type) {
                 int step = data.readUnsignedByte();
                 pendingData.put(step, data.toString(StandardCharsets.US_ASCII));
             } else {
@@ -93,26 +92,56 @@ public final class FirebirdConnectPacket extends FirebirdPacket {
         }
     }
     
+    /**
+     * Get the client username.
+     *
+     * @return client username, or {@code null} if absent
+     */
     public String getUsername() {
         return userInfoMap.get(FirebirdUserDataType.CNCT_USER);
     }
     
+    /**
+     * Get the client host.
+     *
+     * @return client host, or {@code null} if absent
+     */
     public String getHost() {
         return userInfoMap.get(FirebirdUserDataType.CNCT_HOST);
     }
     
+    /**
+     * Get the client login.
+     *
+     * @return client login, or {@code null} if absent
+     */
     public String getLogin() {
         return userInfoMap.get(FirebirdUserDataType.CNCT_LOGIN);
     }
     
+    /**
+     * Get the authentication data.
+     *
+     * @return authentication data, or {@code null} if absent
+     */
     public String getAuthData() {
         return userInfoMap.get(FirebirdUserDataType.CNCT_SPECIFIC_DATA);
     }
     
+    /**
+     * Get the authentication plugin name.
+     *
+     * @return authentication plugin name, or {@code null} if absent
+     */
     public String getPluginName() {
         return userInfoMap.get(FirebirdUserDataType.CNCT_PLUGIN_NAME);
     }
     
+    /**
+     * Get the authentication method for the requested plugin.
+     *
+     * @return authentication method for the requested plugin
+     */
     public FirebirdAuthenticationMethod getPlugin() {
         return FirebirdAuthenticationMethod.valueOf(getPluginName().toUpperCase());
     }

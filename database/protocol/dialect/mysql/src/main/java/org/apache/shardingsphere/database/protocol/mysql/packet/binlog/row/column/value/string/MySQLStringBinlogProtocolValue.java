@@ -34,7 +34,6 @@ public final class MySQLStringBinlogProtocolValue implements MySQLBinlogProtocol
     public Serializable read(final MySQLBinlogColumnDef columnDef, final MySQLPacketPayload payload) {
         int type = columnDef.getColumnMeta() >> 8;
         int length = columnDef.getColumnMeta() & 0xff;
-        // unpack type & length, see https://bugs.mysql.com/bug.php?id=37426.
         if (0x30 != (type & 0x30)) {
             length += ((type & 0x30) ^ 0x30) << 4;
             type |= 0x30;
@@ -51,10 +50,6 @@ public final class MySQLStringBinlogProtocolValue implements MySQLBinlogProtocol
         }
     }
     
-    private int readActualLength(final int length, final MySQLPacketPayload payload) {
-        return length < 256 ? payload.getByteBuf().readUnsignedByte() : payload.getByteBuf().readUnsignedShortLE();
-    }
-    
     private Serializable readEnumValue(final int meta, final MySQLPacketPayload payload) {
         switch (meta) {
             case 1:
@@ -64,5 +59,9 @@ public final class MySQLStringBinlogProtocolValue implements MySQLBinlogProtocol
             default:
                 throw new UnsupportedSQLOperationException(String.format("MySQL Enum meta in binlog only include value 1 or 2, but actual is %s", meta));
         }
+    }
+    
+    private int readActualLength(final int length, final MySQLPacketPayload payload) {
+        return length < 256 ? payload.getByteBuf().readUnsignedByte() : payload.getByteBuf().readUnsignedShortLE();
     }
 }

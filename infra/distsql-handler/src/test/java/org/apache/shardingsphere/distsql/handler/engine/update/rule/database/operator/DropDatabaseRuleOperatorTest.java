@@ -119,7 +119,6 @@ class DropDatabaseRuleOperatorTest {
         TestDatabaseRuleConfiguration toBeAlteredRuleConfig = new TestDatabaseRuleConfiguration();
         when(executor.buildToBeAlteredRuleConfiguration(sqlStatement)).thenReturn(toBeAlteredRuleConfig);
         DatabaseRuleConfigurationEmptyChecker emptyChecker = mock(DatabaseRuleConfigurationEmptyChecker.class);
-        when(emptyChecker.isEmpty(toBeAlteredRuleConfig)).thenReturn(false);
         RuleConfiguration currentRuleConfig = mock(RuleConfiguration.class);
         try (MockedStatic<TypedSPILoader> mockedStatic = mockStatic(TypedSPILoader.class)) {
             mockedStatic.when(() -> TypedSPILoader.getService(DatabaseRuleConfigurationEmptyChecker.class, TestDatabaseRuleConfiguration.class)).thenReturn(emptyChecker);

@@ -53,8 +53,7 @@ public final class MySQLServerPreparedStatement implements ServerPreparedStateme
     
     private static final int INITIAL_LONG_DATA_CAPACITY = 16;
     
-    private static final String LONG_DATA_TOO_LARGE_MESSAGE =
-            "Parameter of prepared statement which is set through mysql_send_long_data() is longer than 'max_allowed_packet' bytes";
+    private static final String LONG_DATA_TOO_LARGE_MESSAGE = "Parameter of prepared statement which is set through mysql_send_long_data() is longer than 'max_allowed_packet' bytes";
     
     private final String sql;
     

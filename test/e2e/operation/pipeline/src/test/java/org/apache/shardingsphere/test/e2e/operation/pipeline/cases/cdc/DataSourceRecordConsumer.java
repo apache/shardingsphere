@@ -32,6 +32,7 @@ import org.apache.shardingsphere.data.pipeline.core.metadata.model.PipelineTable
 import org.apache.shardingsphere.database.connector.core.type.DatabaseType;
 import org.apache.shardingsphere.test.e2e.operation.pipeline.util.SQLBuilderUtils;
 
+import javax.annotation.Nullable;
 import javax.sql.DataSource;
 import java.sql.Connection;
 import java.sql.Date;
@@ -47,6 +48,9 @@ import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.Consumer;
 
+/**
+ * Consumer that applies pipeline records to a test data source.
+ */
 @Slf4j
 public final class DataSourceRecordConsumer implements Consumer<List<Record>> {
     
@@ -101,14 +105,31 @@ public final class DataSourceRecordConsumer implements Consumer<List<Record>> {
         String insertSQL = SQLBuilderUtils.buildInsertSQL(columnNames, tableName);
         try (PreparedStatement preparedStatement = connection.prepareStatement(insertSQL)) {
             for (Record each : records) {
-                List<TableColumn> tableColumns = each.getAfterList();
-                for (int i = 0; i < tableColumns.size(); i++) {
-                    preparedStatement.setObject(i + 1, convertValueFromAny(tableMetaData, tableColumns.get(i)));
-                }
-                preparedStatement.addBatch();
+                addRecordToBatch(preparedStatement, tableMetaData, each.getAfterList());
             }
             preparedStatement.executeBatch();
         }
+    }
+    
+    private PipelineTableMetaData loadTableMetaData(final String schemaName, final String tableName) {
+        PipelineTableMetaData result = tableMetaDataMap.get(buildTableNameWithSchema(schemaName, tableName));
+        if (null != result) {
+            return result;
+        }
+        result = loader.getTableMetaData(Strings.emptyToNull(schemaName), tableName);
+        tableMetaDataMap.put(buildTableNameWithSchema(schemaName, tableName), result);
+        return result;
+    }
+    
+    private String buildTableNameWithSchema(final String schema, final String tableName) {
+        return schema.isEmpty() ? tableName : String.join(".", schema, tableName);
+    }
+    
+    private void addRecordToBatch(final PreparedStatement preparedStatement, final PipelineTableMetaData tableMetaData, final List<TableColumn> tableColumns) throws SQLException {
+        for (int i = 0; i < tableColumns.size(); i++) {
+            preparedStatement.setObject(i + 1, convertValueFromAny(tableMetaData, tableColumns.get(i)));
+        }
+        preparedStatement.addBatch();
     }
     
     private void write(final Record ingestedRecord, final Connection connection, final boolean printSQL) throws SQLException {
@@ -154,20 +175,6 @@ public final class DataSourceRecordConsumer implements Consumer<List<Record>> {
         }
     }
     
-    private PipelineTableMetaData loadTableMetaData(final String schemaName, final String tableName) {
-        PipelineTableMetaData result = tableMetaDataMap.get(buildTableNameWithSchema(schemaName, tableName));
-        if (null != result) {
-            return result;
-        }
-        result = loader.getTableMetaData(Strings.emptyToNull(schemaName), tableName);
-        tableMetaDataMap.put(buildTableNameWithSchema(schemaName, tableName), result);
-        return result;
-    }
-    
-    private String buildTableNameWithSchema(final String schema, final String tableName) {
-        return schema.isEmpty() ? tableName : String.join(".", schema, tableName);
-    }
-    
     private String buildSQL(final Record ingestedRecord) {
         List<String> columnNames = ingestedRecord.getAfterList().stream().map(TableColumn::getName).toList();
         MetaData metaData = ingestedRecord.getMetaData();
@@ -181,10 +188,10 @@ public final class DataSourceRecordConsumer implements Consumer<List<Record>> {
     }
     
     private TableColumn getOrderIdTableColumn(final List<TableColumn> tableColumns) {
-        return tableColumns.stream().filter(each -> "order_id".equals(each.getName())).findFirst()
-                .orElseThrow(() -> new UnsupportedOperationException("No primary key found in the t_order"));
+        return tableColumns.stream().filter(each -> "order_id".equals(each.getName())).findFirst().orElseThrow(() -> new UnsupportedOperationException("No primary key found in the t_order"));
     }
     
+    @Nullable
     private Object convertValueFromAny(final PipelineTableMetaData tableMetaData, final TableColumn tableColumn) {
         PipelineColumnMetaData columnMetaData = tableMetaData.getColumnMetaData(tableColumn.getName());
         Object result;
@@ -200,7 +207,6 @@ public final class DataSourceRecordConsumer implements Consumer<List<Record>> {
         return switch (columnMetaData.getDataType()) {
             case Types.TIME -> {
                 if ("TIME".equalsIgnoreCase(columnMetaData.getDataTypeName())) {
-                    // Time.valueOf() will lose nanos
                     yield LocalTime.ofNanoOfDay((Long) result);
                 }
                 yield result;

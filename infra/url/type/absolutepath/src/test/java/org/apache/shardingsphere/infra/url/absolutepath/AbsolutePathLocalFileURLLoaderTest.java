@@ -17,6 +17,8 @@
 
 package org.apache.shardingsphere.infra.url.absolutepath;
 
+import org.apache.shardingsphere.infra.spi.type.typed.TypedSPILoader;
+import org.apache.shardingsphere.infra.url.spi.ShardingSphereLocalFileURLLoader;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.condition.EnabledOnOs;
 import org.junit.jupiter.api.condition.OS;
@@ -42,7 +44,7 @@ class AbsolutePathLocalFileURLLoaderTest {
     }
     
     private void assertGetContent(final int expectedLength) {
-        String actual = new AbsolutePathLocalFileURLLoader().load(
+        String actual = TypedSPILoader.getService(ShardingSphereLocalFileURLLoader.class, "absolutepath:").load(
                 Objects.requireNonNull(Thread.currentThread().getContextClassLoader().getResource("config/absolutepath/fixture.yaml")).getPath(), new Properties());
         assertThat(actual.length(), is(expectedLength));
     }

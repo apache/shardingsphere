@@ -20,6 +20,7 @@ package org.apache.shardingsphere.infra.metadata.database.resource.node;
 import org.apache.shardingsphere.database.connector.core.metadata.database.metadata.DialectDatabaseMetaData;
 import org.apache.shardingsphere.database.connector.core.type.DatabaseTypeRegistry;
 import org.apache.shardingsphere.infra.datasource.pool.props.domain.DataSourcePoolProperties;
+import org.apache.shardingsphere.test.infra.fixture.jdbc.MockedDataSource;
 import org.junit.jupiter.api.Test;
 import org.mockito.Answers;
 import org.mockito.MockedConstruction;
@@ -40,7 +41,7 @@ class StorageNodeAggregatorTest {
     
     @Test
     void assertAggregateDataSources() {
-        DataSource dataSource = mock(DataSource.class);
+        DataSource dataSource = new MockedDataSource();
         Map<StorageNode, DataSource> actual = StorageNodeAggregator.aggregateDataSources(Collections.singletonMap("foo_ds", dataSource));
         assertThat(actual.size(), is(1));
         assertThat(actual.get(new StorageNode("foo_ds")), is(dataSource));

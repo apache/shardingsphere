@@ -157,9 +157,8 @@ class UnloadSingleTableExecutorTest {
     
     @ParameterizedTest(name = "{0}")
     @MethodSource("assertBuildToBeAlteredRuleConfigurationArguments")
-    void assertBuildToBeAlteredRuleConfiguration(final String name, final boolean schemaAvailable, final Collection<String> currentTables,
-                                                 final Map<String, Collection<DataNode>> tableDataNodes, final UnloadSingleTableStatement sqlStatement,
-                                                 final Collection<String> expectedTables) {
+    void assertBuildToBeAlteredRuleConfiguration(final String name, final boolean schemaAvailable, final Collection<String> currentTables, final Map<String, Collection<DataNode>> tableDataNodes,
+                                                 final UnloadSingleTableStatement sqlStatement, final Collection<String> expectedTables) {
         when(rule.getConfiguration()).thenReturn(new SingleRuleConfiguration(new LinkedList<>(currentTables), null));
         when(dataNodeRuleAttribute.getDataNodesByTableName(anyString())).thenAnswer(invocation -> tableDataNodes.getOrDefault(invocation.getArgument(0), Collections.emptyList()));
         try (MockedConstruction<DatabaseTypeRegistry> ignored = mockDatabaseTypeRegistry(schemaAvailable)) {
@@ -170,8 +169,8 @@ class UnloadSingleTableExecutorTest {
     
     @ParameterizedTest(name = "{0}")
     @MethodSource("assertBuildToBeDroppedRuleConfigurationArguments")
-    void assertBuildToBeDroppedRuleConfiguration(final String name, final Collection<String> currentTables, final Collection<String> toBeAlteredTables,
-                                                 final boolean expectedNull, final Collection<String> expectedTables) {
+    void assertBuildToBeDroppedRuleConfiguration(final String name, final Collection<String> currentTables, final Collection<String> toBeAlteredTables, final boolean expectedNull,
+                                                 final Collection<String> expectedTables) {
         when(rule.getConfiguration()).thenReturn(new SingleRuleConfiguration(new LinkedList<>(currentTables), null));
         SingleRuleConfiguration toBeAltered = new SingleRuleConfiguration(new LinkedList<>(toBeAlteredTables), null);
         SingleRuleConfiguration actual = executor.buildToBeDroppedRuleConfiguration(toBeAltered);
@@ -197,8 +196,8 @@ class UnloadSingleTableExecutorTest {
                 .thenReturn(storageDatabaseType == context.arguments().get(0) ? storageMetaData : protocolMetaData));
     }
     
-    private void prepareCheckBeforeUpdateContext(final Collection<String> allTables, final Collection<String> singleTables,
-                                                 final Map<String, Collection<DataNode>> tableDataNodes, final Collection<String> configuredTables) {
+    private void prepareCheckBeforeUpdateContext(final Collection<String> allTables, final Collection<String> singleTables, final Map<String, Collection<DataNode>> tableDataNodes,
+                                                 final Collection<String> configuredTables) {
         ShardingSphereSchema schema = mock(ShardingSphereSchema.class);
         when(schema.getAllTables()).thenReturn(
                 allTables.stream().map(each -> new ShardingSphereTable(each, Collections.emptyList(), Collections.emptyList(), Collections.emptyList())).collect(Collectors.toList()));

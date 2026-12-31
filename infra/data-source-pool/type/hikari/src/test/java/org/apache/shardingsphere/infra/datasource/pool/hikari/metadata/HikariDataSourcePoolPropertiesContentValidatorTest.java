@@ -58,19 +58,19 @@ class HikariDataSourcePoolPropertiesContentValidatorTest {
     
     @ParameterizedTest(name = "{0}")
     @MethodSource("validBoundaryValueArguments")
-    void assertValidateWithValidBoundaryValue(final String name, final Map<String, Object> localProperties) {
-        assertDoesNotThrow(() -> validator.validate(mockDataSourcePoolProperties(localProperties)));
+    void assertValidateWithValidBoundaryValue(final String name, final Map<String, Object> localProps) {
+        assertDoesNotThrow(() -> validator.validate(mockDataSourcePoolProperties(localProps)));
     }
     
     @ParameterizedTest(name = "{0}")
     @MethodSource("invalidBoundaryValueArguments")
-    void assertValidateWithInvalidBoundaryValue(final String name, final Map<String, Object> localProperties, final String expectedMessage) {
-        assertThat(assertThrows(IllegalStateException.class, () -> validator.validate(mockDataSourcePoolProperties(localProperties))).getMessage(), is(expectedMessage));
+    void assertValidateWithInvalidBoundaryValue(final String name, final Map<String, Object> localProps, final String expectedMessage) {
+        assertThat(assertThrows(IllegalStateException.class, () -> validator.validate(mockDataSourcePoolProperties(localProps))).getMessage(), is(expectedMessage));
     }
     
-    private DataSourcePoolProperties mockDataSourcePoolProperties(final Map<String, Object> localProperties) {
+    private DataSourcePoolProperties mockDataSourcePoolProperties(final Map<String, Object> localProps) {
         DataSourcePoolProperties result = mock(DataSourcePoolProperties.class);
-        when(result.getAllLocalProperties()).thenReturn(localProperties);
+        when(result.getAllLocalProperties()).thenReturn(localProps);
         return result;
     }
     

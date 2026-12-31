@@ -44,11 +44,9 @@ class ShardingTableResourceHandlerTest {
     
     @ParameterizedTest(name = "{0}")
     @MethodSource("assertHandleArguments")
-    void assertHandle(final String name, final Supplier<ShardingTableResourceHandler> handlerSupplier, final MCPResourceURIVariables uriVariables,
-                      final List<Map<String, Object>> rows, final String expectedSelfUri) {
-        try (
-                MockedConstruction<ShardingInspectionService> ignored = mockConstruction(
-                        ShardingInspectionService.class, (mock, context) -> stubInspectionService(mock, rows))) {
+    void assertHandle(final String name, final Supplier<ShardingTableResourceHandler> handlerSupplier, final MCPResourceURIVariables uriVariables, final List<Map<String, Object>> rows,
+                      final String expectedSelfUri) {
+        try (MockedConstruction<ShardingInspectionService> ignored = mockConstruction(ShardingInspectionService.class, (mock, context) -> stubInspectionService(mock, rows))) {
             MCPFeatureRequestContext requestContext = mock(MCPFeatureRequestContext.class);
             when(requestContext.getQueryFacade()).thenReturn(mock(MCPFeatureQueryFacade.class));
             ShardingTableResourceHandler handler = handlerSupplier.get();
@@ -56,6 +54,15 @@ class ShardingTableResourceHandlerTest {
             assertThat(((List<?>) actual.toPayload().get("items")).size(), is(rows.size()));
             assertThat(((Map<?, ?>) actual.toPayload().get("self_resource")).get("uri"), is(expectedSelfUri));
         }
+    }
+    
+    private static void stubInspectionService(final ShardingInspectionService inspectionService, final List<Map<String, Object>> rows) {
+        when(inspectionService.queryTableRules(any(), eq("logic_db"))).thenReturn(rows);
+        when(inspectionService.queryTableRule(any(), eq("logic_db"), eq("t_order"))).thenReturn(rows);
+        when(inspectionService.queryTableNodes(any(), eq("logic_db"))).thenReturn(rows);
+        when(inspectionService.queryTableNode(any(), eq("logic_db"), eq("t_order"))).thenReturn(rows);
+        when(inspectionService.queryTableReferenceRules(any(), eq("logic_db"))).thenReturn(rows);
+        when(inspectionService.queryTableReferenceRule(any(), eq("logic_db"), eq("ref_rule"))).thenReturn(rows);
     }
     
     private static Stream<Arguments> assertHandleArguments() {
@@ -75,17 +82,8 @@ class ShardingTableResourceHandlerTest {
                         "shardingsphere://features/sharding/databases/logic_db/table-reference-rules/ref_rule"));
     }
     
-    private static Arguments createArguments(final String name, final Supplier<ShardingTableResourceHandler> handlerSupplier,
-                                             final Map<String, String> uriVariables, final List<Map<String, Object>> rows, final String expectedSelfUri) {
+    private static Arguments createArguments(final String name, final Supplier<ShardingTableResourceHandler> handlerSupplier, final Map<String, String> uriVariables,
+                                             final List<Map<String, Object>> rows, final String expectedSelfUri) {
         return Arguments.of(name, handlerSupplier, new MCPResourceURIVariables(uriVariables), rows, expectedSelfUri);
-    }
-    
-    private static void stubInspectionService(final ShardingInspectionService inspectionService, final List<Map<String, Object>> rows) {
-        when(inspectionService.queryTableRules(any(), eq("logic_db"))).thenReturn(rows);
-        when(inspectionService.queryTableRule(any(), eq("logic_db"), eq("t_order"))).thenReturn(rows);
-        when(inspectionService.queryTableNodes(any(), eq("logic_db"))).thenReturn(rows);
-        when(inspectionService.queryTableNode(any(), eq("logic_db"), eq("t_order"))).thenReturn(rows);
-        when(inspectionService.queryTableReferenceRules(any(), eq("logic_db"))).thenReturn(rows);
-        when(inspectionService.queryTableReferenceRule(any(), eq("logic_db"), eq("ref_rule"))).thenReturn(rows);
     }
 }

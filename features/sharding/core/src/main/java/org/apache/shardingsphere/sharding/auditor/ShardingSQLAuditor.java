@@ -46,16 +46,17 @@ public final class ShardingSQLAuditor implements SQLAuditor<ShardingRule> {
             return;
         }
         Collection<String> disableAuditNames = new CaseInsensitiveSet<>(queryContext.getHintValueContext().getDisableAuditNames());
-        List<Object> params = null;
         for (ShardingAuditStrategyConfiguration each : auditStrategies) {
-            for (String eachAuditorName : each.getAuditorNames()) {
-                if (each.isAllowHintDisable() && disableAuditNames.contains(eachAuditorName)) {
-                    continue;
-                }
-                if (null == params) {
-                    params = getLogicalParameters(queryContext.getParameters());
-                }
-                rule.getAuditors().get(eachAuditorName).check(queryContext.getSqlStatementContext(), params, queryContext.getMetaData().getGlobalRuleMetaData(), database);
+            audit(queryContext, database, rule, each, disableAuditNames);
+        }
+    }
+    
+    private void audit(final QueryContext queryContext, final ShardingSphereDatabase database, final ShardingRule rule, final ShardingAuditStrategyConfiguration auditStrategy,
+                       final Collection<String> disableAuditNames) {
+        for (String each : auditStrategy.getAuditorNames()) {
+            if (!auditStrategy.isAllowHintDisable() || !disableAuditNames.contains(each)) {
+                rule.getAuditors().get(each).check(queryContext.getSqlStatementContext(), getLogicalParameters(queryContext.getParameters()),
+                        queryContext.getMetaData().getGlobalRuleMetaData(), database);
             }
         }
     }

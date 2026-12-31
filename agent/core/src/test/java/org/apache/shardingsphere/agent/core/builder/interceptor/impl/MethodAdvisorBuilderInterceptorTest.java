@@ -58,8 +58,8 @@ class MethodAdvisorBuilderInterceptorTest {
         TypeDescription typeDescription = mock(TypeDescription.class);
         when(typeDescription.getDeclaredMethods()).thenReturn(new Explicit<>(
                 Collections.singletonList(new MethodDescription.ForLoadedMethod(TargetObjectFixture.class.getMethod("call", List.class)))));
-        MethodAdvisorBuilderInterceptor interceptor = new MethodAdvisorBuilderInterceptor(
-                typeDescription, new ClassLoaderContext(new URLClassLoader(new URL[0], getClass().getClassLoader()), Collections.emptyList()), advisorConfig);
+        MethodAdvisorBuilderInterceptor interceptor = new MethodAdvisorBuilderInterceptor(typeDescription,
+                new ClassLoaderContext(new URLClassLoader(new URL[0], getClass().getClassLoader()), Collections.emptyList()), advisorConfig);
         Builder<?> builder = mock(Builder.class);
         assertThat(interceptor.intercept(builder), is(builder));
     }
@@ -70,8 +70,8 @@ class MethodAdvisorBuilderInterceptorTest {
         TypeDescription typeDescription = mock(TypeDescription.class);
         MethodDescription.InDefinedShape methodDescription = mock(MethodDescription.InDefinedShape.class);
         when(typeDescription.getDeclaredMethods()).thenReturn(new Explicit<>(Collections.singletonList(methodDescription)));
-        MethodAdvisorBuilderInterceptor interceptor = new MethodAdvisorBuilderInterceptor(
-                typeDescription, new ClassLoaderContext(new URLClassLoader(new URL[0], getClass().getClassLoader()), Collections.emptyList()), new AdvisorConfiguration("ignored"));
+        MethodAdvisorBuilderInterceptor interceptor = new MethodAdvisorBuilderInterceptor(typeDescription,
+                new ClassLoaderContext(new URLClassLoader(new URL[0], getClass().getClassLoader()), Collections.emptyList()), new AdvisorConfiguration("ignored"));
         AdviceExecutorFactory factory = mock(AdviceExecutorFactory.class);
         AdviceExecutor adviceExecutor = mock(AdviceExecutor.class);
         Builder intercepted = mock(Builder.class);
@@ -87,8 +87,8 @@ class MethodAdvisorBuilderInterceptorTest {
         TypeDescription typeDescription = mock(TypeDescription.class);
         MethodDescription.InDefinedShape methodDescription = mock(MethodDescription.InDefinedShape.class);
         when(typeDescription.getDeclaredMethods()).thenReturn(new Explicit<>(Collections.singletonList(methodDescription)));
-        MethodAdvisorBuilderInterceptor interceptor = new MethodAdvisorBuilderInterceptor(
-                typeDescription, new ClassLoaderContext(new URLClassLoader(new URL[0], getClass().getClassLoader()), Collections.emptyList()), new AdvisorConfiguration("ignored"));
+        MethodAdvisorBuilderInterceptor interceptor = new MethodAdvisorBuilderInterceptor(typeDescription,
+                new ClassLoaderContext(new URLClassLoader(new URL[0], getClass().getClassLoader()), Collections.emptyList()), new AdvisorConfiguration("ignored"));
         AdviceExecutorFactory factory = mock(AdviceExecutorFactory.class);
         AdviceExecutor adviceExecutor = mock(AdviceExecutor.class);
         when(factory.findMatchedAdviceExecutor(methodDescription)).thenReturn(Optional.of(adviceExecutor));

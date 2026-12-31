@@ -52,8 +52,7 @@ class ShardingPlanningRequestBinderTest {
     
     @Test
     void assertBindTableReferenceRule() {
-        ShardingWorkflowRequest actual = new ShardingPlanningRequestBinder().bindTableReferenceRule(Map.of(
-                "database", "logic_db", "rule", "ref_rule", "reference_tables", "t_order,t_order_item"));
+        ShardingWorkflowRequest actual = new ShardingPlanningRequestBinder().bindTableReferenceRule(Map.of("database", "logic_db", "rule", "ref_rule", "reference_tables", "t_order,t_order_item"));
         assertThat(actual.getDatabase(), is("logic_db"));
         assertThat(actual.getRuleName(), is("ref_rule"));
         assertThat(actual.getReferenceTables(), is(List.of("t_order", "t_order_item")));

@@ -471,8 +471,8 @@ class MySQLComStmtPrepareExecutorTest {
         ContextManager contextManager = mockContextManager();
         when(ProxyContext.getInstance().getContextManager()).thenReturn(contextManager);
         MySQLColumnDefinition41Packet expectedProjectionPacket = new MySQLColumnDefinition41Packet(MySQLCharacterSets.UTF8MB4_UNICODE_CI.getId(),
-                MySQLColumnDefinitionFlag.UNSIGNED.getValue() + MySQLColumnDefinitionFlag.NOT_NULL.getValue(), "foo_db", "", "", "bitwise_not", "bitwise_not", 20,
-                MySQLBinaryColumnType.LONGLONG, 0, false);
+                MySQLColumnDefinitionFlag.UNSIGNED.getValue() + MySQLColumnDefinitionFlag.NOT_NULL.getValue(), "foo_db", "", "", "bitwise_not", "bitwise_not", 20, MySQLBinaryColumnType.LONGLONG, 0,
+                false);
         when(MySQLProjectionMetadataResolver.resolveProjectionPackets(eq(connectionSession), any(MySQLServerPreparedStatement.class), any(SelectStatementContext.class), anyInt(), anyBoolean(),
                 anyCollection())).thenReturn(Collections.singleton(expectedProjectionPacket));
         Iterator<DatabasePacket> actualIterator = new MySQLComStmtPrepareExecutor(packet, connectionSession).execute().iterator();
@@ -615,9 +615,7 @@ class MySQLComStmtPrepareExecutorTest {
         when(tablesContext.getTableNames()).thenReturn(Collections.singleton("user"));
         when(sqlStatementContext.getTablesContext()).thenReturn(tablesContext);
         MySQLStatementIdGenerator.getInstance().registerConnection(connectionId);
-        try (
-                MockedConstruction<SQLBindEngine> ignored = mockConstruction(SQLBindEngine.class,
-                        (mock, context) -> when(mock.bind(any(UpdateStatement.class))).thenReturn(sqlStatementContext))) {
+        try (MockedConstruction<SQLBindEngine> ignored = mockConstruction(SQLBindEngine.class, (mock, context) -> when(mock.bind(any(UpdateStatement.class))).thenReturn(sqlStatementContext))) {
             Iterator<DatabasePacket> actualIterator = new MySQLComStmtPrepareExecutor(packet, connectionSession).execute().iterator();
             assertThat(actualIterator.next(), isA(MySQLComStmtPrepareOKPacket.class));
             assertThat(actualIterator.next(), isA(MySQLColumnDefinition41Packet.class));

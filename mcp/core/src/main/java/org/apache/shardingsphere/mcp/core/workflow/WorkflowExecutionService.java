@@ -55,13 +55,15 @@ import java.util.Map;
  */
 public final class WorkflowExecutionService {
     
-    private static final List<String> EXECUTION_MODES = List.of(WorkflowLifecycle.EXECUTION_MODE_PREVIEW,
-            WorkflowLifecycle.EXECUTION_MODE_REVIEW_THEN_EXECUTE, WorkflowLifecycle.EXECUTION_MODE_MANUAL_ONLY);
+    private static final List<String> EXECUTION_MODES = List.of(
+            WorkflowLifecycle.EXECUTION_MODE_PREVIEW,
+            WorkflowLifecycle.EXECUTION_MODE_REVIEW_THEN_EXECUTE,
+            WorkflowLifecycle.EXECUTION_MODE_MANUAL_ONLY);
     
     private static final List<String> ALLOWED_APPROVAL_STEPS = List.of(WorkflowArtifactPayloadUtils.STEP_RULE_DISTSQL);
     
-    private final WorkflowSynchronizationSupport workflowSynchronizationSupport = new WorkflowSynchronizationSupport(
-            WorkflowSynchronizationSupport.DEFAULT_SYNCHRONIZATION_WINDOW, WorkflowSynchronizationSupport.DEFAULT_POLL_INTERVAL);
+    private final WorkflowSynchronizationSupport workflowSynchronizationSupport = new WorkflowSynchronizationSupport(WorkflowSynchronizationSupport.DEFAULT_SYNCHRONIZATION_WINDOW,
+            WorkflowSynchronizationSupport.DEFAULT_POLL_INTERVAL);
     
     /**
      * Apply workflow artifacts.
@@ -77,19 +79,18 @@ public final class WorkflowExecutionService {
      * @param executionMode execution mode override
      * @return apply payload
      */
-    public Map<String, Object> apply(final WorkflowSessionContext workflowSessionContext, final MCPFeatureQueryFacade queryFacade,
-                                     final MCPFeatureExecutionFacade executionFacade, final MCPWorkflowRuntimeHandler workflowRuntimeHandler,
-                                     final MCPWorkflowApplyArtifactValidator workflowApplyArtifactValidator, final String sessionId, final WorkflowContextSnapshot snapshot,
-                                     final List<String> approvedSteps, final String executionMode) {
+    public Map<String, Object> apply(final WorkflowSessionContext workflowSessionContext, final MCPFeatureQueryFacade queryFacade, final MCPFeatureExecutionFacade executionFacade,
+                                     final MCPWorkflowRuntimeHandler workflowRuntimeHandler, final MCPWorkflowApplyArtifactValidator workflowApplyArtifactValidator, final String sessionId,
+                                     final WorkflowContextSnapshot snapshot, final List<String> approvedSteps, final String executionMode) {
         String actualExecutionMode = requireExecutionMode(snapshot, executionMode);
         requireApprovedSteps(snapshot, approvedSteps);
-        Map<String, Object> rejectedResponse = checkApplyPreconditions(sessionId, snapshot, actualExecutionMode, approvedSteps);
-        if (!rejectedResponse.isEmpty()) {
-            return rejectedResponse;
+        Map<String, Object> result = checkApplyPreconditions(sessionId, snapshot, actualExecutionMode, approvedSteps);
+        if (!result.isEmpty()) {
+            return result;
         }
-        Map<String, Object> invalidArtifactResponse = validateApplyArtifacts(workflowSessionContext, snapshot, actualExecutionMode, workflowApplyArtifactValidator);
-        if (!invalidArtifactResponse.isEmpty()) {
-            return invalidArtifactResponse;
+        result = validateApplyArtifacts(workflowSessionContext, snapshot, actualExecutionMode, workflowApplyArtifactValidator);
+        if (!result.isEmpty()) {
+            return result;
         }
         if (WorkflowLifecycle.EXECUTION_MODE_PREVIEW.equalsIgnoreCase(actualExecutionMode)) {
             return previewApply(workflowSessionContext, snapshot);
@@ -123,25 +124,21 @@ public final class WorkflowExecutionService {
         }
     }
     
-    private Map<String, Object> checkApplyPreconditions(final String sessionId, final WorkflowContextSnapshot snapshot, final String executionMode,
-                                                        final List<String> approvedSteps) {
+    private Map<String, Object> checkApplyPreconditions(final String sessionId, final WorkflowContextSnapshot snapshot, final String executionMode, final List<String> approvedSteps) {
         if (!WorkflowLifecycleUtils.isOwnedBySession(sessionId, snapshot)) {
             return createRejectedResponse(snapshot, executionMode, WorkflowIssueCode.SESSION_OWNERSHIP_MISMATCH, "The workflow plan belongs to another MCP session.",
                     "Continue the workflow from the same session that created the plan.");
         }
         if (!isApplicableStatus(snapshot)) {
             return createRejectedResponse(snapshot, executionMode, WorkflowIssueCode.WORKFLOW_STATUS_INVALID,
-                    String.format("Workflow status `%s` cannot enter apply in the current lifecycle.", snapshot.getStatus()),
-                    "Plan the workflow again or continue from a reviewable status.");
+                    String.format("Workflow status `%s` cannot enter apply in the current lifecycle.", snapshot.getStatus()), "Plan the workflow again or continue from a reviewable status.");
         }
         if (WorkflowLifecycle.EXECUTION_MODE_REVIEW_THEN_EXECUTE.equals(executionMode) && !WorkflowLifecycle.STATUS_PREVIEWED.equalsIgnoreCase(snapshot.getStatus())) {
-            return createRejectedResponse(snapshot, executionMode, WorkflowIssueCode.WORKFLOW_STATUS_INVALID,
-                    "Automatic workflow execution requires an execution_mode=preview call first.",
+            return createRejectedResponse(snapshot, executionMode, WorkflowIssueCode.WORKFLOW_STATUS_INVALID, "Automatic workflow execution requires an execution_mode=preview call first.",
                     "Call database_gateway_apply_workflow with execution_mode=preview, review preview_artifacts, then pass explicit approved_steps.");
         }
         if (WorkflowLifecycle.EXECUTION_MODE_REVIEW_THEN_EXECUTE.equals(executionMode) && (null == approvedSteps || approvedSteps.isEmpty())) {
-            return createRejectedResponse(snapshot, executionMode, WorkflowIssueCode.WORKFLOW_STATUS_INVALID,
-                    "Automatic workflow execution requires explicit approved_steps.",
+            return createRejectedResponse(snapshot, executionMode, WorkflowIssueCode.WORKFLOW_STATUS_INVALID, "Automatic workflow execution requires explicit approved_steps.",
                     "Pass the reviewed preview_artifacts.approval_step values in approved_steps.");
         }
         if (WorkflowLifecycle.EXECUTION_MODE_REVIEW_THEN_EXECUTE.equals(executionMode) && createExecutableArtifacts(snapshot).isEmpty()) {
@@ -150,6 +147,11 @@ public final class WorkflowExecutionService {
                     "Pass only the preview_artifacts.approval_step values from the latest preview response.");
         }
         return Map.of();
+    }
+    
+    private Map<String, Object> createRejectedResponse(final WorkflowContextSnapshot snapshot, final String executionMode, final String issueCode, final String message, final String userAction) {
+        return new WorkflowApplyResponseBuilder().buildFailureResponse(snapshot, executionMode,
+                List.of(new WorkflowIssue(issueCode, "error", WorkflowLifecycle.STEP_REVIEW, message, userAction, false, Map.of()).toMap()));
     }
     
     private boolean isApplicableStatus(final WorkflowContextSnapshot snapshot) {
@@ -166,22 +168,8 @@ public final class WorkflowExecutionService {
         return WorkflowLifecycle.STEP_FAILED.equalsIgnoreCase(currentStep) || WorkflowLifecycle.STEP_VALIDATED.equalsIgnoreCase(currentStep);
     }
     
-    private Map<String, Object> createRejectedResponse(final WorkflowContextSnapshot snapshot, final String executionMode, final String issueCode, final String message,
-                                                       final String userAction) {
-        return new WorkflowApplyResponseBuilder().buildFailureResponse(snapshot, executionMode,
-                List.of(new WorkflowIssue(issueCode, "error", WorkflowLifecycle.STEP_REVIEW, message, userAction, false, Map.of()).toMap()));
-    }
-    
-    private String resolveSnapshotExecutionMode(final WorkflowContextSnapshot snapshot) {
-        return null == snapshot.getRequest() ? "" : snapshot.getRequest().getExecutionMode();
-    }
-    
-    private boolean isManualOnly(final String executionMode) {
-        return WorkflowLifecycle.EXECUTION_MODE_MANUAL_ONLY.equalsIgnoreCase(executionMode);
-    }
-    
-    private Map<String, Object> validateApplyArtifacts(final WorkflowSessionContext workflowSessionContext, final WorkflowContextSnapshot snapshot,
-                                                       final String executionMode, final MCPWorkflowApplyArtifactValidator workflowApplyArtifactValidator) {
+    private Map<String, Object> validateApplyArtifacts(final WorkflowSessionContext workflowSessionContext, final WorkflowContextSnapshot snapshot, final String executionMode,
+                                                       final MCPWorkflowApplyArtifactValidator workflowApplyArtifactValidator) {
         List<Map<String, Object>> validationIssues = workflowApplyArtifactValidator.validate(snapshot, createExecutableArtifacts(snapshot));
         if (!validationIssues.isEmpty()) {
             persistSnapshot(workflowSessionContext, snapshot, WorkflowLifecycle.STEP_FAILED, WorkflowLifecycle.STATUS_FAILED);
@@ -191,8 +179,7 @@ public final class WorkflowExecutionService {
                 result.put("preview_artifacts", List.of());
             }
             result.put(MCPPayloadFieldNames.SUMMARY, "Workflow apply blocked invalid generated artifacts before approval.");
-            result.put(MCPPayloadFieldNames.NEXT_ACTIONS,
-                    MCPNextActionUtils.ordered(MCPNextActionUtils.stop("Fix generated workflow artifacts, then preview the workflow again.")));
+            result.put(MCPPayloadFieldNames.NEXT_ACTIONS, MCPNextActionUtils.ordered(MCPNextActionUtils.stop("Fix generated workflow artifacts, then preview the workflow again.")));
             return result;
         }
         return Map.of();
@@ -200,8 +187,11 @@ public final class WorkflowExecutionService {
     
     private Map<String, Object> previewApply(final WorkflowSessionContext workflowSessionContext, final WorkflowContextSnapshot snapshot) {
         persistSnapshot(workflowSessionContext, snapshot, WorkflowLifecycle.STEP_REVIEW, WorkflowLifecycle.STATUS_PREVIEWED);
-        return new WorkflowApplyResponseBuilder().buildPreviewResponse(snapshot,
-                createExecutableArtifacts(snapshot), resolveApplyExecutionMode(snapshot));
+        return new WorkflowApplyResponseBuilder().buildPreviewResponse(snapshot, createExecutableArtifacts(snapshot), resolveApplyExecutionMode(snapshot));
+    }
+    
+    private boolean isManualOnly(final String executionMode) {
+        return WorkflowLifecycle.EXECUTION_MODE_MANUAL_ONLY.equalsIgnoreCase(executionMode);
     }
     
     private Map<String, Object> createPreviewSuggestedArguments(final WorkflowContextSnapshot snapshot) {
@@ -214,14 +204,15 @@ public final class WorkflowExecutionService {
                 : WorkflowLifecycle.EXECUTION_MODE_REVIEW_THEN_EXECUTE;
     }
     
-    private Map<String, Object> applyManualOnly(final WorkflowSessionContext workflowSessionContext, final WorkflowContextSnapshot snapshot,
-                                                final WorkflowApplyOutcome applyOutcome) {
+    private String resolveSnapshotExecutionMode(final WorkflowContextSnapshot snapshot) {
+        return null == snapshot.getRequest() ? "" : snapshot.getRequest().getExecutionMode();
+    }
+    
+    private Map<String, Object> applyManualOnly(final WorkflowSessionContext workflowSessionContext, final WorkflowContextSnapshot snapshot, final WorkflowApplyOutcome applyOutcome) {
         persistSnapshot(workflowSessionContext, snapshot, WorkflowLifecycle.STEP_MANUAL_EXECUTION, WorkflowLifecycle.STATUS_AWAITING_MANUAL_EXECUTION);
         applyOutcome.addIssue(new WorkflowIssue(WorkflowIssueCode.MANUAL_EXECUTION_PENDING, "warning", WorkflowLifecycle.STEP_REVIEW,
-                "Artifacts are generated in manual-only mode and will not be executed automatically.",
-                "Execute artifacts manually and run validation afterwards.", true, Map.of()).toMap());
-        return applyOutcome.createResponse(WorkflowLifecycle.STATUS_AWAITING_MANUAL_EXECUTION, snapshot,
-                WorkflowLifecycle.EXECUTION_MODE_MANUAL_ONLY, createArtifactPayload(snapshot));
+                "Artifacts are generated in manual-only mode and will not be executed automatically.", "Execute artifacts manually and run validation afterwards.", true, Map.of()).toMap());
+        return applyOutcome.createResponse(WorkflowLifecycle.STATUS_AWAITING_MANUAL_EXECUTION, snapshot, WorkflowLifecycle.EXECUTION_MODE_MANUAL_ONLY, createArtifactPayload(snapshot));
     }
     
     private Map<String, Object> applyAutomatically(final WorkflowSessionContext workflowSessionContext, final MCPFeatureQueryFacade queryFacade, final MCPFeatureExecutionFacade executionFacade,
@@ -248,22 +239,8 @@ public final class WorkflowExecutionService {
         }
     }
     
-    private Map<String, Object> completeApply(final WorkflowSessionContext workflowSessionContext, final WorkflowContextSnapshot snapshot, final String executionMode,
-                                              final WorkflowApplyOutcome applyOutcome) {
-        persistSnapshot(workflowSessionContext, snapshot, WorkflowLifecycle.STEP_EXECUTED, WorkflowLifecycle.STATUS_EXECUTED);
-        return applyOutcome.createResponse(WorkflowLifecycle.STATUS_COMPLETED, snapshot, executionMode, Map.of());
-    }
-    
-    private Map<String, Object> failApply(final WorkflowSessionContext workflowSessionContext, final WorkflowContextSnapshot snapshot, final String executionMode,
-                                          final WorkflowApplyOutcome applyOutcome, final String artifactSql, final RuntimeException ex) {
-        persistSnapshot(workflowSessionContext, snapshot, WorkflowLifecycle.STEP_FAILED, WorkflowLifecycle.STATUS_FAILED);
-        applyOutcome.addFailedArtifact(artifactSql, WorkflowArtifactMaskUtils.maskSensitiveSql(
-                null == ex.getMessage() ? "" : ex.getMessage(), getRequest(snapshot), snapshot.getPropertyRequirements()));
-        return applyOutcome.createResponse(WorkflowLifecycle.STATUS_FAILED, snapshot, executionMode, Map.of());
-    }
-    
-    private Map<String, Object> failSecretReferenceManualExecutionRequired(final WorkflowSessionContext workflowSessionContext, final WorkflowContextSnapshot snapshot,
-                                                                           final String executionMode, final WorkflowApplyOutcome applyOutcome) {
+    private Map<String, Object> failSecretReferenceManualExecutionRequired(final WorkflowSessionContext workflowSessionContext, final WorkflowContextSnapshot snapshot, final String executionMode,
+                                                                           final WorkflowApplyOutcome applyOutcome) {
         persistSnapshot(workflowSessionContext, snapshot, WorkflowLifecycle.STEP_FAILED, WorkflowLifecycle.STATUS_FAILED);
         WorkflowRequest request = getRequest(snapshot);
         String category = WorkflowSecretReferenceUtils.hasMalformedSecretReferences(request)
@@ -279,10 +256,29 @@ public final class WorkflowExecutionService {
         return result;
     }
     
-    private Map<String, Object> failApplySynchronization(final WorkflowSessionContext workflowSessionContext, final WorkflowContextSnapshot snapshot,
-                                                         final String executionMode, final WorkflowApplyOutcome applyOutcome, final WorkflowSynchronizationException ex) {
+    private void executeArtifact(final MCPFeatureExecutionFacade executionFacade, final String sessionId, final WorkflowContextSnapshot snapshot,
+                                 final WorkflowArtifactBundle.ExecutableWorkflowArtifact artifact) {
+        executionFacade.execute(new SQLExecutionRequest(sessionId, snapshot.getRequest().getDatabase(), snapshot.getRequest().getSchema(), artifact.sql(), 0, 0));
+    }
+    
+    private Map<String, Object> completeApply(final WorkflowSessionContext workflowSessionContext, final WorkflowContextSnapshot snapshot, final String executionMode,
+                                              final WorkflowApplyOutcome applyOutcome) {
+        persistSnapshot(workflowSessionContext, snapshot, WorkflowLifecycle.STEP_EXECUTED, WorkflowLifecycle.STATUS_EXECUTED);
+        return applyOutcome.createResponse(WorkflowLifecycle.STATUS_COMPLETED, snapshot, executionMode, Map.of());
+    }
+    
+    private Map<String, Object> failApplySynchronization(final WorkflowSessionContext workflowSessionContext, final WorkflowContextSnapshot snapshot, final String executionMode,
+                                                         final WorkflowApplyOutcome applyOutcome, final WorkflowSynchronizationException ex) {
         persistSnapshot(workflowSessionContext, snapshot, WorkflowLifecycle.STEP_FAILED, WorkflowLifecycle.STATUS_FAILED);
         applyOutcome.addSynchronizationFailure(ex.getIssueCode(), ex.getMessage(), ex.getMismatches());
+        return applyOutcome.createResponse(WorkflowLifecycle.STATUS_FAILED, snapshot, executionMode, Map.of());
+    }
+    
+    private Map<String, Object> failApply(final WorkflowSessionContext workflowSessionContext, final WorkflowContextSnapshot snapshot, final String executionMode,
+                                          final WorkflowApplyOutcome applyOutcome, final String artifactSql, final RuntimeException ex) {
+        persistSnapshot(workflowSessionContext, snapshot, WorkflowLifecycle.STEP_FAILED, WorkflowLifecycle.STATUS_FAILED);
+        applyOutcome.addFailedArtifact(artifactSql, WorkflowArtifactMaskUtils.maskSensitiveSql(null == ex.getMessage() ? "" : ex.getMessage(), getRequest(snapshot),
+                snapshot.getPropertyRequirements()));
         return applyOutcome.createResponse(WorkflowLifecycle.STATUS_FAILED, snapshot, executionMode, Map.of());
     }
     
@@ -305,10 +301,5 @@ public final class WorkflowExecutionService {
     private List<WorkflowArtifactBundle.ExecutableWorkflowArtifact> createExecutableArtifacts(final WorkflowContextSnapshot snapshot) {
         WorkflowArtifactBundle result = WorkflowArtifactBundle.from(snapshot);
         return result.toExecutableArtifacts(getRequest(snapshot), snapshot.getPropertyRequirements());
-    }
-    
-    private void executeArtifact(final MCPFeatureExecutionFacade executionFacade, final String sessionId, final WorkflowContextSnapshot snapshot,
-                                 final WorkflowArtifactBundle.ExecutableWorkflowArtifact artifact) {
-        executionFacade.execute(new SQLExecutionRequest(sessionId, snapshot.getRequest().getDatabase(), snapshot.getRequest().getSchema(), artifact.sql(), 0, 0));
     }
 }

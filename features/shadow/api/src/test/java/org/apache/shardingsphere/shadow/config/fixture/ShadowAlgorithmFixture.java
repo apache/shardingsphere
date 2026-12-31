@@ -22,6 +22,9 @@ import org.apache.shardingsphere.shadow.spi.ShadowAlgorithm;
 import java.util.Collection;
 import java.util.Collections;
 
+/**
+ * Shadow algorithm fixture.
+ */
 public final class ShadowAlgorithmFixture implements ShadowAlgorithm {
     
     @Override

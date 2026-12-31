@@ -28,23 +28,23 @@ class ConnectionPropertiesTest {
     
     @Test
     void assertChangeCatalog() {
-        Properties queryProperties = new Properties();
-        ConnectionProperties actual = new ConnectionProperties("127.0.0.1", 3306, "foo_catalog", "foo_schema", queryProperties).changeCatalog("bar_catalog");
+        Properties queryProps = new Properties();
+        ConnectionProperties actual = new ConnectionProperties("127.0.0.1", 3306, "foo_catalog", "foo_schema", queryProps).changeCatalog("bar_catalog");
         assertThat(actual.getHostname(), is("127.0.0.1"));
         assertThat(actual.getPort(), is(3306));
         assertThat(actual.getCatalog(), is("bar_catalog"));
         assertThat(actual.getSchema(), is("foo_schema"));
-        assertThat(actual.getQueryProperties(), is(queryProperties));
+        assertThat(actual.getQueryProperties(), is(queryProps));
     }
     
     @Test
     void assertChangeCatalogWithNullValue() {
-        Properties queryProperties = new Properties();
-        ConnectionProperties actual = new ConnectionProperties("127.0.0.1", 3306, "foo_catalog", "foo_schema", queryProperties).changeCatalog(null);
+        Properties queryProps = new Properties();
+        ConnectionProperties actual = new ConnectionProperties("127.0.0.1", 3306, "foo_catalog", "foo_schema", queryProps).changeCatalog(null);
         assertThat(actual.getHostname(), is("127.0.0.1"));
         assertThat(actual.getPort(), is(3306));
         assertThat(actual.getCatalog(), is("foo_catalog"));
         assertThat(actual.getSchema(), is("foo_schema"));
-        assertThat(actual.getQueryProperties(), is(queryProperties));
+        assertThat(actual.getQueryProperties(), is(queryProps));
     }
 }

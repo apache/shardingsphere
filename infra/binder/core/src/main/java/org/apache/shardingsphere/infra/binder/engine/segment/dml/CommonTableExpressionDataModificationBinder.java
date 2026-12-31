@@ -62,8 +62,8 @@ public final class CommonTableExpressionDataModificationBinder {
      */
     public static CommonTableExpressionSegment bind(final CommonTableExpressionSegment segment, final SQLStatementBinderContext context,
                                                     final Multimap<CaseInsensitiveString, TableSegmentBinderContext> tableContexts) {
-        SQLStatementBinderContext childContext = new SQLStatementBinderContext(context.getMetaData(), context.getCurrentDatabaseName(), context.getHintValueContext(),
-                segment.getDataModification(), context.getCurrentSchema());
+        SQLStatementBinderContext childContext = new SQLStatementBinderContext(context.getMetaData(), context.getCurrentDatabaseName(), context.getHintValueContext(), segment.getDataModification(),
+                context.getCurrentSchema());
         childContext.getExternalTableBinderContexts().putAll(context.getExternalTableBinderContexts());
         childContext.getExternalTableBinderContexts().putAll(tableContexts);
         childContext.getCommonTableExpressionsSegmentsUniqueAliases().addAll(context.getCommonTableExpressionsSegmentsUniqueAliases());
@@ -71,7 +71,7 @@ public final class CommonTableExpressionDataModificationBinder {
         context.getCommonTableExpressionsSegmentsUniqueAliases().addAll(childContext.getCommonTableExpressionsSegmentsUniqueAliases());
         CommonTableExpressionSegment result = new CommonTableExpressionSegment(segment.getStartIndex(), segment.getStopIndex(), segment.getAliasSegment().orElse(null), null, statement);
         Collection<ProjectionSegment> outputs = new ArrayList<>();
-        getReturning(statement).ifPresent(returning -> collectOutputColumns(returning.getProjections().getProjections(), outputs));
+        getReturning(statement).ifPresent(optional -> collectOutputColumns(optional.getProjections().getProjections(), outputs));
         ShardingSpherePreconditions.checkState(segment.getColumns().isEmpty() || segment.getColumns().size() == outputs.size(), DifferenceInColumnCountOfSelectListAndColumnNameListException::new);
         if (!segment.getColumns().isEmpty()) {
             outputs.clear();
@@ -83,9 +83,9 @@ public final class CommonTableExpressionDataModificationBinder {
         }
         SimpleTableSegmentBinderContext outputContext = new SimpleTableSegmentBinderContext(outputs, TableSourceType.TEMPORARY_TABLE);
         outputContext.setFromWithSegment(true);
-        segment.getAliasName().ifPresent(alias -> {
-            tableContexts.put(CaseInsensitiveString.of(alias), outputContext);
-            context.getExternalTableBinderContexts().put(CaseInsensitiveString.of(alias), outputContext);
+        segment.getAliasName().ifPresent(optional -> {
+            tableContexts.put(CaseInsensitiveString.of(optional), outputContext);
+            context.getExternalTableBinderContexts().put(CaseInsensitiveString.of(optional), outputContext);
         });
         return result;
     }
@@ -105,7 +105,8 @@ public final class CommonTableExpressionDataModificationBinder {
             if (each instanceof ShorthandProjectionSegment) {
                 collectOutputColumns(((ShorthandProjectionSegment) each).getActualProjectionSegments(), outputColumns);
             } else {
-                IdentifierValue name = each instanceof AliasAvailable ? ((AliasAvailable) each).getAlias().orElseGet(() -> new IdentifierValue(each.getColumnLabel()))
+                IdentifierValue name = each instanceof AliasAvailable
+                        ? ((AliasAvailable) each).getAlias().orElseGet(() -> new IdentifierValue(each.getColumnLabel()))
                         : new IdentifierValue(each.getColumnLabel());
                 outputColumns.add(createOutputColumn(each.getStartIndex(), each.getStopIndex(), name));
             }

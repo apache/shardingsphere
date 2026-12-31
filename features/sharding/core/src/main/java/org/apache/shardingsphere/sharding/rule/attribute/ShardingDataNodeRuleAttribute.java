@@ -104,7 +104,7 @@ public final class ShardingDataNodeRuleAttribute implements DataNodeRuleAttribut
     
     @Override
     public Optional<String> findActualTableByCatalog(final String catalog, final String logicTable) {
-        return findShardingTable(logicTable).flatMap(optional -> findActualTableFromActualDataNode(catalog, optional.getActualDataNodes()));
+        return findShardingTable(logicTable).flatMap(shardingTable -> findActualTableFromActualDataNode(catalog, shardingTable.getActualDataNodes()));
     }
     
     private Optional<String> findActualTableFromActualDataNode(final String catalog, final List<DataNode> actualDataNodes) {

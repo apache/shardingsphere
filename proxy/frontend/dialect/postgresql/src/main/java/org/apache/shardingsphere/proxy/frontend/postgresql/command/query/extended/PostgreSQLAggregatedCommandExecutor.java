@@ -28,6 +28,9 @@ import java.util.Collections;
 import java.util.LinkedList;
 import java.util.List;
 
+/**
+ * Executor for aggregated PostgreSQL commands.
+ */
 @RequiredArgsConstructor
 public final class PostgreSQLAggregatedCommandExecutor implements CommandExecutor {
     

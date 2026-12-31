@@ -770,7 +770,7 @@ EXPORT
     ;
 
 EXTENDED
-    :  E X T E N D E D
+    : E X T E N D E D
     ;
 
 EXTENT_SIZE
@@ -946,8 +946,8 @@ GROUPS
     ;
 
 GTIDS
-     : G T I D S
-     ;
+    : G T I D S
+    ;
 
 GROUP_REPLICATION
     : G R O U P UL_ R E P L I C A T I O N
@@ -1470,8 +1470,8 @@ MANUAL
     ;
 
 MATCH
-     : M A T C H
-     ;
+    : M A T C H
+    ;
 
 MAXVALUE
     : M A X V A L U E
@@ -3126,6 +3126,7 @@ JSON_CONTAINS
 JSON_CONTAINS_PATH
     : J S O N UL_ C O N T A I N S UL_ P A T H
     ;
+
 JSON_DEPTH
     : J S O N UL_ D E P T H
     ;
@@ -3238,4 +3239,6 @@ FACTOR
     : F A C T O R
     ;
 
-NOW: N O W;
+NOW
+    : N O W
+    ;

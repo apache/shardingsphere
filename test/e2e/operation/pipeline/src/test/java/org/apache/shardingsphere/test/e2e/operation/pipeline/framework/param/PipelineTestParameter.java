@@ -22,6 +22,9 @@ import lombok.RequiredArgsConstructor;
 import lombok.ToString;
 import org.apache.shardingsphere.database.connector.core.type.DatabaseType;
 
+/**
+ * Pipeline test parameter.
+ */
 @RequiredArgsConstructor
 @Getter
 @ToString

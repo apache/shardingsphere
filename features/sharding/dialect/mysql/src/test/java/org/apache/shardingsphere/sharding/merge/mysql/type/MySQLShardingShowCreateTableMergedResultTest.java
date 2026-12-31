@@ -98,8 +98,8 @@ class MySQLShardingShowCreateTableMergedResultTest {
     
     @Test
     void assertGetValueWithTableRule() throws SQLException {
-        MySQLShardingShowCreateTableMergedResult actual = new MySQLShardingShowCreateTableMergedResult(
-                rule, mockSQLStatementContext("foo_tbl"), schema, Collections.singletonList(mockQueryResultWithTableRule()));
+        MySQLShardingShowCreateTableMergedResult actual = new MySQLShardingShowCreateTableMergedResult(rule, mockSQLStatementContext("foo_tbl"), schema,
+                Collections.singletonList(mockQueryResultWithTableRule()));
         assertTrue(actual.next());
         assertThat(actual.getValue(1, String.class), is("foo_tbl"));
         assertThat(actual.getValue(2, String.class), is("CREATE TABLE `foo_tbl` (\n"
@@ -132,8 +132,8 @@ class MySQLShardingShowCreateTableMergedResultTest {
     
     @Test
     void assertGetValueWithDollarSignInTableNames() throws SQLException {
-        MySQLShardingShowCreateTableMergedResult actual = new MySQLShardingShowCreateTableMergedResult(
-                buildShardingRuleWithDollarSign(), mockSQLStatementContext("foo$tbl"), createSchemaWithDollarSign(), Collections.singletonList(mockQueryResultWithDollarSign()));
+        MySQLShardingShowCreateTableMergedResult actual = new MySQLShardingShowCreateTableMergedResult(buildShardingRuleWithDollarSign(), mockSQLStatementContext("foo$tbl"),
+                createSchemaWithDollarSign(), Collections.singletonList(mockQueryResultWithDollarSign()));
         assertTrue(actual.next());
         assertThat(actual.getValue(2, String.class), is("CREATE TABLE `foo$tbl` (FOREIGN KEY (`bar_id`) REFERENCES `bar$tbl` (`bar_id`))"));
     }
@@ -148,8 +148,7 @@ class MySQLShardingShowCreateTableMergedResultTest {
         BindingTableRule bindingTableRule = mock(BindingTableRule.class);
         when(bindingTableRule.getAllLogicTables()).thenReturn(Collections.singleton("bar$tbl"));
         when(result.findBindingTableRule("foo$tbl")).thenReturn(Optional.of(bindingTableRule));
-        when(result.getLogicAndActualTablesFromBindingTable("ds", "foo$tbl", "foo$tbl_0", Collections.singleton("bar$tbl")))
-                .thenReturn(Collections.singletonMap("bar$tbl", "bar$tbl_0"));
+        when(result.getLogicAndActualTablesFromBindingTable("ds", "foo$tbl", "foo$tbl_0", Collections.singleton("bar$tbl"))).thenReturn(Collections.singletonMap("bar$tbl", "bar$tbl_0"));
         return result;
     }
     
@@ -171,8 +170,8 @@ class MySQLShardingShowCreateTableMergedResultTest {
     
     @Test
     void assertGetValueWithSameActualTableNameInDifferentStorageUnits() throws SQLException {
-        MySQLShardingShowCreateTableMergedResult actual = new MySQLShardingShowCreateTableMergedResult(buildShardingRuleWithSameActualTableName(),
-                mockSQLStatementContext("t_order1"), createSchemaWithSameActualTableName(), Collections.singletonList(mockQueryResultWithSameActualTableName()));
+        MySQLShardingShowCreateTableMergedResult actual = new MySQLShardingShowCreateTableMergedResult(buildShardingRuleWithSameActualTableName(), mockSQLStatementContext("t_order1"),
+                createSchemaWithSameActualTableName(), Collections.singletonList(mockQueryResultWithSameActualTableName()));
         assertTrue(actual.next());
         assertThat(actual.getValue(1, String.class), is("t_order1"));
         assertThat(actual.getValue(2, String.class), is("CREATE TABLE `t_order1` (`id` int(11) NOT NULL)"));
@@ -206,8 +205,8 @@ class MySQLShardingShowCreateTableMergedResultTest {
     
     @Test
     void assertGetValueWithoutTableRule() throws SQLException {
-        MySQLShardingShowCreateTableMergedResult actual = new MySQLShardingShowCreateTableMergedResult(
-                mock(ShardingRule.class, RETURNS_DEEP_STUBS), mockSQLStatementContext("foo_tbl"), schema, Collections.singletonList(mockQueryResultWithoutTableRule()));
+        MySQLShardingShowCreateTableMergedResult actual = new MySQLShardingShowCreateTableMergedResult(mock(ShardingRule.class, RETURNS_DEEP_STUBS), mockSQLStatementContext("foo_tbl"), schema,
+                Collections.singletonList(mockQueryResultWithoutTableRule()));
         assertTrue(actual.next());
         assertThat(actual.getValue(1, String.class), is("foo_tbl"));
         assertThat(actual.getValue(2, String.class), is("CREATE TABLE `foo_tbl` (\n"
@@ -223,8 +222,7 @@ class MySQLShardingShowCreateTableMergedResultTest {
     
     @Test
     void assertGetValueWithLegacyIndexName() throws SQLException {
-        MySQLShardingShowCreateTableMergedResult actual = new MySQLShardingShowCreateTableMergedResult(
-                rule, mockSQLStatementContext("foo_tbl"), createSchemaWithIndex(),
+        MySQLShardingShowCreateTableMergedResult actual = new MySQLShardingShowCreateTableMergedResult(rule, mockSQLStatementContext("foo_tbl"), createSchemaWithIndex(),
                 Collections.singletonList(mockQueryResultWithIndex(IndexMetaDataUtils.getLegacyActualIndexName("foo_idx", "foo_tbl_0"))));
         assertTrue(actual.next());
         assertThat(actual.getValue(2, String.class), is("CREATE TABLE `foo_tbl` (\n"
@@ -235,8 +233,8 @@ class MySQLShardingShowCreateTableMergedResultTest {
     
     @Test
     void assertGetValueWithShortenedIndexName() throws SQLException {
-        MySQLShardingShowCreateTableMergedResult actual = new MySQLShardingShowCreateTableMergedResult(
-                rule, mockSQLStatementContext("foo_tbl"), createSchemaWithIndex(), Collections.singletonList(mockQueryResultWithIndex(IndexMetaDataUtils.getActualIndexName("foo_idx", "foo_tbl_0"))));
+        MySQLShardingShowCreateTableMergedResult actual = new MySQLShardingShowCreateTableMergedResult(rule, mockSQLStatementContext("foo_tbl"), createSchemaWithIndex(),
+                Collections.singletonList(mockQueryResultWithIndex(IndexMetaDataUtils.getActualIndexName("foo_idx", "foo_tbl_0"))));
         assertTrue(actual.next());
         assertThat(actual.getValue(2, String.class), is("CREATE TABLE `foo_tbl` (\n"
                 + "  `id` int(11) NOT NULL,\n"

@@ -80,11 +80,8 @@ public final class JobConfigurationBuilder {
         Map<String, YamlPipelineDataSourceConfiguration> sources = new LinkedHashMap<>();
         String databaseNameSuffix = RandomStringUtils.randomAlphabetic(9);
         PipelineDataSourceConfiguration sourceDataSourceConfig = new StandardPipelineDataSourceConfiguration(
-                SystemResourceFileUtils.readFile("migration_standard_jdbc_source.yaml").replace("${databaseNameSuffix}", databaseNameSuffix));
-        try (
-                PipelineDataSource dataSource = new PipelineDataSource(sourceDataSourceConfig);
-                Connection connection = dataSource.getConnection();
-                Statement statement = connection.createStatement()) {
+                SystemResourceFileUtils.readFile("migration-standard-jdbc-source.yaml").replace("${databaseNameSuffix}", databaseNameSuffix));
+        try (PipelineDataSource dataSource = new PipelineDataSource(sourceDataSourceConfig); Connection connection = dataSource.getConnection(); Statement statement = connection.createStatement()) {
             statement.execute(PipelineContextUtils.getCreateOrderTableSchema());
         } catch (final SQLException ex) {
             throw new SQLWrapperException(ex);
@@ -92,7 +89,7 @@ public final class JobConfigurationBuilder {
         sources.put("ds_0", createYamlPipelineDataSourceConfiguration(sourceDataSourceConfig));
         result.setSources(sources);
         result.setTarget(createYamlPipelineDataSourceConfiguration(new ShardingSpherePipelineDataSourceConfiguration(
-                SystemResourceFileUtils.readFile("migration_sharding_sphere_jdbc_target.yaml").replace("${databaseNameSuffix}", databaseNameSuffix))));
+                SystemResourceFileUtils.readFile("migration-sharding-sphere-jdbc-target.yaml").replace("${databaseNameSuffix}", databaseNameSuffix))));
         return result;
     }
     

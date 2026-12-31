@@ -35,7 +35,7 @@ class JobDataNodeEntryTest {
     }
     
     @Test
-    void assertUnmarshalWithSchema() {
+    void assertUnmarshal() {
         JobDataNodeEntry actual = JobDataNodeEntry.unmarshal("t_order:ds_0.public.t_order_0,ds_1.test.t_order_1");
         assertThat(actual.getLogicTableName(), is("t_order"));
         assertThat(actual.getDataNodes().size(), is(2));

@@ -23,6 +23,9 @@ import org.yaml.snakeyaml.nodes.NodeTuple;
 import org.yaml.snakeyaml.nodes.ScalarNode;
 import org.yaml.snakeyaml.nodes.Tag;
 
+/**
+ * YAML tuple processor fixture.
+ */
 public final class YamlTupleProcessorFixture implements ShardingSphereYamlTupleProcessor {
     
     @Override

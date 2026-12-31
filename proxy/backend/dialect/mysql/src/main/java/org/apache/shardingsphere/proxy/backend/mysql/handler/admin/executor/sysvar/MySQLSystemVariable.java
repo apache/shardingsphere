@@ -187,11 +187,7 @@ public enum MySQLSystemVariable {
     
     DATADIR(MySQLSystemVariableFlag.GLOBAL | MySQLSystemVariableFlag.READONLY, ""),
     
-    // DEBUG(Flag.SESSION, "TODO"),
-    
     DEBUG_SENSITIVE_SESSION_STRING(MySQLSystemVariableFlag.SESSION | MySQLSystemVariableFlag.SENSITIVE, ""),
-    
-    // DEBUG_SYNC(Flag.ONLY_SESSION, "TODO"),
     
     DEFAULT_AUTHENTICATION_PLUGIN(MySQLSystemVariableFlag.GLOBAL | MySQLSystemVariableFlag.READONLY, "caching_sha2_password"),
     
@@ -233,8 +229,6 @@ public enum MySQLSystemVariable {
     
     EXPIRE_LOGS_DAYS(MySQLSystemVariableFlag.GLOBAL, "0"),
     
-    // EXPLAIN_FORMAT(Flag.SESSION, "TODO"),
-    
     EXPLICIT_DEFAULTS_FOR_TIMESTAMP(MySQLSystemVariableFlag.SESSION, "1"),
     
     EXTERNAL_USER(MySQLSystemVariableFlag.ONLY_SESSION | MySQLSystemVariableFlag.READONLY, ""),
@@ -267,39 +261,9 @@ public enum MySQLSystemVariable {
     
     GROUP_CONCAT_MAX_LEN(MySQLSystemVariableFlag.SESSION | MySQLSystemVariableFlag.HINT_UPDATEABLE, "1024"),
     
-    // GROUP_REPLICATION_CONSISTENCY(Flag.SESSION, "TODO"),
-    
-    // GTID_EXECUTED(Flag.GLOBAL | Flag.READONLY, "TODO"),
-    
     GTID_EXECUTED_COMPRESSION_PERIOD(MySQLSystemVariableFlag.GLOBAL, "0"),
     
-    // GTID_MODE(Flag.GLOBAL | Flag.PERSIST_AS_READ_ONLY, "TODO"),
-    
-    // GTID_NEXT(Flag.ONLY_SESSION, "TODO"),
-    
-    // GTID_OWNED(Flag.SESSION | Flag.READONLY, "TODO"),
-    
-    // GTID_PURGED(Flag.GLOBAL, "TODO"),
-    
-    // HAVE_COMPRESS(Flag.GLOBAL | Flag.READONLY, "TODO"),
-    
-    // HAVE_DYNAMIC_LOADING(Flag.GLOBAL | Flag.READONLY, "TODO"),
-    
-    // HAVE_GEOMETRY(Flag.GLOBAL | Flag.READONLY, "TODO"),
-    
-    // HAVE_OPENSSL(Flag.GLOBAL | Flag.READONLY, "TODO"),
-    
-    // HAVE_PROFILING(Flag.GLOBAL | Flag.READONLY, "TODO"),
-    
-    // HAVE_QUERY_CACHE(Flag.GLOBAL | Flag.READONLY, "TODO"),
-    
-    // HAVE_RTREE_KEYS(Flag.GLOBAL | Flag.READONLY, "TODO"),
-    
     HAVE_SSL(MySQLSystemVariableFlag.GLOBAL | MySQLSystemVariableFlag.READONLY, "NO"),
-    
-    // HAVE_STATEMENT_TIMEOUT(Flag.GLOBAL | Flag.READONLY, "TODO"),
-    
-    // HAVE_SYMLINK(Flag.GLOBAL | Flag.READONLY, "TODO"),
     
     HISTOGRAM_GENERATION_MAX_MEM_SIZE(MySQLSystemVariableFlag.SESSION, "20000000"),
     
@@ -325,19 +289,9 @@ public enum MySQLSystemVariable {
     
     INTERACTIVE_TIMEOUT(MySQLSystemVariableFlag.SESSION, "28800"),
     
-    // INTERNAL_TMP_MEM_STORAGE_ENGINE(Flag.SESSION | Flag.HINT_UPDATEABLE, "TODO"),
-    
     JOIN_BUFFER_SIZE(MySQLSystemVariableFlag.SESSION | MySQLSystemVariableFlag.HINT_UPDATEABLE, "262144"),
     
     KEEP_FILES_ON_CREATE(MySQLSystemVariableFlag.SESSION, "0"),
-    
-    // KEY_BUFFER_SIZE(Flag.GLOBAL, "TODO"),
-    
-    // KEY_CACHE_AGE_THRESHOLD(Flag.GLOBAL, "TODO"),
-    
-    // KEY_CACHE_BLOCK_SIZE(Flag.GLOBAL, "TODO"),
-    
-    // KEY_CACHE_DIVISION_LIMIT(Flag.GLOBAL, "TODO"),
     
     KEYRING_OPERATIONS(MySQLSystemVariableFlag.GLOBAL, "1"),
     
@@ -381,8 +335,6 @@ public enum MySQLSystemVariable {
     
     LOG_ERROR_VERBOSITY(MySQLSystemVariableFlag.GLOBAL | MySQLSystemVariableFlag.PERSIST_AS_READ_ONLY, "2"),
     
-    // LOG_OUTPUT(Flag.GLOBAL, "TODO"),
-    
     LOG_QUERIES_NOT_USING_INDEXES(MySQLSystemVariableFlag.GLOBAL, "0"),
     
     LOG_RAW(MySQLSystemVariableFlag.GLOBAL, "0"),
@@ -403,8 +355,6 @@ public enum MySQLSystemVariable {
     
     LOG_THROTTLE_QUERIES_NOT_USING_INDEXES(MySQLSystemVariableFlag.GLOBAL, "0"),
     
-    // LOG_TIMESTAMPS(Flag.GLOBAL, "TODO"),
-    
     LONG_QUERY_TIME(MySQLSystemVariableFlag.SESSION, "4.62182e+18"),
     
     LOW_PRIORITY_UPDATES(MySQLSystemVariableFlag.SESSION, "0"),
@@ -414,8 +364,6 @@ public enum MySQLSystemVariable {
     LOWER_CASE_TABLE_NAMES(MySQLSystemVariableFlag.GLOBAL | MySQLSystemVariableFlag.READONLY, "0"),
     
     MANDATORY_ROLES(MySQLSystemVariableFlag.GLOBAL, ""),
-    
-    // MASTER_INFO_REPOSITORY(Flag.GLOBAL, "TODO"),
     
     MASTER_VERIFY_CHECKSUM(MySQLSystemVariableFlag.GLOBAL, "0"),
     
@@ -490,12 +438,6 @@ public enum MySQLSystemVariable {
     OPTIMIZER_PRUNE_LEVEL(MySQLSystemVariableFlag.SESSION | MySQLSystemVariableFlag.HINT_UPDATEABLE, "1"),
     
     OPTIMIZER_SEARCH_DEPTH(MySQLSystemVariableFlag.SESSION | MySQLSystemVariableFlag.HINT_UPDATEABLE, "62"),
-    
-    // OPTIMIZER_SWITCH(Flag.SESSION | Flag.HINT_UPDATEABLE, "TODO"),
-    
-    // OPTIMIZER_TRACE(Flag.SESSION, "TODO"),
-    
-    // OPTIMIZER_TRACE_FEATURES(Flag.SESSION, "TODO"),
     
     OPTIMIZER_TRACE_LIMIT(MySQLSystemVariableFlag.SESSION, "1"),
     
@@ -685,8 +627,6 @@ public enum MySQLSystemVariable {
     
     RANGE_OPTIMIZER_MAX_MEM_SIZE(MySQLSystemVariableFlag.SESSION | MySQLSystemVariableFlag.HINT_UPDATEABLE, "8388608"),
     
-    // RBR_EXEC_MODE(Flag.SESSION, "TODO"),
-    
     READ_BUFFER_SIZE(MySQLSystemVariableFlag.SESSION | MySQLSystemVariableFlag.HINT_UPDATEABLE, "131072"),
     
     READ_ONLY(MySQLSystemVariableFlag.GLOBAL, "0"),
@@ -705,8 +645,6 @@ public enum MySQLSystemVariable {
     
     RELAY_LOG_INFO_FILE(MySQLSystemVariableFlag.GLOBAL | MySQLSystemVariableFlag.READONLY, ""),
     
-    // RELAY_LOG_INFO_REPOSITORY(Flag.GLOBAL, "TODO"),
-    
     RELAY_LOG_PURGE(MySQLSystemVariableFlag.GLOBAL, "1"),
     
     RELAY_LOG_RECOVERY(MySQLSystemVariableFlag.GLOBAL | MySQLSystemVariableFlag.READONLY, "0"),
@@ -721,15 +659,11 @@ public enum MySQLSystemVariable {
     
     REPLICA_COMPRESSED_PROTOCOL(MySQLSystemVariableFlag.GLOBAL, "0"),
     
-    // REPLICA_EXEC_MODE(Flag.GLOBAL, "TODO"),
-    
     REPLICA_LOAD_TMPDIR(MySQLSystemVariableFlag.GLOBAL | MySQLSystemVariableFlag.READONLY, ""),
     
     REPLICA_MAX_ALLOWED_PACKET(MySQLSystemVariableFlag.GLOBAL, "1073741824"),
     
     REPLICA_NET_TIMEOUT(MySQLSystemVariableFlag.GLOBAL, "60"),
-    
-    // REPLICA_PARALLEL_TYPE(Flag.GLOBAL | Flag.PERSIST_AS_READ_ONLY, "TODO"),
     
     REPLICA_PARALLEL_WORKERS(MySQLSystemVariableFlag.GLOBAL | MySQLSystemVariableFlag.PERSIST_AS_READ_ONLY, "4"),
     
@@ -742,8 +676,6 @@ public enum MySQLSystemVariable {
     REPLICA_SQL_VERIFY_CHECKSUM(MySQLSystemVariableFlag.GLOBAL, "1"),
     
     REPLICA_TRANSACTION_RETRIES(MySQLSystemVariableFlag.GLOBAL, "10"),
-    
-    // REPLICA_TYPE_CONVERSIONS(Flag.GLOBAL, "TODO"),
     
     REPLICATION_OPTIMIZE_FOR_STATIC_PLUGIN_CONFIG(MySQLSystemVariableFlag.GLOBAL, "0"),
     
@@ -760,8 +692,6 @@ public enum MySQLSystemVariable {
     REQUIRE_ROW_FORMAT(MySQLSystemVariableFlag.ONLY_SESSION, "0"),
     
     REQUIRE_SECURE_TRANSPORT(MySQLSystemVariableFlag.GLOBAL, "0"),
-    
-    // RESULTSET_METADATA(Flag.ONLY_SESSION, "TODO"),
     
     RPL_READ_SIZE(MySQLSystemVariableFlag.GLOBAL, "8192"),
     
@@ -787,15 +717,11 @@ public enum MySQLSystemVariable {
     
     SERVER_UUID(MySQLSystemVariableFlag.GLOBAL | MySQLSystemVariableFlag.READONLY, ""),
     
-    // SESSION_TRACK_GTIDS(Flag.SESSION, "TODO"),
-    
     SESSION_TRACK_SCHEMA(MySQLSystemVariableFlag.SESSION, "1"),
     
     SESSION_TRACK_STATE_CHANGE(MySQLSystemVariableFlag.SESSION, "0"),
     
     SESSION_TRACK_SYSTEM_VARIABLES(MySQLSystemVariableFlag.SESSION, "time_zone,autocommit,character_set_client,character_set_results,character_set_connection"),
-    
-    // SESSION_TRACK_TRANSACTION_INFO(Flag.SESSION, "TODO"),
     
     SHA256_PASSWORD_PROXY_USERS(MySQLSystemVariableFlag.GLOBAL, "0"),
     
@@ -991,8 +917,8 @@ public enum MySQLSystemVariable {
     
     VALIDATE_USER_PLUGINS(MySQLSystemVariableFlag.GLOBAL | MySQLSystemVariableFlag.READONLY | MySQLSystemVariableFlag.INVISIBLE, "1"),
     
-    VERSION(MySQLSystemVariableFlag.GLOBAL | MySQLSystemVariableFlag.READONLY,
-            DatabaseProtocolServerInfo.getDefaultProtocolVersion(TypedSPILoader.getService(DatabaseType.class, "MySQL")), new VersionValueProvider()),
+    VERSION(MySQLSystemVariableFlag.GLOBAL | MySQLSystemVariableFlag.READONLY, DatabaseProtocolServerInfo.getDefaultProtocolVersion(TypedSPILoader.getService(DatabaseType.class, "MySQL")),
+            new VersionValueProvider()),
     
     VERSION_COMMENT(MySQLSystemVariableFlag.GLOBAL | MySQLSystemVariableFlag.READONLY, "Source distribution"),
     
@@ -1007,8 +933,6 @@ public enum MySQLSystemVariable {
     WARNING_COUNT(MySQLSystemVariableFlag.ONLY_SESSION | MySQLSystemVariableFlag.READONLY, "0"),
     
     WINDOWING_USE_HIGH_PRECISION(MySQLSystemVariableFlag.SESSION | MySQLSystemVariableFlag.HINT_UPDATEABLE, "1"),
-    
-    // The following variables are from MySQL 5.7
     
     XA_DETACH_ON_PREPARE(MySQLSystemVariableFlag.SESSION | MySQLSystemVariableFlag.HINT_UPDATEABLE, "1"),
     
@@ -1067,8 +991,6 @@ public enum MySQLSystemVariable {
     TX_ISOLATION(MySQLSystemVariableFlag.SESSION | MySQLSystemVariableFlag.TRI_LEVEL, "REPEATABLE-READ", new TransactionIsolationValueProvider()),
     
     TX_READ_ONLY(MySQLSystemVariableFlag.SESSION | MySQLSystemVariableFlag.TRI_LEVEL, "0", new TransactionReadOnlyValueProvider()),
-    
-    // The following variables are from MySQL 5.6
     
     BINLOGGING_IMPOSSIBLE_MODE(MySQLSystemVariableFlag.GLOBAL, "IGNORE_ERROR"),
     
@@ -1133,8 +1055,7 @@ public enum MySQLSystemVariable {
                     () -> new IncorrectGlobalLocalVariableException(name().toLowerCase(), MySQLSystemVariableScope.SESSION.name()));
         }
         if (MySQLSystemVariableScope.SESSION == scope) {
-            ShardingSpherePreconditions.checkState(
-                    0 != ((MySQLSystemVariableFlag.SESSION | MySQLSystemVariableFlag.ONLY_SESSION) & scope()),
+            ShardingSpherePreconditions.checkState(0 != ((MySQLSystemVariableFlag.SESSION | MySQLSystemVariableFlag.ONLY_SESSION) & scope()),
                     () -> new IncorrectGlobalLocalVariableException(name().toLowerCase(), MySQLSystemVariableScope.GLOBAL.name()));
         }
     }

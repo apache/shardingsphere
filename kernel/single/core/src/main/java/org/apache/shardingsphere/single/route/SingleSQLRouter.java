@@ -47,8 +47,8 @@ import java.util.LinkedList;
 public final class SingleSQLRouter implements EntranceSQLRouter<SingleRule>, DecorateSQLRouter<SingleRule> {
     
     @Override
-    public RouteContext createRouteContext(final QueryContext queryContext, final RuleMetaData globalRuleMetaData, final ShardingSphereDatabase database,
-                                           final SingleRule rule, final Collection<String> tableNames, final ConfigurationProperties props) {
+    public RouteContext createRouteContext(final QueryContext queryContext, final RuleMetaData globalRuleMetaData, final ShardingSphereDatabase database, final SingleRule rule,
+                                           final Collection<String> tableNames, final ConfigurationProperties props) {
         if (1 == database.getResourceMetaData().getStorageUnits().size()) {
             return createSingleDataSourceRouteContext(rule, database, queryContext);
         }
@@ -61,6 +61,15 @@ public final class SingleSQLRouter implements EntranceSQLRouter<SingleRule>, Dec
         return new SingleRouteEngine(singleTables, sqlStatementContext.getSqlStatement(), queryContext.getHintValueContext()).route(routeContext, rule, database);
     }
     
+    private RouteContext createSingleDataSourceRouteContext(final SingleRule rule, final ShardingSphereDatabase database, final QueryContext queryContext) {
+        String logicDataSource = rule.getDataSourceNames().iterator().next();
+        String actualDataSource = database.getResourceMetaData().getStorageUnits().keySet().iterator().next();
+        RouteContext result = new RouteContext();
+        Collection<String> tableNames = queryContext.getSqlStatementContext().getTablesContext().getTableNames();
+        result.getRouteUnits().add(new RouteUnit(new RouteMapper(logicDataSource, actualDataSource), createTableMappers(tableNames)));
+        return result;
+    }
+    
     private boolean isAllowedToRouteWithSingleLogicalDataSource(final ShardingSphereDatabase database, final SingleRule rule) {
         return 1 == rule.getDataSourceNames().size() && isOnlySingleDataNodeRuleAttribute(database);
     }
@@ -71,23 +80,14 @@ public final class SingleSQLRouter implements EntranceSQLRouter<SingleRule>, Dec
     }
     
     @Override
-    public void decorateRouteContext(final RouteContext routeContext, final QueryContext queryContext, final ShardingSphereDatabase database,
-                                     final SingleRule rule, final Collection<String> tableNames, final ConfigurationProperties props) {
+    public void decorateRouteContext(final RouteContext routeContext, final QueryContext queryContext, final ShardingSphereDatabase database, final SingleRule rule,
+                                     final Collection<String> tableNames, final ConfigurationProperties props) {
         SQLStatementContext sqlStatementContext = queryContext.getSqlStatementContext();
         Collection<QualifiedTable> singleTables = getSingleTables(database, rule, sqlStatementContext);
         if (singleTables.isEmpty()) {
             return;
         }
         new SingleRouteEngine(singleTables, sqlStatementContext.getSqlStatement(), queryContext.getHintValueContext()).route(routeContext, rule, database);
-    }
-    
-    private RouteContext createSingleDataSourceRouteContext(final SingleRule rule, final ShardingSphereDatabase database, final QueryContext queryContext) {
-        String logicDataSource = rule.getDataSourceNames().iterator().next();
-        String actualDataSource = database.getResourceMetaData().getStorageUnits().keySet().iterator().next();
-        RouteContext result = new RouteContext();
-        Collection<String> tableNames = queryContext.getSqlStatementContext().getTablesContext().getTableNames();
-        result.getRouteUnits().add(new RouteUnit(new RouteMapper(logicDataSource, actualDataSource), createTableMappers(tableNames)));
-        return result;
     }
     
     private RouteContext createSingleLogicalDataSourceRouteContext(final SingleRule rule, final QueryContext queryContext) {

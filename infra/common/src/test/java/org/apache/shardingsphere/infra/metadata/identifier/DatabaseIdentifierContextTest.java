@@ -37,12 +37,15 @@ class DatabaseIdentifierContextTest {
     @Test
     void assertRefresh() {
         DatabaseIdentifierContext context = new DatabaseIdentifierContext(new IdentifierCasePolicySet(createLowerRule()));
-        context.refresh(new IdentifierCasePolicySet(createUpperRule()), new IdentifierCasePolicySet(createLowerRule()),
-                new IdentifierCasePolicySet(createUpperRule()), true);
+        context.refresh(new IdentifierCasePolicySet(createUpperRule()), new IdentifierCasePolicySet(createLowerRule()), new IdentifierCasePolicySet(createUpperRule()), true);
         assertThat(context.normalizeProtocol(IdentifierScope.TABLE, new IdentifierValue("Foo")), is("FOO"));
         assertThat(context.normalizeStorage(IdentifierScope.TABLE, new IdentifierValue("Foo")), is("foo"));
         assertTrue(context.matchesMetaData(IdentifierScope.TABLE, "FOO", new IdentifierValue("foo")));
         assertTrue(context.isHeterogeneousTableLookupEnabled());
+    }
+    
+    private IdentifierCasePolicy createLowerRule() {
+        return new IdentifierCasePolicy(LookupMode.EXACT, LookupMode.NORMALIZED, each -> each, each -> each.toLowerCase(Locale.ENGLISH), each -> each.toLowerCase(Locale.ENGLISH), each -> true);
     }
     
     @Test
@@ -70,13 +73,7 @@ class DatabaseIdentifierContextTest {
                 IdentifierCasePolicyFactory.newInsensitivePolicySet(), false);
     }
     
-    private IdentifierCasePolicy createLowerRule() {
-        return new IdentifierCasePolicy(LookupMode.EXACT, LookupMode.NORMALIZED,
-                each -> each, each -> each.toLowerCase(Locale.ENGLISH), each -> each.toLowerCase(Locale.ENGLISH), each -> true);
-    }
-    
     private IdentifierCasePolicy createUpperRule() {
-        return new IdentifierCasePolicy(LookupMode.EXACT, LookupMode.NORMALIZED,
-                each -> each, each -> each.toUpperCase(Locale.ENGLISH), each -> each.toUpperCase(Locale.ENGLISH), each -> true);
+        return new IdentifierCasePolicy(LookupMode.EXACT, LookupMode.NORMALIZED, each -> each, each -> each.toUpperCase(Locale.ENGLISH), each -> each.toUpperCase(Locale.ENGLISH), each -> true);
     }
 }

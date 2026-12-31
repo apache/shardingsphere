@@ -107,6 +107,11 @@ class MySQLComStmtPrepareParameterMarkerExtractorTest {
         assertThat(actualColumns, is(expectedColumns));
     }
     
+    private SQLStatementContext createSqlStatementContext(final String sql) {
+        SQLStatement sqlStatement = new ShardingSphereSQLParserEngine(databaseType, new CacheOption(0, 0L), new CacheOption(0, 0L)).parse(sql, false);
+        return new SQLBindEngine(createMetaData(), "foo_db", new HintValueContext()).bind(sqlStatement);
+    }
+    
     @Test
     void assertResolveColumnsForParameterMarkersWithNoParameters() {
         assertTrue(MySQLComStmtPrepareParameterMarkerExtractor.resolveColumnsForParameterMarkers(new CommonSQLStatementContext(new SQLStatement(databaseType)), schema).isEmpty());
@@ -129,8 +134,7 @@ class MySQLComStmtPrepareParameterMarkerExtractorTest {
     @Test
     void assertResolveColumnsForParameterMarkersWithMissingTable() {
         InsertStatementContext sqlStatementContext = createInsertStatementContext(new SimpleTableSegment(new TableNameSegment(0, 0, new IdentifierValue("unknown_user"))),
-                Collections.singletonList(new ColumnSegment(0, 0, new IdentifierValue("id"))),
-                Collections.singletonList(new ParameterMarkerExpressionSegment(0, 0, 0)), Collections.emptyList());
+                Collections.singletonList(new ColumnSegment(0, 0, new IdentifierValue("id"))), Collections.singletonList(new ParameterMarkerExpressionSegment(0, 0, 0)), Collections.emptyList());
         List<ShardingSphereColumn> actualColumns = MySQLComStmtPrepareParameterMarkerExtractor.resolveColumnsForParameterMarkers(sqlStatementContext, schema);
         assertThat(actualColumns, is(Collections.singletonList(null)));
     }
@@ -140,8 +144,8 @@ class MySQLComStmtPrepareParameterMarkerExtractorTest {
         ColumnSegment columnSegment = new ColumnSegment(0, 0, new IdentifierValue("name"));
         ColumnAssignmentSegment columnAssignmentSegment = new ColumnAssignmentSegment(0, 0, Collections.singletonList(columnSegment), new ParameterMarkerExpressionSegment(0, 0, 1));
         InsertStatementContext sqlStatementContext = createInsertStatementContext(new SimpleTableSegment(new TableNameSegment(0, 0, new IdentifierValue("user"))),
-                Collections.singletonList(new ColumnSegment(0, 0, new IdentifierValue("id"))),
-                Collections.singletonList(new ParameterMarkerExpressionSegment(0, 0, 0)), Collections.singletonList(columnAssignmentSegment));
+                Collections.singletonList(new ColumnSegment(0, 0, new IdentifierValue("id"))), Collections.singletonList(new ParameterMarkerExpressionSegment(0, 0, 0)),
+                Collections.singletonList(columnAssignmentSegment));
         List<ShardingSphereColumn> actualColumns = MySQLComStmtPrepareParameterMarkerExtractor.resolveColumnsForParameterMarkers(sqlStatementContext, schema);
         List<ShardingSphereColumn> expectedColumns = createExpectedColumns(schema, Arrays.asList("id", "name"));
         assertThat(actualColumns, is(expectedColumns));
@@ -160,8 +164,8 @@ class MySQLComStmtPrepareParameterMarkerExtractorTest {
     @Test
     void assertResolveColumnsForParameterMarkersWithMissingInsertColumn() {
         InsertStatementContext sqlStatementContext = createInsertStatementContext(new SimpleTableSegment(new TableNameSegment(0, 0, new IdentifierValue("user"))),
-                Collections.singletonList(new ColumnSegment(0, 0, new IdentifierValue("missing_column"))),
-                Collections.singletonList(new ParameterMarkerExpressionSegment(0, 0, 0)), Collections.emptyList());
+                Collections.singletonList(new ColumnSegment(0, 0, new IdentifierValue("missing_column"))), Collections.singletonList(new ParameterMarkerExpressionSegment(0, 0, 0)),
+                Collections.emptyList());
         assertThrows(ColumnNotFoundException.class, () -> MySQLComStmtPrepareParameterMarkerExtractor.resolveColumnsForParameterMarkers(sqlStatementContext, schema));
     }
     
@@ -228,6 +232,12 @@ class MySQLComStmtPrepareParameterMarkerExtractorTest {
         assertThat(actualColumns, is(Arrays.asList(null, null)));
     }
     
+    private ListExpression createListExpression(final ExpressionSegment... expressions) {
+        ListExpression result = new ListExpression(0, 0);
+        result.getItems().addAll(Arrays.asList(expressions));
+        return result;
+    }
+    
     @Test
     void assertResolveColumnsForParameterMarkersWithBetweenExpressionWithoutColumn() {
         BetweenExpression betweenExpression =
@@ -257,13 +267,8 @@ class MySQLComStmtPrepareParameterMarkerExtractorTest {
                 Arguments.of("delete where", "DELETE FROM user WHERE name = ?", Collections.singletonList("name")));
     }
     
-    private SQLStatementContext createSqlStatementContext(final String sql) {
-        SQLStatement sqlStatement = new ShardingSphereSQLParserEngine(databaseType, new CacheOption(0, 0L), new CacheOption(0, 0L)).parse(sql, false);
-        return new SQLBindEngine(createMetaData(), "foo_db", new HintValueContext()).bind(sqlStatement);
-    }
-    
-    private InsertStatementContext createInsertStatementContext(final SimpleTableSegment table, final List<ColumnSegment> insertColumns,
-                                                                final List<ExpressionSegment> values, final List<ColumnAssignmentSegment> onDuplicateAssignments) {
+    private InsertStatementContext createInsertStatementContext(final SimpleTableSegment table, final List<ColumnSegment> insertColumns, final List<ExpressionSegment> values,
+                                                                final List<ColumnAssignmentSegment> onDuplicateAssignments) {
         InsertStatement insertStatement = InsertStatement.builder()
                 .databaseType(databaseType)
                 .table(table)
@@ -357,12 +362,6 @@ class MySQLComStmtPrepareParameterMarkerExtractorTest {
         if (expression instanceof ListExpression) {
             result.addAll(createParameterMarkerSegments(((ListExpression) expression).getItems()));
         }
-        return result;
-    }
-    
-    private ListExpression createListExpression(final ExpressionSegment... expressions) {
-        ListExpression result = new ListExpression(0, 0);
-        result.getItems().addAll(Arrays.asList(expressions));
         return result;
     }
 }

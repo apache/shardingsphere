@@ -39,8 +39,8 @@ class EncryptPredicateValueTokenGeneratorTest {
     void assertIsGenerateSQLToken() {
         UpdateStatementContext updateStatementContext = EncryptGeneratorFixtureBuilder.createUpdateStatementContext();
         Collection<EncryptCondition> encryptConditions = getEncryptConditions(updateStatementContext);
-        EncryptPredicateValueTokenGenerator generator = new EncryptPredicateValueTokenGenerator(EncryptGeneratorFixtureBuilder.createEncryptRule(),
-                EncryptGeneratorFixtureBuilder.createDatabase(), encryptConditions);
+        EncryptPredicateValueTokenGenerator generator = new EncryptPredicateValueTokenGenerator(EncryptGeneratorFixtureBuilder.createEncryptRule(), EncryptGeneratorFixtureBuilder.createDatabase(),
+                encryptConditions);
         assertTrue(generator.isGenerateSQLToken(updateStatementContext));
     }
     
@@ -48,8 +48,8 @@ class EncryptPredicateValueTokenGeneratorTest {
     void assertGenerateSQLTokenFromGenerateNewSQLToken() {
         UpdateStatementContext updateStatementContext = EncryptGeneratorFixtureBuilder.createUpdateStatementContext();
         ShardingSphereDatabase database = spy(EncryptGeneratorFixtureBuilder.createDatabase());
-        EncryptPredicateValueTokenGenerator generator = new EncryptPredicateValueTokenGenerator(EncryptGeneratorFixtureBuilder.createEncryptRule(),
-                database, getEncryptConditions(updateStatementContext));
+        EncryptPredicateValueTokenGenerator generator = new EncryptPredicateValueTokenGenerator(EncryptGeneratorFixtureBuilder.createEncryptRule(), database,
+                getEncryptConditions(updateStatementContext));
         Collection<SQLToken> sqlTokens = generator.generateSQLTokens(updateStatementContext);
         assertThat(sqlTokens.size(), is(1));
         assertThat(sqlTokens.iterator().next().toString(), is("'assistedEncryptValue'"));
@@ -57,7 +57,6 @@ class EncryptPredicateValueTokenGeneratorTest {
     }
     
     private Collection<EncryptCondition> getEncryptConditions(final UpdateStatementContext updateStatementContext) {
-        return new EncryptConditionEngine(EncryptGeneratorFixtureBuilder.createEncryptRule())
-                .createEncryptConditions(updateStatementContext.getWhereSegments());
+        return new EncryptConditionEngine(EncryptGeneratorFixtureBuilder.createEncryptRule()).createEncryptConditions(updateStatementContext.getWhereSegments());
     }
 }

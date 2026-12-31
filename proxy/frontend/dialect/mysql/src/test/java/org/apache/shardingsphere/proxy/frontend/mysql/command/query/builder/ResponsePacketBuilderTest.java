@@ -77,8 +77,8 @@ class ResponsePacketBuilderTest {
     
     @ParameterizedTest(name = "{0}")
     @MethodSource("queryResponsePacketsProvider")
-    void assertBuildQueryResponsePackets(final String name, final QueryHeader queryHeader, final int sessionCharacterSet, final int statusFlags,
-                                         final int expectedCharacterSet, final MySQLBinaryColumnType expectedColumnType, final int expectedFlags, final int expectedDecimals) {
+    void assertBuildQueryResponsePackets(final String name, final QueryHeader queryHeader, final int sessionCharacterSet, final int statusFlags, final int expectedCharacterSet,
+                                         final MySQLBinaryColumnType expectedColumnType, final int expectedFlags, final int expectedDecimals) {
         QueryResponseHeader queryResponseHeader = new QueryResponseHeader(Collections.singletonList(queryHeader));
         Collection<DatabasePacket> actual = ResponsePacketBuilder.buildQueryResponsePackets(queryResponseHeader, sessionCharacterSet, statusFlags);
         List<DatabasePacket> actualPackets = new ArrayList<>(actual);

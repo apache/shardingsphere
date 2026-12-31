@@ -46,7 +46,6 @@ public final class PlanShardingTableReferenceRuleToolHandler extends AbstractSha
     
     @Override
     protected WorkflowContextSnapshot plan(final MCPFeatureRequestContext requestContext, final ShardingWorkflowRequest request) {
-        return planningService.planTableReferenceRule(
-                requestContext.getWorkflowSessionContext(), requestContext.getQueryFacade(), request);
+        return planningService.planTableReferenceRule(requestContext.getWorkflowSessionContext(), requestContext.getQueryFacade(), request);
     }
 }

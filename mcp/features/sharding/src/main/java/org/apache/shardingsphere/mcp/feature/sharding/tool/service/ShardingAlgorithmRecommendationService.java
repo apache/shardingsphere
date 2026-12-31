@@ -44,9 +44,8 @@ public final class ShardingAlgorithmRecommendationService {
      * @param issues workflow issues
      * @return selected candidates
      */
-    public List<AlgorithmCandidate> recommend(final ShardingWorkflowRequest request, final List<Map<String, Object>> algorithms,
-                                              final List<Map<String, Object>> keyGenerators, final boolean includeShardingAlgorithm,
-                                              final boolean includeKeyGenerator, final List<WorkflowIssue> issues) {
+    public List<AlgorithmCandidate> recommend(final ShardingWorkflowRequest request, final List<Map<String, Object>> algorithms, final List<Map<String, Object>> keyGenerators,
+                                              final boolean includeShardingAlgorithm, final boolean includeKeyGenerator, final List<WorkflowIssue> issues) {
         List<AlgorithmCandidate> result = new LinkedList<>();
         if (includeShardingAlgorithm) {
             recommendAlgorithm(request.getAlgorithmType(), algorithms, issues).forEach(result::add);
@@ -71,8 +70,7 @@ public final class ShardingAlgorithmRecommendationService {
             addNoAlgorithmIssue(issues, "sharding algorithm");
             return List.of();
         }
-        return List.of(createCandidate("primary", recommendedType, 90,
-                "Selected from algorithms reported by the current Proxy using MCP's built-in sharding preference order."));
+        return List.of(createCandidate("primary", recommendedType, 90, "Selected from algorithms reported by the current Proxy using MCP's built-in sharding preference order."));
     }
     
     private List<AlgorithmCandidate> recommendKeyGenerator(final String keyGeneratorType, final List<Map<String, Object>> keyGenerators, final List<WorkflowIssue> issues) {
@@ -89,8 +87,7 @@ public final class ShardingAlgorithmRecommendationService {
             addNoAlgorithmIssue(issues, "key-generator algorithm");
             return List.of();
         }
-        return List.of(createCandidate("key_generator", recommendedType, 90,
-                "Selected from algorithms reported by the current Proxy using MCP's built-in key-generator preference order."));
+        return List.of(createCandidate("key_generator", recommendedType, 90, "Selected from algorithms reported by the current Proxy using MCP's built-in key-generator preference order."));
     }
     
     private AlgorithmCandidate createCandidate(final String role, final String algorithmType, final int score, final String reason) {
@@ -108,12 +105,11 @@ public final class ShardingAlgorithmRecommendationService {
     
     private void addAlgorithmNotFoundIssue(final List<WorkflowIssue> issues, final String label, final String algorithmType) {
         issues.add(new WorkflowIssue(WorkflowIssueCode.ALGORITHM_NOT_FOUND, "error", WorkflowLifecycle.STEP_SELECTING_ALGORITHM,
-                String.format("%s `%s` is not visible from the current Proxy.", label, algorithmType),
-                "Choose an available algorithm.", false, Map.of()));
+                String.format("%s `%s` is not visible from the current Proxy.", label, algorithmType), "Choose an available algorithm.", false, Map.of()));
     }
     
     private void addNoAlgorithmIssue(final List<WorkflowIssue> issues, final String label) {
-        issues.add(new WorkflowIssue(WorkflowIssueCode.ALGORITHM_NOT_FOUND, "error", WorkflowLifecycle.STEP_SELECTING_ALGORITHM,
-                String.format("No %s is available from the current Proxy.", label), "Install or expose an available algorithm.", false, Map.of()));
+        issues.add(new WorkflowIssue(WorkflowIssueCode.ALGORITHM_NOT_FOUND, "error", WorkflowLifecycle.STEP_SELECTING_ALGORITHM, String.format("No %s is available from the current Proxy.", label),
+                "Install or expose an available algorithm.", false, Map.of()));
     }
 }

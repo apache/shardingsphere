@@ -44,6 +44,7 @@ import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.Statement;
 import java.sql.Types;
+import java.util.Collection;
 import java.util.LinkedHashMap;
 import java.util.LinkedList;
 import java.util.List;
@@ -62,6 +63,9 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.when;
 
+/**
+ * Resource test data factory.
+ */
 @RequiredArgsConstructor(access = AccessLevel.PRIVATE)
 public final class ResourceTestDataFactory {
     
@@ -79,10 +83,8 @@ public final class ResourceTestDataFactory {
                                 List.of(createTable("orders", List.of("order_id"), List.of("order_idx")),
                                         createTable("order_items", List.of("item_id"), List.of())),
                                 List.of(createTable("orders_view", List.of("order_id"), List.of())), List.of()))),
-                createDatabase("runtime_db", "PostgreSQL", "",
-                        List.of(createSchema("public", List.of(), List.of(), List.of("order_seq")))),
-                createDatabase("warehouse", "Hive", "",
-                        List.of(createSchema("warehouse", List.of(createTable("facts", List.of(), List.of())), List.of(), List.of()))));
+                createDatabase("runtime_db", "PostgreSQL", "", List.of(createSchema("public", List.of(), List.of(), List.of("order_seq")))),
+                createDatabase("warehouse", "Hive", "", List.of(createSchema("warehouse", List.of(createTable("facts", List.of(), List.of())), List.of(), List.of()))));
     }
     
     /**
@@ -94,8 +96,7 @@ public final class ResourceTestDataFactory {
      * @param schemas schemas
      * @return database fixture
      */
-    public static DatabaseMetadataFixture createDatabase(final String database, final String databaseType, final String databaseVersion,
-                                                         final List<SchemaMetadataFixture> schemas) {
+    public static DatabaseMetadataFixture createDatabase(final String database, final String databaseType, final String databaseVersion, final List<SchemaMetadataFixture> schemas) {
         return new DatabaseMetadataFixture(database, databaseType, databaseVersion, schemas);
     }
     
@@ -108,8 +109,7 @@ public final class ResourceTestDataFactory {
      * @param sequences sequences
      * @return schema fixture
      */
-    public static SchemaMetadataFixture createSchema(final String schema, final List<TableMetadataFixture> tables,
-                                                     final List<TableMetadataFixture> views, final List<String> sequences) {
+    public static SchemaMetadataFixture createSchema(final String schema, final List<TableMetadataFixture> tables, final List<TableMetadataFixture> views, final List<String> sequences) {
         return new SchemaMetadataFixture(schema, tables, views, sequences);
     }
     
@@ -159,6 +159,194 @@ public final class ResourceTestDataFactory {
         return createRuntimeContext(createDatabaseMetadata());
     }
     
+    private static RuntimeDatabaseConfiguration createRuntimeDatabaseConfiguration(final DatabaseMetadataFixture databaseMetadata) {
+        RuntimeDatabaseConfiguration result = mock(RuntimeDatabaseConfiguration.class);
+        try {
+            when(result.openConnection(databaseMetadata.database)).thenAnswer(invocation -> createConnection(databaseMetadata));
+        } catch (final SQLException ex) {
+            throw new IllegalStateException(ex);
+        }
+        return result;
+    }
+    
+    private static Connection createConnection(final DatabaseMetadataFixture databaseMetadata) throws SQLException {
+        Connection result = mock(Connection.class);
+        DatabaseMetaData databaseMetaData = mock(DatabaseMetaData.class);
+        Statement statement = mock(Statement.class);
+        when(result.getMetaData()).thenReturn(databaseMetaData);
+        when(result.createStatement()).thenReturn(statement);
+        when(databaseMetaData.getDatabaseProductVersion()).thenReturn(databaseMetadata.databaseVersion);
+        when(databaseMetaData.getURL()).thenReturn(createJdbcUrl(databaseMetadata.databaseType));
+        when(databaseMetaData.getSearchStringEscape()).thenReturn("\\");
+        when(databaseMetaData.getTables(nullable(String.class), nullable(String.class), eq("%"), any(String[].class))).thenAnswer(invocation -> {
+            String[] tableTypes = invocation.getArgument(3, String[].class);
+            return createResultSet("TABLE".equals(tableTypes[0]) ? createTableRows(databaseMetadata) : createViewRows(databaseMetadata));
+        });
+        when(databaseMetaData.getColumns(nullable(String.class), nullable(String.class), anyString(), eq("%")))
+                .thenAnswer(invocation -> createResultSet(createColumnRows(databaseMetadata, invocation.getArgument(2, String.class))));
+        when(databaseMetaData.getIndexInfo(nullable(String.class), nullable(String.class), anyString(), eq(false), eq(false)))
+                .thenAnswer(invocation -> createResultSet(createIndexRows(databaseMetadata, invocation.getArgument(2, String.class))));
+        ResultSet sequenceResultSet = createResultSet(createSequenceRows(databaseMetadata));
+        when(statement.executeQuery(anyString())).thenReturn(sequenceResultSet);
+        return result;
+    }
+    
+    private static String createJdbcUrl(final String databaseType) {
+        return JDBC_URL_PREFIX + databaseType + ":test";
+    }
+    
+    private static ResultSet createResultSet(final List<? extends Map<String, ?>> rows) throws SQLException {
+        ResultSet result = mock(ResultSet.class);
+        AtomicInteger rowIndex = new AtomicInteger(-1);
+        when(result.next()).thenAnswer(invocation -> rowIndex.incrementAndGet() < rows.size());
+        when(result.getString(anyString())).thenAnswer(invocation -> {
+            Object value = rows.get(rowIndex.get()).get(invocation.getArgument(0, String.class));
+            return null == value ? null : value.toString();
+        });
+        when(result.getInt(anyString())).thenAnswer(invocation -> getNumber(rows, rowIndex.get(), invocation.getArgument(0, String.class)).intValue());
+        when(result.getShort(anyString())).thenAnswer(invocation -> getNumber(rows, rowIndex.get(), invocation.getArgument(0, String.class)).shortValue());
+        when(result.getBoolean(anyString())).thenAnswer(invocation -> Boolean.TRUE.equals(rows.get(rowIndex.get()).get(invocation.getArgument(0, String.class))));
+        return result;
+    }
+    
+    private static Number getNumber(final List<? extends Map<String, ?>> rows, final int rowIndex, final String columnName) {
+        Object value = rows.get(rowIndex).get(columnName);
+        return value instanceof Number ? (Number) value : 0;
+    }
+    
+    private static List<Map<String, String>> createTableRows(final DatabaseMetadataFixture databaseMetadata) {
+        List<Map<String, String>> result = new LinkedList<>();
+        for (SchemaMetadataFixture each : databaseMetadata.schemas) {
+            appendRelationRows(result, each.schema, each.tables);
+        }
+        return result;
+    }
+    
+    private static void appendRelationRows(final Collection<Map<String, String>> rows, final String schema, final Collection<TableMetadataFixture> relations) {
+        for (TableMetadataFixture each : relations) {
+            rows.add(Map.of("TABLE_SCHEM", schema, "TABLE_CAT", "", "TABLE_NAME", each.name));
+        }
+    }
+    
+    private static List<Map<String, String>> createViewRows(final DatabaseMetadataFixture databaseMetadata) {
+        List<Map<String, String>> result = new LinkedList<>();
+        for (SchemaMetadataFixture each : databaseMetadata.schemas) {
+            appendRelationRows(result, each.schema, each.views);
+        }
+        return result;
+    }
+    
+    private static List<Map<String, Object>> createColumnRows(final DatabaseMetadataFixture databaseMetadata, final String objectName) {
+        List<Map<String, Object>> result = new LinkedList<>();
+        String relationName = "%".equals(objectName) ? "" : unescapePattern(objectName);
+        for (SchemaMetadataFixture each : databaseMetadata.schemas) {
+            appendColumnRows(result, each.tables, relationName);
+            appendColumnRows(result, each.views, relationName);
+        }
+        return result;
+    }
+    
+    private static String unescapePattern(final String value) {
+        StringBuilder result = new StringBuilder(value.length());
+        boolean escaped = false;
+        for (char each : value.toCharArray()) {
+            if (escaped) {
+                result.append(each);
+                escaped = false;
+            } else if ('\\' == each) {
+                escaped = true;
+            } else {
+                result.append(each);
+            }
+        }
+        return escaped ? result.append('\\').toString() : result.toString();
+    }
+    
+    private static void appendColumnRows(final Collection<Map<String, Object>> rows, final List<TableMetadataFixture> objects, final String relationName) {
+        for (TableMetadataFixture each : objects) {
+            if (relationName.isEmpty() || each.name.equals(relationName)) {
+                appendTableColumnRows(rows, each);
+            }
+        }
+    }
+    
+    private static void appendTableColumnRows(final Collection<Map<String, Object>> rows, final TableMetadataFixture table) {
+        for (int i = 0; i < table.columns.size(); i++) {
+            rows.add(Map.of("TABLE_NAME", table.name, "COLUMN_NAME", table.columns.get(i), "ORDINAL_POSITION", i + 1, "DATA_TYPE", Types.VARCHAR, "TYPE_NAME", "VARCHAR", "NULLABLE",
+                    DatabaseMetaData.columnNullable));
+        }
+    }
+    
+    private static List<Map<String, Object>> createIndexRows(final DatabaseMetadataFixture databaseMetadata, final String tableName) {
+        List<Map<String, Object>> result = new LinkedList<>();
+        for (SchemaMetadataFixture each : databaseMetadata.schemas) {
+            appendTableIndexRows(result, each.tables, tableName);
+        }
+        return result;
+    }
+    
+    private static void appendTableIndexRows(final Collection<Map<String, Object>> rows, final Collection<TableMetadataFixture> tables, final String tableName) {
+        for (TableMetadataFixture each : tables) {
+            if (each.name.equals(tableName)) {
+                appendIndexRows(rows, each);
+            }
+        }
+    }
+    
+    private static void appendIndexRows(final Collection<Map<String, Object>> rows, final TableMetadataFixture table) {
+        for (String each : table.indexes) {
+            rows.add(Map.of("INDEX_NAME", each, "TYPE", DatabaseMetaData.tableIndexOther, "NON_UNIQUE", false, "ORDINAL_POSITION", 1, "COLUMN_NAME",
+                    table.columns.isEmpty() ? "" : table.columns.getFirst()));
+        }
+    }
+    
+    private static List<Map<String, String>> createSequenceRows(final DatabaseMetadataFixture databaseMetadata) {
+        List<Map<String, String>> result = new LinkedList<>();
+        for (SchemaMetadataFixture each : databaseMetadata.schemas) {
+            appendSequenceRows(result, each);
+        }
+        return result;
+    }
+    
+    private static void appendSequenceRows(final Collection<Map<String, String>> rows, final SchemaMetadataFixture schema) {
+        for (String each : schema.sequences) {
+            rows.add(Map.of("SEQUENCE_SCHEMA", schema.schema, "SEQUENCE_NAME", each));
+        }
+    }
+    
+    private static MCPDatabaseCapabilityProvider createDatabaseCapabilityProvider(final Map<String, RuntimeDatabaseConfiguration> runtimeDatabases,
+                                                                                  final List<DatabaseMetadataFixture> databaseMetadataList) {
+        try (
+                MockedStatic<DatabaseTypeFactory> ignored = mockDatabaseTypeFactoryByConnectionMetadata();
+                MockedStatic<TypedSPILoader> typedSPILoader = mockStatic(TypedSPILoader.class, CALLS_REAL_METHODS);
+                MockedStatic<DatabaseTypedSPILoader> databaseTypedSPILoader = mockStatic(DatabaseTypedSPILoader.class)) {
+            mockDatabaseTypes(createSequenceSupportByDatabaseType(databaseMetadataList), typedSPILoader, databaseTypedSPILoader);
+            return new MCPDatabaseCapabilityProvider(runtimeDatabases);
+        }
+    }
+    
+    private static MockedStatic<DatabaseTypeFactory> mockDatabaseTypeFactoryByConnectionMetadata() {
+        MockedStatic<DatabaseTypeFactory> result = mockStatic(DatabaseTypeFactory.class, CALLS_REAL_METHODS);
+        result.when(() -> DatabaseTypeFactory.get(any(DatabaseMetaData.class))).thenAnswer(invocation -> createDatabaseType(invocation.getArgument(0, DatabaseMetaData.class).getURL()));
+        return result;
+    }
+    
+    private static DatabaseType createDatabaseType(final String url) {
+        DatabaseType result = mock(DatabaseType.class);
+        when(result.getType()).thenReturn(resolveTypeByURL(url));
+        return result;
+    }
+    
+    private static String resolveTypeByURL(final String url) {
+        String actualURL = Objects.toString(url, "");
+        if (!actualURL.startsWith(JDBC_URL_PREFIX)) {
+            return "";
+        }
+        String databaseType = actualURL.substring(JDBC_URL_PREFIX.length());
+        int delimiterIndex = databaseType.indexOf(':');
+        return -1 == delimiterIndex ? databaseType : databaseType.substring(0, delimiterIndex);
+    }
+    
     /**
      * Create request context fixture from metadata.
      *
@@ -179,17 +367,6 @@ public final class ResourceTestDataFactory {
     public static RequestContextFixture createRequestContextFixture(final MCPRuntimeContext runtimeContext, final List<DatabaseMetadataFixture> databaseMetadataList) {
         MetadataSPIMocks metadataSPIMocks = mockMetadataSPI(databaseMetadataList);
         return new RequestContextFixture(new MCPFeatureRuntimeRequestContext(runtimeContext, new MCPSessionIdentity("session-1", "", "", Map.of())), metadataSPIMocks);
-    }
-    
-    private static MCPDatabaseCapabilityProvider createDatabaseCapabilityProvider(final Map<String, RuntimeDatabaseConfiguration> runtimeDatabases,
-                                                                                  final List<DatabaseMetadataFixture> databaseMetadataList) {
-        try (
-                MockedStatic<DatabaseTypeFactory> ignored = mockDatabaseTypeFactoryByConnectionMetadata();
-                MockedStatic<TypedSPILoader> typedSPILoader = mockStatic(TypedSPILoader.class, CALLS_REAL_METHODS);
-                MockedStatic<DatabaseTypedSPILoader> databaseTypedSPILoader = mockStatic(DatabaseTypedSPILoader.class)) {
-            mockDatabaseTypes(createSequenceSupportByDatabaseType(databaseMetadataList), typedSPILoader, databaseTypedSPILoader);
-            return new MCPDatabaseCapabilityProvider(runtimeDatabases);
-        }
     }
     
     private static MetadataSPIMocks mockMetadataSPI(final List<DatabaseMetadataFixture> databaseMetadataList) {
@@ -232,8 +409,7 @@ public final class ResourceTestDataFactory {
         typedSPILoader.when(() -> TypedSPILoader.getService(DatabaseType.class, databaseType)).thenReturn(databaseTypeFromSPI);
         MCPDatabaseCapabilityOption capabilityOption = mock(MCPDatabaseCapabilityOption.class);
         when(capabilityOption.getType()).thenReturn(databaseType);
-        when(capabilityOption.getSequenceQuery()).thenReturn(
-                sequenceSupported ? Optional.of("SELECT SEQUENCE_SCHEMA, SEQUENCE_NAME FROM TEST_SEQUENCES") : Optional.empty());
+        when(capabilityOption.getSequenceQuery()).thenReturn(sequenceSupported ? Optional.of("SELECT SEQUENCE_SCHEMA, SEQUENCE_NAME FROM TEST_SEQUENCES") : Optional.empty());
         typedSPILoader.when(() -> TypedSPILoader.findService(MCPDatabaseCapabilityOption.class, databaseType)).thenReturn(Optional.of(capabilityOption));
         DialectDatabaseMetaData dialectDatabaseMetaData = mock(DialectDatabaseMetaData.class);
         when(dialectDatabaseMetaData.getSchemaOption()).thenReturn(new DefaultSchemaOption(true, null, DialectSchemaSemantics.NATIVE_SCHEMA));
@@ -242,166 +418,9 @@ public final class ResourceTestDataFactory {
         databaseTypedSPILoader.when(() -> DatabaseTypedSPILoader.findService(DialectSystemDatabase.class, databaseTypeFromSPI)).thenReturn(Optional.empty());
     }
     
-    private static MockedStatic<DatabaseTypeFactory> mockDatabaseTypeFactoryByConnectionMetadata() {
-        MockedStatic<DatabaseTypeFactory> result = mockStatic(DatabaseTypeFactory.class, CALLS_REAL_METHODS);
-        result.when(() -> DatabaseTypeFactory.get(any(DatabaseMetaData.class)))
-                .thenAnswer(invocation -> createDatabaseType(invocation.getArgument(0, DatabaseMetaData.class).getURL()));
-        return result;
-    }
-    
-    private static DatabaseType createDatabaseType(final String url) {
-        DatabaseType result = mock(DatabaseType.class);
-        when(result.getType()).thenReturn(resolveTypeByURL(url));
-        return result;
-    }
-    
-    private static String resolveTypeByURL(final String url) {
-        String actualURL = Objects.toString(url, "");
-        if (!actualURL.startsWith(JDBC_URL_PREFIX)) {
-            return "";
-        }
-        String databaseType = actualURL.substring(JDBC_URL_PREFIX.length());
-        int delimiterIndex = databaseType.indexOf(':');
-        return -1 == delimiterIndex ? databaseType : databaseType.substring(0, delimiterIndex);
-    }
-    
-    private static RuntimeDatabaseConfiguration createRuntimeDatabaseConfiguration(final DatabaseMetadataFixture databaseMetadata) {
-        RuntimeDatabaseConfiguration result = mock(RuntimeDatabaseConfiguration.class);
-        try {
-            when(result.openConnection(databaseMetadata.database)).thenAnswer(invocation -> createConnection(databaseMetadata));
-        } catch (final SQLException ex) {
-            throw new IllegalStateException(ex);
-        }
-        return result;
-    }
-    
-    private static Connection createConnection(final DatabaseMetadataFixture databaseMetadata) throws SQLException {
-        Connection result = mock(Connection.class);
-        DatabaseMetaData databaseMetaData = mock(DatabaseMetaData.class);
-        Statement statement = mock(Statement.class);
-        when(result.getMetaData()).thenReturn(databaseMetaData);
-        when(result.createStatement()).thenReturn(statement);
-        when(databaseMetaData.getDatabaseProductVersion()).thenReturn(databaseMetadata.databaseVersion);
-        when(databaseMetaData.getURL()).thenReturn(createJdbcUrl(databaseMetadata.databaseType));
-        when(databaseMetaData.getSearchStringEscape()).thenReturn("\\");
-        when(databaseMetaData.getTables(nullable(String.class), nullable(String.class), eq("%"), any(String[].class))).thenAnswer(invocation -> {
-            String[] tableTypes = invocation.getArgument(3, String[].class);
-            return createResultSet("TABLE".equals(tableTypes[0]) ? createTableRows(databaseMetadata) : createViewRows(databaseMetadata));
-        });
-        when(databaseMetaData.getColumns(nullable(String.class), nullable(String.class), anyString(), eq("%")))
-                .thenAnswer(invocation -> createResultSet(createColumnRows(databaseMetadata, invocation.getArgument(2, String.class))));
-        when(databaseMetaData.getIndexInfo(nullable(String.class), nullable(String.class), anyString(), eq(false), eq(false)))
-                .thenAnswer(invocation -> createResultSet(createIndexRows(databaseMetadata, invocation.getArgument(2, String.class))));
-        ResultSet sequenceResultSet = createResultSet(createSequenceRows(databaseMetadata));
-        when(statement.executeQuery(anyString())).thenReturn(sequenceResultSet);
-        return result;
-    }
-    
-    private static String createJdbcUrl(final String databaseType) {
-        return JDBC_URL_PREFIX + databaseType + ":test";
-    }
-    
-    private static List<Map<String, String>> createTableRows(final DatabaseMetadataFixture databaseMetadata) {
-        List<Map<String, String>> result = new LinkedList<>();
-        for (SchemaMetadataFixture each : databaseMetadata.schemas) {
-            for (TableMetadataFixture table : each.tables) {
-                result.add(Map.of("TABLE_SCHEM", each.schema, "TABLE_CAT", "", "TABLE_NAME", table.name));
-            }
-        }
-        return result;
-    }
-    
-    private static List<Map<String, String>> createViewRows(final DatabaseMetadataFixture databaseMetadata) {
-        List<Map<String, String>> result = new LinkedList<>();
-        for (SchemaMetadataFixture each : databaseMetadata.schemas) {
-            for (TableMetadataFixture view : each.views) {
-                result.add(Map.of("TABLE_SCHEM", each.schema, "TABLE_CAT", "", "TABLE_NAME", view.name));
-            }
-        }
-        return result;
-    }
-    
-    private static List<Map<String, Object>> createColumnRows(final DatabaseMetadataFixture databaseMetadata, final String objectName) {
-        List<Map<String, Object>> result = new LinkedList<>();
-        String relationName = "%".equals(objectName) ? "" : unescapePattern(objectName);
-        for (SchemaMetadataFixture each : databaseMetadata.schemas) {
-            appendColumnRows(result, each.tables, relationName);
-            appendColumnRows(result, each.views, relationName);
-        }
-        return result;
-    }
-    
-    private static void appendColumnRows(final List<Map<String, Object>> result, final List<TableMetadataFixture> objects, final String relationName) {
-        for (TableMetadataFixture each : objects) {
-            if (relationName.isEmpty() || each.name.equals(relationName)) {
-                for (int i = 0; i < each.columns.size(); i++) {
-                    result.add(Map.of("TABLE_NAME", each.name, "COLUMN_NAME", each.columns.get(i), "ORDINAL_POSITION", i + 1,
-                            "DATA_TYPE", Types.VARCHAR, "TYPE_NAME", "VARCHAR", "NULLABLE", DatabaseMetaData.columnNullable));
-                }
-            }
-        }
-    }
-    
-    private static List<Map<String, Object>> createIndexRows(final DatabaseMetadataFixture databaseMetadata, final String tableName) {
-        List<Map<String, Object>> result = new LinkedList<>();
-        for (SchemaMetadataFixture each : databaseMetadata.schemas) {
-            for (TableMetadataFixture table : each.tables) {
-                if (table.name.equals(tableName)) {
-                    for (String index : table.indexes) {
-                        result.add(Map.of("INDEX_NAME", index, "TYPE", DatabaseMetaData.tableIndexOther, "NON_UNIQUE", false,
-                                "ORDINAL_POSITION", 1, "COLUMN_NAME", table.columns.isEmpty() ? "" : table.columns.getFirst()));
-                    }
-                }
-            }
-        }
-        return result;
-    }
-    
-    private static List<Map<String, String>> createSequenceRows(final DatabaseMetadataFixture databaseMetadata) {
-        List<Map<String, String>> result = new LinkedList<>();
-        for (SchemaMetadataFixture each : databaseMetadata.schemas) {
-            for (String sequence : each.sequences) {
-                result.add(Map.of("SEQUENCE_SCHEMA", each.schema, "SEQUENCE_NAME", sequence));
-            }
-        }
-        return result;
-    }
-    
-    private static String unescapePattern(final String value) {
-        StringBuilder result = new StringBuilder(value.length());
-        boolean escaped = false;
-        for (char each : value.toCharArray()) {
-            if (escaped) {
-                result.append(each);
-                escaped = false;
-            } else if ('\\' == each) {
-                escaped = true;
-            } else {
-                result.append(each);
-            }
-        }
-        return escaped ? result.append('\\').toString() : result.toString();
-    }
-    
-    private static ResultSet createResultSet(final List<? extends Map<String, ?>> rows) throws SQLException {
-        ResultSet result = mock(ResultSet.class);
-        AtomicInteger rowIndex = new AtomicInteger(-1);
-        when(result.next()).thenAnswer(invocation -> rowIndex.incrementAndGet() < rows.size());
-        when(result.getString(anyString())).thenAnswer(invocation -> {
-            Object value = rows.get(rowIndex.get()).get(invocation.getArgument(0, String.class));
-            return null == value ? null : value.toString();
-        });
-        when(result.getInt(anyString())).thenAnswer(invocation -> getNumber(rows, rowIndex.get(), invocation.getArgument(0, String.class)).intValue());
-        when(result.getShort(anyString())).thenAnswer(invocation -> getNumber(rows, rowIndex.get(), invocation.getArgument(0, String.class)).shortValue());
-        when(result.getBoolean(anyString())).thenAnswer(invocation -> Boolean.TRUE.equals(rows.get(rowIndex.get()).get(invocation.getArgument(0, String.class))));
-        return result;
-    }
-    
-    private static Number getNumber(final List<? extends Map<String, ?>> rows, final int rowIndex, final String columnName) {
-        Object value = rows.get(rowIndex).get(columnName);
-        return value instanceof Number ? (Number) value : 0;
-    }
-    
+    /**
+     * Request context fixture.
+     */
     @RequiredArgsConstructor(access = AccessLevel.PRIVATE)
     public static final class RequestContextFixture implements AutoCloseable {
         
@@ -430,6 +449,9 @@ public final class ResourceTestDataFactory {
         }
     }
     
+    /**
+     * Database metadata fixture.
+     */
     @RequiredArgsConstructor(access = AccessLevel.PRIVATE)
     public static final class DatabaseMetadataFixture {
         
@@ -442,6 +464,9 @@ public final class ResourceTestDataFactory {
         private final List<SchemaMetadataFixture> schemas;
     }
     
+    /**
+     * Schema metadata fixture.
+     */
     @RequiredArgsConstructor(access = AccessLevel.PRIVATE)
     public static final class SchemaMetadataFixture {
         
@@ -454,6 +479,9 @@ public final class ResourceTestDataFactory {
         private final List<String> sequences;
     }
     
+    /**
+     * Table metadata fixture.
+     */
     @RequiredArgsConstructor(access = AccessLevel.PRIVATE)
     public static final class TableMetadataFixture {
         

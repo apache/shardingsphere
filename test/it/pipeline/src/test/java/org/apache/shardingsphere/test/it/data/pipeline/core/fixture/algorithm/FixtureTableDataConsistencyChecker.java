@@ -26,6 +26,9 @@ import org.apache.shardingsphere.infra.spi.annotation.SPIDescription;
 
 import java.util.Collection;
 
+/**
+ * Table data consistency checker fixture.
+ */
 @SPIDescription("Fixture description.")
 public final class FixtureTableDataConsistencyChecker implements TableDataConsistencyChecker {
     

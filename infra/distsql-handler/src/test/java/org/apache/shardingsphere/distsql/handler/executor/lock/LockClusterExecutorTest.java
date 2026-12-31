@@ -65,8 +65,7 @@ class LockClusterExecutorTest {
     
     @ParameterizedTest(name = "{0}")
     @MethodSource("provideOperationScenarios")
-    void assertExecuteUpdateWithOperationScenarios(final String name, final LockClusterStatement sqlStatement,
-                                                   final long expectedTimeoutMillis, final ShardingSphereState callbackState,
+    void assertExecuteUpdateWithOperationScenarios(final String name, final LockClusterStatement sqlStatement, final long expectedTimeoutMillis, final ShardingSphereState callbackState,
                                                    final Class<? extends Throwable> expectedException, final ShardingSphereState expectedState) throws SQLException {
         ContextManager contextManager = mock(ContextManager.class, RETURNS_DEEP_STUBS);
         ExclusiveOperatorEngine exclusiveOperatorEngine = mock(ExclusiveOperatorEngine.class);

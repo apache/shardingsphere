@@ -255,6 +255,12 @@ class FrontendChannelInboundHandlerTest {
         }
     }
     
+    @SuppressWarnings("unchecked")
+    @SneakyThrows(ReflectiveOperationException.class)
+    private Collection<Class<? extends Exception>> getExpectedExceptions() {
+        return (Collection<Class<? extends Exception>>) Plugins.getMemberAccessor().get(ExpectedExceptions.class.getDeclaredField("EXCEPTIONS"), null);
+    }
+    
     @Test
     void assertChannelWritabilityChangedWhenWritable() throws Exception {
         ProxyDatabaseConnectionManager databaseConnectionManager = mock(ProxyDatabaseConnectionManager.class);
@@ -279,7 +285,6 @@ class FrontendChannelInboundHandlerTest {
         assertThat(connectionSession.getDatabaseConnectionManager(), is(databaseConnectionManager));
         Channel channelMock = mock(Channel.class);
         ChannelHandlerContext context = mock(ChannelHandlerContext.class);
-        when(channelMock.isWritable()).thenReturn(false);
         when(context.channel()).thenReturn(channelMock);
         frontendChannelInboundHandler.channelWritabilityChanged(context);
         verify(databaseConnectionManager, never()).getConnectionResourceLock();
@@ -320,11 +325,5 @@ class FrontendChannelInboundHandlerTest {
     @SneakyThrows(ReflectiveOperationException.class)
     private void setProcessEngine(final ProcessEngine processEngine) {
         Plugins.getMemberAccessor().set(FrontendChannelInboundHandler.class.getDeclaredField("processEngine"), frontendChannelInboundHandler, processEngine);
-    }
-    
-    @SuppressWarnings("unchecked")
-    @SneakyThrows(ReflectiveOperationException.class)
-    private Collection<Class<? extends Exception>> getExpectedExceptions() {
-        return (Collection<Class<? extends Exception>>) Plugins.getMemberAccessor().get(ExpectedExceptions.class.getDeclaredField("EXCEPTIONS"), null);
     }
 }

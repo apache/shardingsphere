@@ -80,8 +80,7 @@ class PipelineDDLDecoratorTest {
         assertTrue(actualIndexName.matches(".*_t[0-9a-z]{8}$"));
         String actualSQL = String.format("CREATE INDEX %s ON t_order_0 (order_id)", actualIndexName);
         String expected = String.format("CREATE INDEX %s ON t_order (order_id)", logicIndexName);
-        assertThat(
-                new PipelineDDLDecorator(mockMetaData(logicIndexName)).decorate(databaseType, "foo_db", "schema_b", "t_order", createParserEngine(actualSQL, actualIndexName), actualSQL).orElse(""),
+        assertThat(new PipelineDDLDecorator(mockMetaData(logicIndexName)).decorate(databaseType, "foo_db", "schema_b", "t_order", createParserEngine(actualSQL, actualIndexName), actualSQL).orElse(""),
                 is(expected));
     }
     
@@ -93,8 +92,7 @@ class PipelineDDLDecoratorTest {
                         Collections.singleton(new ShardingSphereIndex("another_very_long_named_index_for_schema_a_validation", Collections.emptyList(), false)), Collections.emptyList())),
                 Collections.emptyList());
         ShardingSphereSchema schemaB = new ShardingSphereSchema("schema_b", databaseType, Collections.singleton(
-                new ShardingSphereTable("t_order", Collections.emptyList(),
-                        Collections.singleton(new ShardingSphereIndex(logicIndexName, Collections.emptyList(), false)), Collections.emptyList())),
+                new ShardingSphereTable("t_order", Collections.emptyList(), Collections.singleton(new ShardingSphereIndex(logicIndexName, Collections.emptyList(), false)), Collections.emptyList())),
                 Collections.emptyList());
         when(result.getDatabase("foo_db")).thenReturn(database);
         when(database.containsSchema("schema_b")).thenReturn(true);
@@ -188,13 +186,11 @@ class PipelineDDLDecoratorTest {
             String quotedColumnName = identifier.getValueWithQuoteCharacters();
             String actualSQL = "CREATE TABLE foo_table (" + quotedColumnName + " integer, UNIQUE (" + quotedColumnName + "))";
             ColumnDefinitionSegment columnDefinition = mock(ColumnDefinitionSegment.class);
-            when(columnDefinition.getColumnName()).thenReturn(new ColumnSegment(actualSQL.indexOf(quotedColumnName),
-                    actualSQL.indexOf(quotedColumnName) + quotedColumnName.length() - 1, identifier));
+            when(columnDefinition.getColumnName()).thenReturn(new ColumnSegment(actualSQL.indexOf(quotedColumnName), actualSQL.indexOf(quotedColumnName) + quotedColumnName.length() - 1, identifier));
             CreateTableStatement sqlStatement = CreateTableStatement.builder().databaseType(databaseType)
                     .table(new SimpleTableSegment(new TableNameSegment(13, 21, new IdentifierValue("foo_table"))))
                     .columnDefinitions(Collections.singleton(columnDefinition)).build();
-            sqlStatement.getColumnReferences().add(new ColumnSegment(actualSQL.lastIndexOf(quotedColumnName),
-                    actualSQL.lastIndexOf(quotedColumnName) + quotedColumnName.length() - 1, identifier));
+            sqlStatement.getColumnReferences().add(new ColumnSegment(actualSQL.lastIndexOf(quotedColumnName), actualSQL.lastIndexOf(quotedColumnName) + quotedColumnName.length() - 1, identifier));
             assertThat(new PipelineDDLDecorator(mockTargetMetaData(new DatabaseIdentifierContext(IdentifierCasePolicyResolver.resolveProtocol(databaseType))))
                     .decorate(databaseType, "foo_db", "public", "foo_table", mockParserEngine(actualSQL, sqlStatement), actualSQL).orElse(""), is(actualSQL));
         }
@@ -269,8 +265,7 @@ class PipelineDDLDecoratorTest {
                     .columnDefinitions(Collections.singleton(columnDefinition)).build();
             SQLParserEngine parserEngine = mock(SQLParserEngine.class);
             when(parserEngine.parse(actualSQL, true)).thenReturn(sqlStatement);
-            assertThat(new PipelineDDLDecorator(mock(ShardingSphereMetaData.class))
-                    .decorate(openGauss, "foo_db", "UPPER_SCHEMA", "UPPER_TABLE", parserEngine, actualSQL).orElse(""), is(actualSQL));
+            assertThat(new PipelineDDLDecorator(mock(ShardingSphereMetaData.class)).decorate(openGauss, "foo_db", "UPPER_SCHEMA", "UPPER_TABLE", parserEngine, actualSQL).orElse(""), is(actualSQL));
         }
     }
     
@@ -423,8 +418,8 @@ class PipelineDDLDecoratorTest {
             when(constraint.getReferencedTable()).thenReturn(Optional.of(referencedTable));
             when(constraint.getColumnReferences()).thenReturn(Collections.singleton(
                     new ColumnSegment(localColumnStartIndex, localColumnStartIndex + "\"ORDER_ID\"".length() - 1, new IdentifierValue("\"ORDER_ID\""))));
-            when(constraint.getReferencedColumns()).thenReturn(Collections.singleton(new ColumnSegment(referencedColumnStartIndex,
-                    referencedColumnStartIndex + referencedColumnName.length() + 1, new IdentifierValue('"' + referencedColumnName + '"'))));
+            when(constraint.getReferencedColumns()).thenReturn(Collections.singleton(new ColumnSegment(referencedColumnStartIndex, referencedColumnStartIndex + referencedColumnName.length() + 1,
+                    new IdentifierValue('"' + referencedColumnName + '"'))));
             ColumnDefinitionSegment columnDefinition = mock(ColumnDefinitionSegment.class);
             int columnStartIndex = actualSQL.indexOf("\"ORDER_ID\"");
             when(columnDefinition.getColumnName()).thenReturn(new ColumnSegment(columnStartIndex, columnStartIndex + "\"ORDER_ID\"".length() - 1, new IdentifierValue("\"ORDER_ID\"")));

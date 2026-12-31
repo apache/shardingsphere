@@ -154,9 +154,9 @@ public final class SingleMutableDataNodeRuleAttribute implements MutableDataNode
      */
     public Collection<DataNode> findTableDataNodes(final String tableName) {
         for (String each : findMatchedTableKeys(tableName)) {
-            Collection<DataNode> dataNodes = singleTableDataNodes.get(each);
-            if (null != dataNodes) {
-                return dataNodes;
+            Collection<DataNode> result = singleTableDataNodes.get(each);
+            if (null != result) {
+                return result;
             }
         }
         return Collections.emptyList();
@@ -177,8 +177,7 @@ public final class SingleMutableDataNodeRuleAttribute implements MutableDataNode
     }
     
     @Override
-    public ShardingSphereRule reloadRule(final RuleConfiguration ruleConfig, final String databaseName, final Map<String, DataSource> dataSourceMap,
-                                         final Collection<ShardingSphereRule> builtRules) {
+    public ShardingSphereRule reloadRule(final RuleConfiguration ruleConfig, final String databaseName, final Map<String, DataSource> dataSourceMap, final Collection<ShardingSphereRule> builtRules) {
         return new SingleRule((SingleRuleConfiguration) ruleConfig, databaseName, protocolType, dataSourceMap, builtRules);
     }
 }

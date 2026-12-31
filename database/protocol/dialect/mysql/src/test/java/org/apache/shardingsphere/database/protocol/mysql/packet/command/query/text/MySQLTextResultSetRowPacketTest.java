@@ -71,9 +71,22 @@ class MySQLTextResultSetRowPacketTest {
     
     @Test
     void assertNewWithColumnCount() {
+        when(payload.getByteBuf()).thenReturn(mock(ByteBuf.class));
         when(payload.readStringLenenc()).thenReturn("value_a", null, "value_c");
         assertThat(new MySQLTextResultSetRowPacket(payload, 3).getData(), is(Arrays.asList("value_a", null, "value_c")));
         verify(payload, times(3)).readStringLenenc();
+    }
+    
+    @Test
+    void assertNewWithNullMarker() {
+        ByteBuf byteBuf = Unpooled.wrappedBuffer(new byte[]{1, 'a', (byte) 0xfb, 0, 1, 'b'});
+        try {
+            MySQLTextResultSetRowPacket actual = new MySQLTextResultSetRowPacket(new MySQLPacketPayload(byteBuf, StandardCharsets.UTF_8), 4);
+            assertThat(actual.getData(), is(Arrays.asList("a", null, "", "b")));
+            assertThat(byteBuf.readableBytes(), is(0));
+        } finally {
+            byteBuf.release();
+        }
     }
     
     @Test

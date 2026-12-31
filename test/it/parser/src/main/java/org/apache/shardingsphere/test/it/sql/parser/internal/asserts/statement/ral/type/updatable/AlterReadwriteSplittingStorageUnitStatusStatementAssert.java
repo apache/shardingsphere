@@ -30,6 +30,9 @@ import static org.hamcrest.MatcherAssert.assertThat;
 import static org.hamcrest.Matchers.is;
 import static org.junit.jupiter.api.Assertions.assertNull;
 
+/**
+ * Assertions for read/write splitting storage unit status changes.
+ */
 @NoArgsConstructor(access = AccessLevel.PRIVATE)
 public final class AlterReadwriteSplittingStorageUnitStatusStatementAssert {
     

@@ -45,8 +45,7 @@ public final class LLMConversationArtifactWriter {
         writeContent(artifactDirectory.resolve("system-prompt.md"), conversationResult.systemPrompt(), sensitiveValues);
         writeContent(artifactDirectory.resolve("question.txt"), conversationResult.scenario().question(), sensitiveValues);
         writeContent(artifactDirectory.resolve("answer.txt"), conversationResult.actualAnswer(), sensitiveValues);
-        writeContent(artifactDirectory.resolve("raw-model-output.txt"),
-                String.join(System.lineSeparator() + System.lineSeparator(), conversationResult.evidence().rawModelOutputs()), sensitiveValues);
+        writeContent(artifactDirectory.resolve("raw-model-output.txt"), String.join(System.lineSeparator() + System.lineSeparator(), conversationResult.evidence().rawModelOutputs()), sensitiveValues);
         writeContent(artifactDirectory.resolve("available-tools.json"), JsonEngine.marshal(conversationResult.evidence().toolDefinitions()), sensitiveValues);
         writeContent(artifactDirectory.resolve("interaction-trace.json"), JsonEngine.marshal(conversationResult.evidence().interactionTrace()), sensitiveValues);
         writeContent(artifactDirectory.resolve("assertion-report.json"), JsonEngine.marshal(conversationResult.assertionReport()), sensitiveValues);

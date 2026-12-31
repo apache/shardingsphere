@@ -50,10 +50,7 @@ import java.util.regex.Pattern;
 import static org.hamcrest.MatcherAssert.assertThat;
 import static org.hamcrest.Matchers.is;
 
-@PipelineE2ESettings(database = {
-        @PipelineE2EDatabaseSettings(type = "MySQL"),
-        @PipelineE2EDatabaseSettings(type = "PostgreSQL"),
-        @PipelineE2EDatabaseSettings(type = "openGauss")})
+@PipelineE2ESettings(database = {@PipelineE2EDatabaseSettings(type = "MySQL"), @PipelineE2EDatabaseSettings(type = "PostgreSQL"), @PipelineE2EDatabaseSettings(type = "openGauss")})
 class CreateTableSQLGeneratorE2EIT {
     
     private static final String DEFAULT_SCHEMA = "public";
@@ -75,12 +72,10 @@ class CreateTableSQLGeneratorE2EIT {
     void assertGenerateCreateTableSQL(final PipelineTestParameter testParam) throws SQLException {
         startStorageContainer(testParam.getDatabaseType(), testParam.getDatabaseContainerImage());
         String resourcePath = String.format("env/scenario/create-table-generator/%s/create-table-sql-generator.xml", testParam.getDatabaseType().getType().toLowerCase());
-        CreateTableSQLGeneratorAssertionsRootEntity rootEntity = JAXB.unmarshal(
-                Objects.requireNonNull(Thread.currentThread().getContextClassLoader().getResource(resourcePath)), CreateTableSQLGeneratorAssertionsRootEntity.class);
+        CreateTableSQLGeneratorAssertionsRootEntity rootEntity = JAXB.unmarshal(Objects.requireNonNull(Thread.currentThread().getContextClassLoader().getResource(resourcePath)),
+                CreateTableSQLGeneratorAssertionsRootEntity.class);
         DataSource dataSource = storageContainer.createAccessDataSource(DEFAULT_DATABASE);
-        try (
-                Connection connection = dataSource.getConnection();
-                Statement statement = connection.createStatement()) {
+        try (Connection connection = dataSource.getConnection(); Statement statement = connection.createStatement()) {
             int majorVersion = connection.getMetaData().getDatabaseMajorVersion();
             for (CreateTableSQLGeneratorAssertionEntity each : rootEntity.getAssertions()) {
                 statement.execute(each.getInput().getSql());

@@ -54,14 +54,13 @@ public final class ReadwriteSplittingStatusWorkflowValidationService implements 
         return result;
     }
     
-    private ValidationSection validateStatus(final ReadwriteSplittingStatusWorkflowRequest request, final List<Map<String, Object>> statuses,
-                                             final ValidationReport validationReport, final MCPFeatureQueryFacade queryFacade) {
+    private ValidationSection validateStatus(final ReadwriteSplittingStatusWorkflowRequest request, final List<Map<String, Object>> statuses, final ValidationReport validationReport,
+                                             final MCPFeatureQueryFacade queryFacade) {
         String expectedStatus = "ENABLE".equals(distSQLPlanningService.resolveStatusOperation(request)) ? "ENABLED" : "DISABLED";
         List<Map<String, Object>> targetStatuses = statuses.stream().filter(each -> matchesStatusTarget(request, each, queryFacade)).toList();
         if (1 != targetStatuses.size() || !expectedStatus.equalsIgnoreCase(WorkflowRuleValueUtils.getRuleValue(targetStatuses.getFirst(), "status"))) {
             validationReport.getMismatches().add(validationSupport.createMismatch(WorkflowIssueCode.RULE_STATE_MISMATCH, "status", expectedStatus, request.getStorageUnit(),
-                    "Readwrite-splitting storage-unit status does not match the planned artifact.",
-                    "Apply the readwrite-splitting status DistSQL again or inspect current status."));
+                    "Readwrite-splitting storage-unit status does not match the planned artifact.", "Apply the readwrite-splitting status DistSQL again or inspect current status."));
             return new ValidationSection(WorkflowLifecycle.STATUS_FAILED, statuses, "Readwrite-splitting status state does not match the planned DistSQL artifact.");
         }
         return new ValidationSection(WorkflowLifecycle.STATUS_PASSED, statuses, "Readwrite-splitting status state matches the planned DistSQL artifact.");

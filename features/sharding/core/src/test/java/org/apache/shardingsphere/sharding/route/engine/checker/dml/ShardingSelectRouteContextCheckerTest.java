@@ -120,8 +120,7 @@ class ShardingSelectRouteContextCheckerTest {
     
     @Test
     void assertOpenGaussCubeWithMultipleRouteUnits() {
-        GroupBySegment groupBy = new GroupBySegment(0, 0,
-                Collections.singleton(new ExpressionOrderByItemSegment(0, 0, "CUBE (user_id)", OrderDirection.ASC, null)), false, true);
+        GroupBySegment groupBy = new GroupBySegment(0, 0, Collections.singleton(new ExpressionOrderByItemSegment(0, 0, "CUBE (user_id)", OrderDirection.ASC, null)), false, true);
         mockQueryContext(createSelectStatement("openGauss", new ProjectionsSegment(0, 0), groupBy, null));
         when(routeContext.getRouteUnits()).thenReturn(Arrays.asList(createMockRouteUnit("ds1"), createMockRouteUnit("ds1")));
         UnsupportedSQLOperationException ex = assertThrows(UnsupportedSQLOperationException.class,
@@ -156,8 +155,7 @@ class ShardingSelectRouteContextCheckerTest {
     
     @Test
     void assertOpenGaussCubeWithSingleRouteUnit() {
-        GroupBySegment groupBy = new GroupBySegment(0, 0,
-                Collections.singleton(new ExpressionOrderByItemSegment(0, 0, "CUBE(user_id)", OrderDirection.ASC, null)), false, true);
+        GroupBySegment groupBy = new GroupBySegment(0, 0, Collections.singleton(new ExpressionOrderByItemSegment(0, 0, "CUBE(user_id)", OrderDirection.ASC, null)), false, true);
         mockQueryContext(createSelectStatement("openGauss", new ProjectionsSegment(0, 0), groupBy, null));
         when(routeContext.getRouteUnits()).thenReturn(Collections.singleton(createMockRouteUnit("ds1")));
         assertDoesNotThrow(() -> new ShardingSelectRouteContextChecker().check(shardingRule, queryContext, database, mock(), routeContext));
@@ -165,8 +163,7 @@ class ShardingSelectRouteContextCheckerTest {
     
     @Test
     void assertCubeWithMultipleRouteUnitsForOtherDatabase() {
-        GroupBySegment groupBy = new GroupBySegment(0, 0,
-                Collections.singleton(new ExpressionOrderByItemSegment(0, 0, "CUBE(user_id)", OrderDirection.ASC, null)), false, true);
+        GroupBySegment groupBy = new GroupBySegment(0, 0, Collections.singleton(new ExpressionOrderByItemSegment(0, 0, "CUBE(user_id)", OrderDirection.ASC, null)), false, true);
         mockQueryContext(createSelectStatement("FIXTURE", new ProjectionsSegment(0, 0), groupBy, null));
         RouteContext multiRouteContext = new RouteContext();
         multiRouteContext.getRouteUnits().addAll(Arrays.asList(createMockRouteUnit("ds1"), createMockRouteUnit("ds2")));

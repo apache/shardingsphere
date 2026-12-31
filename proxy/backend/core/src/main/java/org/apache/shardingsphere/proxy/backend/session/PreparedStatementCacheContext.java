@@ -63,18 +63,26 @@ public final class PreparedStatementCacheContext {
     public synchronized PreparedStatement getOrCreate(final Connection connection, final String sql, final boolean returnGeneratedKeys,
                                                       final PreparedStatementCacheKey preparedStatementCacheKey, final PreparedStatementSupplier supplier) throws SQLException {
         CacheKey cacheKey = new CacheKey(connection, sql, returnGeneratedKeys, preparedStatementCacheKey);
-        PreparedStatement cachedPreparedStatement = cachedPreparedStatements.get(cacheKey);
-        if (null != cachedPreparedStatement && !isClosed(cachedPreparedStatement)) {
-            return cachedPreparedStatement;
+        PreparedStatement result = cachedPreparedStatements.get(cacheKey);
+        if (null != result && !isClosed(result)) {
+            return result;
         }
-        if (null != cachedPreparedStatement) {
+        if (null != result) {
             cachedPreparedStatements.remove(cacheKey);
-            closeQuietly(cachedPreparedStatement);
+            closeQuietly(result);
         }
-        PreparedStatement result = supplier.get();
+        result = supplier.get();
         cachedPreparedStatements.put(cacheKey, result);
         evictIfNecessary();
         return result;
+    }
+    
+    private boolean isClosed(final PreparedStatement preparedStatement) {
+        try {
+            return preparedStatement.isClosed();
+        } catch (final SQLException ignored) {
+            return true;
+        }
     }
     
     /**
@@ -151,14 +159,6 @@ public final class PreparedStatementCacheContext {
         }
     }
     
-    private boolean isClosed(final PreparedStatement preparedStatement) {
-        try {
-            return preparedStatement.isClosed();
-        } catch (final SQLException ignored) {
-            return true;
-        }
-    }
-    
     private void closeQuietly(final PreparedStatement preparedStatement) {
         try {
             preparedStatement.close();
@@ -204,8 +204,7 @@ public final class PreparedStatementCacheContext {
                 return false;
             }
             CacheKey other = (CacheKey) obj;
-            return connection == other.connection && returnGeneratedKeys == other.returnGeneratedKeys && sql.equals(other.sql)
-                    && preparedStatementCacheKey.equals(other.preparedStatementCacheKey);
+            return connection == other.connection && returnGeneratedKeys == other.returnGeneratedKeys && sql.equals(other.sql) && preparedStatementCacheKey.equals(other.preparedStatementCacheKey);
         }
         
         @Override

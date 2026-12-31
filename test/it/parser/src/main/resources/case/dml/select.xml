@@ -18389,4 +18389,46 @@
             </window-item>
         </window>
     </select>
+    <select sql-case-id="select_context_variables_firebird">
+        <projections start-index="7" stop-index="45">
+            <expression-projection text="CURRENT_CONNECTION" start-index="7" stop-index="24">
+                <expr>
+                    <function function-name="CURRENT_CONNECTION" start-index="7" stop-index="24" text="CURRENT_CONNECTION" />
+                </expr>
+            </expression-projection>
+            <expression-projection text="CURRENT_TRANSACTION" start-index="27" stop-index="45">
+                <expr>
+                    <function function-name="CURRENT_TRANSACTION" start-index="27" stop-index="45" text="CURRENT_TRANSACTION" />
+                </expr>
+            </expression-projection>
+        </projections>
+        <from>
+            <simple-table name="RDB$DATABASE" start-index="52" stop-index="63" />
+        </from>
+    </select>
+    <select sql-case-id="select_context_variable_where_firebird">
+        <projections start-index="7" stop-index="7">
+            <expression-projection text="1" start-index="7" stop-index="7">
+                <expr>
+                    <literal-expression value="1" start-index="7" stop-index="7" />
+                </expr>
+            </expression-projection>
+        </projections>
+        <from>
+            <simple-table name="RDB$DATABASE" start-index="14" stop-index="25" />
+        </from>
+        <where start-index="27" stop-index="54">
+            <expr>
+                <binary-operation-expression start-index="33" stop-index="54">
+                    <left>
+                        <function function-name="CURRENT_CONNECTION" start-index="33" stop-index="50" text="CURRENT_CONNECTION" />
+                    </left>
+                    <operator>&gt;</operator>
+                    <right>
+                        <literal-expression value="0" start-index="54" stop-index="54" />
+                    </right>
+                </binary-operation-expression>
+            </expr>
+        </where>
+    </select>
 </sql-parser-test-cases>

@@ -72,10 +72,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 /**
  * CDC E2E IT.
  */
-@PipelineE2ESettings(database = {
-        @PipelineE2EDatabaseSettings(type = "MySQL"),
-        @PipelineE2EDatabaseSettings(type = "PostgreSQL"),
-        @PipelineE2EDatabaseSettings(type = "openGauss")})
+@PipelineE2ESettings(database = {@PipelineE2EDatabaseSettings(type = "MySQL"), @PipelineE2EDatabaseSettings(type = "PostgreSQL"), @PipelineE2EDatabaseSettings(type = "openGauss")})
 @Slf4j
 class CDCE2EIT {
     
@@ -92,8 +89,6 @@ class CDCE2EIT {
     @EnabledIf("isEnabled")
     @ArgumentsSource(PipelineE2ETestCaseArgumentsProvider.class)
     void assertCDCDataImportSuccess(final PipelineTestParameter testParam) throws SQLException {
-        // If run on NATIVE mode and database timezone is UTC, then: 1) set `e2e.timezone=UTC` in e2e-env.properties, 2) add this line of code in proxy Bootstrap main method.
-        // TimeZone.setDefault(TimeZone.getTimeZone("UTC"));
         try (PipelineContainerComposer containerComposer = new PipelineContainerComposer(testParam)) {
             PipelineE2EDistSQLFacade distSQLFacade = new PipelineE2EDistSQLFacade(containerComposer, new CDCJobType());
             distSQLFacade.alterPipelineRule();
@@ -122,27 +117,6 @@ class CDCE2EIT {
         }
     }
     
-    private String runCDCIncrementalTaskAndGetJobId(final PipelineContainerComposer containerComposer, final PipelineE2EDistSQLFacade distSQLFacade, final PipelineDataSource jdbcDataSource,
-                                                    final PipelineDataSource targetDataSource, final QualifiedTable orderQualifiedTable, final IntPkLargeOrderDAO orderDAO) throws SQLException {
-        try (CDCClient ignored = buildCDCClientAndStart(targetDataSource, containerComposer)) {
-            Awaitility.waitAtMost(10L, TimeUnit.SECONDS).pollInterval(1L, TimeUnit.SECONDS).until(() -> !distSQLFacade.listJobIds().isEmpty());
-            String jobId = distSQLFacade.listJobIds().getFirst();
-            distSQLFacade.waitJobIncrementalStageFinished(jobId);
-            String orderTableName = orderQualifiedTable.format();
-            new E2EIncrementalTask(jdbcDataSource, orderTableName, new SnowflakeKeyGenerateAlgorithm(), containerComposer.getDatabaseType(), 20).run();
-            distSQLFacade.waitJobIncrementalStageFinished(jobId);
-            for (int i = 1; i <= 4; i++) {
-                int orderId = 10000 + i;
-                orderDAO.insert(orderId, i, "OK");
-                containerComposer.assertRecordExists(targetDataSource, orderTableName, orderId);
-            }
-            assertDataMatched(jdbcDataSource, targetDataSource, orderQualifiedTable);
-            assertDataMatched(jdbcDataSource, targetDataSource, new QualifiedTable(null, "t_address"));
-            assertDataMatched(jdbcDataSource, targetDataSource, new QualifiedTable(null, "t_single"));
-            return jobId;
-        }
-    }
-    
     private void createOrderTableRule(final PipelineContainerComposer containerComposer) throws SQLException {
         containerComposer.proxyExecuteWithLog(CREATE_SHARDING_RULE_SQL, 0);
         Awaitility.waitAtMost(20L, TimeUnit.SECONDS).pollInterval(2L, TimeUnit.SECONDS).until(() -> !containerComposer.queryForListWithLog("SHOW SHARDING TABLE RULE t_order").isEmpty());
@@ -151,13 +125,32 @@ class CDCE2EIT {
     private void initSchemaAndTable(final PipelineContainerComposer containerComposer, final DataSource dataSource, final QualifiedTable orderQualifiedTable, final int seconds) throws SQLException {
         containerComposer.createSchema(dataSource, seconds);
         new IntPkLargeOrderDAO(dataSource, containerComposer.getDatabaseType(), orderQualifiedTable.format()).createTable();
-        try (
-                Connection connection = dataSource.getConnection();
-                Statement statement = connection.createStatement()) {
+        try (Connection connection = dataSource.getConnection(); Statement statement = connection.createStatement()) {
             statement.execute("CREATE TABLE t_address(id integer primary key, address_name varchar(255))");
             statement.execute("CREATE TABLE t_single(id integer primary key)");
         }
         containerComposer.sleepSeconds(seconds);
+    }
+    
+    private String runCDCIncrementalTaskAndGetJobId(final PipelineContainerComposer containerComposer, final PipelineE2EDistSQLFacade distSQLFacade, final PipelineDataSource jdbcDataSource,
+                                                    final PipelineDataSource targetDataSource, final QualifiedTable orderQualifiedTable, final IntPkLargeOrderDAO orderDAO) throws SQLException {
+        try (CDCClient ignored = buildCDCClientAndStart(targetDataSource, containerComposer)) {
+            Awaitility.waitAtMost(10L, TimeUnit.SECONDS).pollInterval(1L, TimeUnit.SECONDS).until(() -> !distSQLFacade.listJobIds().isEmpty());
+            String result = distSQLFacade.listJobIds().getFirst();
+            distSQLFacade.waitJobIncrementalStageFinished(result);
+            String orderTableName = orderQualifiedTable.format();
+            new E2EIncrementalTask(jdbcDataSource, orderTableName, new SnowflakeKeyGenerateAlgorithm(), containerComposer.getDatabaseType(), 20).run();
+            distSQLFacade.waitJobIncrementalStageFinished(result);
+            for (int i = 1; i <= 4; i++) {
+                int orderId = 10000 + i;
+                orderDAO.insert(orderId, i, "OK");
+                containerComposer.assertRecordExists(targetDataSource, orderTableName, orderId);
+            }
+            assertDataMatched(jdbcDataSource, targetDataSource, orderQualifiedTable);
+            assertDataMatched(jdbcDataSource, targetDataSource, new QualifiedTable(null, "t_address"));
+            assertDataMatched(jdbcDataSource, targetDataSource, new QualifiedTable(null, "t_single"));
+            return result;
+        }
     }
     
     private CDCClient buildCDCClientAndStart(final PipelineDataSource dataSource, final PipelineContainerComposer containerComposer) {
@@ -175,10 +168,10 @@ class CDCE2EIT {
         PipelineTableMetaData tableMetaData = metaDataLoader.getTableMetaData(qualifiedTable.getSchemaName(), qualifiedTable.getTableName());
         List<PipelineColumnMetaData> uniqueKeys = Collections.singletonList(tableMetaData.getColumnMetaData(tableMetaData.getPrimaryKeyColumns().getFirst()));
         ConsistencyCheckJobItemProgressContext progressContext = new ConsistencyCheckJobItemProgressContext("", 0, sourceDataSource.getDatabaseType().getType());
-        progressContext.getTableCheckRangePositions().add(new TableCheckRangePosition(0, null, qualifiedTable.getTableName(),
-                UniqueKeyIngestPosition.ofUnsplit(), UniqueKeyIngestPosition.ofUnsplit(), null));
-        TableInventoryCheckParameter param = new TableInventoryCheckParameter("", sourceDataSource, targetDataSource, qualifiedTable, qualifiedTable,
-                tableMetaData.getColumnNames(), uniqueKeys, null, progressContext);
+        progressContext.getTableCheckRangePositions().add(new TableCheckRangePosition(0, null, qualifiedTable.getTableName(), UniqueKeyIngestPosition.ofUnsplit(), UniqueKeyIngestPosition.ofUnsplit(),
+                null));
+        TableInventoryCheckParameter param = new TableInventoryCheckParameter("", sourceDataSource, targetDataSource, qualifiedTable, qualifiedTable, tableMetaData.getColumnNames(), uniqueKeys, null,
+                progressContext);
         TableDataConsistencyChecker tableChecker = TypedSPILoader.getService(TableDataConsistencyChecker.class, "DATA_MATCH", new Properties());
         TableDataConsistencyCheckResult checkResult = tableChecker.buildTableInventoryChecker(param).checkSingleTableInventoryData();
         assertTrue(checkResult.isMatched());

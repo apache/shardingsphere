@@ -67,8 +67,8 @@ public final class PostgreSQLExternalTestParameterLoadTemplate implements Extern
     private static final Map<String, ParseExpectation> VERIFIED_NATIVE_REJECTIONS = loadVerifiedNativeRejections();
     
     @Override
-    public Collection<ExternalSQLTestParameter> load(final String sqlCaseFileName, final List<String> sqlCaseFileContent,
-                                                     final List<String> resultFileContent, final String databaseType, final String reportType) {
+    public Collection<ExternalSQLTestParameter> load(final String sqlCaseFileName, final List<String> sqlCaseFileContent, final List<String> resultFileContent, final String databaseType,
+                                                     final String reportType) {
         List<ScriptStatement> statements = new ScriptReader(sqlCaseFileContent, databaseType).read();
         int[] echoes = findEchoes(statements, resultFileContent);
         List<ScriptStatement> sqlStatements = statements.stream().filter(each -> !each.sql.isEmpty()).collect(Collectors.toList());
@@ -88,39 +88,6 @@ public final class PostgreSQLExternalTestParameterLoadTemplate implements Extern
             sqlIndex++;
         }
         return result;
-    }
-    
-    private ParseExpectation getParseExpectation(final String script, final ScriptStatement statement, final int index, final int[] echoes, final List<String> expectedLines) {
-        if (echoes[index] < 0 || !String.join("\n", statement.echo).contains(statement.sql)) {
-            return ParseExpectation.SUPPORTED;
-        }
-        int start = echoes[index] + statement.echo.size();
-        int end = IntStream.range(index + 1, echoes.length).map(each -> echoes[each]).filter(each -> each >= 0).findFirst().orElse(expectedLines.size());
-        if (start >= end || !expectedLines.get(start).startsWith("ERROR:  ") || hasNestedDiagnostic(expectedLines, start + 1, end)) {
-            return ParseExpectation.SUPPORTED;
-        }
-        String digest = Hashing.sha256().hashString(statement.sql + "\n" + expectedLines.get(start), StandardCharsets.UTF_8).toString();
-        return VERIFIED_NATIVE_REJECTIONS.getOrDefault(script + '\t' + digest, ParseExpectation.SUPPORTED);
-    }
-    
-    private boolean hasNestedDiagnostic(final List<String> expectedLines, final int start, final int end) {
-        for (int i = start; i < end; i++) {
-            String line = expectedLines.get(i);
-            if (line.startsWith("QUERY:") || line.startsWith("CONTEXT:")) {
-                return true;
-            }
-            if (!line.startsWith("LINE ") && !line.startsWith(" ") && !line.startsWith("DETAIL:") && !line.startsWith("HINT:")) {
-                break;
-            }
-        }
-        return false;
-    }
-    
-    @SneakyThrows(IOException.class)
-    private static Map<String, ParseExpectation> loadVerifiedNativeRejections() {
-        return Resources.readLines(Resources.getResource("external/postgresql-native-rejections.tsv"), StandardCharsets.UTF_8).stream()
-                .filter(each -> !each.isEmpty() && !each.startsWith("#")).map(each -> each.split("\t", 4))
-                .collect(Collectors.toMap(each -> each[0] + '\t' + each[1], each -> ParseExpectation.valueOf(each[2])));
     }
     
     private int[] findEchoes(final List<ScriptStatement> statements, final List<String> expectedLines) {
@@ -165,6 +132,39 @@ public final class PostgreSQLExternalTestParameterLoadTemplate implements Extern
             }
         }
         return false;
+    }
+    
+    private ParseExpectation getParseExpectation(final String script, final ScriptStatement statement, final int index, final int[] echoes, final List<String> expectedLines) {
+        if (echoes[index] < 0 || !String.join("\n", statement.echo).contains(statement.sql)) {
+            return ParseExpectation.SUPPORTED;
+        }
+        int start = echoes[index] + statement.echo.size();
+        int end = IntStream.range(index + 1, echoes.length).map(each -> echoes[each]).filter(each -> each >= 0).findFirst().orElse(expectedLines.size());
+        if (start >= end || !expectedLines.get(start).startsWith("ERROR:  ") || hasNestedDiagnostic(expectedLines, start + 1, end)) {
+            return ParseExpectation.SUPPORTED;
+        }
+        String digest = Hashing.sha256().hashString(statement.sql + "\n" + expectedLines.get(start), StandardCharsets.UTF_8).toString();
+        return VERIFIED_NATIVE_REJECTIONS.getOrDefault(script + '\t' + digest, ParseExpectation.SUPPORTED);
+    }
+    
+    private boolean hasNestedDiagnostic(final List<String> expectedLines, final int start, final int end) {
+        for (int i = start; i < end; i++) {
+            String line = expectedLines.get(i);
+            if (line.startsWith("QUERY:") || line.startsWith("CONTEXT:")) {
+                return true;
+            }
+            if (!line.startsWith("LINE ") && !line.startsWith(" ") && !line.startsWith("DETAIL:") && !line.startsWith("HINT:")) {
+                break;
+            }
+        }
+        return false;
+    }
+    
+    @SneakyThrows(IOException.class)
+    private static Map<String, ParseExpectation> loadVerifiedNativeRejections() {
+        return Resources.readLines(Resources.getResource("external/postgresql-native-rejections.tsv"), StandardCharsets.UTF_8).stream()
+                .filter(each -> !each.isEmpty() && !each.startsWith("#")).map(each -> each.split("\t", 4))
+                .collect(Collectors.toMap(each -> each[0] + '\t' + each[1], each -> ParseExpectation.valueOf(each[2])));
     }
     
     @RequiredArgsConstructor

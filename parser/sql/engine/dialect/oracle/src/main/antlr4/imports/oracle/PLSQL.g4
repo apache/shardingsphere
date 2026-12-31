@@ -17,7 +17,7 @@
 
 grammar PLSQL;
 
-import Keyword, BaseRule, DDLStatement, DMLStatement, TCLStatement;
+import Keyword, BaseRule, OracleDDLStatement, OracleDMLStatement, OracleTCLStatement;
 
 @parser::members {
     private boolean isUnquotedHanTextQueryBlock() {
@@ -91,7 +91,7 @@ createPackage
 
 plsqlPackageSource
     : packageIfNotExists? (schemaName DOT_)? packageName sharingClause? (defaultCollationClause | invokerRightsClause | accessibleByClause)* (IS | AS)
-    packageSpecificationItem* END packageName? SEMI_?
+      packageSpecificationItem* END packageName? SEMI_?
     ;
 
 packageSpecificationItem
@@ -132,7 +132,7 @@ typeBodyElement
 
 plsqlProcedureSource
     : (schemaName DOT_)? procedureName (LP_ parameterDeclaration (COMMA_ parameterDeclaration)* RP_)? sharingClause?
-    ((defaultCollationClause | invokerRightsClause | accessibleByClause)*)? (IS | AS) (callSpec | declareSection? body)
+      ((defaultCollationClause | invokerRightsClause | accessibleByClause)*)? (IS | AS) (callSpec | declareSection? body)
     ;
 
 createFunction
@@ -145,14 +145,14 @@ createTrigger
 
 plsqlFunctionSource
     : function (LP_ parameterDeclaration (COMMA_ parameterDeclaration)* RP_)? returnDateType?
-    sharingClause? (invokerRightsClause
-    | accessibleByClause
-    | defaultCollationoOptionClause
-    | deterministicClause
-    | parallelEnableClause
-    | resultCacheClause
-    | sqlMacroClause)*
-    (aggregateClause SEMI_? | PIPELINED USING implementationType SEMI_? | pipelinedClause? (IS | AS) (callSpec | declareSection? body))
+      sharingClause? (invokerRightsClause
+      | accessibleByClause
+      | defaultCollationoOptionClause
+      | deterministicClause
+      | parallelEnableClause
+      | resultCacheClause
+      | sqlMacroClause)*
+      (aggregateClause SEMI_? | PIPELINED USING implementationType SEMI_? | pipelinedClause? (IS | AS) (callSpec | declareSection? body))
     ;
 
 returnDateType
@@ -169,34 +169,34 @@ plsqlStatements
 
 statement
     : {isNotPlsqlBlockTerminator()}? (SIGNED_LEFT_SHIFT_ label SIGNED_RIGHT_SHIFT_ (SIGNED_LEFT_SHIFT_ label SIGNED_RIGHT_SHIFT_) *)?
-        (plsqlBlock
-        | assignStatement
-        | basicLoopStatement
-        | caseStatement
-        | closeStatement
-        | continueStatement
-        | collectionMethodStatement
-        | cursorForLoopStatement
-        | executeImmediateStatement
-        | exitStatement
-        | fetchStatement
-        | forLoopStatement
-        | forallStatement
-        | gotoStatement
-        | ifStatement
-        | inlinePragma
-        | modifyingStatement
-        | nullStatement
-        | openStatement
-        | openForStatement
-        | pipeRowStatement
-        | raiseStatement
-        | returnStatement
-        | selectIntoStatement
-        | sqlStatementInPlsql
-        | procedureCall
-        | whileLoopStatement
-        )
+      (plsqlBlock
+      | assignStatement
+      | basicLoopStatement
+      | caseStatement
+      | closeStatement
+      | continueStatement
+      | collectionMethodStatement
+      | cursorForLoopStatement
+      | executeImmediateStatement
+      | exitStatement
+      | fetchStatement
+      | forLoopStatement
+      | forallStatement
+      | gotoStatement
+      | ifStatement
+      | inlinePragma
+      | modifyingStatement
+      | nullStatement
+      | openStatement
+      | openForStatement
+      | pipeRowStatement
+      | raiseStatement
+      | returnStatement
+      | selectIntoStatement
+      | sqlStatementInPlsql
+      | procedureCall
+      | whileLoopStatement
+      )
     ;
 
 assignStatement
@@ -232,7 +232,7 @@ booleanExpression
 
 basicLoopStatement
     : (SIGNED_LEFT_SHIFT_ label SIGNED_RIGHT_SHIFT_)?
-    LOOP plsqlStatements END LOOP label? SEMI_
+      LOOP plsqlStatements END LOOP label? SEMI_
     ;
 
 caseStatement
@@ -241,18 +241,18 @@ caseStatement
 
 simpleCaseStatement
     : (SIGNED_LEFT_SHIFT_ label SIGNED_RIGHT_SHIFT_)?
-    CASE selector=expression
-    (WHEN booleanExpression THEN plsqlStatements)+
-    (ELSE plsqlStatements)?
-    END CASE label? SEMI_
+      CASE selector=expression
+      (WHEN booleanExpression THEN plsqlStatements)+
+      (ELSE plsqlStatements)?
+      END CASE label? SEMI_
     ;
 
 searchedCaseStatement
     : (SIGNED_LEFT_SHIFT_ label SIGNED_RIGHT_SHIFT_)?
-    CASE
-    (WHEN booleanExpression THEN plsqlStatements)+
-    (ELSE plsqlStatements)?
-    END CASE label? SEMI_
+      CASE
+      (WHEN booleanExpression THEN plsqlStatements)+
+      (ELSE plsqlStatements)?
+      END CASE label? SEMI_
     ;
 
 closeStatement
@@ -265,18 +265,18 @@ continueStatement
 
 cursorForLoopStatement
     : FOR record IN
-    (cursor (LP_ actualCursorParameter (COMMA_ actualCursorParameter)* RP_)?
-    | LP_ select RP_
-    )
-    LOOP plsqlStatements END LOOP label? SEMI_
+      (cursor (LP_ actualCursorParameter (COMMA_ actualCursorParameter)* RP_)?
+      | LP_ select RP_
+      )
+      LOOP plsqlStatements END LOOP label? SEMI_
     ;
 
 executeImmediateStatement
     : EXECUTE IMMEDIATE dynamicSqlStmt
-        ((selectIntoClause | bulkCollectIntoClause) plsqlUsingClause?
-        | plsqlUsingClause dynamicReturningClause?
-        | dynamicReturningClause
-        )? SEMI_
+      ((selectIntoClause | bulkCollectIntoClause) plsqlUsingClause?
+      | plsqlUsingClause dynamicReturningClause?
+      | dynamicReturningClause
+      )? SEMI_
     ;
 
 dynamicReturningClause
@@ -289,14 +289,14 @@ exitStatement
 
 fetchStatement
     : FETCH (cursor | cursorVariable | hostCursorVariable)
-    (selectIntoClause | bulkCollectIntoClause (LIMIT expression)?) SEMI_
+      (selectIntoClause | bulkCollectIntoClause (LIMIT expression)?) SEMI_
     ;
 
 forLoopStatement
     : (SIGNED_LEFT_SHIFT_ label SIGNED_RIGHT_SHIFT_)?
-    FOR iterator
-        LOOP plsqlStatements
-    END LOOP label? SEMI_
+      FOR iterator
+      LOOP plsqlStatements
+      END LOOP label? SEMI_
     ;
 
 iterator
@@ -311,7 +311,9 @@ iterationCtlSeq
     : qualIterationCtl (COMMA_ qualIterationCtl)*
     ;
 
-modifyingExpression: INSERTING | DELETING | UPDATING;
+modifyingExpression
+    : INSERTING | DELETING | UPDATING
+    ;
 
 qualIterationCtl
     : REVERSE? iterationCcontrol predClauseSeq
@@ -340,26 +342,26 @@ singleExpressionControl
 
 valuesOfControl
     : VALUES OF
-    (expression
-    | cursorVariable
-    | LP_ cursorObject | dynamicSql | sqlStatementInPlsql RP_
-    )
+      (expression
+      | cursorVariable
+      | LP_ cursorObject | dynamicSql | sqlStatementInPlsql RP_
+      )
     ;
 
 indicesOfControl
     : INDICES OF
-    (expression
-    | cursorVariable
-    | LP_ cursorObject | cursorVariable | dynamicSql | sqlStatementInPlsql RP_
-    )
+      (expression
+      | cursorVariable
+      | LP_ cursorObject | cursorVariable | dynamicSql | sqlStatementInPlsql RP_
+      )
     ;
 
 pairsOfControl
     : PAIRS OF
-    (expression
-    | cursorVariable
-    | LP_ cursorObject | dynamicSql | sqlStatementInPlsql RP_
-    )
+      (expression
+      | cursorVariable
+      | LP_ cursorObject | dynamicSql | sqlStatementInPlsql RP_
+      )
     ;
 
 cursorIterationControl
@@ -407,12 +409,14 @@ gotoStatement
 
 ifStatement
     : IF booleanExpression THEN plsqlStatements
-    (ELSIF booleanExpression THEN plsqlStatements)*
-    (ELSE plsqlStatements)?
-    END IF SEMI_
+      (ELSIF booleanExpression THEN plsqlStatements)*
+      (ELSE plsqlStatements)?
+      END IF SEMI_
     ;
 
-modifyingStatement: IF modifyingExpression THEN plsqlStatements (ELSIF modifyingExpression THEN plsqlStatements)* (ELSE plsqlStatements)? END IF SEMI_;
+modifyingStatement
+    : IF modifyingExpression THEN plsqlStatements (ELSIF modifyingExpression THEN plsqlStatements)* (ELSE plsqlStatements)? END IF SEMI_
+    ;
 
 nullStatement
     : NULL SEMI_
@@ -479,7 +483,8 @@ returnStatement
     ;
 
 selectIntoStatement
-    : withClause? SELECT (DISTINCT | UNIQUE | ALL)? selectList (selectIntoClause | bulkCollectIntoClause)? FROM fromClauseList whereClause? hierarchicalQueryClause? groupByClause? havingClause? modelClause? windowClause? orderByClause? rowLimitingClause? SEMI_
+    : withClause? SELECT (DISTINCT | UNIQUE | ALL)? selectList (selectIntoClause | bulkCollectIntoClause)?
+      FROM fromClauseList whereClause? hierarchicalQueryClause? groupByClause? havingClause? modelClause? windowClause? orderByClause? rowLimitingClause? SEMI_
     ;
 
 selectIntoClause
@@ -514,20 +519,20 @@ actualCursorParameter
 
 sqlStatementInPlsql
     : (commit
-    | delete
-    | insert
-    | lock
-    | merge
-    | rollback
-    | savepoint
-    | setTransaction
-    | update
-    ) SEMI_
+      | delete
+      | insert
+      | lock
+      | merge
+      | rollback
+      | savepoint
+      | setTransaction
+      | update
+      ) SEMI_
     ;
 
 whileLoopStatement
     : WHILE booleanExpression
-    LOOP plsqlStatements END LOOP label? SEMI_
+      LOOP plsqlStatements END LOOP label? SEMI_
     ;
 
 exceptionHandler
@@ -540,14 +545,14 @@ declareSection
 
 declareItem
     : {BEGIN != _input.LA(1) && END != _input.LA(1)}? (typeDefinition
-    | cursorDeclaration
-    | itemDeclaration
-    | functionDeclaration
-    | procedureDeclaration
-    | cursorDefinition
-    | functionDefinition
-    | procedureDefinition
-    | pragma)
+      | cursorDeclaration
+      | itemDeclaration
+      | functionDeclaration
+      | procedureDeclaration
+      | cursorDefinition
+      | functionDefinition
+      | procedureDefinition
+      | pragma)
     ;
 
 cursorDefinition
@@ -659,9 +664,9 @@ recordFieldDefinition
 
 refCursorTypeDefinition
     : TYPE typeName IS REF CURSOR (RETURN (
-    (typeName MOD_ ROWTYPE)
-    | (typeName (MOD_ TYPE)?)
-    ))? SEMI_
+      (typeName MOD_ ROWTYPE)
+      | (typeName (MOD_ TYPE)?)
+      ))? SEMI_
     ;
 
 subtypeDefinition
@@ -759,7 +764,8 @@ dmlEventElement
     ;
 
 systemTrigger
-    : (BEFORE | AFTER | INSTEAD OF) (ddlEvent (OR ddlEvent)* | databaseEvent (OR databaseEvent)* | dmlEvent) ON ((PLUGGABLE? DATABASE) | (schemaName DOT_)? SCHEMA?) tableName? triggerOrderingClause? triggerBody
+    : (BEFORE | AFTER | INSTEAD OF) (ddlEvent (OR ddlEvent)* | databaseEvent (OR databaseEvent)* | dmlEvent)
+      ON ((PLUGGABLE? DATABASE) | (schemaName DOT_)? SCHEMA?) tableName? triggerOrderingClause? triggerBody
     ;
 
 referencingClause

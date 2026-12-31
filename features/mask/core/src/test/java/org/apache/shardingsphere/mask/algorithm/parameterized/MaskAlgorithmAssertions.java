@@ -29,6 +29,9 @@ import static org.hamcrest.MatcherAssert.assertThat;
 import static org.hamcrest.Matchers.is;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
+/**
+ * Assertions for mask algorithms.
+ */
 @NoArgsConstructor(access = AccessLevel.PRIVATE)
 public final class MaskAlgorithmAssertions {
     

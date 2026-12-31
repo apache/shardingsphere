@@ -88,8 +88,8 @@ public final class InsertStatementBinder implements SQLStatementBinder<InsertSta
                 .errorLogging(sqlStatement.getErrorLogging().orElse(null))
                 .output(sqlStatement.getOutput().orElse(null)).with(boundWith).multiTableInsertType(sqlStatement.getMultiTableInsertType().orElse(null))
                 .multiTableInsertInto(sqlStatement.getMultiTableInsertInto().orElse(null)).multiTableConditionalInto(sqlStatement.getMultiTableConditionalInto().orElse(null))
-                .where(sqlStatement.getWhere().map(optional -> org.apache.shardingsphere.infra.binder.engine.segment.dml.predicate.WhereSegmentBinder.bind(
-                        optional, binderContext, tableBinderContexts, conflictOuterTableBinderContexts)).orElse(null))
+                .where(sqlStatement.getWhere().map(optional -> org.apache.shardingsphere.infra.binder.engine.segment.dml.predicate.WhereSegmentBinder.bind(optional, binderContext, tableBinderContexts,
+                        conflictOuterTableBinderContexts)).orElse(null))
                 .exec(sqlStatement.getExec().orElse(null)).withTableHint(sqlStatement.getWithTableHint().orElse(null))
                 .rowSetFunction(sqlStatement.getRowSetFunction().orElse(null)).ignore(sqlStatement.isIgnore()).replace(sqlStatement.isReplace())
                 .overwrite(sqlStatement.isOverwrite()).values(new LinkedList<>(boundValues)).build();
@@ -105,13 +105,19 @@ public final class InsertStatementBinder implements SQLStatementBinder<InsertSta
                                                              final Multimap<CaseInsensitiveString, TableSegmentBinderContext> outerTableBinderContexts) {
         Collection<InsertValuesSegment> result = new LinkedList<>();
         for (InsertValuesSegment each : sqlStatement.getValues()) {
-            List<ExpressionSegment> boundValues = new LinkedList<>();
-            for (ExpressionSegment value : each.getValues()) {
-                boundValues.add(ExpressionSegmentBinder.bind(value, SegmentType.VALUES, binderContext, tableBinderContexts, outerTableBinderContexts));
-            }
-            result.add(new InsertValuesSegment(each.getStartIndex(), each.getStopIndex(), boundValues));
+            result.add(bindValuesSegment(each, binderContext, tableBinderContexts, outerTableBinderContexts));
         }
         return result;
+    }
+    
+    private InsertValuesSegment bindValuesSegment(final InsertValuesSegment segment, final SQLStatementBinderContext binderContext,
+                                                  final Multimap<CaseInsensitiveString, TableSegmentBinderContext> tableBinderContexts,
+                                                  final Multimap<CaseInsensitiveString, TableSegmentBinderContext> outerTableBinderContexts) {
+        List<ExpressionSegment> boundValues = new LinkedList<>();
+        for (ExpressionSegment each : segment.getValues()) {
+            boundValues.add(ExpressionSegmentBinder.bind(each, SegmentType.VALUES, binderContext, tableBinderContexts, outerTableBinderContexts));
+        }
+        return new InsertValuesSegment(segment.getStartIndex(), segment.getStopIndex(), boundValues);
     }
     
     private Multimap<CaseInsensitiveString, TableSegmentBinderContext> createOnConflictOuterContexts(final SimpleTableSegment table, final String proposedRowAlias,

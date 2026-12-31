@@ -18,7 +18,7 @@
 package org.apache.shardingsphere.mcp.support.markdown;
 
 import lombok.AccessLevel;
-import lombok.AllArgsConstructor;
+import lombok.RequiredArgsConstructor;
 import org.junit.jupiter.api.Test;
 
 import java.io.ByteArrayInputStream;
@@ -63,8 +63,7 @@ class MCPMarkdownResourceLoaderTest {
     
     @Test
     void assertLoadRejectsUnreadableResource() {
-        IllegalStateException actual = assertThrows(IllegalStateException.class,
-                () -> loadWithContextClassLoader(new FixtureResourceClassLoader("fixture-unreadable.md"), "fixture-unreadable.md"));
+        IllegalStateException actual = assertThrows(IllegalStateException.class, () -> loadWithContextClassLoader(new FixtureResourceClassLoader("fixture-unreadable.md"), "fixture-unreadable.md"));
         assertThat(actual.getMessage(), is("Failed to load MCP fixture markdown resource `fixture-unreadable.md`."));
         assertThat(actual.getCause(), isA(IOException.class));
     }
@@ -86,7 +85,7 @@ class MCPMarkdownResourceLoaderTest {
         }
     }
     
-    @AllArgsConstructor(access = AccessLevel.PRIVATE)
+    @RequiredArgsConstructor(access = AccessLevel.PRIVATE)
     private static final class FixtureResourceClassLoader extends ClassLoader {
         
         private final String resourceName;

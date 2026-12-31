@@ -20,7 +20,7 @@ package org.apache.shardingsphere.infra.algorithm.keygen.snowflake;
 /**
  * Time service.
  */
-public class TimeService {
+public final class TimeService {
     
     /**
      * Get current millis.

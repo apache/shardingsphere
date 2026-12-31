@@ -59,8 +59,7 @@ public final class PostgreSQLAutoCommitTestCase extends AutoCommitTestCase {
             executeWithLog(connection1, "INSERT INTO account(id, balance, transaction_id) VALUES(1, 100, 1);");
             assertFalse(executeQueryWithLog(connection2, "SELECT * FROM account;").next());
             connection1.commit();
-            Awaitility.await().atMost(1L, TimeUnit.SECONDS).pollDelay(200L, TimeUnit.MILLISECONDS).until(
-                    () -> executeQueryWithLog(connection2, "SELECT * FROM account;").next());
+            Awaitility.await().atMost(1L, TimeUnit.SECONDS).pollDelay(200L, TimeUnit.MILLISECONDS).until(() -> executeQueryWithLog(connection2, "SELECT * FROM account;").next());
             assertTrue(executeQueryWithLog(connection2, "SELECT * FROM account;").next());
         }
     }

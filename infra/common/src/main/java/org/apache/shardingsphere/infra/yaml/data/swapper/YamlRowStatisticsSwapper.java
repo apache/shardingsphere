@@ -23,6 +23,7 @@ import org.apache.shardingsphere.infra.metadata.statistics.RowStatistics;
 import org.apache.shardingsphere.infra.util.yaml.swapper.YamlConfigurationSwapper;
 import org.apache.shardingsphere.infra.yaml.data.pojo.YamlRowStatistics;
 
+import javax.annotation.Nullable;
 import java.math.BigDecimal;
 import java.sql.Types;
 import java.util.Collection;
@@ -71,6 +72,7 @@ public final class YamlRowStatisticsSwapper implements YamlConfigurationSwapper<
         return new RowStatistics(yamlConfig.getUniqueKey(), rowData);
     }
     
+    @Nullable
     private Object convertByDataType(final Object data, final int dataType) {
         if (null == data) {
             return null;

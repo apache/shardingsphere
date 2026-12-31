@@ -94,8 +94,7 @@ class MCPCallToolResultFactoryTest extends AbstractMCPToolSpecificationFactoryTe
             MCPSuccessPayload response = new MCPMapPayload(Map.of("status", "ok"));
             MCPToolDefinition toolDefinition = mockSupportedTool(mockedToolDefinitionRegistry, createToolDescriptor("database_gateway_search_metadata"));
             mockToolDispatch(mockedToolDefinitionRegistry, toolDefinition, Map.of(), response);
-            CallToolResult actual = createToolSpecification(MCPTransportType.STDIO).callHandler().apply(createExchange(), new CallToolRequest(
-                    "database_gateway_search_metadata", null));
+            CallToolResult actual = createToolSpecification(MCPTransportType.STDIO).callHandler().apply(createExchange(), new CallToolRequest("database_gateway_search_metadata", null));
             assertThat(actual.structuredContent(), is(Map.of("status", "ok")));
             assertThat(((TextContent) actual.content().getFirst()).text(), is("{\"status\":\"ok\"}"));
             assertFalse(actual.isError());
@@ -159,8 +158,8 @@ class MCPCallToolResultFactoryTest extends AbstractMCPToolSpecificationFactoryTe
     
     @Test
     void assertCreateErrorWithRuntimeValidationRecovery() {
-        MCPErrorPayload errorPayload = MCPErrorConverter.convert(RuntimeDatabaseConnectionException.invalidConfiguration(
-                "logic_db", new IllegalStateException("Invalid runtime database configuration.")));
+        MCPErrorPayload errorPayload = MCPErrorConverter.convert(RuntimeDatabaseConnectionException.invalidConfiguration("logic_db",
+                new IllegalStateException("Invalid runtime database configuration.")));
         CallToolResult actual = new MCPCallToolResultFactory().create(errorPayload);
         assertTrue(actual.isError());
         assertNull(actual.structuredContent());
@@ -170,8 +169,8 @@ class MCPCallToolResultFactoryTest extends AbstractMCPToolSpecificationFactoryTe
     @Test
     void assertCreateWithExecutedResultSet() {
         SQLExecutionColumnDefinition column = new SQLExecutionColumnDefinition("order_id", "BIGINT", "BIGINT", false);
-        MCPSuccessPayload response = SQLExecutionPayload.executed(SQLExecutionResult.resultSet(SupportedMCPStatement.DML, "SELECT",
-                List.of(column), List.of(List.of(1L)), true, 1, 0, "WITH changed AS (...) SELECT order_id FROM changed"));
+        MCPSuccessPayload response = SQLExecutionPayload.executed(SQLExecutionResult.resultSet(SupportedMCPStatement.DML, "SELECT", List.of(column), List.of(List.of(1L)), true, 1, 0,
+                "WITH changed AS (...) SELECT order_id FROM changed"));
         CallToolResult actual = createRealDescriptorCallToolResult("database_gateway_execute_update", response);
         Map<String, Object> actualPayload = getStructuredContent(actual);
         assertFalse(actual.isError(), () -> String.valueOf(actualPayload));
@@ -186,8 +185,8 @@ class MCPCallToolResultFactoryTest extends AbstractMCPToolSpecificationFactoryTe
     void assertCreateWithPreEpochOffsetDateTime() {
         OffsetDateTime expectedDate = OffsetDateTime.parse("1969-12-31T23:59:59.500Z");
         SQLExecutionColumnDefinition column = new SQLExecutionColumnDefinition("foo_observed_at", "TIMESTAMP_WITH_TIMEZONE", "TIMESTAMP WITH TIME ZONE", false);
-        MCPSuccessPayload response = SQLExecutionPayload.query(SQLExecutionResult.resultSet(SupportedMCPStatement.QUERY, "SELECT",
-                List.of(column), List.of(List.of(expectedDate)), false, 1, 0, "SELECT foo_observed_at FROM foo_table"));
+        MCPSuccessPayload response = SQLExecutionPayload.query(SQLExecutionResult.resultSet(SupportedMCPStatement.QUERY, "SELECT", List.of(column), List.of(List.of(expectedDate)), false, 1, 0,
+                "SELECT foo_observed_at FROM foo_table"));
         MCPToolDescriptor descriptor = ToolDefinitionRegistry.getToolDefinition(CoreToolNames.EXECUTE_QUERY).getDescriptor();
         CallToolResult actual = new MCPCallToolResultFactory().create(descriptor, response);
         assertFalse(actual.isError(), () -> String.valueOf(actual.content()));
@@ -203,8 +202,8 @@ class MCPCallToolResultFactoryTest extends AbstractMCPToolSpecificationFactoryTe
     void assertCreateWithPostEpochOffsetDateTime() {
         OffsetDateTime expectedDate = OffsetDateTime.parse("1970-01-01T00:00:00.500Z");
         SQLExecutionColumnDefinition column = new SQLExecutionColumnDefinition("foo_observed_at", "TIMESTAMP_WITH_TIMEZONE", "TIMESTAMP WITH TIME ZONE", false);
-        MCPSuccessPayload response = SQLExecutionPayload.query(SQLExecutionResult.resultSet(SupportedMCPStatement.QUERY, "SELECT",
-                List.of(column), List.of(List.of(expectedDate)), false, 1, 0, "SELECT foo_observed_at FROM foo_table"));
+        MCPSuccessPayload response = SQLExecutionPayload.query(SQLExecutionResult.resultSet(SupportedMCPStatement.QUERY, "SELECT", List.of(column), List.of(List.of(expectedDate)), false, 1, 0,
+                "SELECT foo_observed_at FROM foo_table"));
         MCPToolDescriptor descriptor = ToolDefinitionRegistry.getToolDefinition(CoreToolNames.EXECUTE_QUERY).getDescriptor();
         CallToolResult actual = new MCPCallToolResultFactory().create(descriptor, response);
         assertFalse(actual.isError(), () -> String.valueOf(actual.content()));
@@ -322,11 +321,20 @@ class MCPCallToolResultFactoryTest extends AbstractMCPToolSpecificationFactoryTe
     void assertToolOutputSchemaExamplesMatchSchemas() {
         JsonSchemaValidator validator = new DefaultJsonSchemaValidator();
         for (MCPToolDescriptor each : ToolDefinitionRegistry.getSupportedToolDescriptors()) {
-            for (Map<String, Object> example : getOutputSchemaExamples(each)) {
-                ValidationResponse actual = validator.validate(each.getOutputSchema(), example);
-                assertTrue(actual.valid(), () -> String.format("Invalid outputSchema example for `%s`: %s", each.getName(), actual.errorMessage()));
-            }
+            assertOutputSchemaExamples(validator, each);
         }
+    }
+    
+    private void assertOutputSchemaExamples(final JsonSchemaValidator validator, final MCPToolDescriptor descriptor) {
+        for (Map<String, Object> each : getOutputSchemaExamples(descriptor)) {
+            ValidationResponse actual = validator.validate(descriptor.getOutputSchema(), each);
+            assertTrue(actual.valid(), () -> String.format("Invalid outputSchema example for `%s`: %s", descriptor.getName(), actual.errorMessage()));
+        }
+    }
+    
+    @SuppressWarnings("unchecked")
+    private List<Map<String, Object>> getOutputSchemaExamples(final MCPToolDescriptor toolDescriptor) {
+        return toolDescriptor.getOutputSchema().containsKey("examples") ? (List<Map<String, Object>>) toolDescriptor.getOutputSchema().get("examples") : List.of();
     }
     
     private CallToolResult createRealDescriptorCallToolResult(final String toolName, final MCPSuccessPayload response) {
@@ -337,8 +345,7 @@ class MCPCallToolResultFactoryTest extends AbstractMCPToolSpecificationFactoryTe
     private MCPSuccessPayload createMaskPlanResponse() {
         WorkflowContextSnapshot snapshot = createMaskSnapshot();
         Map<String, Object> payload = WorkflowPlanPayloadBuilder.buildWithArtifacts(snapshot, snapshot.getRequest());
-        payload.put("masked_property_preview", Map.of("primary",
-                WorkflowArtifactMaskUtils.maskPropertyMap(snapshot.getRequest().getPrimaryAlgorithmProperties(), snapshot.getPropertyRequirements())));
+        payload.put("masked_property_preview", Map.of("primary", WorkflowArtifactMaskUtils.maskPropertyMap(snapshot.getRequest().getPrimaryAlgorithmProperties(), snapshot.getPropertyRequirements())));
         return new MCPMapPayload(payload);
     }
     
@@ -353,11 +360,18 @@ class MCPCallToolResultFactoryTest extends AbstractMCPToolSpecificationFactoryTe
         return result;
     }
     
+    private WorkflowRequest createWorkflowRequest() {
+        WorkflowRequest result = new WorkflowRequest();
+        result.setDatabase("logic_db");
+        result.setSchema("public");
+        result.setTable("orders");
+        return result;
+    }
+    
     private MCPSuccessPayload createEncryptPlanResponse() {
         WorkflowContextSnapshot snapshot = createEncryptSnapshot();
         Map<String, Object> payload = WorkflowPlanPayloadBuilder.buildWithArtifacts(snapshot, snapshot.getRequest());
-        payload.put("masked_property_preview", Map.of("primary",
-                WorkflowArtifactMaskUtils.maskPropertyMap(snapshot.getRequest().getPrimaryAlgorithmProperties(), snapshot.getPropertyRequirements())));
+        payload.put("masked_property_preview", Map.of("primary", WorkflowArtifactMaskUtils.maskPropertyMap(snapshot.getRequest().getPrimaryAlgorithmProperties(), snapshot.getPropertyRequirements())));
         return new MCPMapPayload(payload);
     }
     
@@ -370,14 +384,6 @@ class MCPCallToolResultFactoryTest extends AbstractMCPToolSpecificationFactoryTe
         WorkflowContextSnapshot result = createWorkflowContextSnapshot(EncryptFeatureDefinition.WORKFLOW_KIND, request);
         result.getPropertyRequirements().add(new AlgorithmPropertyRequirement("primary", "aes-key-value", true, true, "key", ""));
         result.getRuleArtifacts().add(new RuleArtifact("create", "CREATE ENCRYPT RULE orders (PROPERTIES('aes-key-value'='123456'))"));
-        return result;
-    }
-    
-    private WorkflowRequest createWorkflowRequest() {
-        WorkflowRequest result = new WorkflowRequest();
-        result.setDatabase("logic_db");
-        result.setSchema("public");
-        result.setTable("orders");
         return result;
     }
     
@@ -398,10 +404,5 @@ class MCPCallToolResultFactoryTest extends AbstractMCPToolSpecificationFactoryTe
         result.setDeliveryMode("interactive");
         result.setExecutionMode("review-then-execute");
         return result;
-    }
-    
-    @SuppressWarnings("unchecked")
-    private List<Map<String, Object>> getOutputSchemaExamples(final MCPToolDescriptor toolDescriptor) {
-        return toolDescriptor.getOutputSchema().containsKey("examples") ? (List<Map<String, Object>>) toolDescriptor.getOutputSchema().get("examples") : List.of();
     }
 }

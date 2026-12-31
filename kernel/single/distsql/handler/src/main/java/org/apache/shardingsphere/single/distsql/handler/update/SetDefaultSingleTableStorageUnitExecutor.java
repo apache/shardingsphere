@@ -58,8 +58,7 @@ public final class SetDefaultSingleTableStorageUnitExecutor implements DatabaseR
     
     private Collection<String> getAllStorageUnitNames() {
         Collection<String> result = new HashSet<>(database.getResourceMetaData().getStorageUnits().keySet());
-        result.addAll(
-                database.getRuleMetaData().getAttributes(DataSourceMapperRuleAttribute.class).stream().flatMap(each -> each.getDataSourceMapper().keySet().stream()).collect(Collectors.toSet()));
+        result.addAll(database.getRuleMetaData().getAttributes(DataSourceMapperRuleAttribute.class).stream().flatMap(each -> each.getDataSourceMapper().keySet().stream()).collect(Collectors.toSet()));
         return result;
     }
     

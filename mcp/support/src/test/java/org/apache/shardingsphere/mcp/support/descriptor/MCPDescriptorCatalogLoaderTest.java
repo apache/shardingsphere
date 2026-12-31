@@ -172,6 +172,19 @@ class MCPDescriptorCatalogLoaderTest {
         assertNoToolExecutionPayload(actual);
     }
     
+    private void assertToolNames(final Set<String> actualToolNames) {
+        assertTrue(actualToolNames.contains("database_gateway_apply_workflow"));
+        assertTrue(actualToolNames.contains("database_gateway_validate_workflow"));
+        assertTrue(actualToolNames.stream().allMatch(each -> each.startsWith("database_gateway_")));
+    }
+    
+    private void assertOutputProperties(final MCPDescriptorCatalog catalog, final String toolName, final Set<String> expectedProps) {
+        Map<?, ?> actualProps = (Map<?, ?>) findTool(catalog, toolName).getOutputSchema().get("properties");
+        for (String each : expectedProps) {
+            assertTrue(actualProps.containsKey(each));
+        }
+    }
+    
     @Test
     void assertLoadValidatesEnumFields() {
         MCPDescriptorCatalog catalog = MCPDescriptorCatalogLoader.load();
@@ -189,17 +202,25 @@ class MCPDescriptorCatalogLoaderTest {
         assertThat(exception.getMessage(), is("Completion target `prompt:inspect_metadata` argument `table` is not declared by prompt `inspect_metadata`."));
     }
     
-    private void assertOutputProperties(final MCPDescriptorCatalog catalog, final String toolName, final Set<String> expectedProperties) {
-        Map<?, ?> actualProperties = (Map<?, ?>) findTool(catalog, toolName).getOutputSchema().get("properties");
-        for (String each : expectedProperties) {
-            assertTrue(actualProperties.containsKey(each));
-        }
+    private MCPResourceDescriptor createResourceTemplateDescriptor() {
+        return new MCPResourceDescriptor("shardingsphere://databases/{database}", "logical-database-detail", "Logical Database Detail",
+                "Read one logical database detail.", "application/json", MCPResourceAnnotations.EMPTY, Collections.emptyMap());
     }
     
-    private void assertToolNames(final Set<String> actualToolNames) {
-        assertTrue(actualToolNames.contains("database_gateway_apply_workflow"));
-        assertTrue(actualToolNames.contains("database_gateway_validate_workflow"));
-        assertTrue(actualToolNames.stream().allMatch(each -> each.startsWith("database_gateway_")));
+    private MCPPromptDescriptor createPromptDescriptor() {
+        return new MCPPromptDescriptor("inspect_metadata", "Inspect Metadata", "Inspect metadata.",
+                List.of(
+                        new MCPPromptArgumentDescriptor("database", "Database", "Database.", false),
+                        new MCPPromptArgumentDescriptor("schema", "Schema", "Schema.", false),
+                        new MCPPromptArgumentDescriptor("query", "Query", "Query.", false)),
+                Map.of(MCPShardingSphereMetadataKeys.STOP_CONDITIONS, List.of("Stop after metadata is resolved."),
+                        MCPShardingSphereMetadataKeys.ASK_USER_CONDITIONS, List.of("Ask when metadata is ambiguous.")));
+    }
+    
+    private ShardingSphereMCPResourceMetadata createShardingSphereResourceMetadata() {
+        return new ShardingSphereMCPResourceMetadata("shardingsphere://databases/{database}",
+                List.of(new MCPUriVariableDescriptor("database", "Database", "Logical database name.", true, "database")),
+                "detail", "database", "", List.of(), List.of(), List.of());
     }
     
     private void assertPublicToolAnnotations(final MCPDescriptorCatalog catalog) {
@@ -222,38 +243,9 @@ class MCPDescriptorCatalogLoaderTest {
         return catalog.getProtocolDescriptors().getToolDescriptors().stream().filter(each -> toolName.equals(each.getName())).findFirst().orElseThrow();
     }
     
-    private MCPResourceDescriptor findResource(final MCPDescriptorCatalog catalog, final String uriTemplate) {
-        return catalog.getProtocolDescriptors().getAllResourceDescriptors().stream().filter(each -> uriTemplate.equals(each.getUriTemplate())).findFirst().orElseThrow();
-    }
-    
-    private MCPResourceDescriptor createResourceTemplateDescriptor() {
-        return new MCPResourceDescriptor("shardingsphere://databases/{database}", "logical-database-detail", "Logical Database Detail",
-                "Read one logical database detail.", "application/json", MCPResourceAnnotations.EMPTY, Collections.emptyMap());
-    }
-    
-    private ShardingSphereMCPResourceMetadata createShardingSphereResourceMetadata() {
-        return new ShardingSphereMCPResourceMetadata("shardingsphere://databases/{database}",
-                List.of(new MCPUriVariableDescriptor("database", "Database", "Logical database name.", true, "database")),
-                "detail", "database", "", List.of(), List.of(), List.of());
-    }
-    
-    private MCPPromptDescriptor createPromptDescriptor() {
-        return new MCPPromptDescriptor("inspect_metadata", "Inspect Metadata", "Inspect metadata.",
-                List.of(
-                        new MCPPromptArgumentDescriptor("database", "Database", "Database.", false),
-                        new MCPPromptArgumentDescriptor("schema", "Schema", "Schema.", false),
-                        new MCPPromptArgumentDescriptor("query", "Query", "Query.", false)),
-                Map.of(MCPShardingSphereMetadataKeys.STOP_CONDITIONS, List.of("Stop after metadata is resolved."),
-                        MCPShardingSphereMetadataKeys.ASK_USER_CONDITIONS, List.of("Ask when metadata is ambiguous.")));
-    }
-    
-    private ShardingSphereMCPResourceMetadata findShardingSphereResourceMetadata(final MCPDescriptorCatalog catalog, final String uriTemplate) {
-        return catalog.getShardingSphereDescriptors().getResourceMetadata().stream().filter(each -> uriTemplate.equals(each.getUriTemplate())).findFirst().orElseThrow();
-    }
-    
     private Map<?, ?> findInputProperty(final MCPToolDescriptor toolDescriptor, final String fieldName) {
-        Object properties = toolDescriptor.getInputSchema().get("properties");
-        return (Map<?, ?>) ((Map<?, ?>) properties).get(fieldName);
+        Object props = toolDescriptor.getInputSchema().get("properties");
+        return (Map<?, ?>) ((Map<?, ?>) props).get(fieldName);
     }
     
     private void assertResourceDescriptor(final MCPDescriptorCatalog catalog) {
@@ -265,6 +257,14 @@ class MCPDescriptorCatalogLoaderTest {
         assertThat(actual.getMeta().get(MCPShardingSphereMetadataKeys.RESOURCE_KIND), is("detail"));
         assertThat(actual.getMeta().get(MCPShardingSphereMetadataKeys.RELATED_TOOLS), is(List.of("database_gateway_validate_workflow", "database_gateway_apply_workflow")));
         assertThat(findShardingSphereResourceMetadata(catalog, "shardingsphere://workflow/test-resource").getResourceKind(), is("detail"));
+    }
+    
+    private ShardingSphereMCPResourceMetadata findShardingSphereResourceMetadata(final MCPDescriptorCatalog catalog, final String uriTemplate) {
+        return catalog.getShardingSphereDescriptors().getResourceMetadata().stream().filter(each -> uriTemplate.equals(each.getUriTemplate())).findFirst().orElseThrow();
+    }
+    
+    private MCPResourceDescriptor findResource(final MCPDescriptorCatalog catalog, final String uriTemplate) {
+        return catalog.getProtocolDescriptors().getAllResourceDescriptors().stream().filter(each -> uriTemplate.equals(each.getUriTemplate())).findFirst().orElseThrow();
     }
     
     private void assertNoResponseFormatOptions(final MCPDescriptorCatalog catalog) {

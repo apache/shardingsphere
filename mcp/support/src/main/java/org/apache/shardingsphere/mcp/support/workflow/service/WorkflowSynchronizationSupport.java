@@ -58,10 +58,8 @@ public final class WorkflowSynchronizationSupport {
      * @throws IllegalArgumentException if either duration is not positive
      */
     public WorkflowSynchronizationSupport(final Duration synchronizationWindow, final Duration pollInterval) {
-        ShardingSpherePreconditions.checkState(!synchronizationWindow.isZero() && !synchronizationWindow.isNegative(),
-                () -> new IllegalArgumentException("Synchronization window must be positive."));
-        ShardingSpherePreconditions.checkState(!pollInterval.isZero() && !pollInterval.isNegative(),
-                () -> new IllegalArgumentException("Poll interval must be positive."));
+        ShardingSpherePreconditions.checkState(!synchronizationWindow.isZero() && !synchronizationWindow.isNegative(), () -> new IllegalArgumentException("Synchronization window must be positive."));
+        ShardingSpherePreconditions.checkState(!pollInterval.isZero() && !pollInterval.isNegative(), () -> new IllegalArgumentException("Poll interval must be positive."));
         synchronizationWindowNanos = synchronizationWindow.toNanos();
         pollIntervalNanos = pollInterval.toNanos();
     }
@@ -92,22 +90,21 @@ public final class WorkflowSynchronizationSupport {
     private void waitForNextValidation(final long waitNanos) {
         try {
             TimeUnit.NANOSECONDS.sleep(waitNanos);
-        } catch (final InterruptedException ex) {
+        } catch (final InterruptedException ignored) {
             Thread.currentThread().interrupt();
             throw new WorkflowSynchronizationException(WorkflowIssueCode.RULE_STATE_MISMATCH, "Workflow synchronization was interrupted.", List.of());
         }
     }
     
     private WorkflowSynchronizationException createSynchronizationException(final ValidationReport validationReport) {
-        return new WorkflowSynchronizationException(validationSupport.resolveValidationIssueCode(validationReport),
-                resolveFailureMessage(validationReport), validationReport.getMismatches());
+        return new WorkflowSynchronizationException(validationSupport.resolveValidationIssueCode(validationReport), resolveFailureMessage(validationReport), validationReport.getMismatches());
     }
     
     private String resolveFailureMessage(final ValidationReport validationReport) {
         for (Map<String, Object> each : validationReport.getMismatches()) {
-            String impact = Objects.toString(each.get("impact"), "").trim();
-            if (!impact.isEmpty()) {
-                return impact;
+            String result = Objects.toString(each.get("impact"), "").trim();
+            if (!result.isEmpty()) {
+                return result;
             }
         }
         return "Workflow execution completed before the resulting state became visible to Proxy validation.";

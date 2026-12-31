@@ -49,10 +49,10 @@ public final class YamlRuleConfigurationReflectionEngine {
     @SuppressWarnings("rawtypes")
     public static Class<? extends YamlRuleConfiguration> findClass(final String ruleType) {
         for (YamlRuleConfigurationSwapper each : ShardingSphereServiceLoader.getServiceInstances(YamlRuleConfigurationSwapper.class)) {
-            Class<? extends YamlRuleConfiguration> yamlRuleConfigClass = getYamlRuleConfigurationClass(each);
-            RuleNodeTupleEntity entity = yamlRuleConfigClass.getAnnotation(RuleNodeTupleEntity.class);
+            Class<? extends YamlRuleConfiguration> result = getYamlRuleConfigurationClass(each);
+            RuleNodeTupleEntity entity = result.getAnnotation(RuleNodeTupleEntity.class);
             if (null != entity && entity.value().equals(ruleType)) {
-                return yamlRuleConfigClass;
+                return result;
             }
         }
         throw new IllegalArgumentException(String.format("Can not find YAML rule configuration with type: %s", ruleType));
@@ -70,8 +70,7 @@ public final class YamlRuleConfigurationReflectionEngine {
      * @return got fields
      */
     public static Collection<Field> getFields(final Class<? extends YamlRuleConfiguration> yamlRuleConfigClass) {
-        return Arrays.stream(yamlRuleConfigClass.getDeclaredFields())
-                .filter(each -> null != each.getAnnotation(RuleNodeTupleField.class))
+        return Arrays.stream(yamlRuleConfigClass.getDeclaredFields()).filter(each -> null != each.getAnnotation(RuleNodeTupleField.class))
                 .sorted(Comparator.comparingInt(o -> o.getAnnotation(RuleNodeTupleField.class).type().ordinal())).collect(Collectors.toList());
     }
     

@@ -105,8 +105,7 @@ public final class YamlEngine {
     public static <T> T unmarshal(final String yamlContent, final Class<T> classType, final boolean skipMissingProps) {
         Representer representer = new Representer(new DumperOptions());
         representer.getPropertyUtils().setSkipMissingProperties(skipMissingProps);
-        T result = new Yaml(new ShardingSphereYamlConstructor(classType), representer, new DumperOptions(),
-                ShardingSphereYamlConstructor.createLoaderOptions()).loadAs(yamlContent, classType);
+        T result = new Yaml(new ShardingSphereYamlConstructor(classType), representer, new DumperOptions(), ShardingSphereYamlConstructor.createLoaderOptions()).loadAs(yamlContent, classType);
         return null == result ? classType.getConstructor().newInstance() : result;
     }
     

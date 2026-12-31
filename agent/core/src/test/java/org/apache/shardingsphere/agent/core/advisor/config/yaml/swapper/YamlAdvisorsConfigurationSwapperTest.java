@@ -35,7 +35,7 @@ import static org.hamcrest.Matchers.is;
 class YamlAdvisorsConfigurationSwapperTest {
     
     @Test
-    void assertSwapToObject() {
+    void assertSwap() {
         Collection<AdvisorConfiguration> actual = YamlAdvisorsConfigurationSwapper.swap(
                 AgentYamlEngine.unmarshalYamlAdvisorsConfiguration(getClass().getResourceAsStream("/META-INF/conf/advisors.yaml")), "FIXTURE");
         assertThat(actual.size(), is(1));

@@ -44,8 +44,8 @@ class ReadwriteSplittingDataSourceRuleConfigurationCheckerTest {
     @Test
     void assertCheckWithNotExistedWriteDataSourceName() {
         ReadwriteSplittingDataSourceGroupRuleConfiguration config = new ReadwriteSplittingDataSourceGroupRuleConfiguration("foo_group", "write_ds", Arrays.asList("read_ds0", "read_ds1"), "foo_algo");
-        assertThrows(ReadwriteSplittingActualDataSourceNotFoundException.class, () -> new ReadwriteSplittingDataSourceRuleConfigurationChecker(
-                "foo_db", config, Collections.emptyMap()).check(Collections.emptyList(), Collections.emptyList(), Collections.emptyList()));
+        assertThrows(ReadwriteSplittingActualDataSourceNotFoundException.class, () -> new ReadwriteSplittingDataSourceRuleConfigurationChecker("foo_db", config,
+                Collections.emptyMap()).check(Collections.emptyList(), Collections.emptyList(), Collections.emptyList()));
     }
     
     @Test

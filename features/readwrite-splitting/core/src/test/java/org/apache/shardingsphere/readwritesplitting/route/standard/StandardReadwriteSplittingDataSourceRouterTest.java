@@ -38,8 +38,7 @@ class StandardReadwriteSplittingDataSourceRouterTest {
     
     @BeforeEach
     void setUp() {
-        rule = new ReadwriteSplittingDataSourceGroupRule(
-                new ReadwriteSplittingDataSourceGroupRuleConfiguration("test_config", "write_ds", Arrays.asList("read_ds_0", "read_ds_1"), null),
+        rule = new ReadwriteSplittingDataSourceGroupRule(new ReadwriteSplittingDataSourceGroupRuleConfiguration("test_config", "write_ds", Arrays.asList("read_ds_0", "read_ds_1"), null),
                 TransactionalReadQueryStrategy.DYNAMIC, new RoundRobinLoadBalanceAlgorithm());
     }
     
@@ -58,8 +57,7 @@ class StandardReadwriteSplittingDataSourceRouterTest {
     void assertRouteWithAllReadDataSourcesDisabled() {
         rule.disableDataSource("read_ds_0");
         rule.disableDataSource("read_ds_1");
-        SQLException actual = assertThrows(NoAvailableReadwriteSplittingReadDataSourceException.class,
-                () -> new StandardReadwriteSplittingDataSourceRouter().route(rule)).toSQLException();
+        SQLException actual = assertThrows(NoAvailableReadwriteSplittingReadDataSourceException.class, () -> new StandardReadwriteSplittingDataSourceRouter().route(rule)).toSQLException();
         assertThat(actual.getErrorCode(), is(20206));
         assertThat(actual.getSQLState(), is("42S02"));
         assertThat(actual.getMessage(), is("No available read data source in readwrite-splitting data source rule 'test_config'."));

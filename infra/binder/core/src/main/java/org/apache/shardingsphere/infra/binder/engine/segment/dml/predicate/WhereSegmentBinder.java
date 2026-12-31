@@ -42,8 +42,7 @@ public final class WhereSegmentBinder {
      * @param outerTableBinderContexts outer table binder contexts
      * @return bound where segment
      */
-    public static WhereSegment bind(final WhereSegment segment, final SQLStatementBinderContext binderContext,
-                                    final Multimap<CaseInsensitiveString, TableSegmentBinderContext> tableBinderContexts,
+    public static WhereSegment bind(final WhereSegment segment, final SQLStatementBinderContext binderContext, final Multimap<CaseInsensitiveString, TableSegmentBinderContext> tableBinderContexts,
                                     final Multimap<CaseInsensitiveString, TableSegmentBinderContext> outerTableBinderContexts) {
         return new WhereSegment(segment.getStartIndex(), segment.getStopIndex(),
                 ExpressionSegmentBinder.bind(segment.getExpr(), SegmentType.PREDICATE, binderContext, tableBinderContexts, outerTableBinderContexts));

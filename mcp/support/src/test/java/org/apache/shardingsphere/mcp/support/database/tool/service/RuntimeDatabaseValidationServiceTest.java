@@ -32,14 +32,15 @@ import org.apache.shardingsphere.mcp.support.database.metadata.jdbc.RuntimeDatab
 import org.apache.shardingsphere.mcp.support.database.metadata.model.MCPMetadataSnapshot;
 import org.apache.shardingsphere.mcp.support.database.tool.request.RuntimeDatabaseValidationRequest;
 import org.apache.shardingsphere.mcp.support.database.tool.result.RuntimeDatabaseValidationResult;
-import org.junit.jupiter.api.AfterEach;
-import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
 import org.mockito.ArgumentCaptor;
+import org.mockito.Mock;
 import org.mockito.MockedConstruction;
+import org.mockito.junit.jupiter.MockitoExtension;
 
 import java.sql.Connection;
 import java.sql.DatabaseMetaData;
@@ -61,28 +62,18 @@ import static org.hamcrest.MatcherAssert.assertThat;
 import static org.hamcrest.Matchers.is;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.mockConstruction;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
+@ExtendWith(MockitoExtension.class)
 class RuntimeDatabaseValidationServiceTest {
     
+    @Mock
     private MockedConstruction<MCPJdbcDatabaseProfileLoader> mockedProfileLoaders;
     
+    @Mock
     private MockedConstruction<MCPJdbcMetadataLoader> mockedMetadataLoaders;
-    
-    @BeforeEach
-    void setUp() {
-        mockedProfileLoaders = mockConstruction(MCPJdbcDatabaseProfileLoader.class);
-        mockedMetadataLoaders = mockConstruction(MCPJdbcMetadataLoader.class);
-    }
-    
-    @AfterEach
-    void tearDown() {
-        mockedMetadataLoaders.close();
-        mockedProfileLoaders.close();
-    }
     
     @Test
     void assertValidateWithVisibleMetadataCatalog() throws SQLException {
@@ -158,9 +149,9 @@ class RuntimeDatabaseValidationServiceTest {
         when(getMetadataLoader().load(any(), any(RuntimeDatabaseConfiguration.class), any(RuntimeDatabaseProfile.class))).thenReturn(createMetadata("logic_db"));
         RuntimeDatabaseValidationResult actual = service.validate(new RuntimeDatabaseValidationRequest("logic_db"), ignored -> Optional.of(runtimeDatabaseConfig));
         assertThat(actual.getStatus(), is("ready"));
-        ArgumentCaptor<RuntimeDatabaseConfiguration> configurationCaptor = ArgumentCaptor.forClass(RuntimeDatabaseConfiguration.class);
-        verify(profileLoader).load(any(), configurationCaptor.capture());
-        assertThat(configurationCaptor.getValue(), is(runtimeDatabaseConfig));
+        ArgumentCaptor<RuntimeDatabaseConfiguration> configCaptor = ArgumentCaptor.forClass(RuntimeDatabaseConfiguration.class);
+        verify(profileLoader).load(any(), configCaptor.capture());
+        assertThat(configCaptor.getValue(), is(runtimeDatabaseConfig));
     }
     
     @Test
@@ -169,12 +160,10 @@ class RuntimeDatabaseValidationServiceTest {
         MCPJdbcDatabaseProfileLoader profileLoader = getProfileLoader();
         MCPJdbcMetadataLoader metadataLoader = getMetadataLoader();
         RuntimeDatabaseConfiguration runtimeDatabaseConfig = createRuntimeDatabaseConfiguration();
-        IdentifierCasePolicySet identifierCasePolicySet = new IdentifierCasePolicySet(
-                IdentifierCasePolicyFactory.newSensitivePolicySet().getPolicy(IdentifierScope.TABLE),
+        IdentifierCasePolicySet identifierCasePolicySet = new IdentifierCasePolicySet(IdentifierCasePolicyFactory.newSensitivePolicySet().getPolicy(IdentifierScope.TABLE),
                 Map.of(IdentifierScope.SCHEMA, IdentifierCasePolicyFactory.newInsensitivePolicySet().getPolicy(IdentifierScope.SCHEMA)));
         when(profileLoader.load(any(), any(RuntimeDatabaseConfiguration.class)))
-                .thenReturn(new RuntimeDatabaseProfile("logic_db", "FixtureDB", "1.0", TransactionCapability.LOCAL_WITH_SAVEPOINT,
-                        new DatabaseIdentifierContext(identifierCasePolicySet)));
+                .thenReturn(new RuntimeDatabaseProfile("logic_db", "FixtureDB", "1.0", TransactionCapability.LOCAL_WITH_SAVEPOINT, new DatabaseIdentifierContext(identifierCasePolicySet)));
         when(metadataLoader.load(any(), any(RuntimeDatabaseConfiguration.class), any(RuntimeDatabaseProfile.class))).thenReturn(createMetadata("Logic_DB"));
         RuntimeDatabaseValidationResult actual = service.validate(new RuntimeDatabaseValidationRequest("logic_db"), ignored -> Optional.of(runtimeDatabaseConfig));
         assertThat(actual.getStatus(), is("ready"));
@@ -204,12 +193,10 @@ class RuntimeDatabaseValidationServiceTest {
         Connection connection = mock(Connection.class);
         when(runtimeDatabaseConfig.openConnection("logic_db")).thenReturn(connection);
         when(connection.getCatalog()).thenReturn("Logic_DB");
-        IdentifierCasePolicySet identifierCasePolicySet = new IdentifierCasePolicySet(
-                IdentifierCasePolicyFactory.newInsensitivePolicySet().getPolicy(IdentifierScope.TABLE),
+        IdentifierCasePolicySet identifierCasePolicySet = new IdentifierCasePolicySet(IdentifierCasePolicyFactory.newInsensitivePolicySet().getPolicy(IdentifierScope.TABLE),
                 Map.of(IdentifierScope.SCHEMA, IdentifierCasePolicyFactory.newSensitivePolicySet().getPolicy(IdentifierScope.SCHEMA)));
         when(getProfileLoader().load(any(), any(RuntimeDatabaseConfiguration.class)))
-                .thenReturn(new RuntimeDatabaseProfile("logic_db", "FixtureDB", "1.0", TransactionCapability.LOCAL_WITH_SAVEPOINT,
-                        new DatabaseIdentifierContext(identifierCasePolicySet)));
+                .thenReturn(new RuntimeDatabaseProfile("logic_db", "FixtureDB", "1.0", TransactionCapability.LOCAL_WITH_SAVEPOINT, new DatabaseIdentifierContext(identifierCasePolicySet)));
         when(getMetadataLoader().load(any(), any(RuntimeDatabaseConfiguration.class), any(RuntimeDatabaseProfile.class))).thenReturn(createMetadata("public"));
         RuntimeDatabaseValidationResult actual = service.validate(new RuntimeDatabaseValidationRequest("logic_db"), ignored -> Optional.of(runtimeDatabaseConfig));
         assertThat(actual.getStatus(), is("ready"));
@@ -249,8 +236,8 @@ class RuntimeDatabaseValidationServiceTest {
     
     @ParameterizedTest(name = "{0}")
     @MethodSource("assertValidateFailsDuringProfileLoadCases")
-    void assertValidateFailsDuringProfileLoad(final String name, final RuntimeDatabaseConnectionException cause, final String expectedDriverStatus,
-                                              final String expectedConnectivityStatus, final String expectedCategory) {
+    void assertValidateFailsDuringProfileLoad(final String name, final RuntimeDatabaseConnectionException cause, final String expectedDriverStatus, final String expectedConnectivityStatus,
+                                              final String expectedCategory) {
         RuntimeDatabaseValidationService service = new RuntimeDatabaseValidationService();
         MCPJdbcDatabaseProfileLoader profileLoader = getProfileLoader();
         RuntimeDatabaseConfiguration runtimeDatabaseConfig = createRuntimeDatabaseConfiguration();
@@ -328,8 +315,6 @@ class RuntimeDatabaseValidationServiceTest {
             when(result.getMetaData()).thenReturn(databaseMetaData);
             when(databaseMetaData.getCatalogs()).thenReturn(catalogs);
             when(databaseMetaData.getSchemas()).thenReturn(schemas);
-            when(catalogs.next()).thenReturn(false);
-            when(schemas.next()).thenReturn(false);
             return result;
         }
         

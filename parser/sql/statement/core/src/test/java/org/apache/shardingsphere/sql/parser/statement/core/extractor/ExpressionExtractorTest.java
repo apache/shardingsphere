@@ -167,8 +167,8 @@ class ExpressionExtractorTest {
         return new BinaryOperationExpression(0, 0, leftExpression, rightExpression, "OR", "status=? OR status=? AND count=?");
     }
     
-    private BinaryOperationExpression createBinaryOperationExpression(final ColumnSegment statusColumn,
-                                                                      final ParameterMarkerExpressionSegment statusParameterExpression, final ColumnSegment countColumn) {
+    private BinaryOperationExpression createBinaryOperationExpression(final ColumnSegment statusColumn, final ParameterMarkerExpressionSegment statusParameterExpression,
+                                                                      final ColumnSegment countColumn) {
         ParameterMarkerExpressionSegment countParameterExpression = new ParameterMarkerExpressionSegment(0, 0, 1);
         ExpressionSegment subLeftExpression = new BinaryOperationExpression(0, 0, statusColumn, statusParameterExpression, "=", "status=?");
         ExpressionSegment subRightExpression = new BinaryOperationExpression(0, 0, countColumn, countParameterExpression, "=", "count=?");
@@ -190,10 +190,8 @@ class ExpressionExtractorTest {
     
     @Test
     void assertExtractAllExpressionsWithOrOperation() {
-        BinaryOperationExpression expression1 = new BinaryOperationExpression(0, 0, new ColumnSegment(0, 0, new IdentifierValue("age")),
-                new LiteralExpressionSegment(8, 9, "5"), ">", "age>5");
-        BinaryOperationExpression expression2 = new BinaryOperationExpression(0, 0, new ColumnSegment(0, 0, new IdentifierValue("score")),
-                new LiteralExpressionSegment(19, 21, "10"), "<", "score<10");
+        BinaryOperationExpression expression1 = new BinaryOperationExpression(0, 0, new ColumnSegment(0, 0, new IdentifierValue("age")), new LiteralExpressionSegment(8, 9, "5"), ">", "age>5");
+        BinaryOperationExpression expression2 = new BinaryOperationExpression(0, 0, new ColumnSegment(0, 0, new IdentifierValue("score")), new LiteralExpressionSegment(19, 21, "10"), "<", "score<10");
         BinaryOperationExpression orExpression = new BinaryOperationExpression(0, 0, expression1, expression2, "OR", "age>5 OR score<10");
         Collection<ExpressionSegment> actual = ExpressionExtractor.extractAllExpressions(orExpression);
         assertThat(actual.size(), is(2));
@@ -204,13 +202,10 @@ class ExpressionExtractorTest {
     
     @Test
     void assertExtractAllExpressionsWithNestedOperations() {
-        BinaryOperationExpression expression1 = new BinaryOperationExpression(0, 0, new ColumnSegment(0, 0, new IdentifierValue("A")),
-                new LiteralExpressionSegment(0, 0, "1"), "=", "A=1");
-        BinaryOperationExpression expression2 = new BinaryOperationExpression(0, 0, new ColumnSegment(0, 0, new IdentifierValue("B")),
-                new LiteralExpressionSegment(0, 0, "2"), "=", "B=2");
+        BinaryOperationExpression expression1 = new BinaryOperationExpression(0, 0, new ColumnSegment(0, 0, new IdentifierValue("A")), new LiteralExpressionSegment(0, 0, "1"), "=", "A=1");
+        BinaryOperationExpression expression2 = new BinaryOperationExpression(0, 0, new ColumnSegment(0, 0, new IdentifierValue("B")), new LiteralExpressionSegment(0, 0, "2"), "=", "B=2");
         BinaryOperationExpression andExpression = new BinaryOperationExpression(0, 0, expression1, expression2, "AND", "A=1 AND B=2");
-        BinaryOperationExpression expression3 = new BinaryOperationExpression(0, 0, new ColumnSegment(0, 0, new IdentifierValue("C")),
-                new LiteralExpressionSegment(0, 0, "3"), "=", "C=3");
+        BinaryOperationExpression expression3 = new BinaryOperationExpression(0, 0, new ColumnSegment(0, 0, new IdentifierValue("C")), new LiteralExpressionSegment(0, 0, "3"), "=", "C=3");
         BinaryOperationExpression fullExpression = new BinaryOperationExpression(0, 0, andExpression, expression3, "OR", "A=1 AND B=2 OR C=3");
         Collection<ExpressionSegment> actual = ExpressionExtractor.extractAllExpressions(fullExpression);
         assertThat(actual.size(), is(3));
@@ -222,15 +217,10 @@ class ExpressionExtractorTest {
     
     @Test
     void assertExtractAllExpressionsWithComplexNestedExpressions() {
-        BinaryOperationExpression expression1 = new BinaryOperationExpression(0, 0, new ColumnSegment(21, 22, new IdentifierValue("A")),
-                new LiteralExpressionSegment(0, 0, "1"), "=", "A=1");
-        BinaryOperationExpression expression2 = new BinaryOperationExpression(0, 0, new ColumnSegment(14, 15, new IdentifierValue("B")),
-                new LiteralExpressionSegment(0, 0, "2"), "=", "B=2");
-        BinaryOperationExpression expression3 = new BinaryOperationExpression(0, 0, new ColumnSegment(7, 8, new IdentifierValue("C")),
-                new LiteralExpressionSegment(0, 0, "3"), "=", "C=3");
-        BinaryOperationExpression expression4 = new BinaryOperationExpression(0, 0,
-                new ColumnSegment(0, 0, new IdentifierValue("D")),
-                new LiteralExpressionSegment(0, 0, "4"), "=", "D=4");
+        BinaryOperationExpression expression1 = new BinaryOperationExpression(0, 0, new ColumnSegment(21, 22, new IdentifierValue("A")), new LiteralExpressionSegment(0, 0, "1"), "=", "A=1");
+        BinaryOperationExpression expression2 = new BinaryOperationExpression(0, 0, new ColumnSegment(14, 15, new IdentifierValue("B")), new LiteralExpressionSegment(0, 0, "2"), "=", "B=2");
+        BinaryOperationExpression expression3 = new BinaryOperationExpression(0, 0, new ColumnSegment(7, 8, new IdentifierValue("C")), new LiteralExpressionSegment(0, 0, "3"), "=", "C=3");
+        BinaryOperationExpression expression4 = new BinaryOperationExpression(0, 0, new ColumnSegment(0, 0, new IdentifierValue("D")), new LiteralExpressionSegment(0, 0, "4"), "=", "D=4");
         BinaryOperationExpression orExpression = new BinaryOperationExpression(0, 0, expression2, expression3, "OR", "B=2 OR C=3");
         BinaryOperationExpression innerAndExpression = new BinaryOperationExpression(0, 0, expression1, orExpression, "AND", "A=1 AND (B=2 OR C=3)");
         BinaryOperationExpression topLevelExpression = new BinaryOperationExpression(0, 0, innerAndExpression, expression4, "AND", "(A=1 AND (B=2 OR C=3)) AND D=4");
@@ -308,7 +298,7 @@ class ExpressionExtractorTest {
         listExpression.getItems().add(new ParameterMarkerExpressionSegment(0, 0, 1, ParameterMarkerType.QUESTION));
         listExpression.getItems().add(new ParameterMarkerExpressionSegment(0, 0, 2, ParameterMarkerType.QUESTION));
         Collection<ExpressionSegment> inExpressions = Collections.singleton(new InExpression(0, 0, new ColumnSegment(0, 0, new IdentifierValue("order_id")), listExpression, false));
-        List<ParameterMarkerExpressionSegment> actual = ExpressionExtractor.getParameterMarkerExpressions(inExpressions);
+        Collection<ParameterMarkerExpressionSegment> actual = ExpressionExtractor.getParameterMarkerExpressions(inExpressions);
         assertThat(actual.size(), is(2));
     }
     

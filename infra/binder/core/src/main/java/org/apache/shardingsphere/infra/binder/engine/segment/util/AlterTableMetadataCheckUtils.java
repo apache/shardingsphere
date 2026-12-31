@@ -65,10 +65,14 @@ public final class AlterTableMetadataCheckUtils {
     
     private static void validateAddColumns(final ShardingSphereTable table, final Collection<AddColumnDefinitionSegment> addColumns) {
         for (AddColumnDefinitionSegment each : addColumns) {
-            for (ColumnDefinitionSegment columnDefinition : each.getColumnDefinitions()) {
-                IdentifierValue addColumnName = columnDefinition.getColumnName().getIdentifier();
-                ShardingSpherePreconditions.checkState(each.isIfNotExists() || !containsColumn(table, addColumnName), () -> new DuplicateColumnException(addColumnName.getValue()));
-            }
+            validateAddColumnDefinition(table, each);
+        }
+    }
+    
+    private static void validateAddColumnDefinition(final ShardingSphereTable table, final AddColumnDefinitionSegment definition) {
+        for (ColumnDefinitionSegment each : definition.getColumnDefinitions()) {
+            IdentifierValue addColumnName = each.getColumnName().getIdentifier();
+            ShardingSpherePreconditions.checkState(definition.isIfNotExists() || !containsColumn(table, addColumnName), () -> new DuplicateColumnException(addColumnName.getValue()));
         }
     }
     
@@ -99,10 +103,14 @@ public final class AlterTableMetadataCheckUtils {
     
     private static void validateDropColumns(final ShardingSphereTable table, final Collection<DropColumnDefinitionSegment> dropColumns) {
         for (DropColumnDefinitionSegment each : dropColumns) {
-            for (ColumnSegment column : each.getColumns()) {
-                IdentifierValue columnName = column.getIdentifier();
-                ShardingSpherePreconditions.checkState(each.isIfExists() || containsColumn(table, columnName), () -> new ColumnNotFoundException(columnName.getValue(), table.getName()));
-            }
+            validateDropColumnDefinition(table, each);
+        }
+    }
+    
+    private static void validateDropColumnDefinition(final ShardingSphereTable table, final DropColumnDefinitionSegment definition) {
+        for (ColumnSegment each : definition.getColumns()) {
+            IdentifierValue columnName = each.getIdentifier();
+            ShardingSpherePreconditions.checkState(definition.isIfExists() || containsColumn(table, columnName), () -> new ColumnNotFoundException(columnName.getValue(), table.getName()));
         }
     }
     

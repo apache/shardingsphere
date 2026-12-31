@@ -62,6 +62,12 @@ class GenericSQLRewriteEngineTest {
         assertThat(actual.getSqlRewriteUnit().getParameters(), is(Collections.emptyList()));
     }
     
+    private Map<String, StorageUnit> mockStorageUnits(final DatabaseType databaseType) {
+        StorageUnit result = mock(StorageUnit.class, RETURNS_DEEP_STUBS);
+        when(result.getStorageType()).thenReturn(databaseType);
+        return Collections.singletonMap("ds_0", result);
+    }
+    
     private QueryContext mockQueryContext(final SQLStatementContext sqlStatementContext) {
         QueryContext result = mock(QueryContext.class, RETURNS_DEEP_STUBS);
         when(result.getSqlStatementContext()).thenReturn(sqlStatementContext);
@@ -84,11 +90,5 @@ class GenericSQLRewriteEngineTest {
         GenericSQLRewriteResult actual = new GenericSQLRewriteEngine(rule, database, mock(RuleMetaData.class)).rewrite(new SQLRewriteContext(database, queryContext), queryContext);
         assertThat(actual.getSqlRewriteUnit().getSql(), is("SELECT 1"));
         assertThat(actual.getSqlRewriteUnit().getParameters(), is(Collections.emptyList()));
-    }
-    
-    private Map<String, StorageUnit> mockStorageUnits(final DatabaseType databaseType) {
-        StorageUnit result = mock(StorageUnit.class, RETURNS_DEEP_STUBS);
-        when(result.getStorageType()).thenReturn(databaseType);
-        return Collections.singletonMap("ds_0", result);
     }
 }

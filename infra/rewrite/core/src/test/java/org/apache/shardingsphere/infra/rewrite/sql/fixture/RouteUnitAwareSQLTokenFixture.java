@@ -23,6 +23,9 @@ import org.apache.shardingsphere.infra.rewrite.sql.token.common.pojo.SQLToken;
 import org.apache.shardingsphere.infra.rewrite.sql.token.common.pojo.Substitutable;
 import org.apache.shardingsphere.infra.route.context.RouteUnit;
 
+/**
+ * Route unit aware SQL token fixture.
+ */
 @Getter
 public final class RouteUnitAwareSQLTokenFixture extends SQLToken implements Substitutable, RouteUnitAware {
     

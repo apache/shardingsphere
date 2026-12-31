@@ -148,8 +148,8 @@ public final class ProxyBackendHandlerFactory {
     private static boolean isSupportedSQLStatement(final DatabaseType databaseType, final SQLStatement sqlStatement) {
         Collection<Class<? extends SQLStatement>> unsupportedDialectSQLStatementTypes = DatabaseTypedSPILoader.findService(DialectProxyStateSupportedSQLProvider.class, databaseType)
                 .map(DialectProxyStateSupportedSQLProvider::getUnsupportedSQLStatementTypesOnReadyState).orElse(Collections.emptyList());
-        return new ProxySQLSupportedJudgeEngine(
-                Collections.emptyList(), Collections.emptyList(), UNSUPPORTED_STANDARD_SQL_STATEMENT_TYPES, unsupportedDialectSQLStatementTypes).isSupported(sqlStatement);
+        return new ProxySQLSupportedJudgeEngine(Collections.emptyList(), Collections.emptyList(), UNSUPPORTED_STANDARD_SQL_STATEMENT_TYPES,
+                unsupportedDialectSQLStatementTypes).isSupported(sqlStatement);
     }
     
     private void checkClusterState(final DatabaseType databaseType, final SQLStatement sqlStatement) {
@@ -167,8 +167,8 @@ public final class ProxyBackendHandlerFactory {
         if (sqlStatement instanceof TCLStatement) {
             return TCLProxyBackendHandlerFactory.newInstance(queryContext, connectionSession);
         }
-        Optional<ProxyBackendHandler> databaseAdminHandler = DatabaseAdminProxyBackendHandlerFactory.newInstance(databaseType, sqlStatementContext, connectionSession,
-                queryContext.getSql(), queryContext.getParameters());
+        Optional<ProxyBackendHandler> databaseAdminHandler = DatabaseAdminProxyBackendHandlerFactory.newInstance(databaseType, sqlStatementContext, connectionSession, queryContext.getSql(),
+                queryContext.getParameters());
         if (databaseAdminHandler.isPresent()) {
             return databaseAdminHandler.get();
         }

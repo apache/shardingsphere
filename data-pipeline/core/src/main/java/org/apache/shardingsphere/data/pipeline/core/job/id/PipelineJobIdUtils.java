@@ -54,7 +54,7 @@ public final class PipelineJobIdUtils {
     
     private static String marshalPrefix(final PipelineJobType jobType, final PipelineContextKey contextKey) {
         InstanceType instanceType = contextKey.getInstanceType();
-        String databaseName = instanceType == InstanceType.PROXY ? "" : contextKey.getDatabaseName();
+        String databaseName = InstanceType.PROXY == instanceType ? "" : contextKey.getDatabaseName();
         String databaseNameHex = Hex.encodeHexString(databaseName.getBytes(StandardCharsets.UTF_8), true);
         String databaseNameLengthHex = Hex.encodeHexString(Shorts.toByteArray((short) databaseNameHex.length()), true);
         return 'j' + jobType.getOption().getCode() + PipelineJobId.CURRENT_VERSION + instanceType.getCode() + databaseNameLengthHex + databaseNameHex;

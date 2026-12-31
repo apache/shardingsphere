@@ -52,14 +52,14 @@ public final class BroadcastWorkflowValidationService implements MCPWorkflowRunt
         return result;
     }
     
-    private ValidationSection validateRules(final WorkflowContextSnapshot snapshot, final List<Map<String, Object>> broadcastRules,
-                                            final ValidationReport validationReport, final MCPFeatureQueryFacade queryFacade) {
+    private ValidationSection validateRules(final WorkflowContextSnapshot snapshot, final List<Map<String, Object>> broadcastRules, final ValidationReport validationReport,
+                                            final MCPFeatureQueryFacade queryFacade) {
         BroadcastWorkflowRequest request = (BroadcastWorkflowRequest) snapshot.getRequest();
         boolean dropWorkflow = WorkflowLifecycleUtils.isDropWorkflow(snapshot);
         boolean expectedRuleExists = !dropWorkflow;
         for (String each : request.getTargetTables()) {
-            boolean ruleExists = broadcastRules.stream().anyMatch(rule -> queryFacade.isSameIdentifier(
-                    request.getDatabase(), IdentifierScope.TABLE, each, WorkflowRuleValueUtils.getRuleValue(rule, "broadcast_table")));
+            boolean ruleExists = broadcastRules.stream().anyMatch(rule -> queryFacade.isSameIdentifier(request.getDatabase(), IdentifierScope.TABLE, each,
+                    WorkflowRuleValueUtils.getRuleValue(rule, "broadcast_table")));
             if (expectedRuleExists != ruleExists) {
                 addRuleMismatch(validationReport, dropWorkflow, each);
                 return new ValidationSection(WorkflowLifecycle.STATUS_FAILED, broadcastRules, "Broadcast rule state does not match the planned DistSQL artifact.");
@@ -69,8 +69,7 @@ public final class BroadcastWorkflowValidationService implements MCPWorkflowRunt
     }
     
     private void addRuleMismatch(final ValidationReport validationReport, final boolean dropWorkflow, final String tableName) {
-        validationReport.getMismatches().add(validationSupport.createMismatch(WorkflowIssueCode.RULE_STATE_MISMATCH, "rule",
-                dropWorkflow ? "table absent" : "table present", tableName,
+        validationReport.getMismatches().add(validationSupport.createMismatch(WorkflowIssueCode.RULE_STATE_MISMATCH, "rule", dropWorkflow ? "table absent" : "table present", tableName,
                 dropWorkflow ? "Broadcast table still exists after drop." : "Broadcast table is missing after create.",
                 dropWorkflow ? "Drop the broadcast table rule again or investigate the failure." : "Create the broadcast table rule again."));
     }

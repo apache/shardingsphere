@@ -101,15 +101,15 @@ public final class ReadwriteSplittingRule implements DatabaseRule {
         List<List<String>> inlineReadDataSourceNames = config.getReadDataSourceNames().stream()
                 .map(each -> InlineExpressionParserFactory.newInstance(each).splitAndEvaluate()).collect(Collectors.toList());
         ShardingSpherePreconditions.checkState(inlineWriteDataSourceNames.size() == inlineLogicDataSourceNames.size(),
-                () -> new InvalidReadwriteSplittingActualDataSourceInlineExpressionException(
-                        ReadwriteSplittingDataSourceType.WRITE, new ReadwriteSplittingRuleExceptionIdentifier(databaseName, config.getName())));
+                () -> new InvalidReadwriteSplittingActualDataSourceInlineExpressionException(ReadwriteSplittingDataSourceType.WRITE,
+                        new ReadwriteSplittingRuleExceptionIdentifier(databaseName, config.getName())));
         inlineReadDataSourceNames.forEach(each -> ShardingSpherePreconditions.checkState(each.size() == inlineLogicDataSourceNames.size(),
-                () -> new InvalidReadwriteSplittingActualDataSourceInlineExpressionException(
-                        ReadwriteSplittingDataSourceType.READ, new ReadwriteSplittingRuleExceptionIdentifier(databaseName, config.getName()))));
+                () -> new InvalidReadwriteSplittingActualDataSourceInlineExpressionException(ReadwriteSplittingDataSourceType.READ,
+                        new ReadwriteSplittingRuleExceptionIdentifier(databaseName, config.getName()))));
         Map<String, ReadwriteSplittingDataSourceGroupRule> result = new HashMap<>(inlineLogicDataSourceNames.size(), 1F);
         for (int i = 0; i < inlineLogicDataSourceNames.size(); i++) {
-            ReadwriteSplittingDataSourceGroupRuleConfiguration staticConfig = createStaticDataSourceGroupRuleConfiguration(
-                    config, i, inlineLogicDataSourceNames, inlineWriteDataSourceNames, inlineReadDataSourceNames);
+            ReadwriteSplittingDataSourceGroupRuleConfiguration staticConfig = createStaticDataSourceGroupRuleConfiguration(config, i, inlineLogicDataSourceNames, inlineWriteDataSourceNames,
+                    inlineReadDataSourceNames);
             result.put(inlineLogicDataSourceNames.get(i), new ReadwriteSplittingDataSourceGroupRule(staticConfig, config.getTransactionalReadQueryStrategy(), loadBalanceAlgorithm));
         }
         return result;

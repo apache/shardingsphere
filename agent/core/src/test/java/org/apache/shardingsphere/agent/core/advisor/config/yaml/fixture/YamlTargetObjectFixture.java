@@ -19,6 +19,9 @@ package org.apache.shardingsphere.agent.core.advisor.config.yaml.fixture;
 
 import lombok.NoArgsConstructor;
 
+/**
+ * YAML target object fixture.
+ */
 @SuppressWarnings("unused")
 @NoArgsConstructor
 public final class YamlTargetObjectFixture {

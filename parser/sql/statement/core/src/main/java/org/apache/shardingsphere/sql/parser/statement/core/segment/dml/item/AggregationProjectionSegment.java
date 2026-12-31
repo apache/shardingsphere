@@ -92,6 +92,11 @@ public class AggregationProjectionSegment implements ProjectionSegment, AliasAva
         return expression;
     }
     
+    /**
+     * Get the aggregation separator.
+     *
+     * @return aggregation separator
+     */
     public Optional<String> getSeparator() {
         return Optional.ofNullable(separator);
     }

@@ -49,8 +49,8 @@ class SearchMetadataPayloadBuilderTest {
     
     @Test
     void assertBuildsLargeResultGuidance() {
-        MetadataSearchResult searchResult = new MetadataSearchResult(List.of(createHit("logic_db", "public", "orders", List.of("name"))),
-                Map.of("object_types", List.of("table")), 101, 100, true, 100);
+        MetadataSearchResult searchResult = new MetadataSearchResult(List.of(createHit("logic_db", "public", "orders", List.of("name"))), Map.of("object_types", List.of("table")), 101, 100, true,
+                100);
         Map<String, Object> actual = SearchMetadataPayloadBuilder.build(mock(MCPFeatureRequestContext.class), createRequest("", "", ""), searchResult, TOOL_NAME);
         assertThat(actual.get("summary"), is("Metadata search returned 100 of 101 matches."));
         assertTrue((Boolean) actual.get("truncated"));
@@ -61,8 +61,7 @@ class SearchMetadataPayloadBuilderTest {
     
     @Test
     void assertBuildsPaginationNavigation() {
-        MetadataSearchResult searchResult = new MetadataSearchResult(List.of(createHit("logic_db", "public", "orders", List.of("name"))),
-                Map.of("object_types", List.of("table")), 3, 1, true, 100);
+        MetadataSearchResult searchResult = new MetadataSearchResult(List.of(createHit("logic_db", "public", "orders", List.of("name"))), Map.of("object_types", List.of("table")), 3, 1, true, 100);
         MetadataSearchRequest request = new MetadataSearchRequest("logic_db", "public", "order", Set.of(SupportedMCPMetadataObjectType.TABLE), 1, 1);
         Map<String, Object> actual = SearchMetadataPayloadBuilder.build(mock(MCPFeatureRequestContext.class), request, searchResult, TOOL_NAME);
         assertTrue((Boolean) actual.get("has_more"));
@@ -72,14 +71,12 @@ class SearchMetadataPayloadBuilderTest {
         Map<?, ?> actualNextAction = (Map<?, ?>) ((List<?>) actual.get("next_actions")).getFirst();
         assertThat(actualNextAction.get("type"), is("tool_call"));
         assertThat(actualNextAction.get("tool_name"), is(TOOL_NAME));
-        assertThat(actualNextAction.get("arguments"), is(Map.of(
-                "database", "logic_db", "schema", "public", "query", "order", "object_types", List.of("table"), "limit", 1, "offset", 2)));
+        assertThat(actualNextAction.get("arguments"), is(Map.of("database", "logic_db", "schema", "public", "query", "order", "object_types", List.of("table"), "limit", 1, "offset", 2)));
     }
     
     @Test
     void assertBuildsLastPage() {
-        MetadataSearchResult searchResult = new MetadataSearchResult(List.of(createHit("logic_db", "public", "orders", List.of("name"))),
-                Map.of("object_types", List.of("table")), 101, 1, false, 100);
+        MetadataSearchResult searchResult = new MetadataSearchResult(List.of(createHit("logic_db", "public", "orders", List.of("name"))), Map.of("object_types", List.of("table")), 101, 1, false, 100);
         MetadataSearchRequest request = new MetadataSearchRequest("logic_db", "", "", Set.of(SupportedMCPMetadataObjectType.TABLE), 2, 100);
         Map<String, Object> actual = SearchMetadataPayloadBuilder.build(mock(MCPFeatureRequestContext.class), request, searchResult, TOOL_NAME);
         assertFalse((Boolean) actual.get("has_more"));
@@ -101,6 +98,20 @@ class SearchMetadataPayloadBuilderTest {
         assertThat(actualNextAction.get("tool_name"), is(TOOL_NAME));
         assertThat(((Map<?, ?>) actualNextAction.get("arguments")).get("query"), is("missing"));
         assertFalse(((Map<?, ?>) actualNextAction.get("arguments")).containsKey("database"));
+    }
+    
+    private MCPFeatureRequestContext createDatabaseContext() {
+        MCPFeatureRequestContext result = mock(MCPFeatureRequestContext.class);
+        MCPMetadataQueryFacade metadataQueryFacade = mock(MCPMetadataQueryFacade.class);
+        MCPFeatureCapabilityFacade capabilityFacade = mock(MCPFeatureCapabilityFacade.class);
+        when(result.getMetadataQueryFacade()).thenReturn(metadataQueryFacade);
+        when(result.getCapabilityFacade()).thenReturn(capabilityFacade);
+        when(metadataQueryFacade.queryDatabases()).thenReturn(
+                List.of(new RuntimeDatabaseProfile("logic_db", "FixtureDB", "1.0", TransactionCapability.LOCAL_WITH_SAVEPOINT,
+                        new DatabaseIdentifierContext(IdentifierCasePolicyFactory.newInsensitivePolicySet()))));
+        when(metadataQueryFacade.querySchema("logic_db", "public")).thenReturn(Optional.of(mock(ShardingSphereSchema.class)));
+        when(capabilityFacade.findDatabaseProfile("logic_db")).thenReturn(Optional.of(mock(RuntimeDatabaseProfile.class)));
+        return result;
     }
     
     @Test
@@ -129,19 +140,5 @@ class SearchMetadataPayloadBuilderTest {
                 .database(database).schema(schema).objectType("table").table(name).view("").name(name)
                 .resource(Map.of()).parentResource(Map.of()).nextResources(List.of()).derivationStatus("complete").derivationReason("")
                 .matchKind("exact").matchedFields(matchedFields).matchedValue(name).build();
-    }
-    
-    private MCPFeatureRequestContext createDatabaseContext() {
-        MCPFeatureRequestContext result = mock(MCPFeatureRequestContext.class);
-        MCPMetadataQueryFacade metadataQueryFacade = mock(MCPMetadataQueryFacade.class);
-        MCPFeatureCapabilityFacade capabilityFacade = mock(MCPFeatureCapabilityFacade.class);
-        when(result.getMetadataQueryFacade()).thenReturn(metadataQueryFacade);
-        when(result.getCapabilityFacade()).thenReturn(capabilityFacade);
-        when(metadataQueryFacade.queryDatabases()).thenReturn(
-                List.of(new RuntimeDatabaseProfile("logic_db", "FixtureDB", "1.0", TransactionCapability.LOCAL_WITH_SAVEPOINT,
-                        new DatabaseIdentifierContext(IdentifierCasePolicyFactory.newInsensitivePolicySet()))));
-        when(metadataQueryFacade.querySchema("logic_db", "public")).thenReturn(Optional.of(mock(ShardingSphereSchema.class)));
-        when(capabilityFacade.findDatabaseProfile("logic_db")).thenReturn(Optional.of(mock(RuntimeDatabaseProfile.class)));
-        return result;
     }
 }

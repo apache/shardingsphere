@@ -35,6 +35,9 @@ import java.sql.SQLException;
 import java.util.Collection;
 import java.util.Collections;
 
+/**
+ * Executor for Firebird batch execution commands.
+ */
 @RequiredArgsConstructor
 public final class FirebirdBatchExecuteCommandExecutor implements CommandExecutor {
     

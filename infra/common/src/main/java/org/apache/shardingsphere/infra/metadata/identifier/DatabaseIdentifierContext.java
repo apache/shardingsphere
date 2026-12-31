@@ -89,8 +89,8 @@ public final class DatabaseIdentifierContext {
      * @param metaDataPolicySet metadata identifier case policy set
      * @param heterogeneousTableLookupEnabled heterogeneous table lookup enabled or not
      */
-    public synchronized void refresh(final IdentifierCasePolicySet protocolPolicySet, final IdentifierCasePolicySet storagePolicySet,
-                                     final IdentifierCasePolicySet metaDataPolicySet, final boolean heterogeneousTableLookupEnabled) {
+    public synchronized void refresh(final IdentifierCasePolicySet protocolPolicySet, final IdentifierCasePolicySet storagePolicySet, final IdentifierCasePolicySet metaDataPolicySet,
+                                     final boolean heterogeneousTableLookupEnabled) {
         this.protocolPolicySet = protocolPolicySet;
         this.storagePolicySet = storagePolicySet;
         this.metaDataPolicySet = metaDataPolicySet;

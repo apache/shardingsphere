@@ -80,8 +80,8 @@ public final class PipelineJobDataSourcePreparer {
             if (null == targetSchemaName || targetSchemaName.equalsIgnoreCase(defaultSchema) || createdSchemaNames.contains(targetSchemaName)) {
                 continue;
             }
-            PipelinePrepareSQLBuilder pipelineSQLBuilder = new PipelinePrepareSQLBuilder(
-                    targetDatabaseType, param.getDataSourceManager().getDataSource(each.getTargetDataSourceConfig()).getIdentifierContext());
+            PipelinePrepareSQLBuilder pipelineSQLBuilder = new PipelinePrepareSQLBuilder(targetDatabaseType,
+                    param.getDataSourceManager().getDataSource(each.getTargetDataSourceConfig()).getIdentifierContext());
             Optional<String> sql = pipelineSQLBuilder.buildCreateSchemaSQL(targetSchemaName);
             if (sql.isPresent()) {
                 executeCreateSchema(param.getDataSourceManager(), each.getTargetDataSourceConfig(), sql.get());
@@ -90,12 +90,9 @@ public final class PipelineJobDataSourcePreparer {
         }
     }
     
-    private void executeCreateSchema(final PipelineDataSourceManager dataSourceManager,
-                                     final PipelineDataSourceConfiguration targetDataSourceConfig, final String sql) throws SQLException {
+    private void executeCreateSchema(final PipelineDataSourceManager dataSourceManager, final PipelineDataSourceConfiguration targetDataSourceConfig, final String sql) throws SQLException {
         log.info("Prepare target schemas SQL: {}", sql);
-        try (
-                Connection connection = dataSourceManager.getDataSource(targetDataSourceConfig).getConnection();
-                Statement statement = connection.createStatement()) {
+        try (Connection connection = dataSourceManager.getDataSource(targetDataSourceConfig).getConnection(); Statement statement = connection.createStatement()) {
             statement.execute(sql);
         } catch (final SQLException ex) {
             if (DatabaseTypedSPILoader.findService(DialectPipelineJobDataSourcePrepareOption.class, databaseType)
@@ -116,20 +113,21 @@ public final class PipelineJobDataSourcePreparer {
         long startTimeMillis = System.currentTimeMillis();
         PipelineDataSourceManager dataSourceManager = param.getDataSourceManager();
         for (CreateTableConfiguration each : param.getCreateTableConfigurations()) {
-            try (
-                    Connection targetConnection = dataSourceManager.getDataSource(each.getTargetDataSourceConfig()).getConnection();
-                    Statement statement = targetConnection.createStatement()) {
-                List<String> createTargetTableSQL = getCreateTargetTableSQL(each, dataSourceManager);
-                for (String sql : createTargetTableSQL) {
-                    ShardingSphereMetaData metaData = ((ShardingSphereConnection) targetConnection).getContextManager().getMetaDataContexts().getMetaData();
-                    Optional<String> decoratedSQL = decorateTargetTableSQL(each, param.getSqlParserEngine(), metaData, param.getTargetDatabaseName(), sql);
-                    if (decoratedSQL.isPresent()) {
-                        executeTargetTableSQL(statement, addIfNotExistsForCreateTableSQL(decoratedSQL.get()));
-                    }
+            prepareTargetTable(param, dataSourceManager, each);
+        }
+        log.info("prepareTargetTables cost {} ms", System.currentTimeMillis() - startTimeMillis);
+    }
+    
+    private void prepareTargetTable(final PrepareTargetTablesParameter param, final PipelineDataSourceManager dataSourceManager, final CreateTableConfiguration createTableConfig) throws SQLException {
+        try (Connection targetConnection = dataSourceManager.getDataSource(createTableConfig.getTargetDataSourceConfig()).getConnection(); Statement statement = targetConnection.createStatement()) {
+            for (String each : getCreateTargetTableSQL(createTableConfig, dataSourceManager)) {
+                ShardingSphereMetaData metaData = ((ShardingSphereConnection) targetConnection).getContextManager().getMetaDataContexts().getMetaData();
+                Optional<String> decoratedSQL = decorateTargetTableSQL(createTableConfig, param.getSqlParserEngine(), metaData, param.getTargetDatabaseName(), each);
+                if (decoratedSQL.isPresent()) {
+                    executeTargetTableSQL(statement, addIfNotExistsForCreateTableSQL(decoratedSQL.get()));
                 }
             }
         }
-        log.info("prepareTargetTables cost {} ms", System.currentTimeMillis() - startTimeMillis);
     }
     
     private List<String> getCreateTargetTableSQL(final CreateTableConfiguration createTableConfig, final PipelineDataSourceManager dataSourceManager) throws SQLException {
@@ -141,8 +139,8 @@ public final class PipelineJobDataSourcePreparer {
         return PipelineDDLGenerator.generateLogicDDL(databaseType, sourceDataSource, schemaName, sourceTableName, targetTableName);
     }
     
-    private Optional<String> decorateTargetTableSQL(final CreateTableConfiguration createTableConfig, final SQLParserEngine sqlParserEngine,
-                                                    final ShardingSphereMetaData metaData, final String targetDatabaseName, final String sql) {
+    private Optional<String> decorateTargetTableSQL(final CreateTableConfiguration createTableConfig, final SQLParserEngine sqlParserEngine, final ShardingSphereMetaData metaData,
+                                                    final String targetDatabaseName, final String sql) {
         String schemaName = createTableConfig.getTargetName().getSchemaName();
         String targetTableName = createTableConfig.getTargetName().getTableName();
         Optional<String> decoratedSQL = new PipelineDDLDecorator(metaData).decorate(databaseType, targetDatabaseName, schemaName, targetTableName, sqlParserEngine, sql);

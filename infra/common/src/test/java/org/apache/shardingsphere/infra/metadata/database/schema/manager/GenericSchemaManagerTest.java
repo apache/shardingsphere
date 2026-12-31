@@ -68,7 +68,6 @@ class GenericSchemaManagerTest {
         when(reloadDatabase.getAllSchemas()).thenReturn(Collections.singleton(reloadSchema));
         ShardingSphereDatabase currentDatabase = mock(ShardingSphereDatabase.class);
         when(currentDatabase.getAllSchemas()).thenReturn(Collections.emptyList());
-        when(currentDatabase.containsSchema("foo_schema")).thenReturn(false);
         Collection<ShardingSphereSchema> actualSchemas = GenericSchemaManager.getToBeAlteredSchemasWithTablesAdded(reloadDatabase, currentDatabase);
         assertThat(actualSchemas.size(), is(1));
         ShardingSphereSchema actualSchema = actualSchemas.iterator().next();
@@ -108,14 +107,14 @@ class GenericSchemaManagerTest {
     
     @Test
     void assertGetToBeDroppedTablesWithExistingTable() {
-        assertTrue(GenericSchemaManager.getToBeDroppedTables(
-                createSchema("foo_schema", createTable("foo_tbl", TableType.TABLE)), createSchema("foo_schema", createTable("foo_tbl", TableType.TABLE))).isEmpty());
+        assertTrue(GenericSchemaManager.getToBeDroppedTables(createSchema("foo_schema", createTable("foo_tbl", TableType.TABLE)),
+                createSchema("foo_schema", createTable("foo_tbl", TableType.TABLE))).isEmpty());
     }
     
     @Test
     void assertGetToBeDroppedTablesWithActualName() {
-        assertTrue(GenericSchemaManager.getToBeDroppedTables(
-                createLowerCaseSchema("foo_schema", createTable("Foo_Tbl", TableType.TABLE)), createLowerCaseSchema("foo_schema", createTable("Foo_Tbl", TableType.TABLE))).isEmpty());
+        assertTrue(GenericSchemaManager.getToBeDroppedTables(createLowerCaseSchema("foo_schema", createTable("Foo_Tbl", TableType.TABLE)),
+                createLowerCaseSchema("foo_schema", createTable("Foo_Tbl", TableType.TABLE))).isEmpty());
     }
     
     @Test

@@ -41,8 +41,8 @@ public final class MySQLQueryBinlogEvent extends MySQLBaseBinlogEvent {
     
     private final String sql;
     
-    public MySQLQueryBinlogEvent(final String fileName, final long position, final long timestamp,
-                                 final long threadId, final long executionTime, final int errorCode, final String databaseName, final String sql) {
+    public MySQLQueryBinlogEvent(final String fileName, final long position, final long timestamp, final long threadId, final long executionTime, final int errorCode, final String databaseName,
+                                 final String sql) {
         super(fileName, position, timestamp);
         this.threadId = threadId;
         this.executionTime = executionTime;

@@ -24,6 +24,9 @@ import java.util.LinkedList;
 import java.util.List;
 import java.util.Map;
 
+/**
+ * Standalone persist repository fixture.
+ */
 public final class StandalonePersistRepositoryFixture implements StandalonePersistRepository {
     
     private final Map<String, String> persistMap = new HashMap<>();

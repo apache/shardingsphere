@@ -19,5 +19,8 @@ package org.apache.shardingsphere.fixture.agent.impl;
 
 import org.apache.shardingsphere.fixture.agent.AgentServiceSPIFixture;
 
+/**
+ * Agent service SPI fixture.
+ */
 public class AgentServiceSPIFixtureImpl implements AgentServiceSPIFixture {
 }

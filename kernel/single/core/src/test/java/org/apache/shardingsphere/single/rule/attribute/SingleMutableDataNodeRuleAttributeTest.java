@@ -103,14 +103,14 @@ class SingleMutableDataNodeRuleAttributeTest {
     
     @ParameterizedTest(name = "{0}")
     @MethodSource("removeWithSchemaNamesArguments")
-    void assertRemoveWithSchemaNames(final String name, final Collection<DataNode> initialDataNodes, final Collection<String> schemaNames,
-                                     final int expectedDataNodeCount, final Collection<String> expectedTables, final boolean expectedTableInMap, final boolean expectedLogicTableExists) {
-        SingleRuleConfiguration configuration = new SingleRuleConfiguration(new LinkedList<>(new LinkedHashSet<>(createDataNodeStrings(initialDataNodes))), null);
+    void assertRemoveWithSchemaNames(final String name, final Collection<DataNode> initialDataNodes, final Collection<String> schemaNames, final int expectedDataNodeCount,
+                                     final Collection<String> expectedTables, final boolean expectedTableInMap, final boolean expectedLogicTableExists) {
+        SingleRuleConfiguration config = new SingleRuleConfiguration(new LinkedList<>(new LinkedHashSet<>(createDataNodeStrings(initialDataNodes))), null);
         Map<String, Collection<DataNode>> singleTableDataNodes = createSingleTableDataNodes(initialDataNodes);
         SingleTableMapperRuleAttribute tableMapperRuleAttribute = new SingleTableMapperRuleAttribute(singleTableDataNodes.values());
-        SingleMutableDataNodeRuleAttribute ruleAttribute = createRuleAttribute(configuration, Collections.singleton("foo_ds"), singleTableDataNodes, tableMapperRuleAttribute);
+        SingleMutableDataNodeRuleAttribute ruleAttribute = createRuleAttribute(config, Collections.singleton("foo_ds"), singleTableDataNodes, tableMapperRuleAttribute);
         ruleAttribute.remove(schemaNames, "foo_tbl");
-        assertThat(new LinkedList<>(configuration.getTables()), is(new LinkedList<>(expectedTables)));
+        assertThat(new LinkedList<>(config.getTables()), is(new LinkedList<>(expectedTables)));
         if (expectedTableInMap) {
             assertTrue(singleTableDataNodes.containsKey("foo_tbl"));
             assertThat(singleTableDataNodes.get("foo_tbl").size(), is(expectedDataNodeCount));
@@ -150,8 +150,8 @@ class SingleMutableDataNodeRuleAttributeTest {
     
     @ParameterizedTest(name = "{0}")
     @MethodSource("findTableDataNodeArguments")
-    void assertFindTableDataNode(final String name, final Collection<DataNode> initialDataNodes, final String schemaName, final String tableName,
-                                 final boolean expectedPresent, final String expectedDataSourceName) {
+    void assertFindTableDataNode(final String name, final Collection<DataNode> initialDataNodes, final String schemaName, final String tableName, final boolean expectedPresent,
+                                 final String expectedDataSourceName) {
         SingleRuleConfiguration ruleConfig = new SingleRuleConfiguration(new LinkedList<>(createDataNodeStrings(initialDataNodes)), null);
         Map<String, Collection<DataNode>> singleTableDataNodes = createSingleTableDataNodes(initialDataNodes);
         SingleTableMapperRuleAttribute tableMapperRuleAttribute = new SingleTableMapperRuleAttribute(singleTableDataNodes.values());
@@ -240,10 +240,9 @@ class SingleMutableDataNodeRuleAttributeTest {
         return result;
     }
     
-    private static SingleMutableDataNodeRuleAttribute createRuleAttribute(final SingleRuleConfiguration configuration, final Collection<String> dataSourceNames,
-                                                                          final Map<String, Collection<DataNode>> singleTableDataNodes,
-                                                                          final SingleTableMapperRuleAttribute tableMapperRuleAttribute) {
-        return new SingleMutableDataNodeRuleAttribute(mock(SingleRule.class), configuration, new LinkedHashSet<>(dataSourceNames), singleTableDataNodes, DATABASE_TYPE, tableMapperRuleAttribute);
+    private static SingleMutableDataNodeRuleAttribute createRuleAttribute(final SingleRuleConfiguration config, final Collection<String> dataSourceNames,
+                                                                          final Map<String, Collection<DataNode>> singleTableDataNodes, final SingleTableMapperRuleAttribute tableMapperRuleAttribute) {
+        return new SingleMutableDataNodeRuleAttribute(mock(SingleRule.class), config, new LinkedHashSet<>(dataSourceNames), singleTableDataNodes, DATABASE_TYPE, tableMapperRuleAttribute);
     }
     
     private static Collection<String> createDataNodeStrings(final Collection<DataNode> dataNodes) {

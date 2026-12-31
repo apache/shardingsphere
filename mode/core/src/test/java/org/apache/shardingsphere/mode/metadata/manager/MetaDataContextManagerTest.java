@@ -125,12 +125,11 @@ class MetaDataContextManagerTest {
     
     private MetaDataContexts createMetaDataContexts() {
         Properties props = new Properties();
-        ConfigurationProperties configurationProps = new ConfigurationProperties(props);
-        ShardingSphereDatabase database = new ShardingSphereDatabase(
-                "test_db", databaseType, new ResourceMetaData(Collections.emptyMap()), new RuleMetaData(Collections.emptyList()), Collections.emptyList(),
-                new ConfigurationProperties(new Properties()));
-        ShardingSphereMetaData metaData = new ShardingSphereMetaData(
-                Collections.singleton(database), new ResourceMetaData(Collections.emptyMap()), new RuleMetaData(Collections.emptyList()), configurationProps);
+        ConfigurationProperties configProps = new ConfigurationProperties(props);
+        ShardingSphereDatabase database = new ShardingSphereDatabase("test_db", databaseType, new ResourceMetaData(Collections.emptyMap()), new RuleMetaData(Collections.emptyList()),
+                Collections.emptyList(), new ConfigurationProperties(new Properties()));
+        ShardingSphereMetaData metaData = new ShardingSphereMetaData(Collections.singleton(database), new ResourceMetaData(Collections.emptyMap()), new RuleMetaData(Collections.emptyList()),
+                configProps);
         return new MetaDataContexts(metaData, new ShardingSphereStatistics());
     }
 }

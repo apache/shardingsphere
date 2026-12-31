@@ -129,6 +129,22 @@ public abstract class AutoCommitTestCase extends BaseTransactionTestCase {
         }
     }
     
+    private void executePreparedStatement(final PreparedStatement prepareStatement, final int value) throws SQLException {
+        setPreparedStatementParameters(prepareStatement, value);
+        prepareStatement.execute();
+    }
+    
+    private void executeUpdatePreparedStatement(final PreparedStatement preparedStatement, final int value) throws SQLException {
+        setPreparedStatementParameters(preparedStatement, value);
+        preparedStatement.executeUpdate();
+    }
+    
+    private void setPreparedStatementParameters(final PreparedStatement prepareStatement, final int value) throws SQLException {
+        prepareStatement.setInt(1, value);
+        prepareStatement.setInt(2, value);
+        prepareStatement.setInt(3, value);
+    }
+    
     protected void assertAutoCommitWithoutCommit() throws SQLException {
         try (Connection connection = getDataSource().getConnection()) {
             executeWithLog(connection, "DELETE FROM account");
@@ -138,21 +154,5 @@ public abstract class AutoCommitTestCase extends BaseTransactionTestCase {
         try (Connection connection = getDataSource().getConnection()) {
             assertAccountRowCount(connection, 0);
         }
-    }
-    
-    private void executeUpdatePreparedStatement(final PreparedStatement preparedStatement, final int value) throws SQLException {
-        setPreparedStatementParameters(preparedStatement, value);
-        preparedStatement.executeUpdate();
-    }
-    
-    private void executePreparedStatement(final PreparedStatement prepareStatement, final int value) throws SQLException {
-        setPreparedStatementParameters(prepareStatement, value);
-        prepareStatement.execute();
-    }
-    
-    private void setPreparedStatementParameters(final PreparedStatement prepareStatement, final int value) throws SQLException {
-        prepareStatement.setInt(1, value);
-        prepareStatement.setInt(2, value);
-        prepareStatement.setInt(3, value);
     }
 }

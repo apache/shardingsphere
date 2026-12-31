@@ -51,8 +51,11 @@ class JobDataNodeLineConvertUtilsTest {
     
     @Test
     void assertConvertDataNodesToLinesWithMultipleDataSource() {
-        List<DataNode> dataNodes = Arrays.asList(new DataNode("ds_0", (String) null, "t_order_0"),
-                new DataNode("ds_0", (String) null, "t_order_2"), new DataNode("ds_1", (String) null, "t_order_1"), new DataNode("ds_1", (String) null, "t_order_3"));
+        List<DataNode> dataNodes = Arrays.asList(
+                new DataNode("ds_0", (String) null, "t_order_0"),
+                new DataNode("ds_0", (String) null, "t_order_2"),
+                new DataNode("ds_1", (String) null, "t_order_1"),
+                new DataNode("ds_1", (String) null, "t_order_3"));
         List<JobDataNodeLine> jobDataNodeLines = JobDataNodeLineConvertUtils.convertDataNodesToLines(Collections.singletonMap("t_order", dataNodes));
         assertThat(jobDataNodeLines.size(), is(2));
         JobDataNodeEntry jobDataNodeEntry = jobDataNodeLines.get(0).getEntries().iterator().next();

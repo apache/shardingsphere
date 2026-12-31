@@ -83,11 +83,6 @@ public final class PostgreSQLIdentifierUtils {
         return decodeUnicodeEscapes(identifier.substring(UNICODE_QUOTE_PREFIX.length(), endQuoteIndex), getUnicodeEscapeCharacter(identifier.substring(endQuoteIndex + 1)));
     }
     
-    private static char getUnicodeEscapeCharacter(final String uescapeClause) {
-        Matcher matcher = UESCAPE_CLAUSE_PATTERN.matcher(uescapeClause);
-        return matcher.matches() ? matcher.group(1).charAt(0) : DEFAULT_UNICODE_ESCAPE_CHARACTER;
-    }
-    
     private static String decodeUnicodeEscapes(final String content, final char escapeCharacter) {
         StringBuilder result = new StringBuilder(content.length());
         int index = 0;
@@ -110,17 +105,22 @@ public final class PostgreSQLIdentifierUtils {
         return escapeIndex + 1 < content.length() && escapeCharacter == content.charAt(escapeIndex + 1);
     }
     
-    private static int appendCodePoint(final StringBuilder result, final String content, final int escapeIndex) {
+    private static char getUnicodeEscapeCharacter(final String uescapeClause) {
+        Matcher matcher = UESCAPE_CLAUSE_PATTERN.matcher(uescapeClause);
+        return matcher.matches() ? matcher.group(1).charAt(0) : DEFAULT_UNICODE_ESCAPE_CHARACTER;
+    }
+    
+    private static int appendCodePoint(final StringBuilder builder, final String content, final int escapeIndex) {
         boolean isLongEscape = escapeIndex + 1 < content.length() && '+' == content.charAt(escapeIndex + 1);
         int digitsBeginIndex = isLongEscape ? escapeIndex + 2 : escapeIndex + 1;
-        int digitsEndIndex = digitsBeginIndex + (isLongEscape ? LONG_UNICODE_ESCAPE_LENGTH : SHORT_UNICODE_ESCAPE_LENGTH);
-        OptionalInt codePoint = digitsEndIndex > content.length() ? OptionalInt.empty() : parseCodePoint(content.substring(digitsBeginIndex, digitsEndIndex));
+        int result = digitsBeginIndex + (isLongEscape ? LONG_UNICODE_ESCAPE_LENGTH : SHORT_UNICODE_ESCAPE_LENGTH);
+        OptionalInt codePoint = result > content.length() ? OptionalInt.empty() : parseCodePoint(content.substring(digitsBeginIndex, result));
         if (!codePoint.isPresent()) {
-            result.append(content.charAt(escapeIndex));
+            builder.append(content.charAt(escapeIndex));
             return escapeIndex + 1;
         }
-        result.appendCodePoint(codePoint.getAsInt());
-        return digitsEndIndex;
+        builder.appendCodePoint(codePoint.getAsInt());
+        return result;
     }
     
     private static OptionalInt parseCodePoint(final String digits) {
