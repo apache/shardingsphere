@@ -287,16 +287,6 @@ public final class ShardingSphereTable {
     }
     
     /**
-     * Get constraint.
-     *
-     * @param constraintName constraint name
-     * @return constraint
-     */
-    private ShardingSphereConstraint getConstraint(final IdentifierValue constraintName) {
-        return findConstraint(constraintName).orElse(null);
-    }
-    
-    /**
      * Judge whether contains constraint.
      *
      * @param constraintName constraint name
