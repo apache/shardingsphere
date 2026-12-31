@@ -60,6 +60,16 @@ class FirebirdStatementIdGeneratorTest {
         assertFalse(GENERATOR.isStatementAllocated(1, 0xFFFF));
     }
     
+    @SuppressWarnings("unchecked")
+    @Test
+    void assertNextStatementIdAfterMaxValue() throws ReflectiveOperationException {
+        GENERATOR.nextStatementId(1);
+        Map<Integer, AtomicInteger> registry = (Map<Integer, AtomicInteger>) Plugins.getMemberAccessor().get(FirebirdStatementIdGenerator.class.getDeclaredField("connectionRegistry"), GENERATOR);
+        registry.get(1).set(Integer.MAX_VALUE);
+        assertThat(GENERATOR.nextStatementId(1), is(2));
+        assertTrue(GENERATOR.isStatementAllocated(1, 1));
+    }
+    
     @Test
     void assertResolveStatementIdWithLazyPlaceholder() {
         FirebirdLatestObjectRegistry.getInstance().enableLazy(1);

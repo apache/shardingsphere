@@ -63,14 +63,15 @@ public final class FirebirdStatementIdGenerator {
     }
     
     /**
-     * Generate next statement ID for connection, skipping the invalid object handle {@code 0xFFFF}.
+     * Generate next statement ID for connection, skipping the invalid object handle {@code 0xFFFF} and the allocated statement IDs.
      *
      * @param connectionId connection ID
      * @return generated statement ID
      */
     public int nextStatementId(final int connectionId) {
-        int result = getStatementCounter(connectionId).updateAndGet(each -> INVALID_OBJECT_HANDLE == each + 1 ? each + 2 : each + 1);
-        getAllocatedStatements(connectionId).add(result);
+        Set<Integer> allocatedStatements = getAllocatedStatements(connectionId);
+        int result = getStatementCounter(connectionId).updateAndGet(each -> getNextAvailableStatementId(each, allocatedStatements));
+        allocatedStatements.add(result);
         FirebirdLatestObjectRegistry.getInstance().markStatementAllocated(connectionId);
         return result;
     }
@@ -84,6 +85,14 @@ public final class FirebirdStatementIdGenerator {
     private Set<Integer> getAllocatedStatements(final int connectionId) {
         Set<Integer> result = allocatedStatementRegistry.get(connectionId);
         ShardingSpherePreconditions.checkNotNull(result, () -> new IllegalStateException(String.format("No statement ID generator found for connectionId: %d", connectionId)));
+        return result;
+    }
+    
+    private int getNextAvailableStatementId(final int statementId, final Set<Integer> allocatedStatements) {
+        int result = statementId;
+        do {
+            result = Integer.MAX_VALUE == result ? 1 : result + 1;
+        } while (INVALID_OBJECT_HANDLE == result || allocatedStatements.contains(result));
         return result;
     }
     
