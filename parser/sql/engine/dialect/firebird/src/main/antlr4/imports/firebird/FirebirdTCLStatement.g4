@@ -28,7 +28,7 @@ commit
     ;
 
 rollback
-    : ROLLBACK
+    : ROLLBACK (TO SAVEPOINT savepointName)?
     ;
 
 levelOfIsolation
@@ -37,4 +37,8 @@ levelOfIsolation
 
 savepoint
     : SAVEPOINT savepointName
+    ;
+
+releaseSavepoint
+    : RELEASE SAVEPOINT savepointName
     ;

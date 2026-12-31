@@ -17,5 +17,5 @@
   -->
 
 <sql-cases>
-    <sql-case id="release_savepoint" value="RELEASE SAVEPOINT savepoint1" db-types="MySQL" />
+    <sql-case id="release_savepoint" value="RELEASE SAVEPOINT savepoint1" db-types="MySQL,Firebird" />
 </sql-cases>

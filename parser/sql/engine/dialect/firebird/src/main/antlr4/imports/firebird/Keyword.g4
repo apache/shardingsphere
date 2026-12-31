@@ -343,6 +343,10 @@ SAVEPOINT
     : S A V E P O I N T
     ;
 
+RELEASE
+    : R E L E A S E
+    ;
+
 BOOLEAN
     : B O O L E A N
     ;
