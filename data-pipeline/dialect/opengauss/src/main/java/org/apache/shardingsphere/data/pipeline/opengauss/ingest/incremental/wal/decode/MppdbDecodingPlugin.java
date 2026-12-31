@@ -38,6 +38,7 @@ import org.apache.shardingsphere.infra.util.json.JsonEngine;
 import org.opengauss.util.PGInterval;
 import org.opengauss.util.PGobject;
 
+import javax.annotation.Nullable;
 import java.math.BigDecimal;
 import java.nio.ByteBuffer;
 import java.nio.charset.StandardCharsets;
@@ -173,6 +174,7 @@ public final class MppdbDecodingPlugin implements DecodingPlugin {
         return result;
     }
     
+    @Nullable
     private Object readColumnData(final String data, final String columnType) {
         if ("null".equals(data)) {
             return null;
@@ -221,25 +223,6 @@ public final class MppdbDecodingPlugin implements DecodingPlugin {
         }
     }
     
-    private PGobject decodeInterval(final String data) {
-        try {
-            return new PGInterval(decodeString(data));
-        } catch (final SQLException ignored) {
-            return null;
-        }
-    }
-    
-    private PGobject decodePgObject(final String data, final String type) {
-        try {
-            PGobject result = new PGobject();
-            result.setType(type);
-            result.setValue(decodeString(data));
-            return result;
-        } catch (final SQLException ignored) {
-            return null;
-        }
-    }
-    
     private Object decodeBytea(final String data) {
         return decodeHex(decodeString(data).substring(2));
     }
@@ -264,9 +247,30 @@ public final class MppdbDecodingPlugin implements DecodingPlugin {
         return (byte) ((firstHexChar << 4) + secondHexChar);
     }
     
+    @Nullable
+    private PGobject decodePgObject(final String data, final String type) {
+        try {
+            PGobject result = new PGobject();
+            result.setType(type);
+            result.setValue(decodeString(data));
+            return result;
+        } catch (final SQLException ignored) {
+            return null;
+        }
+    }
+    
     private String decodeMoney(final String data) {
         String result = decodeString(data);
         return '$' == result.charAt(0) ? result.substring(1) : result;
+    }
+    
+    @Nullable
+    private PGobject decodeInterval(final String data) {
+        try {
+            return new PGInterval(decodeString(data));
+        } catch (final SQLException ignored) {
+            return null;
+        }
     }
     
     private String decodeString(final String data) {

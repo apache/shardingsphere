@@ -42,8 +42,8 @@ public final class SetDefaultSingleTableStorageUnitStatementAssert {
      */
     public static void assertIs(final SQLCaseAssertContext assertContext, final SetDefaultSingleTableStorageUnitStatement actual, final SetDefaultSingleTableStorageUnitStatementTestCase expected) {
         if (ExistingAssert.assertIs(assertContext, actual, expected)) {
-            assertThat(assertContext.getText(String.format("`%s`'s default data source assertion error: ", actual.getClass().getSimpleName())),
-                    actual.getDefaultStorageUnit(), is(expected.getDefaultStorageUnit()));
+            assertThat(assertContext.getText(String.format("`%s`'s default data source assertion error: ", actual.getClass().getSimpleName())), actual.getDefaultStorageUnit(),
+                    is(expected.getDefaultStorageUnit()));
         }
     }
 }

@@ -120,17 +120,17 @@ public final class ProxyConfigurationLoader {
     }
     
     private static File getGlobalConfigFile(final String path) {
-        File globalFile = new File(path, GLOBAL_CONFIG_FILE);
-        if (globalFile.exists()) {
-            return globalFile;
+        File result = new File(path, GLOBAL_CONFIG_FILE);
+        if (result.exists()) {
+            return result;
         }
-        File compatibleFile = new File(path, COMPATIBLE_GLOBAL_CONFIG_FILE);
-        if (compatibleFile.exists()) {
-            return compatibleFile;
+        result = new File(path, COMPATIBLE_GLOBAL_CONFIG_FILE);
+        if (result.exists()) {
+            return result;
         }
-        File classpathGlobal = getResourceFile(String.join("/", path, GLOBAL_CONFIG_FILE));
-        if (classpathGlobal.exists()) {
-            return classpathGlobal;
+        result = getResourceFile(String.join("/", path, GLOBAL_CONFIG_FILE));
+        if (result.exists()) {
+            return result;
         }
         return getResourceFile(String.join("/", path, COMPATIBLE_GLOBAL_CONFIG_FILE));
     }

@@ -426,8 +426,8 @@ public abstract class TransactionBaseE2EIT {
         private void setTestParameters(final Map<String, TransactionTestParameter> testParams, final TransactionTestCaseRegistry registry, final String databaseVersion,
                                        final List<TransactionType> transactionTypes, final List<String> providers, final String scenario, final Class<? extends BaseTransactionTestCase> caseClass) {
             String key = getUniqueKey(registry.getDatabaseType(), registry.getRunningAdaptor(), transactionTypes, providers, scenario);
-            testParams.putIfAbsent(key, new TransactionTestParameter(registry.getDatabaseType(),
-                    registry.getRunningAdaptor(), ENV.getDockerEnvironment().getProxyPortBindings(), transactionTypes, providers, databaseVersion, scenario, new LinkedList<>()));
+            testParams.putIfAbsent(key, new TransactionTestParameter(registry.getDatabaseType(), registry.getRunningAdaptor(), ENV.getDockerEnvironment().getProxyPortBindings(), transactionTypes,
+                    providers, databaseVersion, scenario, new LinkedList<>()));
             testParams.get(key).getTransactionTestCaseClasses().add(caseClass);
         }
         

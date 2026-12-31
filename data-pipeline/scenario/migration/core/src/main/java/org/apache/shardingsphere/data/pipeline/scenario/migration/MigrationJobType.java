@@ -48,8 +48,8 @@ public final class MigrationJobType implements PipelineJobType<MigrationJobConfi
     }
     
     @Override
-    public PipelineDataConsistencyChecker buildDataConsistencyChecker(final MigrationJobConfiguration jobConfig,
-                                                                      final TransmissionProcessContext processContext, final ConsistencyCheckJobItemProgressContext progressContext) {
+    public PipelineDataConsistencyChecker buildDataConsistencyChecker(final MigrationJobConfiguration jobConfig, final TransmissionProcessContext processContext,
+                                                                      final ConsistencyCheckJobItemProgressContext progressContext) {
         return new MigrationDataConsistencyChecker(jobConfig, processContext, progressContext);
     }
     

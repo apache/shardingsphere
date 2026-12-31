@@ -74,8 +74,8 @@ class InsertSelectColumnsEncryptorCheckerTest {
     
     private EncryptRuleConfiguration createEncryptRuleConfiguration() {
         return new EncryptRuleConfiguration(Arrays.asList(getEncryptTableRuleConfiguration("table1"), getEncryptTableRuleConfiguration("table2")),
-                getEncryptors(new AlgorithmConfiguration("CORE.FIXTURE", new Properties()),
-                        new AlgorithmConfiguration("CORE.QUERY_ASSISTED.FIXTURE", new Properties()), new AlgorithmConfiguration("CORE.QUERY_LIKE.FIXTURE", new Properties())));
+                getEncryptors(new AlgorithmConfiguration("CORE.FIXTURE", new Properties()), new AlgorithmConfiguration("CORE.QUERY_ASSISTED.FIXTURE", new Properties()),
+                        new AlgorithmConfiguration("CORE.QUERY_LIKE.FIXTURE", new Properties())));
     }
     
     private EncryptTableRuleConfiguration getEncryptTableRuleConfiguration(final String tableName) {

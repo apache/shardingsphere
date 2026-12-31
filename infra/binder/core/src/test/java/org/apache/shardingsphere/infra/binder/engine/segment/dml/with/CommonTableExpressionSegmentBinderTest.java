@@ -108,8 +108,10 @@ class CommonTableExpressionSegmentBinderTest {
     
     private static Stream<Arguments> getSupportedDataModificationArguments() {
         DatabaseType databaseType = TypedSPILoader.getService(DatabaseType.class, "FIXTURE");
-        return Stream.of(Arguments.of("INSERT", InsertStatement.builder().databaseType(databaseType).build()),
-                Arguments.of("UPDATE", UpdateStatement.builder().databaseType(databaseType).build()), Arguments.of("DELETE", DeleteStatement.builder().databaseType(databaseType).build()));
+        return Stream.of(
+                Arguments.of("INSERT", InsertStatement.builder().databaseType(databaseType).build()),
+                Arguments.of("UPDATE", UpdateStatement.builder().databaseType(databaseType).build()),
+                Arguments.of("DELETE", DeleteStatement.builder().databaseType(databaseType).build()));
     }
     
     @Test

@@ -51,9 +51,8 @@ public final class WorkflowApplyResponseBuilder {
      * @param manualArtifactPackage manual artifact package
      * @return workflow apply response payload
      */
-    public Map<String, Object> build(final WorkflowContextSnapshot snapshot, final String status, final String executionMode,
-                                     final Collection<Map<String, Object>> issues, final Collection<Map<String, Object>> stepResults,
-                                     final Map<String, Object> manualArtifactPackage) {
+    public Map<String, Object> build(final WorkflowContextSnapshot snapshot, final String status, final String executionMode, final Collection<Map<String, Object>> issues,
+                                     final Collection<Map<String, Object>> stepResults, final Map<String, Object> manualArtifactPackage) {
         String planId = snapshot.getPlanId();
         Map<String, Object> result = new LinkedHashMap<>(16, 1F);
         result.put("response_mode", resolveResponseMode(status, executionMode));
@@ -178,14 +177,13 @@ public final class WorkflowApplyResponseBuilder {
             return MCPNextActionUtils.ordered(MCPNextActionUtils.stop("Preview has no artifacts to approve."));
         }
         if (WorkflowLifecycle.EXECUTION_MODE_MANUAL_ONLY.equals(applyExecutionMode)) {
-            return MCPNextActionUtils.ordered(MCPNextActionUtils.callTool(WorkflowToolDescriptors.APPLY_TOOL_NAME,
-                    createPreviewNextActionReason(applyExecutionMode), createExecutionArguments(snapshot, applyExecutionMode)));
+            return MCPNextActionUtils.ordered(MCPNextActionUtils.callTool(WorkflowToolDescriptors.APPLY_TOOL_NAME, createPreviewNextActionReason(applyExecutionMode),
+                    createExecutionArguments(snapshot, applyExecutionMode)));
         }
         return MCPNextActionUtils.ordered(
                 MCPNextActionUtils.askUser(createPreviewNextActionReason(applyExecutionMode), List.of(WorkflowFieldNames.APPROVED_STEPS)),
                 MCPNextActionUtils.dependsOn(MCPNextActionUtils.callTool(WorkflowToolDescriptors.APPLY_TOOL_NAME,
-                        "Apply reviewed workflow artifacts after merging approved_steps from action 1 into the arguments.",
-                        createExecutionArguments(snapshot, applyExecutionMode)), 1));
+                        "Apply reviewed workflow artifacts after merging approved_steps from action 1 into the arguments.", createExecutionArguments(snapshot, applyExecutionMode)), 1));
     }
     
     private String createPreviewNextActionReason(final String applyExecutionMode) {

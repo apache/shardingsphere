@@ -80,8 +80,8 @@ public final class PipelineJobDataSourcePreparer {
             if (null == targetSchemaName || targetSchemaName.equalsIgnoreCase(defaultSchema) || createdSchemaNames.contains(targetSchemaName)) {
                 continue;
             }
-            PipelinePrepareSQLBuilder pipelineSQLBuilder = new PipelinePrepareSQLBuilder(
-                    targetDatabaseType, param.getDataSourceManager().getDataSource(each.getTargetDataSourceConfig()).getIdentifierContext());
+            PipelinePrepareSQLBuilder pipelineSQLBuilder = new PipelinePrepareSQLBuilder(targetDatabaseType,
+                    param.getDataSourceManager().getDataSource(each.getTargetDataSourceConfig()).getIdentifierContext());
             Optional<String> sql = pipelineSQLBuilder.buildCreateSchemaSQL(targetSchemaName);
             if (sql.isPresent()) {
                 executeCreateSchema(param.getDataSourceManager(), each.getTargetDataSourceConfig(), sql.get());
@@ -139,8 +139,8 @@ public final class PipelineJobDataSourcePreparer {
         return PipelineDDLGenerator.generateLogicDDL(databaseType, sourceDataSource, schemaName, sourceTableName, targetTableName);
     }
     
-    private Optional<String> decorateTargetTableSQL(final CreateTableConfiguration createTableConfig, final SQLParserEngine sqlParserEngine,
-                                                    final ShardingSphereMetaData metaData, final String targetDatabaseName, final String sql) {
+    private Optional<String> decorateTargetTableSQL(final CreateTableConfiguration createTableConfig, final SQLParserEngine sqlParserEngine, final ShardingSphereMetaData metaData,
+                                                    final String targetDatabaseName, final String sql) {
         String schemaName = createTableConfig.getTargetName().getSchemaName();
         String targetTableName = createTableConfig.getTargetName().getTableName();
         Optional<String> decoratedSQL = new PipelineDDLDecorator(metaData).decorate(databaseType, targetDatabaseName, schemaName, targetTableName, sqlParserEngine, sql);

@@ -74,6 +74,7 @@ import org.junit.jupiter.params.provider.CsvSource;
 import org.mockito.MockedConstruction;
 import org.mockito.invocation.InvocationOnMock;
 
+import javax.annotation.Nullable;
 import javax.sql.DataSource;
 import java.sql.ResultSet;
 import java.sql.SQLException;
@@ -344,6 +345,7 @@ class PreviewExecutorTest {
         doAnswer(this::executePreviewCallback).when(federationEngine).executeQuery(any(), any(), any(SQLFederationContext.class));
     }
     
+    @Nullable
     private Object executePreviewCallback(final InvocationOnMock invocation) throws SQLException {
         SQLFederationContext sqlFederationContext = invocation.getArgument(2);
         assertThat(sqlFederationContext.getProcessId(), is("process_id"));

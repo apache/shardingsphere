@@ -236,14 +236,13 @@ public final class WorkflowGuidancePayloadBuilder {
     
     private static List<Map<String, Object>> createValidationFailureActions(final WorkflowContextSnapshot snapshot) {
         if (isManualOnlyWorkflow(snapshot)) {
-            return List.of(MCPNextActionUtils.askUser(
-                    "Confirm the manual artifacts were executed outside MCP, then run database_gateway_validate_workflow again.", List.of("manual_artifacts_executed")));
+            return List.of(
+                    MCPNextActionUtils.askUser("Confirm the manual artifacts were executed outside MCP, then run database_gateway_validate_workflow again.", List.of("manual_artifacts_executed")));
         }
         String planningTool = resolvePlanningTool(snapshot);
         return planningTool.isEmpty()
                 ? List.of(MCPNextActionUtils.askUser("Confirm the workflow kind before re-planning with the existing plan_id.", List.of("workflow_kind", "mismatches")))
-                : List.of(MCPNextActionUtils.callTool(
-                        planningTool, "Re-plan with corrected metadata or algorithm choices.", Map.of(WorkflowFieldNames.PLAN_ID, snapshot.getPlanId())));
+                : List.of(MCPNextActionUtils.callTool(planningTool, "Re-plan with corrected metadata or algorithm choices.", Map.of(WorkflowFieldNames.PLAN_ID, snapshot.getPlanId())));
     }
     
     private static boolean isManualOnlyWorkflow(final WorkflowContextSnapshot snapshot) {
@@ -290,15 +289,12 @@ public final class WorkflowGuidancePayloadBuilder {
         String planningTool = resolvePlanningTool(snapshot);
         if (hasIssue(snapshot, WorkflowIssueCode.RULE_INPUT_CONFLICT)) {
             return planningTool.isEmpty()
-                    ? List.of(MCPNextActionUtils.askUser(
-                            "Choose one input mode, remove conflicting inputs, and start a new plan without plan_id.", List.of("workflow_kind", "conflicting_inputs")))
+                    ? List.of(MCPNextActionUtils.askUser("Choose one input mode, remove conflicting inputs, and start a new plan without plan_id.", List.of("workflow_kind", "conflicting_inputs")))
                     : List.of(MCPNextActionUtils.callTool(planningTool, "Choose one input mode, remove conflicting inputs, and start a new plan without plan_id.", Map.of()));
         }
         return planningTool.isEmpty()
-                ? List.of(MCPNextActionUtils.askUser(
-                        "Confirm the workflow kind, then call the matching planning tool with the existing plan_id.", List.of("workflow_kind", "issues")))
-                : List.of(MCPNextActionUtils.callTool(
-                        planningTool, "Re-plan after resolving the reported issues.", Map.of(WorkflowFieldNames.PLAN_ID, snapshot.getPlanId())));
+                ? List.of(MCPNextActionUtils.askUser("Confirm the workflow kind, then call the matching planning tool with the existing plan_id.", List.of("workflow_kind", "issues")))
+                : List.of(MCPNextActionUtils.callTool(planningTool, "Re-plan after resolving the reported issues.", Map.of(WorkflowFieldNames.PLAN_ID, snapshot.getPlanId())));
     }
     
     private static boolean hasIssue(final WorkflowContextSnapshot snapshot, final String issueCode) {

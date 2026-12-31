@@ -71,8 +71,8 @@ public final class ColumnProjection implements Projection {
         this(owner, name, alias, databaseType, null, null, null);
     }
     
-    public ColumnProjection(final IdentifierValue owner, final IdentifierValue name, final IdentifierValue alias, final DatabaseType databaseType,
-                            final ParenthesesSegment leftParentheses, final ParenthesesSegment rightParentheses) {
+    public ColumnProjection(final IdentifierValue owner, final IdentifierValue name, final IdentifierValue alias, final DatabaseType databaseType, final ParenthesesSegment leftParentheses,
+                            final ParenthesesSegment rightParentheses) {
         this(owner, name, alias, databaseType, leftParentheses, rightParentheses, null);
     }
     

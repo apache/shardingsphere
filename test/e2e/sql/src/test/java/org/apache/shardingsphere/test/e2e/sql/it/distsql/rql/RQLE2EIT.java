@@ -130,8 +130,8 @@ class RQLE2EIT implements SQLE2EIT {
     }
     
     private Collection<List<Object>> getExpectedJdbcRows(final SQLE2EITContext context, final AssertionTestParameter testParam) throws IOException {
-        Map<String, Map<String, Object>> dataSources = YamlEngine.unmarshal(
-                new File(new ScenarioCommonPath(testParam.getScenario()).getRuleConfigurationFile(testParam.getDatabaseType())), YamlRootConfiguration.class).getDataSources();
+        Map<String, Map<String, Object>> dataSources = YamlEngine.unmarshal(new File(new ScenarioCommonPath(testParam.getScenario()).getRuleConfigurationFile(testParam.getDatabaseType())),
+                YamlRootConfiguration.class).getDataSources();
         Collection<List<Object>> result = new ArrayList<>(context.getDataSet().getRows().size());
         URI uri = URI.create(((HikariDataSource) environmentEngine.getActualDataSourceMap().values().iterator().next()).getJdbcUrl().substring("jdbc:".length()));
         for (DataSetRow each : context.getDataSet().getRows()) {

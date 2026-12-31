@@ -32,8 +32,8 @@ class SwitchingResourceTest {
     @Test
     void assertCloseStaleDataSources() {
         MockedDataSource staleDataSource = new MockedDataSource();
-        new SwitchingResource(Collections.singletonMap(new StorageNode("new_ds"), new MockedDataSource()),
-                Collections.singletonMap(new StorageNode("stale_ds"), staleDataSource), Collections.emptyList(), Collections.emptyMap()).closeStaleDataSources();
+        new SwitchingResource(Collections.singletonMap(new StorageNode("new_ds"), new MockedDataSource()), Collections.singletonMap(new StorageNode("stale_ds"), staleDataSource),
+                Collections.emptyList(), Collections.emptyMap()).closeStaleDataSources();
         Awaitility.await().pollDelay(10L, TimeUnit.MILLISECONDS).until(staleDataSource::isClosed);
         assertTrue(staleDataSource.isClosed());
     }
@@ -41,8 +41,8 @@ class SwitchingResourceTest {
     @Test
     void assertCloseNewDataSources() {
         MockedDataSource newDataSource = new MockedDataSource();
-        new SwitchingResource(Collections.singletonMap(new StorageNode("new_ds"), newDataSource),
-                Collections.singletonMap(new StorageNode("stale_ds"), new MockedDataSource()), Collections.emptyList(), Collections.emptyMap()).closeNewDataSources();
+        new SwitchingResource(Collections.singletonMap(new StorageNode("new_ds"), newDataSource), Collections.singletonMap(new StorageNode("stale_ds"), new MockedDataSource()),
+                Collections.emptyList(), Collections.emptyMap()).closeNewDataSources();
         Awaitility.await().pollDelay(10L, TimeUnit.MILLISECONDS).until(newDataSource::isClosed);
         assertTrue(newDataSource.isClosed());
     }

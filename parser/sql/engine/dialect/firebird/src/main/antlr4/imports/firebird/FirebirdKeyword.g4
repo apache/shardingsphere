@@ -319,6 +319,14 @@ CURRENT_TIMESTAMP
     : C U R R E N T UL_ T I M E S T A M P
     ;
 
+CURRENT_CONNECTION
+    : C U R R E N T UL_ C O N N E C T I O N
+    ;
+
+CURRENT_TRANSACTION
+    : C U R R E N T UL_ T R A N S A C T I O N
+    ;
+
 CURSOR
     : C U R S O R
     ;

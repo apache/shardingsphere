@@ -75,8 +75,8 @@ class EncryptAssignmentParameterRewriterTest {
     
     private UpdateStatementContext createSQLStatementContext() {
         ColumnSegment columnSegment = new ColumnSegment(0, 0, new IdentifierValue("foo_column"));
-        columnSegment.setColumnBoundInfo(new ColumnSegmentBoundInfo(new TableSegmentBoundInfo(new IdentifierValue("foo_db"), new IdentifierValue("")),
-                new IdentifierValue("foo_table"), new IdentifierValue("foo_column"), TableSourceType.PHYSICAL_TABLE));
+        columnSegment.setColumnBoundInfo(new ColumnSegmentBoundInfo(new TableSegmentBoundInfo(new IdentifierValue("foo_db"), new IdentifierValue("")), new IdentifierValue("foo_table"),
+                new IdentifierValue("foo_column"), TableSourceType.PHYSICAL_TABLE));
         ColumnAssignmentSegment assignmentSegment = new ColumnAssignmentSegment(0, 0, Collections.singletonList(columnSegment), new ParameterMarkerExpressionSegment(0, 0, 0));
         DatabaseType databaseType = TypedSPILoader.getService(DatabaseType.class, "FIXTURE");
         UpdateStatement updateStatement = UpdateStatement.builder().databaseType(databaseType)

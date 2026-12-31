@@ -106,12 +106,12 @@ public final class CommonTableExpressionSegmentBinder {
                 boundSubquerySegment.getSubquery(), null);
         Multimap<CaseInsensitiveString, TableSegmentBinderContext> currentTableBinderContexts =
                 createCurrentTableBinderContexts(segment.getColumns(), binderContext, boundSubquerySegment.getSubquery());
-        segment.getColumns().forEach(each -> result.getColumns().add(ColumnSegmentBinder.bind(each,
-                SegmentType.DEFINITION_COLUMNS, binderContext, currentTableBinderContexts, LinkedHashMultimap.create())));
-        segment.getSearchColumns().forEach(each -> result.getSearchColumns().add(ColumnSegmentBinder.bind(
-                each, SegmentType.DEFINITION_COLUMNS, binderContext, currentTableBinderContexts, LinkedHashMultimap.create())));
-        segment.getCycleColumns().forEach(each -> result.getCycleColumns().add(ColumnSegmentBinder.bind(
-                each, SegmentType.DEFINITION_COLUMNS, binderContext, currentTableBinderContexts, LinkedHashMultimap.create())));
+        segment.getColumns().forEach(each -> result.getColumns().add(ColumnSegmentBinder.bind(each, SegmentType.DEFINITION_COLUMNS, binderContext, currentTableBinderContexts,
+                LinkedHashMultimap.create())));
+        segment.getSearchColumns().forEach(each -> result.getSearchColumns().add(ColumnSegmentBinder.bind(each, SegmentType.DEFINITION_COLUMNS, binderContext, currentTableBinderContexts,
+                LinkedHashMultimap.create())));
+        segment.getCycleColumns().forEach(each -> result.getCycleColumns().add(ColumnSegmentBinder.bind(each, SegmentType.DEFINITION_COLUMNS, binderContext, currentTableBinderContexts,
+                LinkedHashMultimap.create())));
         putTableBinderContext(segment, tableBinderContexts, recursive);
         putExternalTableBinderContext(segment, binderContext, recursive || cteNameShadowingSupported, currentTableBinderContexts);
         return result;
@@ -119,8 +119,8 @@ public final class CommonTableExpressionSegmentBinder {
     
     private static Collection<ProjectionSegment> createRecursiveWithProjections(final CommonTableExpressionSegment segment, final SQLStatementBinderContext binderContext) {
         SelectStatement boundAnchorSelect = bindAnchorSelect(segment, binderContext);
-        Collection<ProjectionSegment> subqueryProjections = SubqueryTableBindUtils.createSubqueryProjections(
-                boundAnchorSelect.getProjections().getProjections(), new IdentifierValue(""), binderContext.getSqlStatement().getDatabaseType(), TableSourceType.TEMPORARY_TABLE);
+        Collection<ProjectionSegment> subqueryProjections = SubqueryTableBindUtils.createSubqueryProjections(boundAnchorSelect.getProjections().getProjections(), new IdentifierValue(""),
+                binderContext.getSqlStatement().getDatabaseType(), TableSourceType.TEMPORARY_TABLE);
         Collection<ColumnSegment> definitionColumns = getDefinitionColumns(segment.getColumns(), segment.getSubquery());
         return definitionColumns.isEmpty() ? subqueryProjections : createBoundDefinitionColumns(definitionColumns, subqueryProjections);
     }
@@ -140,10 +140,10 @@ public final class CommonTableExpressionSegmentBinder {
         return new SelectStatementBinder().bind(anchor, anchorBinderContext);
     }
     
-    private static Multimap<CaseInsensitiveString, TableSegmentBinderContext> createCurrentTableBinderContexts(final Collection<ColumnSegment> columns,
-                                                                                                               final SQLStatementBinderContext binderContext, final SubquerySegment subquerySegment) {
-        Collection<ProjectionSegment> subqueryProjections = SubqueryTableBindUtils.createSubqueryProjections(
-                getSubqueryProjections(subquerySegment).getProjections(), new IdentifierValue(""), binderContext.getSqlStatement().getDatabaseType(), TableSourceType.TEMPORARY_TABLE);
+    private static Multimap<CaseInsensitiveString, TableSegmentBinderContext> createCurrentTableBinderContexts(final Collection<ColumnSegment> columns, final SQLStatementBinderContext binderContext,
+                                                                                                               final SubquerySegment subquerySegment) {
+        Collection<ProjectionSegment> subqueryProjections = SubqueryTableBindUtils.createSubqueryProjections(getSubqueryProjections(subquerySegment).getProjections(), new IdentifierValue(""),
+                binderContext.getSqlStatement().getDatabaseType(), TableSourceType.TEMPORARY_TABLE);
         Multimap<CaseInsensitiveString, TableSegmentBinderContext> result = LinkedHashMultimap.create();
         Collection<ColumnSegment> definitionColumnSegments = getDefinitionColumns(columns, subquerySegment);
         Collection<ProjectionSegment> boundDefinitionColumns = createBoundDefinitionColumns(definitionColumnSegments, subqueryProjections);

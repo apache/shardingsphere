@@ -83,8 +83,8 @@ public final class ProxyDatabaseConnectionManager implements DatabaseConnectionM
     private final Object closeLock = new Object();
     
     @SuppressWarnings("rawtypes")
-    private final Map<ShardingSphereRule, TransactionHook> transactionHooks = OrderedSPILoader.getServices(
-            TransactionHook.class, ProxyContext.getInstance().getContextManager().getMetaDataContexts().getMetaData().getGlobalRuleMetaData().getRules());
+    private final Map<ShardingSphereRule, TransactionHook> transactionHooks = OrderedSPILoader.getServices(TransactionHook.class,
+            ProxyContext.getInstance().getContextManager().getMetaDataContexts().getMetaData().getGlobalRuleMetaData().getRules());
     
     @Override
     public List<Connection> getConnections(final String databaseName, final String dataSourceName, final int connectionOffset, final int connectionSize,

@@ -143,9 +143,8 @@ public final class KernelDistSQLStatementVisitor extends KernelDistSQLStatementB
         String password = null == ctx.password() ? "" : new StringLiteralValue(DistSQLStringEscapeDecoder.decode(ctx.password().getText())).getValue();
         Properties props = getProperties(ctx.propertiesDefinition());
         return null == ctx.urlSource()
-                ? new HostnameAndPortBasedDataSourceSegment(IdentifierValueUtils.getValue(ctx.storageUnitName()),
-                        IdentifierValueUtils.getValue(ctx.simpleSource().hostname()), ctx.simpleSource().port().getText(), IdentifierValueUtils.getValue(ctx.simpleSource().dbName()), user, password,
-                        props)
+                ? new HostnameAndPortBasedDataSourceSegment(IdentifierValueUtils.getValue(ctx.storageUnitName()), IdentifierValueUtils.getValue(ctx.simpleSource().hostname()),
+                        ctx.simpleSource().port().getText(), IdentifierValueUtils.getValue(ctx.simpleSource().dbName()), user, password, props)
                 : new URLBasedDataSourceSegment(IdentifierValueUtils.getValue(ctx.storageUnitName()), IdentifierValueUtils.getValue(ctx.urlSource().url()), user, password, props);
     }
     
@@ -199,8 +198,7 @@ public final class KernelDistSQLStatementVisitor extends KernelDistSQLStatementB
         boolean ignoreSingleTables = ctx.ignoreTables() instanceof IgnoreSingleAndBroadcastTablesContext || ctx.ignoreTables() instanceof IgnoreSingleTablesContext;
         boolean ignoreBroadcastTables = ctx.ignoreTables() instanceof IgnoreSingleAndBroadcastTablesContext || ctx.ignoreTables() instanceof IgnoreBroadcastTablesContext;
         return new UnregisterStorageUnitStatement(null != ctx.ifExists(),
-                ctx.storageUnitName().stream().map(ParseTree::getText).map(each -> new IdentifierValue(each).getValue()).collect(Collectors.toList()),
-                ignoreSingleTables, ignoreBroadcastTables);
+                ctx.storageUnitName().stream().map(ParseTree::getText).map(each -> new IdentifierValue(each).getValue()).collect(Collectors.toList()), ignoreSingleTables, ignoreBroadcastTables);
     }
     
     @Override
@@ -270,8 +268,8 @@ public final class KernelDistSQLStatementVisitor extends KernelDistSQLStatementB
     
     @Override
     public ASTNode visitExportStorageNodes(final ExportStorageNodesContext ctx) {
-        return new ExportStorageNodesStatement(
-                null == ctx.databaseName() ? null : IdentifierValueUtils.getValue(ctx.databaseName()), null == ctx.filePath() ? null : IdentifierValueUtils.getValue(ctx.filePath()));
+        return new ExportStorageNodesStatement(null == ctx.databaseName() ? null : IdentifierValueUtils.getValue(ctx.databaseName()),
+                null == ctx.filePath() ? null : IdentifierValueUtils.getValue(ctx.filePath()));
     }
     
     @Override

@@ -104,8 +104,8 @@ public final class PostgreSQLBatchedStatementsExecutor {
     }
     
     private SQLStatementContext createSQLStatementContext(final List<Object> params, final HintValueContext hintValueContext) {
-        SQLStatementContext result = new SQLBindEngine(
-                metaDataContexts.getMetaData(), connectionSession.getCurrentDatabaseName(), hintValueContext).bind(preparedStatement.getSqlStatementContext().getSqlStatement());
+        SQLStatementContext result = new SQLBindEngine(metaDataContexts.getMetaData(), connectionSession.getCurrentDatabaseName(),
+                hintValueContext).bind(preparedStatement.getSqlStatementContext().getSqlStatement());
         if (result instanceof ParameterAware) {
             ((ParameterAware) result).bindParameters(params);
         }
@@ -195,7 +195,7 @@ public final class PostgreSQLBatchedStatementsExecutor {
         DatabaseType protocolType = database.getProtocolType();
         JDBCExecutorCallback<int[]> callback =
                 new BatchedStatementsJDBCExecutorCallback(protocolType, database.getResourceMetaData(), preparedStatement.getSqlStatementContext().getSqlStatement(), isExceptionThrown);
-        List<int[]> executeResults = jdbcExecutor.execute(executionGroupContext, callback);
+        Collection<int[]> executeResults = jdbcExecutor.execute(executionGroupContext, callback);
         int result = 0;
         for (int[] each : executeResults) {
             result += sumUpdateCounts(each);

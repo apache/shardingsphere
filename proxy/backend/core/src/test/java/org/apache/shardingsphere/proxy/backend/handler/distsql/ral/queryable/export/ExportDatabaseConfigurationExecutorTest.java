@@ -70,8 +70,8 @@ class ExportDatabaseConfigurationExecutorTest {
     @TempDir
     private Path tempDir;
     
-    private final ExportDatabaseConfigurationExecutor executor = (ExportDatabaseConfigurationExecutor) TypedSPILoader.getService(
-            DistSQLQueryExecutor.class, ExportDatabaseConfigurationStatement.class);
+    private final ExportDatabaseConfigurationExecutor executor = (ExportDatabaseConfigurationExecutor) TypedSPILoader.getService(DistSQLQueryExecutor.class,
+            ExportDatabaseConfigurationStatement.class);
     
     @Test
     void assertGetColumnNames() throws IOException {

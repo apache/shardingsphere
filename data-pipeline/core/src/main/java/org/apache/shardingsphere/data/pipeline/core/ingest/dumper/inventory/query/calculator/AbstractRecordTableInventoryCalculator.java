@@ -171,6 +171,21 @@ public abstract class AbstractRecordTableInventoryCalculator<S, C> extends Abstr
         return queryFromBuffer(calculationContext.getRecordDeque());
     }
     
+    private List<C> queryFromBuffer(final Deque<C> recordDeque) {
+        List<C> result = new LinkedList<>();
+        while (true) {
+            C dataRecord = recordDeque.pollFirst();
+            if (null == dataRecord) {
+                break;
+            }
+            result.add(dataRecord);
+            if (result.size() == chunkSize) {
+                break;
+            }
+        }
+        return result;
+    }
+    
     private void doRangeQueryWithMultiColumUniqueKeys(final TableInventoryCalculateParameter param, final CalculationContext<C> calculationContext,
                                                       final InventoryColumnValueReaderEngine columnValueReaderEngine) throws SQLException {
         C previousRecord = calculationContext.getDatabaseResources().isReady() ? calculationContext.getRecordDeque().pollLast() : null;
@@ -186,8 +201,8 @@ public abstract class AbstractRecordTableInventoryCalculator<S, C> extends Abstr
         while (resultSet.next()) {
             ShardingSpherePreconditions.checkState(!isCanceling(), () -> new PipelineJobCancelingException("Calculate chunk canceled, qualified table: %s", param.getTable()));
             C dataRecord = readRecord(resultSet, resultSetMetaData, columnValueReaderEngine);
-            if (null == previousRecord || DataConsistencyCheckUtils.isMatched(equalsBuilder,
-                    getFirstUniqueKeyValue(previousRecord, firstUniqueKey), getFirstUniqueKeyValue(dataRecord, firstUniqueKey))) {
+            if (null == previousRecord || DataConsistencyCheckUtils.isMatched(equalsBuilder, getFirstUniqueKeyValue(previousRecord, firstUniqueKey),
+                    getFirstUniqueKeyValue(dataRecord, firstUniqueKey))) {
                 duplicateRecords.add(dataRecord);
                 previousRecord = dataRecord;
                 continue;
@@ -225,21 +240,6 @@ public abstract class AbstractRecordTableInventoryCalculator<S, C> extends Abstr
         result.setUniqueKeysValues(Collections.singletonList(uniqueKeyValue));
         result.setShardingColumnsNames(param.getShardingColumnsNames());
         result.setShardingColumnsValues(param.getShardingColumnsValues());
-        return result;
-    }
-    
-    private List<C> queryFromBuffer(final Deque<C> recordDeque) {
-        List<C> result = new LinkedList<>();
-        while (true) {
-            C dataRecord = recordDeque.pollFirst();
-            if (null == dataRecord) {
-                break;
-            }
-            result.add(dataRecord);
-            if (result.size() == chunkSize) {
-                break;
-            }
-        }
         return result;
     }
     
@@ -282,8 +282,8 @@ public abstract class AbstractRecordTableInventoryCalculator<S, C> extends Abstr
         Collection<String> columnNames = param.getColumnNames().isEmpty() ? Collections.singleton("*") : param.getColumnNames();
         switch (param.getQueryType()) {
             case RANGE_QUERY:
-                return pipelineSQLBuilder.buildRangeQueryOrderingSQL(param.getTable(), columnNames, param.getUniqueKeysNames(), param.getRange(),
-                        StreamingRangeType.SMALL == streamingRangeType, param.getShardingColumnsNames());
+                return pipelineSQLBuilder.buildRangeQueryOrderingSQL(param.getTable(), columnNames, param.getUniqueKeysNames(), param.getRange(), StreamingRangeType.SMALL == streamingRangeType,
+                        param.getShardingColumnsNames());
             case POINT_QUERY:
                 return orderByUniqueKeys.isEmpty()
                         ? pipelineSQLBuilder.buildPointQuerySQL(param.getTable(), columnNames, param.getUniqueKeysNames(), param.getShardingColumnsNames())

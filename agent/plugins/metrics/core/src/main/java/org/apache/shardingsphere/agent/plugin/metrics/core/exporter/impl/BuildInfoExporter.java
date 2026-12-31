@@ -33,8 +33,8 @@ import java.util.Optional;
  */
 public final class BuildInfoExporter implements MetricsExporter {
     
-    private final MetricConfiguration config = new MetricConfiguration("build_info",
-            MetricCollectorType.GAUGE_METRIC_FAMILY, "Build information", Arrays.asList("name", "version"), Collections.emptyMap());
+    private final MetricConfiguration config = new MetricConfiguration("build_info", MetricCollectorType.GAUGE_METRIC_FAMILY, "Build information", Arrays.asList("name", "version"),
+            Collections.emptyMap());
     
     @Override
     public Optional<GaugeMetricFamilyMetricsCollector> export(final String pluginType) {

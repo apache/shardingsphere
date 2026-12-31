@@ -169,10 +169,21 @@ public final class PipelineDistributedBarrier {
         
         private final CountDownLatch countDownLatch = new CountDownLatch(1);
         
+        /**
+         * Await release of the barrier.
+         *
+         * @param timeout maximum wait time
+         * @param timeUnit time unit
+         * @return whether the barrier was released
+         * @throws InterruptedException if interrupted while waiting
+         */
         public boolean awaitLatchReleasing(final long timeout, final TimeUnit timeUnit) throws InterruptedException {
             return countDownLatch.await(timeout, timeUnit);
         }
         
+        /**
+         * Release the barrier.
+         */
         public void releaseLatch() {
             countDownLatch.countDown();
         }

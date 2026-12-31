@@ -42,8 +42,8 @@ import static org.mockito.Mockito.when;
 class ShadowDataSourceChangedProcessorTest {
     
     @SuppressWarnings("unchecked")
-    private final RuleItemConfigurationChangedProcessor<ShadowRuleConfiguration, ShadowDataSourceConfiguration> processor = TypedSPILoader.getService(
-            RuleItemConfigurationChangedProcessor.class, new RuleChangedItemType("shadow", "data_sources"));
+    private final RuleItemConfigurationChangedProcessor<ShadowRuleConfiguration, ShadowDataSourceConfiguration> processor = TypedSPILoader.getService(RuleItemConfigurationChangedProcessor.class,
+            new RuleChangedItemType("shadow", "data_sources"));
     
     @Test
     void assertSwapRuleItemConfiguration() {

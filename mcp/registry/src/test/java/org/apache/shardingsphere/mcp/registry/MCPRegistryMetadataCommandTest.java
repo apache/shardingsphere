@@ -270,8 +270,7 @@ class MCPRegistryMetadataCommandTest {
     
     @Test
     void assertExecuteRejectsMismatchedDockerfileServerName() throws IOException {
-        assertDockerfileMetadataRejected(createDockerfileContent().replace(
-                "ARG MCP_SERVER_NAME=io.github.apache/shardingsphere-mcp", "ARG MCP_SERVER_NAME=io.github.apache/other-mcp"),
+        assertDockerfileMetadataRejected(createDockerfileContent().replace("ARG MCP_SERVER_NAME=io.github.apache/shardingsphere-mcp", "ARG MCP_SERVER_NAME=io.github.apache/other-mcp"),
                 "Dockerfile must define ARG MCP_SERVER_NAME=io.github.apache/shardingsphere-mcp.");
     }
     

@@ -44,8 +44,8 @@ import static org.mockito.Mockito.when;
 class DefaultDatabaseShardingStrategyChangedProcessorTest {
     
     @SuppressWarnings("unchecked")
-    private final RuleItemConfigurationChangedProcessor<ShardingRuleConfiguration, ShardingStrategyConfiguration> processor = TypedSPILoader.getService(
-            RuleItemConfigurationChangedProcessor.class, new RuleChangedItemType("sharding", "default_database_strategy"));
+    private final RuleItemConfigurationChangedProcessor<ShardingRuleConfiguration, ShardingStrategyConfiguration> processor = TypedSPILoader.getService(RuleItemConfigurationChangedProcessor.class,
+            new RuleChangedItemType("sharding", "default_database_strategy"));
     
     @Test
     void assertSwapRuleItemConfiguration() {

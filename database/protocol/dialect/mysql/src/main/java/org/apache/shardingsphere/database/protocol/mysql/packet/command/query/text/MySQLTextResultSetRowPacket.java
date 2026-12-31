@@ -19,6 +19,7 @@ package org.apache.shardingsphere.database.protocol.mysql.packet.command.query.t
 
 import com.google.common.io.ByteStreams;
 import com.google.common.io.CharStreams;
+import io.netty.buffer.ByteBuf;
 import lombok.Getter;
 import lombok.RequiredArgsConstructor;
 import org.apache.shardingsphere.database.protocol.mysql.packet.MySQLPacket;
@@ -58,6 +59,12 @@ public final class MySQLTextResultSetRowPacket extends MySQLPacket {
     public MySQLTextResultSetRowPacket(final MySQLPacketPayload payload, final int columnCount) {
         data = new ArrayList<>(columnCount);
         for (int i = 0; i < columnCount; i++) {
+            ByteBuf byteBuf = payload.getByteBuf();
+            if (NULL == byteBuf.getUnsignedByte(byteBuf.readerIndex())) {
+                payload.readInt1();
+                data.add(null);
+                continue;
+            }
             data.add(payload.readStringLenenc());
         }
     }

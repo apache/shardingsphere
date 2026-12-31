@@ -102,9 +102,7 @@ final class SQLStatementScanner {
         while (stopIndex < sql.length() && Character.isLetter(sql.charAt(stopIndex))) {
             stopIndex++;
         }
-        if (startIndex == stopIndex) {
-            throw new MCPUnsupportedSQLStatementException();
-        }
+        ShardingSpherePreconditions.checkState(startIndex != stopIndex, MCPUnsupportedSQLStatementException::new);
         return sql.substring(startIndex, stopIndex).toUpperCase(Locale.ENGLISH);
     }
     
@@ -239,9 +237,7 @@ final class SQLStatementScanner {
             if (!";".equals(each.getText())) {
                 continue;
             }
-            if (index + 1 < tokens.size()) {
-                throw new MCPMultipleSQLStatementsException();
-            }
+            ShardingSpherePreconditions.checkState(index + 1 >= tokens.size(), MCPMultipleSQLStatementsException::new);
             return each.getStartIndex();
         }
         return sqlLength;
@@ -317,9 +313,7 @@ final class SQLStatementScanner {
             return -1;
         }
         int result = sql.indexOf("*/", start.getStartIndex() + 2);
-        if (-1 == result) {
-            throw new MCPUnsupportedSQLStatementException();
-        }
+        ShardingSpherePreconditions.checkState(-1 != result, MCPUnsupportedSQLStatementException::new);
         return result + 1;
     }
     
@@ -365,9 +359,7 @@ final class SQLStatementScanner {
                 throw new MCPUnsupportedSQLStatementException();
             }
         }
-        if (bracketDepth > 0) {
-            throw new MCPUnsupportedSQLStatementException();
-        }
+        ShardingSpherePreconditions.checkState(bracketDepth <= 0, MCPUnsupportedSQLStatementException::new);
     }
     
     private List<Token> getTokens(final String sql) {

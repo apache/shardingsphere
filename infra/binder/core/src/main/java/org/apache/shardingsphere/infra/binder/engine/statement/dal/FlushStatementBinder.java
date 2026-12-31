@@ -44,7 +44,7 @@ public final class FlushStatementBinder implements SQLStatementBinder<FlushState
             return sqlStatement;
         }
         Multimap<CaseInsensitiveString, TableSegmentBinderContext> tableBinderContexts = LinkedHashMultimap.create();
-        Collection<SimpleTableSegment> boundTables = new ArrayList<>();
+        Collection<SimpleTableSegment> boundTables = new ArrayList<>(tables.size());
         for (SimpleTableSegment each : tables) {
             boundTables.add(SimpleTableSegmentBinder.bind(each, binderContext, tableBinderContexts));
         }

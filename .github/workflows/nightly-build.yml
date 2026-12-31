@@ -100,6 +100,7 @@ jobs:
       contents: read
       packages: write
     strategy:
+      max-parallel: 15
       matrix:
         os: [ 'ubuntu-latest', 'ubuntu-24.04-arm' ]
     runs-on: ${{ matrix.os }}
@@ -113,12 +114,12 @@ jobs:
           registry: ${{ env.HUB }}
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
-      - name: Push dynamic linked Docker Image by x64 or arm64
+      - name: Push Dynamically Linked Docker Image for x64/arm64
         run: ./mvnw -am -pl distribution/proxy-native -T1C "-Pdocker.push.native.linux" -Dproxy.native.image.repository=${{ env.PROXY_NATIVE }} -Dproxy.native.image.tag=${{ github.run_id }} "-DskipTests" clean package
-      - name: Push mostly static linked Docker Image by x64
+      - name: Push Mostly Statically Linked Docker Image for x64
         if: matrix.os == 'ubuntu-latest'
         run: ./mvnw -am -pl distribution/proxy-native -T1C "-Pdocker.push.native.linux" -Dproxy.native.image.repository=${{ env.PROXY_NATIVE }} -Dproxy.native.image.tag=${{ github.run_id }}-mostly "-Dproxy.native.dockerfile=Dockerfile-linux-mostly" "-DskipTests" clean package
-      - name: Push fully static linked Docker Image by x64
+      - name: Push Fully Statically Linked Docker Image for x64
         if: matrix.os == 'ubuntu-latest'
         run: ./mvnw -am -pl distribution/proxy-native -T1C "-Pdocker.push.native.linux" -Dproxy.native.image.repository=${{ env.PROXY_NATIVE }} -Dproxy.native.image.tag=${{ github.run_id }}-static "-Dproxy.native.dockerfile=Dockerfile-linux-static" "-DskipTests" clean package
 

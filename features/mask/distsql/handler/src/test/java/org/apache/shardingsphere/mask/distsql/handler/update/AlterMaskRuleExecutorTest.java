@@ -134,8 +134,8 @@ class AlterMaskRuleExecutorTest {
         executor.setRule(createRule(currentRuleConfig));
         MaskTableRuleConfiguration toBeAlteredTable = new MaskTableRuleConfiguration("T_ORDER", Collections.singleton(new MaskColumnRuleConfiguration("order_id", "t_order_order_id_sm3")));
         MaskRuleConfiguration toBeDroppedRuleConfig = executor.buildToBeDroppedRuleConfiguration(new MaskRuleConfiguration(Collections.singleton(toBeAlteredTable), Collections.emptyMap()));
-        RuleItemConfigurationChangedProcessor<MaskRuleConfiguration, MaskTableRuleConfiguration> processor = TypedSPILoader.getService(
-                RuleItemConfigurationChangedProcessor.class, new RuleChangedItemType("mask", "tables"));
+        RuleItemConfigurationChangedProcessor<MaskRuleConfiguration, MaskTableRuleConfiguration> processor = TypedSPILoader.getService(RuleItemConfigurationChangedProcessor.class,
+                new RuleChangedItemType("mask", "tables"));
         processor.changeRuleItemConfiguration("T_ORDER", currentRuleConfig, toBeAlteredTable);
         for (MaskTableRuleConfiguration each : toBeDroppedRuleConfig.getTables()) {
             processor.dropRuleItemConfiguration(each.getName(), currentRuleConfig);

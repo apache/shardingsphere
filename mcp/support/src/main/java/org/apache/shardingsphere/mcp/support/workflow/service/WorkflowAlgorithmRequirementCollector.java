@@ -60,8 +60,8 @@ public final class WorkflowAlgorithmRequirementCollector {
         return result;
     }
     
-    private boolean collectPropertyRequirements(final WorkflowRequest request, final ClarifiedIntent clarifiedIntent,
-                                                final WorkflowContextSnapshot snapshot, final List<AlgorithmPropertyRequirement> propertyRequirements) {
+    private boolean collectPropertyRequirements(final WorkflowRequest request, final ClarifiedIntent clarifiedIntent, final WorkflowContextSnapshot snapshot,
+                                                final List<AlgorithmPropertyRequirement> propertyRequirements) {
         snapshot.getPropertyRequirements().addAll(propertyRequirements);
         applyDefaultProperties(request, propertyRequirements);
         List<String> missingRequiredProps = findMissingRequiredProperties(request, propertyRequirements);

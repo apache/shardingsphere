@@ -285,8 +285,8 @@ public final class FirebirdBatchedStatementsExecutor {
         return current + updateCount;
     }
     
-    private void markFailedMessages(final int[] messageUpdateCounts, final Map<Integer, SQLException> failedMessages,
-                                    final List<Integer> batchMessageIndexes, final Map<Integer, SQLException> failedOffsets) {
+    private void markFailedMessages(final int[] messageUpdateCounts, final Map<Integer, SQLException> failedMessages, final List<Integer> batchMessageIndexes,
+                                    final Map<Integer, SQLException> failedOffsets) {
         for (Entry<Integer, SQLException> entry : failedOffsets.entrySet()) {
             markFailedMessage(messageUpdateCounts, failedMessages, getBatchMessageIndex(batchMessageIndexes, entry.getKey()), entry.getValue());
         }
@@ -305,21 +305,21 @@ public final class FirebirdBatchedStatementsExecutor {
     }
     
     private int getProcessedMessageCount(final int[] messageUpdateCounts, final NavigableMap<Integer, SQLException> failedMessages) throws SQLException {
-        int notExecutedMessageIndex = batchMessageCount;
+        int result = batchMessageCount;
         for (int i = 0; i < batchMessageCount; i++) {
             if (NOT_EXECUTED == messageUpdateCounts[i]) {
-                notExecutedMessageIndex = i;
+                result = i;
                 break;
             }
         }
         if (failedMessages.isEmpty()) {
-            return notExecutedMessageIndex;
+            return result;
         }
         Entry<Integer, SQLException> firstFailedMessage = failedMessages.firstEntry();
-        if (notExecutedMessageIndex <= firstFailedMessage.getKey()) {
+        if (result <= firstFailedMessage.getKey()) {
             throw firstFailedMessage.getValue();
         }
-        return multiError ? notExecutedMessageIndex : Math.min(notExecutedMessageIndex, firstFailedMessage.getKey() + 1);
+        return multiError ? result : Math.min(result, firstFailedMessage.getKey() + 1);
     }
     
     private int[] toFirebirdUpdateCounts(final int[] messageUpdateCounts, final int processedMessageCount) {
@@ -440,9 +440,9 @@ public final class FirebirdBatchedStatementsExecutor {
             return null == result ? new int[0] : result;
         }
         
-        private void registerFailures(final Map<Integer, SQLException> failures, final SQLException ex, final List<Integer> updateCounts,
-                                      final int executedCount, final boolean isHaltedBeforeRemainingMessages) {
-            List<Integer> failedOffsets = new LinkedList<>();
+        private void registerFailures(final Map<Integer, SQLException> failures, final SQLException ex, final List<Integer> updateCounts, final int executedCount,
+                                      final boolean isHaltedBeforeRemainingMessages) {
+            Collection<Integer> failedOffsets = new LinkedList<>();
             for (int i = executedCount; i < updateCounts.size(); i++) {
                 if (Statement.EXECUTE_FAILED == updateCounts.get(i)) {
                     failedOffsets.add(i);

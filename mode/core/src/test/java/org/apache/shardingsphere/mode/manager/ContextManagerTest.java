@@ -379,7 +379,7 @@ class ContextManagerTest {
     }
     
     @Test
-    void assertGetPreSelectedDatabaseNameWithJDBC() {
+    void assertGetPreSelectedDatabaseNameWithJdbc() {
         when(computeNodeInstanceContext.getInstance()).thenReturn(new ComputeNodeInstance(new JDBCInstanceMetaData("foo_id", "foo_db")));
         ShardingSphereDatabase database =
                 new ShardingSphereDatabase("foo_db", databaseType, mock(ResourceMetaData.class), mock(RuleMetaData.class), Collections.emptyList(), new ConfigurationProperties(new Properties()));

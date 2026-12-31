@@ -53,7 +53,7 @@ public final class PostgreSQLBinaryProtocolValueFactory {
         setBoolArrayBinaryProtocolValue();
         setStringArrayBinaryProtocolValue();
         setByteaBinaryProtocolValue();
-        setUUIDBinaryProtocolValue();
+        setUuidBinaryProtocolValue();
         setBoolBinaryProtocolValue();
     }
     
@@ -142,7 +142,7 @@ public final class PostgreSQLBinaryProtocolValueFactory {
         BINARY_PROTOCOL_VALUES.put(PostgreSQLBinaryColumnType.BYTEA, new PostgreSQLByteaBinaryProtocolValue());
     }
     
-    private static void setUUIDBinaryProtocolValue() {
+    private static void setUuidBinaryProtocolValue() {
         BINARY_PROTOCOL_VALUES.put(PostgreSQLBinaryColumnType.UUID, new PostgreSQLUUIDBinaryProtocolValue());
     }
     

@@ -34,8 +34,8 @@ import java.util.Collections;
  */
 public abstract class AbstractExecuteLatencyHistogramAdvice extends AbstractInstanceMethodAdvice {
     
-    private final MetricConfiguration config = new MetricConfiguration("jdbc_statement_execute_latency_millis", MetricCollectorType.HISTOGRAM,
-            "Statement execute latency millis histogram", Collections.singletonMap("buckets", HistogramBucketUtils.getBucketsMap()));
+    private final MetricConfiguration config = new MetricConfiguration("jdbc_statement_execute_latency_millis", MetricCollectorType.HISTOGRAM, "Statement execute latency millis histogram",
+            Collections.singletonMap("buckets", HistogramBucketUtils.getBucketsMap()));
     
     @Override
     public void beforeMethod(final TargetAdviceObject target, final TargetAdviceMethod method, final Object[] args, final String pluginType) {

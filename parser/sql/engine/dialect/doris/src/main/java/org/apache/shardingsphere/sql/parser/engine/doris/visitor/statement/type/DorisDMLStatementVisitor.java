@@ -136,12 +136,15 @@ public final class DorisDMLStatementVisitor extends DorisStatementVisitor implem
     
     @Override
     public ASTNode visitLoadStatement(final LoadStatementContext ctx) {
+        // DORIS CHANGED BEGIN
         if (null != ctx.brokerLoadStatement()) {
             return visit(ctx.brokerLoadStatement());
         }
         return null == ctx.dorisLoadDataStatement() ? visit(ctx.loadXmlStatement()) : visit(ctx.dorisLoadDataStatement());
+        // DORIS CHANGED END
     }
     
+    // DORIS ADDED BEGIN
     @Override
     public ASTNode visitBrokerLoadStatement(final BrokerLoadStatementContext ctx) {
         DorisBrokerLoadStatement result = new DorisBrokerLoadStatement(getDatabaseType());
@@ -324,12 +327,14 @@ public final class DorisDMLStatementVisitor extends DorisStatementVisitor implem
         }
         return result;
     }
+    // DORIS ADDED END
     
     @Override
     public ASTNode visitLoadXmlStatement(final LoadXmlStatementContext ctx) {
         return new MySQLLoadXMLStatement(getDatabaseType(), (SimpleTableSegment) visit(ctx.tableName()));
     }
     
+    // DORIS ADDED BEGIN
     @Override
     public ASTNode visitCreateRoutineLoad(final CreateRoutineLoadContext ctx) {
         DorisCreateRoutineLoadStatement result = new DorisCreateRoutineLoadStatement(getDatabaseType());
@@ -521,6 +526,7 @@ public final class DorisDMLStatementVisitor extends DorisStatementVisitor implem
         }
         return SQLUtils.getExactlyValue(identifier.getText());
     }
+    // DORIS ADDED END
     
     @Override
     public ASTNode visitIndexHint(final IndexHintContext ctx) {
@@ -593,10 +599,12 @@ public final class DorisDMLStatementVisitor extends DorisStatementVisitor implem
     @Override
     public ASTNode visitWindowingClause(final WindowingClauseContext ctx) {
         WindowItemSegment result = new WindowItemSegment(ctx.getStart().getStartIndex(), ctx.getStop().getStopIndex());
+        // DORIS CHANGED BEGIN
         WindowItemSegment windowItemSegment = (WindowItemSegment) visit(ctx.windowSpecification());
         result.setPartitionListSegments(windowItemSegment.getPartitionListSegments());
         result.setOrderBySegment(windowItemSegment.getOrderBySegment());
         result.setFrameClause(windowItemSegment.getFrameClause());
+        // DORIS CHANGED END
         return result;
     }
 }

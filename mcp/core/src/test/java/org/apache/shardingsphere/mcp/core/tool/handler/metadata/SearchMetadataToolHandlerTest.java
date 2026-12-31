@@ -36,6 +36,7 @@ import org.apache.shardingsphere.mcp.support.descriptor.MCPDescriptorCatalogInde
 import org.apache.shardingsphere.mcp.support.protocol.payload.MCPItemsPayload;
 import org.junit.jupiter.api.Test;
 
+import java.util.Collection;
 import java.util.LinkedList;
 import java.util.List;
 import java.util.Map;
@@ -139,8 +140,7 @@ class SearchMetadataToolHandlerTest {
         try (RequestContextFixture requestContextFixture = createSearchRequestContext()) {
             MCPFeatureRuntimeRequestContext requestContext = requestContextFixture.getRequestContext();
             MCPInvalidRequestException actual = assertThrows(MCPInvalidRequestException.class,
-                    () -> new SearchMetadataToolHandler().handle(requestContext,
-                            Map.of("database", "logic_db", "schema", "public", "query", "orders", "object_types", List.of("table", "orders"))));
+                    () -> new SearchMetadataToolHandler().handle(requestContext, Map.of("database", "logic_db", "schema", "public", "query", "orders", "object_types", List.of("table", "orders"))));
             assertThat(actual.getMessage(), is("Unsupported object_types value `orders`."));
         }
     }
@@ -151,7 +151,7 @@ class SearchMetadataToolHandlerTest {
             MCPFeatureRuntimeRequestContext requestContext = requestContextFixture.getRequestContext();
             MCPSuccessPayload actual = new SearchMetadataToolHandler().handle(requestContext, Map.of("database", "logic_db"));
             Map<String, Object> actualPayload = actual.toPayload();
-            List<String> actualNames = new LinkedList<>();
+            Collection<String> actualNames = new LinkedList<>();
             for (Object each : (List<?>) actualPayload.get("items")) {
                 actualNames.add(((MetadataSearchHit) each).getName());
             }

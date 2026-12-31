@@ -152,8 +152,8 @@ class MySQLQueryHeaderBuilderTest {
         ShardingSphereDatabase result = mock(ShardingSphereDatabase.class, RETURNS_DEEP_STUBS);
         ShardingSphereColumn column = new ShardingSphereColumn("order_id", Types.INTEGER, true, false, false, true, false, false);
         ShardingSphereSchema schema = mock(ShardingSphereSchema.class);
-        when(schema.getTable("t_logic_order")).thenReturn(new ShardingSphereTable(
-                "t_logic_order", Collections.singleton(column), Collections.singleton(new ShardingSphereIndex("order_id", Collections.emptyList(), false)), Collections.emptyList()));
+        when(schema.getTable("t_logic_order")).thenReturn(new ShardingSphereTable("t_logic_order", Collections.singleton(column),
+                Collections.singleton(new ShardingSphereIndex("order_id", Collections.emptyList(), false)), Collections.emptyList()));
         when(result.getSchema("foo_db")).thenReturn(schema);
         when(result.getName()).thenReturn("foo_db");
         return result;

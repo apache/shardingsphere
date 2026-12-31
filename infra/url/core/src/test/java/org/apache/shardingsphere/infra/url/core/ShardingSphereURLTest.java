@@ -36,10 +36,10 @@ class ShardingSphereURLTest {
     
     @ParameterizedTest(name = "{0}")
     @ArgumentsSource(TestCaseArgumentsProvider.class)
-    void assertParse(final String url, final String expectedSourceType, final String expectedConfigurationSubject, final Map<String, String> expectedProps) {
+    void assertParse(final String url, final String expectedSourceType, final String expectedConfigSubject, final Map<String, String> expectedProps) {
         ShardingSphereURL actual = ShardingSphereURL.parse(url);
         assertThat(actual.getSourceType(), is(expectedSourceType));
-        assertThat(actual.getConfigurationSubject(), is(expectedConfigurationSubject));
+        assertThat(actual.getConfigurationSubject(), is(expectedConfigSubject));
         assertThat(actual.getQueryProps(), is(expectedProps));
     }
     
@@ -53,7 +53,8 @@ class ShardingSphereURLTest {
             Map<String, String> regCenterParams = new HashMap<>(2, 1F);
             regCenterParams.put("namespace", "foo_namespace");
             regCenterParams.put("maxRetries", "3");
-            return Stream.of(Arguments.of("absolutepath:/Users/shardingsphere/config.yaml", "absolutepath:", "/Users/shardingsphere/config.yaml", Collections.emptyMap()),
+            return Stream.of(
+                    Arguments.of("absolutepath:/Users/shardingsphere/config.yaml", "absolutepath:", "/Users/shardingsphere/config.yaml", Collections.emptyMap()),
                     Arguments.of("absolutepath:/Users/shardingsphere/config.yaml?", "absolutepath:", "/Users/shardingsphere/config.yaml", Collections.emptyMap()),
                     Arguments.of("absolutepath:/Users/shardingsphere/config.yaml?databaseName", "absolutepath:", "/Users/shardingsphere/config.yaml", Collections.emptyMap()),
                     Arguments.of("absolutepath:C:\\Users\\shardingsphere\\config.yaml", "absolutepath:", "C:\\Users\\shardingsphere\\config.yaml", Collections.emptyMap()),
@@ -62,8 +63,7 @@ class ShardingSphereURLTest {
                     Arguments.of("classpath:config/shardingsphere/config.yml?databaseName=sharding_db&placeholder-type=none", "classpath:", "config/shardingsphere/config.yml", multiParams),
                     Arguments.of("zookeeper:127.0.0.1:2181,127.0.0.1:2182,127.0.0.1:2183?namespace=foo_namespace&maxRetries=3", "zookeeper:", "127.0.0.1:2181,127.0.0.1:2182,127.0.0.1:2183",
                             regCenterParams),
-                    Arguments.of("etcd:127.0.0.1:2379,127.0.0.2:2379,127.0.0.3:2379?namespace=foo_namespace&maxRetries=3", "etcd:", "127.0.0.1:2379,127.0.0.2:2379,127.0.0.3:2379",
-                            regCenterParams));
+                    Arguments.of("etcd:127.0.0.1:2379,127.0.0.2:2379,127.0.0.3:2379?namespace=foo_namespace&maxRetries=3", "etcd:", "127.0.0.1:2379,127.0.0.2:2379,127.0.0.3:2379", regCenterParams));
         }
     }
 }

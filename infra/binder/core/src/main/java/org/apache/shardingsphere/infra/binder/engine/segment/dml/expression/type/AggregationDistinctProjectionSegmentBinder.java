@@ -43,11 +43,11 @@ public final class AggregationDistinctProjectionSegmentBinder {
      * @param outerTableBinderContexts outer table binder contexts
      * @return bound aggregation distinct projection segment
      */
-    public static AggregationDistinctProjectionSegment bind(final AggregationDistinctProjectionSegment segment, final SegmentType parentSegmentType,
-                                                            final SQLStatementBinderContext binderContext, final Multimap<CaseInsensitiveString, TableSegmentBinderContext> tableBinderContexts,
+    public static AggregationDistinctProjectionSegment bind(final AggregationDistinctProjectionSegment segment, final SegmentType parentSegmentType, final SQLStatementBinderContext binderContext,
+                                                            final Multimap<CaseInsensitiveString, TableSegmentBinderContext> tableBinderContexts,
                                                             final Multimap<CaseInsensitiveString, TableSegmentBinderContext> outerTableBinderContexts) {
-        AggregationDistinctProjectionSegment result = new AggregationDistinctProjectionSegment(
-                segment.getStartIndex(), segment.getStopIndex(), segment.getType(), segment.getExpression(), segment.getDistinctInnerExpression(), segment.getSeparator().orElse(null));
+        AggregationDistinctProjectionSegment result = new AggregationDistinctProjectionSegment(segment.getStartIndex(), segment.getStopIndex(), segment.getType(), segment.getExpression(),
+                segment.getDistinctInnerExpression(), segment.getSeparator().orElse(null));
         result.setVersionDependent(segment.isVersionDependent());
         segment.getParameters().forEach(each -> result.getParameters().add(ExpressionSegmentBinder.bind(each, parentSegmentType, binderContext, tableBinderContexts, outerTableBinderContexts)));
         segment.getWindow().ifPresent(optional -> result.setWindow(WindowItemSegmentBinder.bind(optional, parentSegmentType, binderContext, tableBinderContexts, outerTableBinderContexts)));

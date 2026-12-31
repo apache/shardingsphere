@@ -124,8 +124,8 @@ class CDCJobPreparerTest {
         IngestPosition ingestPosition = new IngestPlaceholderPosition();
         when(dialectPositionManager.init(any(DataSource.class), any())).thenReturn(ingestPosition);
         when(DatabaseTypedSPILoader.getService(any(), any())).thenReturn(dialectPositionManager);
-        PipelineProcessConfiguration processConfig = new PipelineProcessConfiguration(
-                new PipelineReadConfiguration(1, 1, 1, null), new PipelineWriteConfiguration(1, 1, null), new AlgorithmConfiguration("MEMORY", new Properties()));
+        PipelineProcessConfiguration processConfig = new PipelineProcessConfiguration(new PipelineReadConfiguration(1, 1, 1, null), new PipelineWriteConfiguration(1, 1, null),
+                new AlgorithmConfiguration("MEMORY", new Properties()));
         TransmissionProcessContext processContext = mock(TransmissionProcessContext.class, RETURNS_DEEP_STUBS);
         when(processContext.getProcessConfiguration()).thenReturn(processConfig);
         when(jobItemManager.getProgress(any(), anyInt())).thenReturn(Optional.empty(), Optional.empty(), Optional.of(mock(TransmissionJobItemProgress.class)));
@@ -139,10 +139,10 @@ class CDCJobPreparerTest {
         CDCJobItemContext stoppingContext = createJobItemContext("job_stopping", true, false, null, processContext, dataSourceConfig);
         stoppingContext.setStopping(true);
         CDCJobItemContext fullContext = createJobItemContext("job_full", true, false, null, processContext, dataSourceConfig);
-        InventoryDumperContext uniqueKeyContext = createInventoryDumperContext(
-                fullContext.getTaskConfig().getDumperContext().getCommonContext(), new IngestPlaceholderPosition(), "actual_table_0", 0, true);
-        InventoryDumperContext finishedContext = createInventoryDumperContext(
-                fullContext.getTaskConfig().getDumperContext().getCommonContext(), new IngestFinishedPosition(), "actual_table_1", 1, false);
+        InventoryDumperContext uniqueKeyContext = createInventoryDumperContext(fullContext.getTaskConfig().getDumperContext().getCommonContext(), new IngestPlaceholderPosition(), "actual_table_0", 0,
+                true);
+        InventoryDumperContext finishedContext = createInventoryDumperContext(fullContext.getTaskConfig().getDumperContext().getCommonContext(), new IngestFinishedPosition(), "actual_table_1", 1,
+                false);
         List<InventoryDataRecordPositionCreator> positionCreators = new LinkedList<>();
         try (
                 MockedConstruction<InventoryDumperContextSplitter> ignoredSplitter = mockConstruction(InventoryDumperContextSplitter.class,
@@ -183,8 +183,8 @@ class CDCJobPreparerTest {
                 new TableAndSchemaNameMapper(Collections.singletonMap("logic_table_0", "logic_schema")));
     }
     
-    private InventoryDumperContext createInventoryDumperContext(final DumperCommonContext commonContext,
-                                                                final IngestPosition position, final String actualTableName, final int shardingItem, final boolean hasUniqueKey) {
+    private InventoryDumperContext createInventoryDumperContext(final DumperCommonContext commonContext, final IngestPosition position, final String actualTableName, final int shardingItem,
+                                                                final boolean hasUniqueKey) {
         InventoryDumperContext result = new InventoryDumperContext(commonContext);
         result.getCommonContext().setPosition(position);
         result.setActualTableName(actualTableName);

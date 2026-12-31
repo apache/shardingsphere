@@ -66,8 +66,7 @@ class WorkflowSecretReferenceUtilsTest {
     
     @Test
     void assertReplacePlaceholdersWithManualPlaceholders() {
-        assertThat(WorkflowSecretReferenceUtils.replacePlaceholdersWithManualPlaceholders(
-                "PROPERTIES('aes-key-value'='secret_reference:primary.aes-key-value')", createSecretReferenceRequest()),
+        assertThat(WorkflowSecretReferenceUtils.replacePlaceholdersWithManualPlaceholders("PROPERTIES('aes-key-value'='secret_reference:primary.aes-key-value')", createSecretReferenceRequest()),
                 is("PROPERTIES('aes-key-value'='<SECRET_VALUE_PRIMARY_AES_KEY_VALUE>')"));
     }
     

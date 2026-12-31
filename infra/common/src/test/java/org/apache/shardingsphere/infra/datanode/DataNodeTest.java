@@ -68,8 +68,8 @@ class DataNodeTest {
     
     @ParameterizedTest(name = "{0}")
     @MethodSource("databaseTypeDataNodeArguments")
-    void assertNewDataNodeWithDatabaseType(final String name, final String databaseName, final DatabaseType databaseType, final String dataNodeText,
-                                           final String expectedDataSourceName, final String expectedSchemaName, final String expectedTableName) {
+    void assertNewDataNodeWithDatabaseType(final String name, final String databaseName, final DatabaseType databaseType, final String dataNodeText, final String expectedDataSourceName,
+                                           final String expectedSchemaName, final String expectedTableName) {
         DataNode actual = new DataNode(databaseName, databaseType, dataNodeText);
         assertThat(actual.getDataSourceName(), is(expectedDataSourceName));
         assertThat(actual.getSchemaName(), is(expectedSchemaName));
@@ -83,8 +83,8 @@ class DataNodeTest {
     
     @ParameterizedTest(name = "{0}")
     @MethodSource("resolvedDefaultSchemaDataNodeArguments")
-    void assertCreateWithDefaultSchemaName(final String name, final String defaultSchemaName, final DatabaseType databaseType, final String dataNodeText,
-                                           final String expectedSchemaName, final String expectedTableName) {
+    void assertCreateWithDefaultSchemaName(final String name, final String defaultSchemaName, final DatabaseType databaseType, final String dataNodeText, final String expectedSchemaName,
+                                           final String expectedTableName) {
         DataNode actual = DataNode.createWithDefaultSchemaName(defaultSchemaName, databaseType, dataNodeText);
         assertThat(actual.getDataSourceName(), is("ds"));
         assertThat(actual.getSchemaName(), is(expectedSchemaName));

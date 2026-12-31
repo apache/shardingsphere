@@ -136,8 +136,8 @@ public final class ConsistencyCheckJobAPI {
         PipelineContextKey contextKey = PipelineJobIdUtils.parseContextKey(parentJobId);
         PipelineGovernanceFacade governanceFacade = PipelineAPIFactory.getPipelineGovernanceFacade(contextKey);
         Collection<String> checkJobIds = governanceFacade.getJobFacade().getCheck().listCheckJobIds(parentJobId);
-        Optional<Integer> previousSequence = ConsistencyCheckSequence.getPreviousSequence(
-                checkJobIds.stream().map(ConsistencyCheckJobId::parseSequence).collect(Collectors.toList()), ConsistencyCheckJobId.parseSequence(latestCheckJobId));
+        Optional<Integer> previousSequence = ConsistencyCheckSequence.getPreviousSequence(checkJobIds.stream().map(ConsistencyCheckJobId::parseSequence).collect(Collectors.toList()),
+                ConsistencyCheckJobId.parseSequence(latestCheckJobId));
         if (previousSequence.isPresent()) {
             String checkJobId = PipelineJobIdUtils.marshal(new ConsistencyCheckJobId(contextKey, parentJobId, previousSequence.get()));
             governanceFacade.getJobFacade().getCheck().persistLatestCheckJobId(parentJobId, checkJobId);

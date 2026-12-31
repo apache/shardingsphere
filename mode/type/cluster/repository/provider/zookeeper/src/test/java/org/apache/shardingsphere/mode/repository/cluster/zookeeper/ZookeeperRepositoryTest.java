@@ -41,6 +41,7 @@ import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
 import org.mockito.internal.configuration.plugins.Plugins;
 
+import javax.annotation.Nullable;
 import java.lang.reflect.InvocationHandler;
 import java.lang.reflect.Method;
 import java.lang.reflect.Proxy;
@@ -165,6 +166,7 @@ class ZookeeperRepositoryTest {
             return (CuratorFramework) Proxy.newProxyInstance(CuratorFramework.class.getClassLoader(), new Class[]{CuratorFramework.class}, this::handleClientInvocation);
         }
         
+        @Nullable
         private Object handleClientInvocation(final Object proxy, final Method method, final Object[] args) {
             switch (method.getName()) {
                 case "checkExists":
@@ -254,7 +256,7 @@ class ZookeeperRepositoryTest {
         }
         
         private void deleteEntries(final Map<String, byte[]> data, final String key) {
-            List<String> keys = new ArrayList<>(data.keySet());
+            Collection<String> keys = new ArrayList<>(data.keySet());
             for (String each : keys) {
                 if (key.equals(each) || each.startsWith(key + "/")) {
                     data.remove(each);
@@ -314,6 +316,7 @@ class ZookeeperRepositoryTest {
             return result;
         }
         
+        @Nullable
         private static Object getDefaultValue(final Class<?> returnType) {
             if (!returnType.isPrimitive()) {
                 return null;

@@ -41,7 +41,7 @@ public final class PipelineJobMetaData {
     private final String jobParameter;
     
     public PipelineJobMetaData(final JobConfigurationPOJO jobConfigPOJO) {
-        this(jobConfigPOJO.getJobName(), !jobConfigPOJO.isDisabled(),
-                jobConfigPOJO.getShardingTotalCount(), jobConfigPOJO.getProps().getProperty("create_time"), jobConfigPOJO.getProps().getProperty("stop_time"), jobConfigPOJO.getJobParameter());
+        this(jobConfigPOJO.getJobName(), !jobConfigPOJO.isDisabled(), jobConfigPOJO.getShardingTotalCount(), jobConfigPOJO.getProps().getProperty("create_time"),
+                jobConfigPOJO.getProps().getProperty("stop_time"), jobConfigPOJO.getJobParameter());
     }
 }

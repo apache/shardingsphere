@@ -52,8 +52,8 @@ public final class DriverTransactionalExecutor {
      * @throws SQLException SQL exception
      */
     public <T> T execute(final ShardingSphereDatabase database, final ExecutionContext executionContext, final ImplicitTransactionCallback<T> callback) throws SQLException {
-        boolean isImplicitCommitTransaction = transactionRule.isImplicitCommitTransaction(executionContext.getSqlStatementContext().getSqlStatement(),
-                executionContext.getExecutionUnits().size() > 1, connection.getDatabaseConnectionManager().getConnectionTransaction(), connection.getAutoCommit());
+        boolean isImplicitCommitTransaction = transactionRule.isImplicitCommitTransaction(executionContext.getSqlStatementContext().getSqlStatement(), executionContext.getExecutionUnits().size() > 1,
+                connection.getDatabaseConnectionManager().getConnectionTransaction(), connection.getAutoCommit());
         return isImplicitCommitTransaction ? executeWithImplicitCommit(database, callback) : callback.execute();
     }
     
@@ -69,8 +69,8 @@ public final class DriverTransactionalExecutor {
      * @throws SQLException SQL exception
      */
     public <T> T execute(final ShardingSphereDatabase database, final SQLStatement sqlStatement, final boolean multiExecutionUnits, final ImplicitTransactionCallback<T> callback) throws SQLException {
-        boolean isImplicitCommitTransaction = transactionRule.isImplicitCommitTransaction(
-                sqlStatement, multiExecutionUnits, connection.getDatabaseConnectionManager().getConnectionTransaction(), connection.getAutoCommit());
+        boolean isImplicitCommitTransaction = transactionRule.isImplicitCommitTransaction(sqlStatement, multiExecutionUnits, connection.getDatabaseConnectionManager().getConnectionTransaction(),
+                connection.getAutoCommit());
         return isImplicitCommitTransaction ? executeWithImplicitCommit(database, callback) : callback.execute();
     }
     

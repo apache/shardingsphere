@@ -139,8 +139,7 @@ class AdditionalDQLE2EIT extends BaseDQLE2EIT {
         }
     }
     
-    private void assertExecuteQueryForStatementWithResultSetTypes(final SQLE2EITContext context,
-                                                                  final Connection actualConnection, final Connection expectedConnection,
+    private void assertExecuteQueryForStatementWithResultSetTypes(final SQLE2EITContext context, final Connection actualConnection, final Connection expectedConnection,
                                                                   final AssertionTestParameter testParam, final int... resultSetTypes) throws SQLException {
         try (
                 Statement actualStatement = 2 == resultSetTypes.length

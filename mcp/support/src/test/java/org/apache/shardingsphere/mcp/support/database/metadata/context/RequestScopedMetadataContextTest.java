@@ -52,8 +52,7 @@ class RequestScopedMetadataContextTest {
         RuntimeDatabaseConfiguration config = mock(RuntimeDatabaseConfiguration.class);
         RuntimeDatabaseProfile profile = mock(RuntimeDatabaseProfile.class);
         MCPDatabaseCapabilityProvider capabilityProvider = createCapabilityProvider(profile);
-        MCPMetadataSnapshot expected = new MCPMetadataSnapshot(
-                List.of(new ShardingSphereSchema("public", mock(DatabaseType.class))),
+        MCPMetadataSnapshot expected = new MCPMetadataSnapshot(List.of(new ShardingSphereSchema("public", mock(DatabaseType.class))),
                 Map.of("public", List.of(new MCPSequenceMetadata("logic_db", "public", "order_seq"))));
         try (
                 MockedConstruction<MCPJdbcMetadataLoader> mockedLoader = mockConstruction(MCPJdbcMetadataLoader.class,

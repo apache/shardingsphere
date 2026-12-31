@@ -99,8 +99,8 @@ class PluginLifecycleServiceManagerTest {
         PluginLifecycleService pluginLifecycleService = mock(PluginLifecycleService.class);
         when(pluginLifecycleService.getType()).thenReturn("mismatch");
         mockAgentServiceLoader(pluginLifecycleService);
-        PluginLifecycleServiceManager.init(Collections.singletonMap("test", new PluginConfiguration("127.0.0.1", 8080, "foo", new Properties())),
-                Collections.emptyList(), new URLClassLoader(new URL[0]), false);
+        PluginLifecycleServiceManager.init(Collections.singletonMap("test", new PluginConfiguration("127.0.0.1", 8080, "foo", new Properties())), Collections.emptyList(),
+                new URLClassLoader(new URL[0]), false);
         verify(pluginLifecycleService, never()).start(any(PluginConfiguration.class), anyBoolean());
     }
     

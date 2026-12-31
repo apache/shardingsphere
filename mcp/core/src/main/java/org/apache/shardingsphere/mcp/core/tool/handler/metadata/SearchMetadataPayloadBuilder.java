@@ -163,8 +163,8 @@ public final class SearchMetadataPayloadBuilder {
         return query.isEmpty() || searchHit.getMatchedFields().contains("name");
     }
     
-    private static List<Map<String, Object>> createResultNextActions(final MetadataSearchRequest request, final MetadataSearchResult searchResult,
-                                                                     final List<String> duplicatedNames, final String toolName) {
+    private static List<Map<String, Object>> createResultNextActions(final MetadataSearchRequest request, final MetadataSearchResult searchResult, final List<String> duplicatedNames,
+                                                                     final String toolName) {
         List<Map<String, Object>> result = new LinkedList<>();
         if (isBroadSearchGuarded(searchResult)) {
             result.add(MCPNextActionUtils.askUser("Blank cross-database metadata search listed databases only. Choose a database, query, or object type before searching deeper metadata.",

@@ -75,8 +75,8 @@ class SchemaRefreshUtilsTest {
     @Test
     void assertGetActualSchemaNameUsesProtocolPolicyWhenMissing() {
         ShardingSphereDatabase database = mock(ShardingSphereDatabase.class);
-        when(database.getIdentifierContext()).thenReturn(new DatabaseIdentifierContext(IdentifierCasePolicyFactory.newUpperCasePolicySet(),
-                IdentifierCasePolicyFactory.newSensitivePolicySet(), IdentifierCasePolicyFactory.newInsensitivePolicySet(), false));
+        when(database.getIdentifierContext()).thenReturn(new DatabaseIdentifierContext(IdentifierCasePolicyFactory.newUpperCasePolicySet(), IdentifierCasePolicyFactory.newSensitivePolicySet(),
+                IdentifierCasePolicyFactory.newInsensitivePolicySet(), false));
         when(database.getAllSchemas()).thenReturn(Collections.emptyList());
         assertThat(SchemaRefreshUtils.getActualSchemaName(database, new IdentifierValue("Foo_Schema")), is("FOO_SCHEMA"));
     }
@@ -85,8 +85,8 @@ class SchemaRefreshUtilsTest {
     void assertGetActualSchemaNameWithoutSchemaUsesDatabaseDefault() {
         ShardingSphereDatabase database = mock(ShardingSphereDatabase.class);
         when(database.getDefaultSchemaName()).thenReturn("FOO_DEFAULT_SCHEMA");
-        when(database.getIdentifierContext()).thenReturn(new DatabaseIdentifierContext(IdentifierCasePolicyFactory.newUpperCasePolicySet(),
-                IdentifierCasePolicyFactory.newSensitivePolicySet(), IdentifierCasePolicyFactory.newInsensitivePolicySet(), false));
+        when(database.getIdentifierContext()).thenReturn(new DatabaseIdentifierContext(IdentifierCasePolicyFactory.newUpperCasePolicySet(), IdentifierCasePolicyFactory.newSensitivePolicySet(),
+                IdentifierCasePolicyFactory.newInsensitivePolicySet(), false));
         when(database.getAllSchemas()).thenReturn(Collections.emptyList());
         assertThat(SchemaRefreshUtils.getActualSchemaName(database, createSQLStatementContextWithoutSchema()), is("FOO_DEFAULT_SCHEMA"));
     }

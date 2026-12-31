@@ -69,9 +69,8 @@ public final class DriverExecuteExecutor {
     
     private ExecuteType executeType;
     
-    public DriverExecuteExecutor(final ShardingSphereConnection connection, final ShardingSphereMetaData metaData,
-                                 final JDBCExecutor jdbcExecutor, final RawExecutor rawExecutor, final SQLFederationEngine sqlFederationEngine,
-                                 final DriverTransactionSQLStatementExecutor transactionExecutor) {
+    public DriverExecuteExecutor(final ShardingSphereConnection connection, final ShardingSphereMetaData metaData, final JDBCExecutor jdbcExecutor, final RawExecutor rawExecutor,
+                                 final SQLFederationEngine sqlFederationEngine, final DriverTransactionSQLStatementExecutor transactionExecutor) {
         this.connection = connection;
         this.metaData = metaData;
         jdbcPushDownExecutor = new DriverJDBCPushDownExecuteExecutor(connection, metaData, jdbcExecutor);
@@ -97,8 +96,8 @@ public final class DriverExecuteExecutor {
                            final StatementExecuteCallback executeCallback, final StatementAddCallback addCallback, final StatementReplayCallback replayCallback) throws SQLException {
         if (sqlFederationEngine.decide(queryContext, metaData.getGlobalRuleMetaData())) {
             executeType = ExecuteType.FEDERATION;
-            ResultSet resultSet = sqlFederationEngine.executeQuery(prepareEngine,
-                    new ExecuteQueryCallbackFactory(prepareEngine.getType()).newInstance(database, queryContext), new SQLFederationContext(false, queryContext, metaData, connection.getProcessId()));
+            ResultSet resultSet = sqlFederationEngine.executeQuery(prepareEngine, new ExecuteQueryCallbackFactory(prepareEngine.getType()).newInstance(database, queryContext),
+                    new SQLFederationContext(false, queryContext, metaData, connection.getProcessId()));
             return null != resultSet;
         }
         FederationMetaDataRefreshEngine federationMetaDataRefreshEngine = new FederationMetaDataRefreshEngine(queryContext.getSqlStatementContext());

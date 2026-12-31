@@ -33,7 +33,6 @@ import org.junit.jupiter.api.Test;
 import java.util.Arrays;
 import java.util.Collection;
 import java.util.Collections;
-import java.util.List;
 import java.util.Optional;
 
 import static org.hamcrest.MatcherAssert.assertThat;
@@ -111,7 +110,7 @@ class ProjectionsContextTest {
     @Test
     void assertGetAggregationProjections() {
         Projection projection = getAggregationProjection();
-        List<AggregationProjection> items = new ProjectionsContext(0, 0, true, Arrays.asList(projection, getColumnProjection())).getAggregationProjections();
+        Collection<AggregationProjection> items = new ProjectionsContext(0, 0, true, Arrays.asList(projection, getColumnProjection())).getAggregationProjections();
         assertTrue(items.contains(projection));
         assertThat(items.size(), is(1));
     }
@@ -129,8 +128,8 @@ class ProjectionsContextTest {
     }
     
     private AggregationDistinctProjection getAggregationDistinctProjection() {
-        return new AggregationDistinctProjection(
-                0, 0, AggregationType.COUNT, new AggregationProjectionSegment(0, 0, AggregationType.COUNT, "(DISTINCT column)"), new IdentifierValue("c"), "column", mock(DatabaseType.class));
+        return new AggregationDistinctProjection(0, 0, AggregationType.COUNT, new AggregationProjectionSegment(0, 0, AggregationType.COUNT, "(DISTINCT column)"), new IdentifierValue("c"), "column",
+                mock(DatabaseType.class));
     }
     
     private ColumnProjection getColumnProjection() {

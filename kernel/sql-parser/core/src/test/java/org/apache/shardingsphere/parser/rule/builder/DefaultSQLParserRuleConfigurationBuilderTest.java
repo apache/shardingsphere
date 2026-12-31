@@ -34,8 +34,8 @@ class DefaultSQLParserRuleConfigurationBuilderTest {
     @SuppressWarnings("rawtypes")
     @Test
     void assertBuild() {
-        Map<GlobalRuleBuilder, DefaultGlobalRuleConfigurationBuilder> builders = OrderedSPILoader.getServices(
-                DefaultGlobalRuleConfigurationBuilder.class, Collections.singleton(new SQLParserRuleBuilder()));
+        Map<GlobalRuleBuilder, DefaultGlobalRuleConfigurationBuilder> builders = OrderedSPILoader.getServices(DefaultGlobalRuleConfigurationBuilder.class,
+                Collections.singleton(new SQLParserRuleBuilder()));
         SQLParserRuleConfiguration actual = (SQLParserRuleConfiguration) builders.values().iterator().next().build();
         assertThat(actual.getParseTreeCache(), is(DefaultSQLParserRuleConfigurationBuilder.PARSE_TREE_CACHE_OPTION));
         assertThat(actual.getSqlStatementCache(), is(DefaultSQLParserRuleConfigurationBuilder.SQL_STATEMENT_CACHE_OPTION));

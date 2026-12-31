@@ -57,8 +57,8 @@ class FirebirdParseBatchBlrTest {
     
     @ParameterizedTest(name = "{0}")
     @MethodSource("validSingleFieldArguments")
-    void assertParseSingleField(final String name, final int version, final byte[] fieldBlr, final FirebirdBinaryColumnType expectedType,
-                                final int expectedLength, final int expectedScale, final int expectedMessageLength, final int expectedNetLength) {
+    void assertParseSingleField(final String name, final int version, final byte[] fieldBlr, final FirebirdBinaryColumnType expectedType, final int expectedLength, final int expectedScale,
+                                final int expectedMessageLength, final int expectedNetLength) {
         ByteBuf blr = createBlr(version, fieldBlr, 2);
         FirebirdParseBatchBlr actual = FirebirdParseBatchBlr.parse(blr, blr.readableBytes());
         assertThat(actual.getFields().size(), is(1));
@@ -214,8 +214,8 @@ class FirebirdParseBatchBlrTest {
                 .writeShortLE(fieldCount).writeBytes(fields).writeByte(BlrConstants.blr_end).writeByte(BlrConstants.blr_eoc);
     }
     
-    private static void assertDescriptor(final FirebirdBatchColumnDescriptor actual, final FirebirdBinaryColumnType expectedType,
-                                         final int expectedLength, final int expectedScale, final int expectedOffset) {
+    private static void assertDescriptor(final FirebirdBatchColumnDescriptor actual, final FirebirdBinaryColumnType expectedType, final int expectedLength, final int expectedScale,
+                                         final int expectedOffset) {
         assertThat(actual.getType(), is(expectedType));
         assertThat(actual.getLength(), is(expectedLength));
         assertThat(actual.getScale(), is(expectedScale));

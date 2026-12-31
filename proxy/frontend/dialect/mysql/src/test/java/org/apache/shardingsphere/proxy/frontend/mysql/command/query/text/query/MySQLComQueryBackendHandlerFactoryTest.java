@@ -33,6 +33,8 @@ import org.apache.shardingsphere.infra.metadata.database.schema.model.ShardingSp
 import org.apache.shardingsphere.infra.metadata.database.schema.model.ShardingSphereTable;
 import org.apache.shardingsphere.infra.session.query.QueryContext;
 import org.apache.shardingsphere.infra.spi.type.typed.TypedSPILoader;
+import org.apache.shardingsphere.infra.util.props.PropertiesBuilder;
+import org.apache.shardingsphere.infra.util.props.PropertiesBuilder.Property;
 import org.apache.shardingsphere.mode.manager.ContextManager;
 import org.apache.shardingsphere.mode.metadata.MetaDataContexts;
 import org.apache.shardingsphere.parser.rule.SQLParserRule;
@@ -120,8 +122,7 @@ class MySQLComQueryBackendHandlerFactoryTest {
         RuleMetaData globalRuleMetaData = new RuleMetaData(
                 Arrays.asList(new SQLParserRule(new DefaultSQLParserRuleConfigurationBuilder().build()), new SQLTranslatorRule(new DefaultSQLTranslatorRuleConfigurationBuilder().build())));
         when(result.getMetaData().getGlobalRuleMetaData()).thenReturn(globalRuleMetaData);
-        Properties props = new Properties();
-        props.setProperty(ConfigurationPropertyKey.KERNEL_EXECUTOR_SIZE.getKey(), "1");
+        Properties props = PropertiesBuilder.build(new Property(ConfigurationPropertyKey.KERNEL_EXECUTOR_SIZE.getKey(), "1"));
         when(result.getMetaData().getProps()).thenReturn(new ConfigurationProperties(props));
         when(result.getMetaData().containsDatabase("foo_db")).thenReturn(true);
         when(result.getMetaData().containsDatabase(new IdentifierValue("foo_db"))).thenReturn(true);

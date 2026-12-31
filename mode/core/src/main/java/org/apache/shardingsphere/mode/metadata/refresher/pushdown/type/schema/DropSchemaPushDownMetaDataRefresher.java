@@ -31,8 +31,8 @@ import org.apache.shardingsphere.sql.parser.statement.core.statement.type.ddl.sc
 public final class DropSchemaPushDownMetaDataRefresher implements PushDownMetaDataRefresher<DropSchemaStatement> {
     
     @Override
-    public void refresh(final MetaDataManagerPersistService metaDataManagerPersistService, final ShardingSphereDatabase database, final String logicDataSourceName,
-                        final String schemaName, final DatabaseType databaseType, final DropSchemaStatement sqlStatement, final ConfigurationProperties props) {
+    public void refresh(final MetaDataManagerPersistService metaDataManagerPersistService, final ShardingSphereDatabase database, final String logicDataSourceName, final String schemaName,
+                        final DatabaseType databaseType, final DropSchemaStatement sqlStatement, final ConfigurationProperties props) {
         metaDataManagerPersistService.dropSchema(database, SchemaRefreshUtils.getActualSchemaNames(database, sqlStatement.getSchemaNames()));
     }
     

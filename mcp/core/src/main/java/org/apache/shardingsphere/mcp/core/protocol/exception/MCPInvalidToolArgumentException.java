@@ -40,8 +40,8 @@ public final class MCPInvalidToolArgumentException extends MCPInvalidRequestExce
     
     private final int suggestedValue;
     
-    public MCPInvalidToolArgumentException(final String sourceTool, final String targetTool, final String argumentPath, final int minimumValue, final int maximumValue,
-                                           final int suggestedValue, final MCPInvalidRequestException cause) {
+    public MCPInvalidToolArgumentException(final String sourceTool, final String targetTool, final String argumentPath, final int minimumValue, final int maximumValue, final int suggestedValue,
+                                           final MCPInvalidRequestException cause) {
         super(String.format("%s must be an integer between %d and %d.", argumentPath, minimumValue, maximumValue), cause);
         this.sourceTool = sourceTool;
         this.targetTool = targetTool;

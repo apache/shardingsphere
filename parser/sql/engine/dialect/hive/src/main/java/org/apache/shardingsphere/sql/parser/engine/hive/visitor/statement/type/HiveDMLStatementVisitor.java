@@ -249,8 +249,13 @@ import java.util.stream.Collectors;
  */
 public final class HiveDMLStatementVisitor extends HiveStatementVisitor implements DMLStatementVisitor {
     
-    private static final Collection<String> HIVE_SYSTEM_COLUMN_NAMES = Arrays.asList("INPUT__FILE__NAME", "BLOCK__OFFSET__INSIDE__FILE", "ROW__OFFSET__INSIDE__BLOCK", "RAW__DATA__SIZE",
-            "ROW__ID", "GROUPING__ID");
+    private static final Collection<String> HIVE_SYSTEM_COLUMN_NAMES = Arrays.asList(
+            "INPUT__FILE__NAME",
+            "BLOCK__OFFSET__INSIDE__FILE",
+            "ROW__OFFSET__INSIDE__BLOCK",
+            "RAW__DATA__SIZE",
+            "ROW__ID",
+            "GROUPING__ID");
     
     public HiveDMLStatementVisitor(final DatabaseType databaseType) {
         super(databaseType);
@@ -593,8 +598,8 @@ public final class HiveDMLStatementVisitor extends HiveStatementVisitor implemen
         AggregationType type = AggregationType.valueOf(aggregationType.toUpperCase());
         String innerExpression = ctx.start.getInputStream().getText(new Interval(ctx.LP_().getSymbol().getStartIndex(), ctx.stop.getStopIndex()));
         if (null != ctx.distinct()) {
-            AggregationDistinctProjectionSegment result = new AggregationDistinctProjectionSegment(ctx.getStart().getStartIndex(), ctx.getStop().getStopIndex(),
-                    type, innerExpression, getDistinctExpression(ctx));
+            AggregationDistinctProjectionSegment result = new AggregationDistinctProjectionSegment(ctx.getStart().getStartIndex(), ctx.getStop().getStopIndex(), type, innerExpression,
+                    getDistinctExpression(ctx));
             result.getParameters().addAll(getExpressions(ctx));
             setAggregationWindow(ctx, result);
             return result;
@@ -814,8 +819,8 @@ public final class HiveDMLStatementVisitor extends HiveStatementVisitor implemen
     
     @Override
     public ASTNode visitSubstringFunction(final SubstringFunctionContext ctx) {
-        FunctionSegment result = new FunctionSegment(
-                ctx.getStart().getStartIndex(), ctx.getStop().getStopIndex(), null == ctx.SUBSTR() ? ctx.SUBSTRING().getText() : ctx.SUBSTR().getText(), getOriginalText(ctx));
+        FunctionSegment result = new FunctionSegment(ctx.getStart().getStartIndex(), ctx.getStop().getStopIndex(), null == ctx.SUBSTR() ? ctx.SUBSTRING().getText() : ctx.SUBSTR().getText(),
+                getOriginalText(ctx));
         result.getParameters().add((ExpressionSegment) visit(ctx.expr()));
         for (TerminalNode each : ctx.NUMBER_()) {
             result.getParameters().add(new LiteralExpressionSegment(each.getSymbol().getStartIndex(), each.getSymbol().getStopIndex(), new NumberLiteralValue(each.getText()).getValue()));
@@ -1133,12 +1138,12 @@ public final class HiveDMLStatementVisitor extends HiveStatementVisitor implemen
     private ASTNode visitHiveMultipleInserts(final HiveMultipleInsertsContext ctx, final TableSegment sourceTable) {
         List<HiveInsertStatementContext> insertStatements = ctx.hiveInsertStatement();
         if (1 == insertStatements.size()) {
-            InsertStatement single = (InsertStatement) visit(insertStatements.get(0));
+            InsertStatement result = (InsertStatement) visit(insertStatements.get(0));
             if (null != sourceTable) {
-                single.getInsertSelect().ifPresent(optional -> setFromForSelect(optional, sourceTable));
+                result.getInsertSelect().ifPresent(optional -> setFromForSelect(optional, sourceTable));
             }
-            single.addParameterMarkers(getParameterMarkerSegments());
-            return single;
+            result.addParameterMarkers(getParameterMarkerSegments());
+            return result;
         }
         MultiTableInsertIntoSegment multiTableInsertInto = new MultiTableInsertIntoSegment(ctx.getStart().getStartIndex(), ctx.getStop().getStopIndex());
         for (HiveInsertStatementContext each : insertStatements) {
@@ -1190,10 +1195,10 @@ public final class HiveDMLStatementVisitor extends HiveStatementVisitor implemen
         List<HiveFileSystemInsertStatementContext> statements = ctx.hiveFileSystemInsertStatement();
         TableSegment sourceTable = (TableSegment) visit(ctx.fromClause());
         if (1 == statements.size()) {
-            InsertStatement single = (InsertStatement) visit(statements.get(0));
-            single.getInsertSelect().ifPresent(optional -> setFromForSelect(optional, sourceTable));
-            single.addParameterMarkers(getParameterMarkerSegments());
-            return single;
+            InsertStatement result = (InsertStatement) visit(statements.get(0));
+            result.getInsertSelect().ifPresent(optional -> setFromForSelect(optional, sourceTable));
+            result.addParameterMarkers(getParameterMarkerSegments());
+            return result;
         }
         MultiTableInsertIntoSegment multiTableInsertInto = new MultiTableInsertIntoSegment(ctx.getStart().getStartIndex(), ctx.getStop().getStopIndex());
         for (HiveFileSystemInsertStatementContext each : statements) {
@@ -1311,22 +1316,22 @@ public final class HiveDMLStatementVisitor extends HiveStatementVisitor implemen
     @Override
     public ASTNode visitUpdate(final UpdateContext ctx) {
         TableSegment tableSegment = (TableSegment) visit(ctx.tableReferences());
-        UpdateStatement.UpdateStatementBuilder result = UpdateStatement.builder()
+        UpdateStatement.UpdateStatementBuilder builder = UpdateStatement.builder()
                 .databaseType(getDatabaseType())
                 .table(tableSegment)
                 .setAssignment((SetAssignmentSegment) visit(ctx.setAssignmentsClause()));
         if (null != ctx.whereClause()) {
-            result.where((WhereSegment) visit(ctx.whereClause()));
+            builder.where((WhereSegment) visit(ctx.whereClause()));
         }
         if (null != ctx.orderByClause()) {
-            result.orderBy((OrderBySegment) visit(ctx.orderByClause()));
+            builder.orderBy((OrderBySegment) visit(ctx.orderByClause()));
         }
         if (null != ctx.limitClause()) {
-            result.limit((LimitSegment) visit(ctx.limitClause()));
+            builder.limit((LimitSegment) visit(ctx.limitClause()));
         }
-        UpdateStatement updateStatement = result.build();
-        updateStatement.addParameterMarkers(getParameterMarkerSegments());
-        return updateStatement;
+        UpdateStatement result = builder.build();
+        result.addParameterMarkers(getParameterMarkerSegments());
+        return result;
     }
     
     @Override
@@ -1372,21 +1377,21 @@ public final class HiveDMLStatementVisitor extends HiveStatementVisitor implemen
     
     @Override
     public ASTNode visitDelete(final DeleteContext ctx) {
-        DeleteStatement.DeleteStatementBuilder result = DeleteStatement.builder()
+        DeleteStatement.DeleteStatementBuilder builder = DeleteStatement.builder()
                 .databaseType(getDatabaseType())
                 .table(null == ctx.multipleTablesClause() ? (TableSegment) visit(ctx.singleTableClause()) : (TableSegment) visit(ctx.multipleTablesClause()));
         if (null != ctx.whereClause()) {
-            result.where((WhereSegment) visit(ctx.whereClause()));
+            builder.where((WhereSegment) visit(ctx.whereClause()));
         }
         if (null != ctx.orderByClause()) {
-            result.orderBy((OrderBySegment) visit(ctx.orderByClause()));
+            builder.orderBy((OrderBySegment) visit(ctx.orderByClause()));
         }
         if (null != ctx.limitClause()) {
-            result.limit((LimitSegment) visit(ctx.limitClause()));
+            builder.limit((LimitSegment) visit(ctx.limitClause()));
         }
-        DeleteStatement deleteStatement = result.build();
-        deleteStatement.addParameterMarkers(getParameterMarkerSegments());
-        return deleteStatement;
+        DeleteStatement result = builder.build();
+        result.addParameterMarkers(getParameterMarkerSegments());
+        return result;
     }
     
     @Override

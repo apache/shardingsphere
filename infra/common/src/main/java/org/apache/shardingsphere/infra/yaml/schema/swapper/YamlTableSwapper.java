@@ -69,8 +69,8 @@ public final class YamlTableSwapper implements YamlConfigurationSwapper<YamlShar
     
     @Override
     public ShardingSphereTable swapToObject(final YamlShardingSphereTable yamlConfig) {
-        return new ShardingSphereTable(yamlConfig.getName(),
-                swapToColumns(yamlConfig.getColumns()), swapToIndexes(yamlConfig.getIndexes()), swapToConstraints(yamlConfig.getConstraints()), yamlConfig.getType());
+        return new ShardingSphereTable(yamlConfig.getName(), swapToColumns(yamlConfig.getColumns()), swapToIndexes(yamlConfig.getIndexes()), swapToConstraints(yamlConfig.getConstraints()),
+                yamlConfig.getType());
     }
     
     private Collection<ShardingSphereColumn> swapToColumns(final Map<String, YamlShardingSphereColumn> columns) {

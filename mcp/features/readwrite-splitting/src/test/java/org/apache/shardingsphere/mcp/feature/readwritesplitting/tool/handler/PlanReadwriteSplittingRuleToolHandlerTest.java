@@ -55,8 +55,8 @@ class PlanReadwriteSplittingRuleToolHandlerTest {
     @Test
     void assertHandle() {
         try (
-                MockedConstruction<ReadwriteSplittingRuleWorkflowPlanningService> mocked = mockConstruction(
-                        ReadwriteSplittingRuleWorkflowPlanningService.class, (mock, context) -> when(mock.plan(any(), any(), any())).thenReturn(createSnapshot()))) {
+                MockedConstruction<ReadwriteSplittingRuleWorkflowPlanningService> mocked = mockConstruction(ReadwriteSplittingRuleWorkflowPlanningService.class,
+                        (mock, context) -> when(mock.plan(any(), any(), any())).thenReturn(createSnapshot()))) {
             WorkflowContextFixture fixture = createWorkflowContextFixture();
             MCPSuccessPayload actual = new PlanReadwriteSplittingRuleToolHandler().handle(fixture.requestContext, Map.of(
                     "database", "logic_db",
@@ -78,8 +78,8 @@ class PlanReadwriteSplittingRuleToolHandlerTest {
     
     private ReadwriteSplittingRuleWorkflowRequest handle(final Map<String, Object> args) {
         try (
-                MockedConstruction<ReadwriteSplittingRuleWorkflowPlanningService> mocked = mockConstruction(
-                        ReadwriteSplittingRuleWorkflowPlanningService.class, (mock, context) -> when(mock.plan(any(), any(), any())).thenReturn(createSnapshot()))) {
+                MockedConstruction<ReadwriteSplittingRuleWorkflowPlanningService> mocked = mockConstruction(ReadwriteSplittingRuleWorkflowPlanningService.class,
+                        (mock, context) -> when(mock.plan(any(), any(), any())).thenReturn(createSnapshot()))) {
             WorkflowContextFixture fixture = createWorkflowContextFixture();
             new PlanReadwriteSplittingRuleToolHandler().handle(fixture.requestContext, args);
             ArgumentCaptor<ReadwriteSplittingRuleWorkflowRequest> requestCaptor = ArgumentCaptor.forClass(ReadwriteSplittingRuleWorkflowRequest.class);
@@ -91,8 +91,8 @@ class PlanReadwriteSplittingRuleToolHandlerTest {
     @Test
     void assertHandleWithArtifacts() {
         try (
-                MockedConstruction<ReadwriteSplittingRuleWorkflowPlanningService> ignored = mockConstruction(
-                        ReadwriteSplittingRuleWorkflowPlanningService.class, (mock, context) -> when(mock.plan(any(), any(), any())).thenReturn(createSnapshot()))) {
+                MockedConstruction<ReadwriteSplittingRuleWorkflowPlanningService> ignored = mockConstruction(ReadwriteSplittingRuleWorkflowPlanningService.class,
+                        (mock, context) -> when(mock.plan(any(), any(), any())).thenReturn(createSnapshot()))) {
             MCPSuccessPayload actual = new PlanReadwriteSplittingRuleToolHandler().handle(createWorkflowContextFixture().requestContext, Map.of("database", "logic_db", "rule", "readwrite_ds"));
             Map<String, Object> actualPayload = actual.toPayload();
             assertTrue(String.valueOf(((Map<?, ?>) ((List<?>) actualPayload.get("distsql_artifacts")).getFirst()).get("sql")).contains("CREATE READWRITE_SPLITTING RULE"));

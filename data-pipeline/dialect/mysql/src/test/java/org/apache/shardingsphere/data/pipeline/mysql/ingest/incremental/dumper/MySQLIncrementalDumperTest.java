@@ -104,8 +104,7 @@ class MySQLIncrementalDumperTest {
         poolProps.put("url", "jdbc:mock://127.0.0.1:3306/test");
         poolProps.put("username", "root");
         poolProps.put("password", "root");
-        DumperCommonContext commonContext = new DumperCommonContext(null,
-                new StandardPipelineDataSourceConfiguration(poolProps),
+        DumperCommonContext commonContext = new DumperCommonContext(null, new StandardPipelineDataSourceConfiguration(poolProps),
                 new ActualAndLogicTableNameMapper(Collections.singletonMap(new ShardingSphereIdentifier("t_order"), new ShardingSphereIdentifier("t_order"))),
                 new TableAndSchemaNameMapper(Collections.emptyMap()));
         return new IncrementalDumperContext(commonContext, null, false);

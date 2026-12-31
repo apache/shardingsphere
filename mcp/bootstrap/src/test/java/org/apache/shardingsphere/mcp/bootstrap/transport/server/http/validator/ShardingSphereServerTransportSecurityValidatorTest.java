@@ -113,8 +113,8 @@ class ShardingSphereServerTransportSecurityValidatorTest {
     @Test
     void assertValidateHeadersWithUnknownSessionSkipsProtocolValidation() {
         ProtocolVersionHeaderConstraint protocolVersionHeaderConstraint = mock(ProtocolVersionHeaderConstraint.class);
-        ShardingSphereServerTransportSecurityValidator actual = new ShardingSphereServerTransportSecurityValidator(new MCPSessionManager(Map.of()),
-                mock(OriginHeaderConstraint.class), protocolVersionHeaderConstraint, new SessionAttributionResolver(null));
+        ShardingSphereServerTransportSecurityValidator actual = new ShardingSphereServerTransportSecurityValidator(new MCPSessionManager(Map.of()), mock(OriginHeaderConstraint.class),
+                protocolVersionHeaderConstraint, new SessionAttributionResolver(null));
         assertDoesNotThrow(() -> actual.validateHeaders(Map.of(HttpHeaders.MCP_SESSION_ID, List.of("session-1"), HttpHeaders.PROTOCOL_VERSION, List.of("version"))));
         verifyNoInteractions(protocolVersionHeaderConstraint);
     }
@@ -124,8 +124,7 @@ class ShardingSphereServerTransportSecurityValidatorTest {
         MCPSessionManager sessionManager = new MCPSessionManager(Map.of());
         sessionManager.createSession(new MCPSessionIdentity("session-1", "subject", "gateway", Map.of()));
         ShardingSphereServerTransportSecurityValidator actual = new ShardingSphereServerTransportSecurityValidator(sessionManager, new OriginHeaderConstraint(true),
-                mock(ProtocolVersionHeaderConstraint.class),
-                new SessionAttributionResolver(new SessionAttributionSourceConfiguration("X-Test-Subject", "X-Test-Source", "X-Test-Attr-")));
+                mock(ProtocolVersionHeaderConstraint.class), new SessionAttributionResolver(new SessionAttributionSourceConfiguration("X-Test-Subject", "X-Test-Source", "X-Test-Attr-")));
         MCPTransportSecurityException exception = assertThrows(MCPTransportSecurityException.class, () -> actual.validateHeaders(Map.of(
                 "Origin", List.of("https://example.com"), HttpHeaders.MCP_SESSION_ID, List.of("session-1"),
                 "X-Test-Subject", List.of("other"), "X-Test-Source", List.of("gateway"))));

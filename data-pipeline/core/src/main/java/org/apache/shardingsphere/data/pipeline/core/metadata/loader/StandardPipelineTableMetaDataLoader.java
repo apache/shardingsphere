@@ -89,8 +89,7 @@ public final class StandardPipelineTableMetaDataLoader implements PipelineTableM
         if (null != result) {
             return result;
         }
-        return tableMetaDataMap.entrySet().stream()
-                .filter(entry -> null == schemaName ? null == entry.getKey().schemaName : schemaName.equals(entry.getKey().schemaName))
+        return tableMetaDataMap.entrySet().stream().filter(entry -> null == schemaName ? null == entry.getKey().schemaName : schemaName.equals(entry.getKey().schemaName))
                 .filter(entry -> isSameTable(entry.getKey().tableName, tableName)).map(Entry::getValue).findFirst().orElse(null);
     }
     

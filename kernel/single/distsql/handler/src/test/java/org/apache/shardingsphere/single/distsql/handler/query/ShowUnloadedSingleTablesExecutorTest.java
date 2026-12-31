@@ -127,8 +127,8 @@ class ShowUnloadedSingleTablesExecutorTest {
     
     @ParameterizedTest(name = "{0}")
     @MethodSource("getRowsArguments")
-    void assertGetRows(final String name, final boolean schemaAvailable, final Map<String, Collection<DataNode>> actualDataNodes,
-                       final Map<String, Collection<DataNode>> loadedDataNodes, final List<List<String>> expectedRows) {
+    void assertGetRows(final String name, final boolean schemaAvailable, final Map<String, Collection<DataNode>> actualDataNodes, final Map<String, Collection<DataNode>> loadedDataNodes,
+                       final List<List<String>> expectedRows) {
         mockRowsDependencies(actualDataNodes, loadedDataNodes);
         if (schemaAvailable) {
             try (MockedConstruction<DatabaseTypeRegistry> ignored = mockSchemaRegistry()) {
@@ -164,8 +164,8 @@ class ShowUnloadedSingleTablesExecutorTest {
         when(SingleTableLoadUtils.splitTableLines(anyCollection())).thenCallRealMethod();
         when(SingleTableDataNodeLoader.load(eq("foo_db"), eq(protocolDatabaseType), anyMap(), anyCollection(), anyCollection())).thenCallRealMethod();
         when(SingleTableDataNodeLoader.load(eq("foo_db"), anyMap(), anyCollection(), anyCollection(), anyMap())).thenCallRealMethod();
-        Map<String, Collection<DataNode>> loadedDataNodes = SingleTableDataNodeLoader.load(
-                "foo_db", protocolDatabaseType, actualDataSourceMap, Collections.emptyList(), Collections.singleton("foo_ds.foo_tbl1"));
+        Map<String, Collection<DataNode>> loadedDataNodes = SingleTableDataNodeLoader.load("foo_db", protocolDatabaseType, actualDataSourceMap, Collections.emptyList(),
+                Collections.singleton("foo_ds.foo_tbl1"));
         when(database.getName()).thenReturn("foo_db");
         when(database.getProtocolType()).thenReturn(protocolDatabaseType);
         when(database.getResourceMetaData()).thenReturn(resourceMetaData);

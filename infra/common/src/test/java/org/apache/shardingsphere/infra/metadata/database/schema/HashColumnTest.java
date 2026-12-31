@@ -32,8 +32,8 @@ class HashColumnTest {
     
     @ParameterizedTest(name = "{0}")
     @MethodSource("equalsArguments")
-    void assertEqualsWithComparisonValue(final String name,
-                                         final boolean compareHashColumn, final String compareName, final String compareTableName, final boolean compareCaseSensitive, final boolean expectedMatched) {
+    void assertEqualsWithComparisonValue(final String name, final boolean compareHashColumn, final String compareName, final String compareTableName, final boolean compareCaseSensitive,
+                                         final boolean expectedMatched) {
         assertThat(new HashColumn("col", "tbl", false).equals(compareHashColumn ? new HashColumn(compareName, compareTableName, compareCaseSensitive) : new Object()), is(expectedMatched));
     }
     

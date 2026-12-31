@@ -44,9 +44,8 @@ public final class ShardingAlgorithmRecommendationService {
      * @param issues workflow issues
      * @return selected candidates
      */
-    public List<AlgorithmCandidate> recommend(final ShardingWorkflowRequest request, final List<Map<String, Object>> algorithms,
-                                              final List<Map<String, Object>> keyGenerators, final boolean includeShardingAlgorithm,
-                                              final boolean includeKeyGenerator, final List<WorkflowIssue> issues) {
+    public List<AlgorithmCandidate> recommend(final ShardingWorkflowRequest request, final List<Map<String, Object>> algorithms, final List<Map<String, Object>> keyGenerators,
+                                              final boolean includeShardingAlgorithm, final boolean includeKeyGenerator, final List<WorkflowIssue> issues) {
         List<AlgorithmCandidate> result = new LinkedList<>();
         if (includeShardingAlgorithm) {
             recommendAlgorithm(request.getAlgorithmType(), algorithms, issues).forEach(result::add);
@@ -106,12 +105,11 @@ public final class ShardingAlgorithmRecommendationService {
     
     private void addAlgorithmNotFoundIssue(final List<WorkflowIssue> issues, final String label, final String algorithmType) {
         issues.add(new WorkflowIssue(WorkflowIssueCode.ALGORITHM_NOT_FOUND, "error", WorkflowLifecycle.STEP_SELECTING_ALGORITHM,
-                String.format("%s `%s` is not visible from the current Proxy.", label, algorithmType),
-                "Choose an available algorithm.", false, Map.of()));
+                String.format("%s `%s` is not visible from the current Proxy.", label, algorithmType), "Choose an available algorithm.", false, Map.of()));
     }
     
     private void addNoAlgorithmIssue(final List<WorkflowIssue> issues, final String label) {
-        issues.add(new WorkflowIssue(WorkflowIssueCode.ALGORITHM_NOT_FOUND, "error", WorkflowLifecycle.STEP_SELECTING_ALGORITHM,
-                String.format("No %s is available from the current Proxy.", label), "Install or expose an available algorithm.", false, Map.of()));
+        issues.add(new WorkflowIssue(WorkflowIssueCode.ALGORITHM_NOT_FOUND, "error", WorkflowLifecycle.STEP_SELECTING_ALGORITHM, String.format("No %s is available from the current Proxy.", label),
+                "Install or expose an available algorithm.", false, Map.of()));
     }
 }

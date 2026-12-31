@@ -88,8 +88,8 @@ public final class InsertStatementBinder implements SQLStatementBinder<InsertSta
                 .errorLogging(sqlStatement.getErrorLogging().orElse(null))
                 .output(sqlStatement.getOutput().orElse(null)).with(boundWith).multiTableInsertType(sqlStatement.getMultiTableInsertType().orElse(null))
                 .multiTableInsertInto(sqlStatement.getMultiTableInsertInto().orElse(null)).multiTableConditionalInto(sqlStatement.getMultiTableConditionalInto().orElse(null))
-                .where(sqlStatement.getWhere().map(optional -> org.apache.shardingsphere.infra.binder.engine.segment.dml.predicate.WhereSegmentBinder.bind(
-                        optional, binderContext, tableBinderContexts, conflictOuterTableBinderContexts)).orElse(null))
+                .where(sqlStatement.getWhere().map(optional -> org.apache.shardingsphere.infra.binder.engine.segment.dml.predicate.WhereSegmentBinder.bind(optional, binderContext, tableBinderContexts,
+                        conflictOuterTableBinderContexts)).orElse(null))
                 .exec(sqlStatement.getExec().orElse(null)).withTableHint(sqlStatement.getWithTableHint().orElse(null))
                 .rowSetFunction(sqlStatement.getRowSetFunction().orElse(null)).ignore(sqlStatement.isIgnore()).replace(sqlStatement.isReplace())
                 .overwrite(sqlStatement.isOverwrite()).updateOrInsert(sqlStatement.isUpdateOrInsert()).values(new LinkedList<>(boundValues)).build();

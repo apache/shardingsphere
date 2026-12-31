@@ -37,6 +37,7 @@ import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 import org.mockito.MockedConstruction;
 
+import java.util.Collection;
 import java.util.List;
 import java.util.Map;
 
@@ -79,7 +80,7 @@ class PlanMaskRuleToolHandlerTest {
             assertThat(((Map<?, ?>) ((Map<?, ?>) actualPayload.get("masked_property_preview")).get("primary")).get("first-n"), is("3"));
             assertTrue(String.valueOf(((Map<?, ?>) ((List<?>) actualPayload.get("distsql_artifacts")).getFirst()).get("sql")).contains("keep_first_n_last_m"));
             List<?> actualResourcesToRead = (List<?>) actualPayload.get("resources_to_read");
-            List<String> actualResourceUris = extractResourceUris(actualResourcesToRead);
+            Collection<String> actualResourceUris = extractResourceUris(actualResourcesToRead);
             assertTrue(actualResourceUris.contains("shardingsphere://features/mask/algorithms"));
             assertTrue(actualResourceUris.contains("shardingsphere://features/mask/databases/logic_db/rules"));
             assertTrue(actualResourceUris.contains("shardingsphere://features/mask/databases/logic_db/tables/orders/rules"));

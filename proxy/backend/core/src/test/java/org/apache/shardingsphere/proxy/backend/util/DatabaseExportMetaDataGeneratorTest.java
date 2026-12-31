@@ -53,7 +53,7 @@ import static org.mockito.Mockito.when;
 class DatabaseExportMetaDataGeneratorTest {
     
     @Test
-    void assertGenerateYAMLFormatWithoutDataSourcesOrRules() {
+    void assertGenerateYamlFormatWithoutDataSourcesOrRules() {
         assertThat(new DatabaseExportMetaDataGenerator(mockEmptyDatabase()).generateYAMLFormat(), is("databaseName: empty_db" + System.lineSeparator()));
     }
     
@@ -70,7 +70,7 @@ class DatabaseExportMetaDataGeneratorTest {
     }
     
     @Test
-    void assertGenerateYAMLFormatWithDataSourcesAndRules() {
+    void assertGenerateYamlFormatWithDataSourcesAndRules() {
         String actual = new DatabaseExportMetaDataGenerator(mockDatabase()).generateYAMLFormat();
         assertThat(actual, containsString("databaseName: logic_db"));
         assertThat(actual, containsString("dataSources:" + System.lineSeparator() + "  ds_0:"));
@@ -133,7 +133,7 @@ class DatabaseExportMetaDataGeneratorTest {
     
     @ParameterizedTest(name = "{index}: {0}")
     @ValueSource(strings = {"foo: bar # baz\n'quoted' \"value\" \\中", "null", "true", "00123"})
-    void assertGenerateYAMLFormatWithSpecialCharacters(final String value) {
+    void assertGenerateYamlFormatWithSpecialCharacters(final String value) {
         ShardingSphereDatabase database = mockEmptyDatabase();
         when(database.getName()).thenReturn(value);
         Map<String, Object> expectedProps = new LinkedHashMap<>(5, 1F);
@@ -155,7 +155,7 @@ class DatabaseExportMetaDataGeneratorTest {
     }
     
     @Test
-    void assertGenerateYAMLFormatWithDataSourceOrderAndPoolTypes() {
+    void assertGenerateYamlFormatWithDataSourceOrderAndPoolTypes() {
         ShardingSphereDatabase database = mockEmptyDatabase();
         Map<String, Object> props = new LinkedHashMap<>(4, 1F);
         props.put("password", "");
@@ -178,7 +178,7 @@ class DatabaseExportMetaDataGeneratorTest {
     }
     
     @Test
-    void assertGenerateYAMLFormatWithEmptyDataSource() {
+    void assertGenerateYamlFormatWithEmptyDataSource() {
         ShardingSphereDatabase database = mockEmptyDatabase();
         Map<String, Object> props = new LinkedHashMap<>(1, 1F);
         props.put("url", null);
@@ -191,7 +191,7 @@ class DatabaseExportMetaDataGeneratorTest {
     }
     
     @Test
-    void assertGenerateYAMLFormatWithOnlyEmptyRules() {
+    void assertGenerateYamlFormatWithOnlyEmptyRules() {
         ShardingSphereDatabase database = mockEmptyDatabase();
         when(database.getRuleMetaData().getConfigurations()).thenReturn(Collections.singletonList(new SingleRuleConfiguration()));
         Map<?, ?> actual = YamlEngine.unmarshal(new DatabaseExportMetaDataGenerator(database).generateYAMLFormat(), Map.class);

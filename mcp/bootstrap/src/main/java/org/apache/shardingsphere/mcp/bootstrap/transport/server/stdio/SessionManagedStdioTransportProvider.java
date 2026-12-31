@@ -59,11 +59,11 @@ final class SessionManagedStdioTransportProvider extends StdioServerTransportPro
     
     private McpServerSession createManagedSession(final McpServerSession.Factory sessionFactory, final McpServerTransport transport) {
         SessionClosingTransport managedTransport = new SessionClosingTransport(transport);
-        McpServerSession session = sessionFactory.create(managedTransport);
-        String sessionId = session.getId();
+        McpServerSession result = sessionFactory.create(managedTransport);
+        String sessionId = result.getId();
         sessionManager.createSession(new MCPSessionIdentity(sessionId, "", "", Map.of()));
         managedTransport.bindSessionId(sessionId);
-        return session;
+        return result;
     }
     
     @RequiredArgsConstructor

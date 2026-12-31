@@ -34,6 +34,7 @@ import lombok.RequiredArgsConstructor;
 import org.apache.shardingsphere.proxy.frontend.netty.CDCServerHandlerInitializer;
 
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.List;
 
 /**
@@ -53,7 +54,7 @@ public final class CDCServer implements Runnable {
     @Override
     public void run() {
         try {
-            List<ChannelFuture> futures = startInternal(addressed, port);
+            Collection<ChannelFuture> futures = startInternal(addressed, port);
             for (ChannelFuture each : futures) {
                 each.channel().closeFuture().sync();
             }

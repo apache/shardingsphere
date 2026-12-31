@@ -62,8 +62,8 @@ class AlterReadwriteSplittingRuleExecutorTest {
     @Mock
     private ResourceMetaData resourceMetaData;
     
-    private final AlterReadwriteSplittingRuleExecutor executor = (AlterReadwriteSplittingRuleExecutor) TypedSPILoader.getService(
-            DatabaseRuleDefinitionExecutor.class, AlterReadwriteSplittingRuleStatement.class);
+    private final AlterReadwriteSplittingRuleExecutor executor = (AlterReadwriteSplittingRuleExecutor) TypedSPILoader.getService(DatabaseRuleDefinitionExecutor.class,
+            AlterReadwriteSplittingRuleStatement.class);
     
     @BeforeEach
     void setUp() {
@@ -114,8 +114,8 @@ class AlterReadwriteSplittingRuleExecutorTest {
     }
     
     private ReadwriteSplittingRuleConfiguration createCurrentRuleConfiguration() {
-        ReadwriteSplittingDataSourceGroupRuleConfiguration dataSourceGroupConfig = new ReadwriteSplittingDataSourceGroupRuleConfiguration(
-                "readwrite_ds", "write_ds", Arrays.asList("read_ds_0", "read_ds_1"), "used_lb");
+        ReadwriteSplittingDataSourceGroupRuleConfiguration dataSourceGroupConfig = new ReadwriteSplittingDataSourceGroupRuleConfiguration("readwrite_ds", "write_ds",
+                Arrays.asList("read_ds_0", "read_ds_1"), "used_lb");
         Map<String, AlgorithmConfiguration> loadBalancers = new HashMap<>(2, 1F);
         loadBalancers.put("used_lb", new AlgorithmConfiguration("RANDOM", new Properties()));
         loadBalancers.put("unused_lb", new AlgorithmConfiguration("RANDOM", new Properties()));

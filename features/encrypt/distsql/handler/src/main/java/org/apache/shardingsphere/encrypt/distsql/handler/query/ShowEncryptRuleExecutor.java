@@ -46,8 +46,18 @@ public final class ShowEncryptRuleExecutor implements DistSQLQueryExecutor<ShowE
     
     @Override
     public Collection<String> getColumnNames(final ShowEncryptRulesStatement sqlStatement) {
-        return Arrays.asList("table", "logic_column", "cipher_column",
-                "assisted_query_column", "like_query_column", "encryptor_type", "encryptor_props", "assisted_query_type", "assisted_query_props", "like_query_type", "like_query_props");
+        return Arrays.asList(
+                "table",
+                "logic_column",
+                "cipher_column",
+                "assisted_query_column",
+                "like_query_column",
+                "encryptor_type",
+                "encryptor_props",
+                "assisted_query_type",
+                "assisted_query_props",
+                "like_query_type",
+                "like_query_props");
     }
     
     @Override

@@ -44,8 +44,8 @@ public final class RowExpressionBinder {
      * @param outerTableBinderContexts outer table binder contexts
      * @return bound row expression
      */
-    public static RowExpression bind(final RowExpression segment, final SegmentType parentSegmentType,
-                                     final SQLStatementBinderContext binderContext, final Multimap<CaseInsensitiveString, TableSegmentBinderContext> tableBinderContexts,
+    public static RowExpression bind(final RowExpression segment, final SegmentType parentSegmentType, final SQLStatementBinderContext binderContext,
+                                     final Multimap<CaseInsensitiveString, TableSegmentBinderContext> tableBinderContexts,
                                      final Multimap<CaseInsensitiveString, TableSegmentBinderContext> outerTableBinderContexts) {
         RowExpression result = new RowExpression(segment.getStartIndex(), segment.getStopIndex(), segment.getText());
         for (ExpressionSegment each : segment.getItems()) {

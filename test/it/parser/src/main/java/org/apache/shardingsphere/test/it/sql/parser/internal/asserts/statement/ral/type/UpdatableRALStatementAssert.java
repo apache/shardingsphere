@@ -69,8 +69,8 @@ public final class UpdatableRALStatementAssert {
         } else if (actual instanceof ImportMetaDataStatement) {
             ImportMetaDataStatementAssert.assertIs(assertContext, (ImportMetaDataStatement) actual, (ImportMetaDataStatementTestCase) expected);
         } else if (actual instanceof AlterReadwriteSplittingStorageUnitStatusStatement) {
-            AlterReadwriteSplittingStorageUnitStatusStatementAssert.assertIs(assertContext,
-                    (AlterReadwriteSplittingStorageUnitStatusStatement) actual, (AlterReadwriteSplittingStorageUnitStatusStatementTestCase) expected);
+            AlterReadwriteSplittingStorageUnitStatusStatementAssert.assertIs(assertContext, (AlterReadwriteSplittingStorageUnitStatusStatement) actual,
+                    (AlterReadwriteSplittingStorageUnitStatusStatementTestCase) expected);
         } else if (actual instanceof LockClusterStatement) {
             LockClusterStatementAssert.assertIs(assertContext, (LockClusterStatement) actual, (LockClusterStatementTestCase) expected);
         }

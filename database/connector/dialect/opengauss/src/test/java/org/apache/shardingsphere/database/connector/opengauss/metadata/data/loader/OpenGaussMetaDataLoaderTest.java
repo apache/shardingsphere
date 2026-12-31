@@ -84,9 +84,9 @@ class OpenGaussMetaDataLoaderTest {
     @SuppressWarnings({"JDBCResourceOpenedButNotSafelyClosed", "resource"})
     @ParameterizedTest(name = "{0}")
     @MethodSource("loadArguments")
-    void assertLoad(final String name, final Collection<String> actualTableNames, final String tableMetaDataSQL,
-                    final Callable<ResultSet> tableMetaDataResultSetFactory, final Callable<ResultSet> advanceIndexMetaDataResultSetFactory,
-                    final String viewMetaDataSQL, final boolean hasView, final TableType expectedTableType, final boolean expectedNameColumnCaseSensitive) throws Exception {
+    void assertLoad(final String name, final Collection<String> actualTableNames, final String tableMetaDataSQL, final Callable<ResultSet> tableMetaDataResultSetFactory,
+                    final Callable<ResultSet> advanceIndexMetaDataResultSetFactory, final String viewMetaDataSQL, final boolean hasView, final TableType expectedTableType,
+                    final boolean expectedNameColumnCaseSensitive) throws Exception {
         DataSource dataSource = mockDataSource();
         ResultSet schemaResultSet = mockSchemaMetaDataResultSet();
         when(dataSource.getConnection().getMetaData().getSchemas()).thenReturn(schemaResultSet);

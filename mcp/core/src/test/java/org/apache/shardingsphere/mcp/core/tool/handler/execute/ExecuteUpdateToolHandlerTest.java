@@ -139,8 +139,7 @@ class ExecuteUpdateToolHandlerTest {
         when(requestContext.getExecutionFacade()).thenReturn(executionFacade);
         mockDatabaseCapability(requestContext, "logic_db");
         MCPUnsupportedException actual = assertThrows(MCPUnsupportedException.class,
-                () -> new ExecuteUpdateToolHandler().handle(requestContext,
-                        Map.of("database", "logic_db", "sql", "select * from orders", "execution_mode", "execute")));
+                () -> new ExecuteUpdateToolHandler().handle(requestContext, Map.of("database", "logic_db", "sql", "select * from orders", "execution_mode", "execute")));
         assertThat(actual.getMessage(), is("database_gateway_execute_update does not accept read-only SQL. Use database_gateway_execute_query for read-only SQL."));
         verifyNoInteractions(executionFacade);
     }
@@ -227,8 +226,7 @@ class ExecuteUpdateToolHandlerTest {
         MCPFeatureRequestContext requestContext = mock(MCPFeatureRequestContext.class);
         when(requestContext.getExecutionFacade()).thenReturn(executionFacade);
         MCPInvalidRequestException actual = assertThrows(MCPInvalidRequestException.class,
-                () -> new ExecuteUpdateToolHandler().handle(requestContext,
-                        Map.of("database", "logic_db", "sql", "update orders set status = 'PAID'", "execution_mode", "dry-run")));
+                () -> new ExecuteUpdateToolHandler().handle(requestContext, Map.of("database", "logic_db", "sql", "update orders set status = 'PAID'", "execution_mode", "dry-run")));
         assertThat(actual.getMessage(), is("database_gateway_execute_update execution_mode must be one of [execute, preview]."));
         verifyNoInteractions(executionFacade);
     }

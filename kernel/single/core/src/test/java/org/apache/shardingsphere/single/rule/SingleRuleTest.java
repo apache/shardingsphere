@@ -206,7 +206,7 @@ class SingleRuleTest {
     @Test
     void assertFindSingleLogicalDataSourceWhenMultipleLogicalDataSources() {
         DataSourceMapperRuleAttribute mapperRuleAttribute = mock(DataSourceMapperRuleAttribute.class);
-        Map<String, Collection<String>> dataSourceMapper = new LinkedHashMap<>();
+        Map<String, Collection<String>> dataSourceMapper = new LinkedHashMap<>(3);
         dataSourceMapper.put("logic_ds_0", Collections.singleton("foo_ds"));
         dataSourceMapper.put("logic_ds_1", Collections.singleton("bar_ds"));
         when(mapperRuleAttribute.getDataSourceMapper()).thenReturn(dataSourceMapper);
@@ -254,14 +254,14 @@ class SingleRuleTest {
     @Test
     void assertCopyAndPut() {
         SingleRule original = new SingleRule(ruleConfig, "foo_db", databaseType, dataSourceMap, Collections.singleton(mock(ShardingSphereRule.class, RETURNS_DEEP_STUBS)));
-        SingleRule copied = original.copyAndPut("foo_ds", "foo_db", "teacher");
-        assertThat(copied, not(sameInstance(original)));
+        SingleRule actual = original.copyAndPut("foo_ds", "foo_db", "teacher");
+        assertThat(actual, not(sameInstance(original)));
         assertFalse(original.getSingleTableDataNodes().containsKey("teacher"));
         assertFalse(original.getAttributes().getAttribute(TableMapperRuleAttribute.class).getLogicTableNames().contains("teacher"));
         assertFalse(original.getConfiguration().getLogicTableNames().contains("teacher"));
-        assertTrue(copied.getSingleTableDataNodes().containsKey("teacher"));
-        assertTrue(copied.getAttributes().getAttribute(TableMapperRuleAttribute.class).getLogicTableNames().contains("teacher"));
-        assertTrue(copied.getConfiguration().getLogicTableNames().contains("teacher"));
+        assertTrue(actual.getSingleTableDataNodes().containsKey("teacher"));
+        assertTrue(actual.getAttributes().getAttribute(TableMapperRuleAttribute.class).getLogicTableNames().contains("teacher"));
+        assertTrue(actual.getConfiguration().getLogicTableNames().contains("teacher"));
     }
     
     @Test
@@ -278,21 +278,21 @@ class SingleRuleTest {
     @Test
     void assertCopyAndRemove() {
         SingleRule original = new SingleRule(ruleConfig, "foo_db", databaseType, dataSourceMap, Collections.singleton(mock(ShardingSphereRule.class, RETURNS_DEEP_STUBS)));
-        SingleRule copied = original.copyAndRemove("foo_db", "employee");
-        assertThat(copied, not(sameInstance(original)));
+        SingleRule actual = original.copyAndRemove("foo_db", "employee");
+        assertThat(actual, not(sameInstance(original)));
         assertTrue(original.getSingleTableDataNodes().containsKey("employee"));
         assertTrue(original.getAttributes().getAttribute(TableMapperRuleAttribute.class).getLogicTableNames().contains("employee"));
         assertTrue(original.getConfiguration().getLogicTableNames().contains("employee"));
-        assertFalse(copied.getSingleTableDataNodes().containsKey("employee"));
-        assertFalse(copied.getAttributes().getAttribute(TableMapperRuleAttribute.class).getLogicTableNames().contains("employee"));
-        assertFalse(copied.getConfiguration().getLogicTableNames().contains("employee"));
+        assertFalse(actual.getSingleTableDataNodes().containsKey("employee"));
+        assertFalse(actual.getAttributes().getAttribute(TableMapperRuleAttribute.class).getLogicTableNames().contains("employee"));
+        assertFalse(actual.getConfiguration().getLogicTableNames().contains("employee"));
     }
     
     @Test
     void assertConcurrentRuleMetaDataPublication() throws Exception {
         SingleRule original = new SingleRule(ruleConfig, "foo_db", databaseType, dataSourceMap, Collections.singleton(mock(ShardingSphereRule.class, RETURNS_DEEP_STUBS)));
-        ShardingSphereDatabase database = new ShardingSphereDatabase("foo_db", databaseType, mock(ResourceMetaData.class),
-                new RuleMetaData(Collections.singleton(original)), Collections.emptyList(), new ConfigurationProperties(new Properties()));
+        ShardingSphereDatabase database = new ShardingSphereDatabase("foo_db", databaseType, mock(ResourceMetaData.class), new RuleMetaData(Collections.singleton(original)), Collections.emptyList(),
+                new ConfigurationProperties(new Properties()));
         CountDownLatch writing = new CountDownLatch(1);
         ExecutorService executorService = Executors.newFixedThreadPool(2);
         try {

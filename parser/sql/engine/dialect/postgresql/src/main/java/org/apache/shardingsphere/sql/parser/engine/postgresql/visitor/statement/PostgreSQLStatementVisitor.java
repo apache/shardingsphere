@@ -755,8 +755,7 @@ public abstract class PostgreSQLStatementVisitor extends PostgreSQLStatementPars
     }
     
     private ExpressionSegment createSubqueryExpressionSegment(final CExprContext ctx) {
-        SubquerySegment subquerySegment = new SubquerySegment(ctx.selectWithParens().getStart().getStartIndex(),
-                ctx.selectWithParens().getStop().getStopIndex(),
+        SubquerySegment subquerySegment = new SubquerySegment(ctx.selectWithParens().getStart().getStartIndex(), ctx.selectWithParens().getStop().getStopIndex(),
                 createSubquerySelectStatement(ctx.selectWithParens()), getOriginalText(ctx.selectWithParens()));
         if (null != ctx.EXISTS()) {
             subquerySegment.setSelect(subquerySegment.getSelect().withSubqueryType(SubqueryType.EXISTS));
@@ -784,13 +783,13 @@ public abstract class PostgreSQLStatementVisitor extends PostgreSQLStatementPars
         if (null != ctx.functionExprCommonSubexpr()) {
             return visit(ctx.functionExprCommonSubexpr());
         }
-        ASTNode result = visit(null == ctx.jsonAggregateFunction() ? ctx.funcApplication() : ctx.jsonAggregateFunction());
+        ASTNode functionNode = visit(null == ctx.jsonAggregateFunction() ? ctx.funcApplication() : ctx.jsonAggregateFunction());
         List<ExpressionSegment> children = Collections.emptyList();
         if (null != ctx.withinGroupClause()) {
-            children = visitWithinGroupExpressions(ctx, (ExpressionSegment) result);
+            children = visitWithinGroupExpressions(ctx, (ExpressionSegment) functionNode);
         }
         if (null == ctx.filterClause()) {
-            ExpressionSegment aggregate = (ExpressionSegment) (null == ctx.overClause() && null == ctx.nullTreatment() ? result : appendWindow(ctx, result));
+            ExpressionSegment aggregate = (ExpressionSegment) (null == ctx.overClause() && null == ctx.nullTreatment() ? functionNode : appendWindow(ctx, functionNode));
             if (children.isEmpty()) {
                 return aggregate;
             }
@@ -799,7 +798,7 @@ public abstract class PostgreSQLStatementVisitor extends PostgreSQLStatementPars
         }
         ExpressionSegment filter = (ExpressionSegment) visit(ctx.filterClause().aExpr());
         if (null == ctx.jsonAggregateFunction()) {
-            ExpressionSegment aggregate = (ExpressionSegment) (null == ctx.overClause() && null == ctx.nullTreatment() ? result : appendWindow(ctx, result));
+            ExpressionSegment aggregate = (ExpressionSegment) (null == ctx.overClause() && null == ctx.nullTreatment() ? functionNode : appendWindow(ctx, functionNode));
             if (children.isEmpty()) {
                 children = Arrays.asList(aggregate, filter);
             } else {
@@ -808,10 +807,10 @@ public abstract class PostgreSQLStatementVisitor extends PostgreSQLStatementPars
             }
             return new CommonExpressionSegment(ctx.start.getStartIndex(), ctx.stop.getStopIndex(), getOriginalText(ctx), children);
         }
-        FunctionSegment function = (FunctionSegment) result;
-        FunctionSegment filtered = createFunctionSegment(ctx, function, null == ctx.overClause() ? null : (WindowItemSegment) visit(ctx.overClause()));
-        filtered.setFilter(filter);
-        return filtered;
+        FunctionSegment function = (FunctionSegment) functionNode;
+        FunctionSegment result = createFunctionSegment(ctx, function, null == ctx.overClause() ? null : (WindowItemSegment) visit(ctx.overClause()));
+        result.setFilter(filter);
+        return result;
     }
     
     private List<ExpressionSegment> visitWithinGroupExpressions(final FuncExprContext ctx, final ExpressionSegment aggregate) {
@@ -1144,36 +1143,14 @@ public abstract class PostgreSQLStatementVisitor extends PostgreSQLStatementPars
         }
         if (null != ctx.DISTINCT()) {
             String operator = null == ctx.NOT() ? "IS DISTINCT FROM" : "IS NOT DISTINCT FROM";
-            return new BinaryOperationExpression(ctx.start.getStartIndex(), ctx.stop.getStopIndex(), (ExpressionSegment) visit(ctx.bExpr(0)),
-                    (ExpressionSegment) visit(ctx.bExpr(1)), operator, getOriginalText(ctx));
+            return new BinaryOperationExpression(ctx.start.getStartIndex(), ctx.stop.getStopIndex(), (ExpressionSegment) visit(ctx.bExpr(0)), (ExpressionSegment) visit(ctx.bExpr(1)), operator,
+                    getOriginalText(ctx));
         }
         List<ExpressionSegment> children = ctx.bExpr().stream().map(each -> (ExpressionSegment) visit(each)).collect(Collectors.toList());
         if (1 == children.size() && children.get(0) instanceof LiteralExpressionSegment && (null != ctx.PLUS_() || null != ctx.MINUS_())) {
             return new LiteralExpressionSegment(ctx.start.getStartIndex(), ctx.stop.getStopIndex(), ctx.getText());
         }
         return new CommonExpressionSegment(ctx.start.getStartIndex(), ctx.stop.getStopIndex(), getOriginalText(ctx), children);
-    }
-    
-    private ProjectionSegment createAggregationSegment(final FuncApplicationContext ctx, final String aggregationType, final Collection<ExpressionSegment> expressionSegments) {
-        AggregationType type = AggregationType.valueOf(aggregationType.toUpperCase());
-        if (null == ctx.DISTINCT()) {
-            AggregationProjectionSegment result = new AggregationProjectionSegment(ctx.getStart().getStartIndex(), ctx.getStop().getStopIndex(), type, getOriginalText(ctx));
-            result.getParameters().addAll(expressionSegments);
-            return result;
-        }
-        AggregationDistinctProjectionSegment result =
-                new AggregationDistinctProjectionSegment(ctx.getStart().getStartIndex(), ctx.getStop().getStopIndex(), type, getOriginalText(ctx), getDistinctExpression(ctx));
-        result.getParameters().addAll(expressionSegments);
-        return result;
-    }
-    
-    private String getDistinctExpression(final FuncApplicationContext ctx) {
-        StringBuilder result = new StringBuilder();
-        result.append(ctx.funcArgList().getText());
-        if (null != ctx.sortClause()) {
-            result.append(ctx.sortClause().getText());
-        }
-        return result.toString();
     }
     
     @Override
@@ -1203,8 +1180,8 @@ public abstract class PostgreSQLStatementVisitor extends PostgreSQLStatementPars
             return new IndexOrderByItemSegment(index.getStartIndex(), index.getStopIndex(), Integer.parseInt(index.getLiterals().toString()), orderDirection, nullsOrderType);
         }
         if (expr instanceof ExpressionSegment) {
-            return new ExpressionOrderByItemSegment(ctx.aExpr().getStart().getStartIndex(),
-                    ctx.aExpr().getStop().getStopIndex(), getOriginalText(ctx.aExpr()), orderDirection, nullsOrderType, (ExpressionSegment) expr);
+            return new ExpressionOrderByItemSegment(ctx.aExpr().getStart().getStartIndex(), ctx.aExpr().getStop().getStopIndex(), getOriginalText(ctx.aExpr()), orderDirection, nullsOrderType,
+                    (ExpressionSegment) expr);
         }
         return new ExpressionOrderByItemSegment(ctx.aExpr().getStart().getStartIndex(), ctx.aExpr().getStop().getStopIndex(), getOriginalText(ctx.aExpr()), orderDirection, nullsOrderType);
     }
@@ -1213,6 +1190,7 @@ public abstract class PostgreSQLStatementVisitor extends PostgreSQLStatementPars
         return null == ctx.DESC() ? OrderDirection.ASC : OrderDirection.DESC;
     }
     
+    @Nullable
     private NullsOrderType generateNullsOrderType(final NullsOrderContext ctx) {
         if (null == ctx) {
             return null;
@@ -1275,7 +1253,7 @@ public abstract class PostgreSQLStatementVisitor extends PostgreSQLStatementPars
     public ASTNode visitInsert(final InsertContext ctx) {
         WithSegment with = null == ctx.withClause() ? null : (WithSegment) visit(ctx.withClause());
         InsertStatement insertStatement = (InsertStatement) visit(ctx.insertRest());
-        InsertStatement.InsertStatementBuilder result = InsertStatement.builder()
+        InsertStatement.InsertStatementBuilder builder = InsertStatement.builder()
                 .databaseType(insertStatement.getDatabaseType())
                 .with(with)
                 .table((SimpleTableSegment) visit(ctx.insertTarget()))
@@ -1283,17 +1261,17 @@ public abstract class PostgreSQLStatementVisitor extends PostgreSQLStatementPars
                 .insertSelect(insertStatement.getInsertSelect().orElse(null))
                 .values(insertStatement.getValues());
         if (null != ctx.optOnConflict()) {
-            result.onDuplicateKeyColumns((OnDuplicateKeyColumnsSegment) visit(ctx.optOnConflict()));
+            builder.onDuplicateKeyColumns((OnDuplicateKeyColumnsSegment) visit(ctx.optOnConflict()));
             if (null != ctx.optOnConflict().whereClause()) {
-                result.where((WhereSegment) visit(ctx.optOnConflict().whereClause()));
+                builder.where((WhereSegment) visit(ctx.optOnConflict().whereClause()));
             }
         }
         if (null != ctx.returningClause()) {
-            result.returning((ReturningSegment) visit(ctx.returningClause()));
+            builder.returning((ReturningSegment) visit(ctx.returningClause()));
         }
-        InsertStatement actual = result.build();
-        actual.addParameterMarkers(getParameterMarkerSegments());
-        return actual;
+        InsertStatement result = builder.build();
+        result.addParameterMarkers(getParameterMarkerSegments());
+        return result;
     }
     
     @Override
@@ -1529,23 +1507,23 @@ public abstract class PostgreSQLStatementVisitor extends PostgreSQLStatementPars
     public ASTNode visitUpdate(final UpdateContext ctx) {
         WithSegment with = null == ctx.withClause() ? null : (WithSegment) visit(ctx.withClause());
         SimpleTableSegment tableSegment = (SimpleTableSegment) visit(ctx.relationExprOptAlias());
-        UpdateStatement.UpdateStatementBuilder result = UpdateStatement.builder()
+        UpdateStatement.UpdateStatementBuilder builder = UpdateStatement.builder()
                 .databaseType(databaseType)
                 .with(with)
                 .table(tableSegment)
                 .setAssignment((SetAssignmentSegment) visit(ctx.setClauseList()));
         if (null != ctx.fromClause()) {
-            result.from((TableSegment) visit(ctx.fromClause()));
+            builder.from((TableSegment) visit(ctx.fromClause()));
         }
         if (null != ctx.whereOrCurrentClause()) {
-            result.where((WhereSegment) visit(ctx.whereOrCurrentClause()));
+            builder.where((WhereSegment) visit(ctx.whereOrCurrentClause()));
         }
         if (null != ctx.returningClause()) {
-            result.returning((ReturningSegment) visit(ctx.returningClause()));
+            builder.returning((ReturningSegment) visit(ctx.returningClause()));
         }
-        UpdateStatement updateStatement = result.build();
-        updateStatement.addParameterMarkers(getParameterMarkerSegments());
-        return updateStatement;
+        UpdateStatement result = builder.build();
+        result.addParameterMarkers(getParameterMarkerSegments());
+        return result;
     }
     
     @Override
@@ -1569,16 +1547,16 @@ public abstract class PostgreSQLStatementVisitor extends PostgreSQLStatementPars
     public ASTNode visitDelete(final DeleteContext ctx) {
         WithSegment with = null == ctx.withClause() ? null : (WithSegment) visit(ctx.withClause());
         TableSegment tableSegment = createDeleteTableSegment(ctx);
-        DeleteStatement.DeleteStatementBuilder result = DeleteStatement.builder().databaseType(databaseType).table(tableSegment).with(with);
+        DeleteStatement.DeleteStatementBuilder builder = DeleteStatement.builder().databaseType(databaseType).table(tableSegment).with(with);
         if (null != ctx.whereOrCurrentClause()) {
-            result.where((WhereSegment) visit(ctx.whereOrCurrentClause()));
+            builder.where((WhereSegment) visit(ctx.whereOrCurrentClause()));
         }
         if (null != ctx.returningClause()) {
-            result.returning((ReturningSegment) visit(ctx.returningClause()));
+            builder.returning((ReturningSegment) visit(ctx.returningClause()));
         }
-        DeleteStatement deleteStatement = result.build();
-        deleteStatement.addParameterMarkers(getParameterMarkerSegments());
-        return deleteStatement;
+        DeleteStatement result = builder.build();
+        result.addParameterMarkers(getParameterMarkerSegments());
+        return result;
     }
     
     private TableSegment createDeleteTableSegment(final DeleteContext ctx) {
@@ -1628,24 +1606,24 @@ public abstract class PostgreSQLStatementVisitor extends PostgreSQLStatementPars
     
     @Override
     public ASTNode visitMerge(final MergeContext ctx) {
-        MergeStatement.MergeStatementBuilder result = MergeStatement.builder().databaseType(databaseType).target((TableSegment) visit(ctx.relationExprOptAlias()));
+        MergeStatement.MergeStatementBuilder builder = MergeStatement.builder().databaseType(databaseType).target((TableSegment) visit(ctx.relationExprOptAlias()));
         if (null != ctx.withClause()) {
-            result.with((WithSegment) visit(ctx.withClause()));
+            builder.with((WithSegment) visit(ctx.withClause()));
         }
-        result.source((TableSegment) visit(ctx.mergeUsingClause().tableReference()));
-        result.expression(new ExpressionWithParamsSegment(ctx.mergeUsingClause().aExpr().start.getStartIndex(), ctx.mergeUsingClause().aExpr().stop.getStopIndex(),
+        builder.source((TableSegment) visit(ctx.mergeUsingClause().tableReference()));
+        builder.expression(new ExpressionWithParamsSegment(ctx.mergeUsingClause().aExpr().start.getStartIndex(), ctx.mergeUsingClause().aExpr().stop.getStopIndex(),
                 (ExpressionSegment) visit(ctx.mergeUsingClause().aExpr())));
         Collection<MergeWhenAndThenSegment> whenAndThens = new LinkedList<>();
         for (MergeWhenClauseContext each : ctx.mergeWhenClause()) {
             whenAndThens.add((MergeWhenAndThenSegment) visit(each));
         }
-        result.whenAndThens(whenAndThens);
+        builder.whenAndThens(whenAndThens);
         if (null != ctx.returningClause()) {
-            result.returning((ReturningSegment) visit(ctx.returningClause()));
+            builder.returning((ReturningSegment) visit(ctx.returningClause()));
         }
-        MergeStatement mergeStatement = result.build();
-        mergeStatement.addParameterMarkers(getParameterMarkerSegments());
-        return mergeStatement;
+        MergeStatement result = builder.build();
+        result.addParameterMarkers(getParameterMarkerSegments());
+        return result;
     }
     
     @Override
@@ -1780,8 +1758,8 @@ public abstract class PostgreSQLStatementVisitor extends PostgreSQLStatementPars
         }
         if (null != ctx.selectClauseN() && !ctx.selectClauseN().isEmpty()) {
             SelectStatement left = (SelectStatement) visit(ctx.selectClauseN(0));
-            CombineSegment combineSegment = new CombineSegment(ctx.start.getStartIndex(), ctx.stop.getStopIndex(),
-                    createSubquerySegment(ctx.selectClauseN(0), left), getCombineType(ctx), createSubquerySegment(ctx.selectClauseN(1), (SelectStatement) visit(ctx.selectClauseN(1))));
+            CombineSegment combineSegment = new CombineSegment(ctx.start.getStartIndex(), ctx.stop.getStopIndex(), createSubquerySegment(ctx.selectClauseN(0), left), getCombineType(ctx),
+                    createSubquerySegment(ctx.selectClauseN(1), (SelectStatement) visit(ctx.selectClauseN(1))));
             return SelectStatement.builder().databaseType(databaseType).projections(left.getProjections()).from(left.getFrom().orElse(null)).combine(combineSegment).build();
         }
         return visit(ctx.selectWithParens());
@@ -1962,12 +1940,12 @@ public abstract class PostgreSQLStatementVisitor extends PostgreSQLStatementPars
     
     private ExpressionSegment createGroupingExpression(final GroupByItemContext ctx) {
         if (null != ctx.aExpr()) {
-            ExpressionSegment expression = (ExpressionSegment) visit(ctx.aExpr());
-            if (!(expression instanceof RowExpression)) {
-                return expression;
+            ExpressionSegment result = (ExpressionSegment) visit(ctx.aExpr());
+            if (result instanceof RowExpression) {
+                ListExpression listExpression = new ListExpression(ctx.start.getStartIndex(), ctx.stop.getStopIndex());
+                listExpression.getItems().addAll(((RowExpression) result).getItems());
+                result = listExpression;
             }
-            ListExpression result = new ListExpression(ctx.start.getStartIndex(), ctx.stop.getStopIndex());
-            result.getItems().addAll(((RowExpression) expression).getItems());
             return result;
         }
         if (null != ctx.emptyGroupingSet()) {
@@ -2367,6 +2345,28 @@ public abstract class PostgreSQLStatementVisitor extends PostgreSQLStatementPars
         }
         result.getParameters().addAll(expressionSegments);
         return result;
+    }
+    
+    private ProjectionSegment createAggregationSegment(final FuncApplicationContext ctx, final String aggregationType, final Collection<ExpressionSegment> expressionSegments) {
+        AggregationType type = AggregationType.valueOf(aggregationType.toUpperCase());
+        if (null == ctx.DISTINCT()) {
+            AggregationProjectionSegment result = new AggregationProjectionSegment(ctx.getStart().getStartIndex(), ctx.getStop().getStopIndex(), type, getOriginalText(ctx));
+            result.getParameters().addAll(expressionSegments);
+            return result;
+        }
+        AggregationDistinctProjectionSegment result =
+                new AggregationDistinctProjectionSegment(ctx.getStart().getStartIndex(), ctx.getStop().getStopIndex(), type, getOriginalText(ctx), getDistinctExpression(ctx));
+        result.getParameters().addAll(expressionSegments);
+        return result;
+    }
+    
+    private String getDistinctExpression(final FuncApplicationContext ctx) {
+        StringBuilder result = new StringBuilder();
+        result.append(ctx.funcArgList().getText());
+        if (null != ctx.sortClause()) {
+            result.append(ctx.sortClause().getText());
+        }
+        return result.toString();
     }
     
     private List<ColumnSegment> generateUsingColumn(final NameListContext ctx) {

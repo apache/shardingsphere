@@ -228,6 +228,7 @@ import org.apache.shardingsphere.sql.parser.statement.mysql.dal.table.MySQLCheck
 import org.apache.shardingsphere.sql.parser.statement.mysql.dal.table.MySQLOptimizeTableStatement;
 import org.apache.shardingsphere.sql.parser.statement.mysql.dal.table.MySQLRepairTableStatement;
 
+import javax.annotation.Nullable;
 import java.util.Collection;
 import java.util.Collections;
 import java.util.LinkedList;
@@ -395,8 +396,8 @@ public final class MySQLDALStatementVisitor extends MySQLStatementVisitor implem
                 : ctx.cacheTableIndexList().stream().map(each -> (CacheTableIndexSegment) visit(each)).collect(Collectors.toList());
         PartitionDefinitionSegment partitionDefinition = null == ctx.partitionList()
                 ? null
-                : new PartitionDefinitionSegment(ctx.tableName().getStart().getStartIndex(), ctx.partitionList().getStop().getStopIndex(),
-                        (SimpleTableSegment) visit(ctx.tableName()), ((CollectionValue<PartitionSegment>) visit(ctx.partitionList())).getValue());
+                : new PartitionDefinitionSegment(ctx.tableName().getStart().getStartIndex(), ctx.partitionList().getStop().getStopIndex(), (SimpleTableSegment) visit(ctx.tableName()),
+                        ((CollectionValue<PartitionSegment>) visit(ctx.partitionList())).getValue());
         return new MySQLCacheIndexStatement(getDatabaseType(), name, tableIndexes, partitionDefinition);
     }
     
@@ -447,6 +448,7 @@ public final class MySQLDALStatementVisitor extends MySQLStatementVisitor implem
         return new MySQLKillStatement(getDatabaseType(), null == ctx.AT_() ? ctx.IDENTIFIER_().getText() : ctx.AT_().getText() + ctx.IDENTIFIER_().getText(), getScope(ctx));
     }
     
+    @Nullable
     private String getScope(final KillContext ctx) {
         if (null != ctx.QUERY()) {
             return ctx.QUERY().getText();
@@ -545,6 +547,7 @@ public final class MySQLDALStatementVisitor extends MySQLStatementVisitor implem
         return Optional.empty();
     }
     
+    @Nullable
     private ColumnSegment getColumnWildcard(final ExplainContext ctx) {
         if (null != ctx.columnRef()) {
             return (ColumnSegment) visit(ctx.columnRef());
@@ -596,8 +599,8 @@ public final class MySQLDALStatementVisitor extends MySQLStatementVisitor implem
     
     @Override
     public ASTNode visitShowEvents(final ShowEventsContext ctx) {
-        MySQLShowEventsStatement result = new MySQLShowEventsStatement(getDatabaseType(),
-                null == ctx.fromDatabase() ? null : (FromDatabaseSegment) visit(ctx.fromDatabase()), null == ctx.showFilter() ? null : (ShowFilterSegment) visit(ctx.showFilter()));
+        MySQLShowEventsStatement result = new MySQLShowEventsStatement(getDatabaseType(), null == ctx.fromDatabase() ? null : (FromDatabaseSegment) visit(ctx.fromDatabase()),
+                null == ctx.showFilter() ? null : (ShowFilterSegment) visit(ctx.showFilter()));
         result.addParameterMarkers(getParameterMarkerSegments());
         return result;
     }
@@ -612,8 +615,8 @@ public final class MySQLDALStatementVisitor extends MySQLStatementVisitor implem
     
     @Override
     public ASTNode visitShowTriggers(final ShowTriggersContext ctx) {
-        MySQLShowTriggersStatement result = new MySQLShowTriggersStatement(
-                getDatabaseType(), null == ctx.fromDatabase() ? null : (FromDatabaseSegment) visit(ctx.fromDatabase()), null == ctx.showFilter() ? null : (ShowFilterSegment) visit(ctx.showFilter()));
+        MySQLShowTriggersStatement result = new MySQLShowTriggersStatement(getDatabaseType(), null == ctx.fromDatabase() ? null : (FromDatabaseSegment) visit(ctx.fromDatabase()),
+                null == ctx.showFilter() ? null : (ShowFilterSegment) visit(ctx.showFilter()));
         result.addParameterMarkers(getParameterMarkerSegments());
         return result;
     }
@@ -625,8 +628,8 @@ public final class MySQLDALStatementVisitor extends MySQLStatementVisitor implem
     
     @Override
     public ASTNode visitShowTableStatus(final ShowTableStatusContext ctx) {
-        MySQLShowTableStatusStatement result = new MySQLShowTableStatusStatement(
-                getDatabaseType(), null == ctx.fromDatabase() ? null : (FromDatabaseSegment) visit(ctx.fromDatabase()), null == ctx.showFilter() ? null : (ShowFilterSegment) visit(ctx.showFilter()));
+        MySQLShowTableStatusStatement result = new MySQLShowTableStatusStatement(getDatabaseType(), null == ctx.fromDatabase() ? null : (FromDatabaseSegment) visit(ctx.fromDatabase()),
+                null == ctx.showFilter() ? null : (ShowFilterSegment) visit(ctx.showFilter()));
         result.addParameterMarkers(getParameterMarkerSegments());
         return result;
     }
@@ -757,8 +760,8 @@ public final class MySQLDALStatementVisitor extends MySQLStatementVisitor implem
     
     @Override
     public ASTNode visitShowOpenTables(final ShowOpenTablesContext ctx) {
-        MySQLShowOpenTablesStatement result = new MySQLShowOpenTablesStatement(
-                getDatabaseType(), null == ctx.fromDatabase() ? null : (FromDatabaseSegment) visit(ctx.fromDatabase()), null == ctx.showFilter() ? null : (ShowFilterSegment) visit(ctx.showFilter()));
+        MySQLShowOpenTablesStatement result = new MySQLShowOpenTablesStatement(getDatabaseType(), null == ctx.fromDatabase() ? null : (FromDatabaseSegment) visit(ctx.fromDatabase()),
+                null == ctx.showFilter() ? null : (ShowFilterSegment) visit(ctx.showFilter()));
         result.addParameterMarkers(getParameterMarkerSegments());
         return result;
     }
@@ -831,16 +834,14 @@ public final class MySQLDALStatementVisitor extends MySQLStatementVisitor implem
         if (null != ctx.optionValueNoOptionType()) {
             return getVariableAssignSegment(ctx.optionValueNoOptionType());
         }
-        VariableSegment variable = new VariableSegment(
-                ctx.internalVariableName().start.getStartIndex(), ctx.internalVariableName().stop.getStopIndex(), ctx.internalVariableName().getText(), ctx.optionType().getText())
-                .withVariableType(VariableType.INTERNAL);
+        VariableSegment variable = new VariableSegment(ctx.internalVariableName().start.getStartIndex(), ctx.internalVariableName().stop.getStopIndex(), ctx.internalVariableName().getText(),
+                ctx.optionType().getText()).withVariableType(VariableType.INTERNAL);
         return new VariableAssignSegment(ctx.start.getStartIndex(), ctx.stop.getStopIndex(), variable, ctx.setExprOrDefault().getText());
     }
     
     private VariableAssignSegment getVariableAssignSegment(final OptionValueListContext ctx) {
-        VariableSegment variable = new VariableSegment(
-                ctx.internalVariableName().start.getStartIndex(), ctx.internalVariableName().stop.getStopIndex(), ctx.internalVariableName().getText(), ctx.optionType().getText())
-                .withVariableType(VariableType.INTERNAL);
+        VariableSegment variable = new VariableSegment(ctx.internalVariableName().start.getStartIndex(), ctx.internalVariableName().stop.getStopIndex(), ctx.internalVariableName().getText(),
+                ctx.optionType().getText()).withVariableType(VariableType.INTERNAL);
         return new VariableAssignSegment(ctx.start.getStartIndex(), ctx.setExprOrDefault().stop.getStopIndex(), variable, ctx.setExprOrDefault().getText());
     }
     
@@ -848,6 +849,7 @@ public final class MySQLDALStatementVisitor extends MySQLStatementVisitor implem
         return new VariableAssignSegment(ctx.start.getStartIndex(), ctx.stop.getStopIndex(), getVariableSegment(ctx), getAssignValue(ctx));
     }
     
+    @Nullable
     private VariableSegment getVariableSegment(final OptionValueNoOptionTypeContext ctx) {
         if (null != ctx.internalVariableName()) {
             return new VariableSegment(ctx.internalVariableName().start.getStartIndex(), ctx.internalVariableName().stop.getStopIndex(), ctx.internalVariableName().getText())
@@ -857,8 +859,8 @@ public final class MySQLDALStatementVisitor extends MySQLStatementVisitor implem
             return new VariableSegment(ctx.userVariable().start.getStartIndex(), ctx.userVariable().stop.getStopIndex(), ctx.userVariable().getText()).withVariableType(VariableType.USER);
         }
         if (null != ctx.setSystemVariable()) {
-            VariableSegment result = new VariableSegment(
-                    ctx.setSystemVariable().start.getStartIndex(), ctx.setSystemVariable().stop.getStopIndex(), ctx.setSystemVariable().internalVariableName().getText());
+            VariableSegment result = new VariableSegment(ctx.setSystemVariable().start.getStartIndex(), ctx.setSystemVariable().stop.getStopIndex(),
+                    ctx.setSystemVariable().internalVariableName().getText());
             OptionTypeContext optionType = ctx.setSystemVariable().optionType();
             result.setScope(null == optionType ? "SESSION" : optionType.getText());
             return result;
@@ -866,6 +868,7 @@ public final class MySQLDALStatementVisitor extends MySQLStatementVisitor implem
         return null;
     }
     
+    @Nullable
     private String getAssignValue(final OptionValueNoOptionTypeContext ctx) {
         if (null != ctx.NAMES()) {
             return ctx.charsetName().getText();

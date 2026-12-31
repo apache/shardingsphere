@@ -58,10 +58,10 @@ public final class FirebirdBatchCreateCommandPacket extends FirebirdCommandPacke
      * @return length of packet
      */
     public static int getLength(final FirebirdPacketPayload payload) {
-        int length = 8;
-        length += payload.getBufferLength(length);
-        length += 4;
-        length += payload.getBufferLength(length);
-        return length;
+        int result = 8;
+        result += payload.getBufferLength(result);
+        result += 4;
+        result += payload.getBufferLength(result);
+        return result;
     }
 }

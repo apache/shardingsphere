@@ -32,8 +32,8 @@ import java.util.Collection;
 public final class DataNodeSQLRouterFailureFixture implements DecorateSQLRouter<RouteFailureRuleFixture> {
     
     @Override
-    public void decorateRouteContext(final RouteContext routeContext, final QueryContext queryContext, final ShardingSphereDatabase database,
-                                     final RouteFailureRuleFixture rule, final Collection<String> tableNames, final ConfigurationProperties props) {
+    public void decorateRouteContext(final RouteContext routeContext, final QueryContext queryContext, final ShardingSphereDatabase database, final RouteFailureRuleFixture rule,
+                                     final Collection<String> tableNames, final ConfigurationProperties props) {
         throw new UnsupportedOperationException("Route failure.");
     }
     

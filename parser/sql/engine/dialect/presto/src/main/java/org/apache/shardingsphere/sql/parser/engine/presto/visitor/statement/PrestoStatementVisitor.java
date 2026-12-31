@@ -470,8 +470,8 @@ public abstract class PrestoStatementVisitor extends PrestoStatementBaseVisitor<
         int startIndex = ctx.start.getStartIndex();
         int stopIndex = ctx.stop.getStopIndex();
         if (null != ctx.subquery()) {
-            SubquerySegment subquerySegment = new SubquerySegment(
-                    ctx.subquery().getStart().getStartIndex(), ctx.subquery().getStop().getStopIndex(), (SelectStatement) visit(ctx.subquery()), getOriginalText(ctx.subquery()));
+            SubquerySegment subquerySegment = new SubquerySegment(ctx.subquery().getStart().getStartIndex(), ctx.subquery().getStop().getStopIndex(), (SelectStatement) visit(ctx.subquery()),
+                    getOriginalText(ctx.subquery()));
             return null == ctx.EXISTS() ? new SubqueryExpressionSegment(subquerySegment) : new ExistsSubqueryExpression(startIndex, stopIndex, subquerySegment);
         }
         if (null != ctx.parameterMarker()) {
@@ -500,12 +500,12 @@ public abstract class PrestoStatementVisitor extends PrestoStatementBaseVisitor<
             return visit(ctx.matchExpression());
         }
         if (null != ctx.notOperator()) {
-            ASTNode expression = visit(ctx.simpleExpr(0));
-            if (expression instanceof ExistsSubqueryExpression) {
-                ((ExistsSubqueryExpression) expression).setNot(true);
-                return expression;
+            ASTNode result = visit(ctx.simpleExpr(0));
+            if (result instanceof ExistsSubqueryExpression) {
+                ((ExistsSubqueryExpression) result).setNot(true);
+                return result;
             }
-            return new NotExpression(startIndex, stopIndex, (ExpressionSegment) expression, "!".equalsIgnoreCase(ctx.notOperator().getText()));
+            return new NotExpression(startIndex, stopIndex, (ExpressionSegment) result, "!".equalsIgnoreCase(ctx.notOperator().getText()));
         }
         if (null != ctx.OR_()) {
             ExpressionSegment left = (ExpressionSegment) visit(ctx.simpleExpr(0));

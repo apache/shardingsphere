@@ -55,8 +55,8 @@ class PlanReadwriteSplittingStatusToolHandlerTest {
     @Test
     void assertHandle() {
         try (
-                MockedConstruction<ReadwriteSplittingStatusWorkflowPlanningService> mocked = mockConstruction(
-                        ReadwriteSplittingStatusWorkflowPlanningService.class, (mock, context) -> when(mock.plan(any(), any(), any())).thenReturn(createSnapshot()))) {
+                MockedConstruction<ReadwriteSplittingStatusWorkflowPlanningService> mocked = mockConstruction(ReadwriteSplittingStatusWorkflowPlanningService.class,
+                        (mock, context) -> when(mock.plan(any(), any(), any())).thenReturn(createSnapshot()))) {
             WorkflowContextFixture fixture = createWorkflowContextFixture();
             MCPSuccessPayload actual = new PlanReadwriteSplittingStatusToolHandler().handle(fixture.requestContext, Map.of(
                     "database", "logic_db",

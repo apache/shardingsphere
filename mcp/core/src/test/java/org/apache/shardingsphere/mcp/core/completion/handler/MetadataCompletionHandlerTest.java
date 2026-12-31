@@ -215,8 +215,8 @@ class MetadataCompletionHandlerTest {
     void assertCompleteStorageUnitWithSingleDatabaseDefaulted() {
         MCPFeatureQueryFacade queryFacade = mock(MCPFeatureQueryFacade.class);
         when(queryFacade.query("logic_db", "SHOW STORAGE UNITS FROM logic_db")).thenReturn(List.of(Map.of("name", "write_ds")));
-        MCPCompletionHandlerResult actual = new MetadataCompletionHandler().complete(
-                createHandlerContext(mock(MCPMetadataQueryFacade.class), queryFacade, List.of(createDatabaseProfile("logic_db"))), createRequestContext("storageUnit", Map.of()));
+        MCPCompletionHandlerResult actual = new MetadataCompletionHandler().complete(createHandlerContext(mock(MCPMetadataQueryFacade.class), queryFacade, List.of(createDatabaseProfile("logic_db"))),
+                createRequestContext("storageUnit", Map.of()));
         assertCandidate(actual, "write_ds");
         assertThat(actual.getInferredContextArguments(), is(Map.of("database", "logic_db")));
         assertThat(actual.getMissingContextArguments(), is(List.of()));

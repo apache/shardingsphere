@@ -31,5 +31,5 @@ public final class MaskAlgorithmInitCaseAssert {
     
     private final String name;
     
-    private final Properties props;
+    private final Properties properties;
 }

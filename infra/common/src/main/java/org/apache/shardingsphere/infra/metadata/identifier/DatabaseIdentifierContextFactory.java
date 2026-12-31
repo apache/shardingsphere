@@ -66,8 +66,8 @@ public final class DatabaseIdentifierContextFactory {
     public static DatabaseIdentifierContext create(final DatabaseType databaseType, final DataSource dataSource) {
         IdentifierCasePolicySet protocolPolicySet = IdentifierCasePolicyResolver.resolveProtocol(databaseType);
         IdentifierCasePolicySet storagePolicySet = IdentifierCasePolicyResolver.resolveStorage(databaseType, dataSource);
-        IdentifierCasePolicySet metaDataPolicySet = createMetaDataPolicySet(
-                protocolPolicySet, storagePolicySet, new ConfigurationProperties(new Properties()), protocolPolicySet.getPolicy(IdentifierScope.SCHEMA));
+        IdentifierCasePolicySet metaDataPolicySet = createMetaDataPolicySet(protocolPolicySet, storagePolicySet, new ConfigurationProperties(new Properties()),
+                protocolPolicySet.getPolicy(IdentifierScope.SCHEMA));
         return new DatabaseIdentifierContext(protocolPolicySet, storagePolicySet, metaDataPolicySet, false);
     }
     
@@ -117,8 +117,8 @@ public final class DatabaseIdentifierContextFactory {
         IdentifierCasePolicy schemaPolicy = (null != storageUnit && isSchemaAvailable(protocolType) && isSchemaAvailable(storageUnit.getStorageType())
                 ? storagePolicySet
                 : protocolPolicySet).getPolicy(IdentifierScope.SCHEMA);
-        return new ResolvedIdentifierContext(protocolPolicySet, storagePolicySet,
-                createMetaDataPolicySet(protocolPolicySet, storagePolicySet, props, schemaPolicy), isHeterogeneous(protocolType, storageUnits));
+        return new ResolvedIdentifierContext(protocolPolicySet, storagePolicySet, createMetaDataPolicySet(protocolPolicySet, storagePolicySet, props, schemaPolicy),
+                isHeterogeneous(protocolType, storageUnits));
     }
     
     private static Collection<StorageUnit> getStorageUnits(final ResourceMetaData resourceMetaData) {
@@ -128,8 +128,8 @@ public final class DatabaseIdentifierContextFactory {
         return resourceMetaData.getStorageUnits().values();
     }
     
-    private static IdentifierCasePolicySet createMetaDataPolicySet(final IdentifierCasePolicySet protocolPolicySet, final IdentifierCasePolicySet storagePolicySet,
-                                                                   final ConfigurationProperties props, final IdentifierCasePolicy schemaPolicy) {
+    private static IdentifierCasePolicySet createMetaDataPolicySet(final IdentifierCasePolicySet protocolPolicySet, final IdentifierCasePolicySet storagePolicySet, final ConfigurationProperties props,
+                                                                   final IdentifierCasePolicy schemaPolicy) {
         MetadataIdentifierCaseSensitivity configuredCaseSensitivity = new TemporaryConfigurationProperties(props.getProps())
                 .getValue(TemporaryConfigurationPropertyKey.METADATA_IDENTIFIER_CASE_SENSITIVITY);
         if (MetadataIdentifierCaseSensitivity.INSENSITIVE != configuredCaseSensitivity) {

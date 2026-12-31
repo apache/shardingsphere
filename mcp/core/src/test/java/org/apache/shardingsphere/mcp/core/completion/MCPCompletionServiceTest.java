@@ -146,8 +146,8 @@ class MCPCompletionServiceTest {
     
     @Test
     void assertCompleteReplacesEmptyContextWithInferredContext() {
-        MCPCompletionResult actual = complete(mock(WorkflowSessionContext.class), createDescriptor("inspect_metadata", "table", 50), "table", "t_",
-                Map.of("database", "logic_db", "schema", ""), List.of(new InferredContextCompletionHandler()));
+        MCPCompletionResult actual = complete(mock(WorkflowSessionContext.class), createDescriptor("inspect_metadata", "table", 50), "table", "t_", Map.of("database", "logic_db", "schema", ""),
+                List.of(new InferredContextCompletionHandler()));
         assertThat(actual.getValues(), is(List.of("t_order")));
         assertThat(((Map<?, ?>) actual.getMeta().get(MCPShardingSphereMetadataKeys.CONTEXT_ARGUMENTS)).get("schema"), is("public"));
         assertThat(actual.getMeta().get(MCPShardingSphereMetadataKeys.DIAGNOSTIC), is("ok"));
@@ -155,8 +155,8 @@ class MCPCompletionServiceTest {
     
     @Test
     void assertCompleteRejectsUndeclaredArgumentBeforeHandlerInvocation() {
-        MCPInvalidRequestException actual = assertThrows(MCPInvalidRequestException.class, () -> complete(mock(WorkflowSessionContext.class),
-                createDescriptor("inspect_metadata", "database", 50), "table", "t_", new LinkedHashMap<>(), List.of(new UnexpectedCompletionHandler())));
+        MCPInvalidRequestException actual = assertThrows(MCPInvalidRequestException.class, () -> complete(mock(WorkflowSessionContext.class), createDescriptor("inspect_metadata", "database", 50),
+                "table", "t_", new LinkedHashMap<>(), List.of(new UnexpectedCompletionHandler())));
         assertThat(actual.getMessage(), is("Completion argument `table` is not declared for prompt `inspect_metadata`."));
     }
     

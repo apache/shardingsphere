@@ -140,8 +140,8 @@ class ShardingDropTableRouteContextCheckerTest {
         when(routeContext.getRouteUnits()).thenReturn(routeUnits);
         when(queryContext.getSqlStatementContext()).thenReturn(new CommonSQLStatementContext(new DropTableStatement(
                 databaseType, Collections.singleton(new SimpleTableSegment(new TableNameSegment(0, 0, new IdentifierValue("t_order")))), false, false)));
-        assertThrows(ShardingDDLRouteException.class, () -> new ShardingDropTableRouteContextChecker().check(
-                shardingRule, queryContext, mock(ShardingSphereDatabase.class, RETURNS_DEEP_STUBS), mock(), routeContext));
+        assertThrows(ShardingDDLRouteException.class, () -> new ShardingDropTableRouteContextChecker().check(shardingRule, queryContext, mock(ShardingSphereDatabase.class, RETURNS_DEEP_STUBS), mock(),
+                routeContext));
     }
     
     @Test

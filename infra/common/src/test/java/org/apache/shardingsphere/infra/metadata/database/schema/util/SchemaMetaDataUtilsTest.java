@@ -84,9 +84,9 @@ class SchemaMetaDataUtilsTest {
     
     @ParameterizedTest(name = "{0}")
     @MethodSource("getMetaDataLoaderMaterialsArguments")
-    void assertGetMetaDataLoaderMaterials(final String name, final Map<String, StorageUnit> storageUnits, final Collection<DataNode> dataNodes,
-                                          final ConfigurationProperties props, final String defaultSchemaName, final List<String> expectedStorageUnitNames,
-                                          final List<List<String>> expectedActualTableNames, final List<String> expectedDefaultSchemaNames) {
+    void assertGetMetaDataLoaderMaterials(final String name, final Map<String, StorageUnit> storageUnits, final Collection<DataNode> dataNodes, final ConfigurationProperties props,
+                                          final String defaultSchemaName, final List<String> expectedStorageUnitNames, final List<List<String>> expectedActualTableNames,
+                                          final List<String> expectedDefaultSchemaNames) {
         GenericSchemaBuilderMaterial material = new GenericSchemaBuilderMaterial(storageUnits, Collections.singleton(mockDataNodeRule(dataNodes)), props, defaultSchemaName,
                 DatabaseIdentifierContextFactory.createDefault());
         List<MetaDataLoaderMaterial> actual = new ArrayList<>(SchemaMetaDataUtils.getMetaDataLoaderMaterials(Collections.singleton("foo_tbl"), FIXTURE_DATABASE_TYPE, material));
@@ -105,8 +105,8 @@ class SchemaMetaDataUtilsTest {
         storageUnits.put("ds", mockStorageUnit(MYSQL_DATABASE_TYPE, dataSource));
         storageUnits.put("ds.foo_db", mockStorageUnit(MYSQL_DATABASE_TYPE, mock(DataSource.class)));
         GenericSchemaBuilderMaterial material = new GenericSchemaBuilderMaterial(storageUnits,
-                Collections.singleton(mockDataNodeRule(Collections.singleton(new DataNode("ds.foo_db", "foo_db", "foo_tbl")))),
-                createProperties(Boolean.FALSE, null), "foo_db", DatabaseIdentifierContextFactory.createDefault());
+                Collections.singleton(mockDataNodeRule(Collections.singleton(new DataNode("ds.foo_db", "foo_db", "foo_tbl")))), createProperties(Boolean.FALSE, null), "foo_db",
+                DatabaseIdentifierContextFactory.createDefault());
         List<MetaDataLoaderMaterial> actual = new ArrayList<>(SchemaMetaDataUtils.getMetaDataLoaderMaterials(Collections.singleton("foo_tbl"), MYSQL_DATABASE_TYPE, material));
         assertThat(actual.size(), is(1));
         assertThat(actual.get(0).getStorageUnitName(), is("ds.foo_db"));
@@ -119,8 +119,8 @@ class SchemaMetaDataUtilsTest {
     @Test
     void assertGetMetaDataLoaderMaterialsNormalizesDefaultSchemaWithStorageDataSource() throws SQLException {
         Map<String, StorageUnit> storageUnits = Collections.singletonMap("ds_0", mockStorageUnit(MYSQL_DATABASE_TYPE, mockMySQLDataSource(1)));
-        GenericSchemaBuilderMaterial material = new GenericSchemaBuilderMaterial(storageUnits,
-                Collections.singleton(mockDataNodeRule(Collections.emptyList())), createProperties(Boolean.TRUE, null), "Foo_DB", DatabaseIdentifierContextFactory.createDefault());
+        GenericSchemaBuilderMaterial material = new GenericSchemaBuilderMaterial(storageUnits, Collections.singleton(mockDataNodeRule(Collections.emptyList())), createProperties(Boolean.TRUE, null),
+                "Foo_DB", DatabaseIdentifierContextFactory.createDefault());
         List<MetaDataLoaderMaterial> actual = new ArrayList<>(SchemaMetaDataUtils.getMetaDataLoaderMaterials(Collections.singleton("foo_tbl"), MYSQL_DATABASE_TYPE, material));
         assertThat(actual.size(), is(1));
         assertThat(actual.get(0).getDefaultSchemaName(), is("foo_db"));
@@ -129,8 +129,8 @@ class SchemaMetaDataUtilsTest {
     @Test
     void assertGetMetaDataLoaderMaterialsPreservesLogicalDefaultSchemaForHiddenStorageSchema() {
         Map<String, StorageUnit> storageUnits = Collections.singletonMap("ds_0", mockStorageUnit(H2_DATABASE_TYPE, mock(DataSource.class)));
-        GenericSchemaBuilderMaterial material = new GenericSchemaBuilderMaterial(storageUnits,
-                Collections.singleton(mockDataNodeRule(Collections.emptyList())), createProperties(Boolean.TRUE, null), "Foo_DB", DatabaseIdentifierContextFactory.createDefault());
+        GenericSchemaBuilderMaterial material = new GenericSchemaBuilderMaterial(storageUnits, Collections.singleton(mockDataNodeRule(Collections.emptyList())), createProperties(Boolean.TRUE, null),
+                "Foo_DB", DatabaseIdentifierContextFactory.createDefault());
         List<MetaDataLoaderMaterial> actual = new ArrayList<>(SchemaMetaDataUtils.getMetaDataLoaderMaterials(Collections.singleton("foo_tbl"), H2_DATABASE_TYPE, material));
         assertThat(actual.size(), is(1));
         assertThat(actual.get(0).getDefaultSchemaName(), is("Foo_DB"));
@@ -142,8 +142,8 @@ class SchemaMetaDataUtilsTest {
         storageUnits.put("ds", mockStorageUnit(FIXTURE_DATABASE_TYPE, mock(DataSource.class)));
         storageUnits.put("ds.foo_db", mockStorageUnit(FIXTURE_DATABASE_TYPE, mock(DataSource.class)));
         GenericSchemaBuilderMaterial material = new GenericSchemaBuilderMaterial(storageUnits,
-                Collections.singleton(mockDataNodeRule(Collections.singleton(new DataNode("ds.foo_db", "foo_db", "foo_tbl")))),
-                createProperties(Boolean.FALSE, null), "foo_db", DatabaseIdentifierContextFactory.createDefault());
+                Collections.singleton(mockDataNodeRule(Collections.singleton(new DataNode("ds.foo_db", "foo_db", "foo_tbl")))), createProperties(Boolean.FALSE, null), "foo_db",
+                DatabaseIdentifierContextFactory.createDefault());
         UnsupportedActualDataNodeStructureException actual = assertThrows(UnsupportedActualDataNodeStructureException.class,
                 () -> SchemaMetaDataUtils.getMetaDataLoaderMaterials(Collections.singleton("foo_tbl"), FIXTURE_DATABASE_TYPE, material));
         assertThat(actual.getMessage(), is("Can not support 3-tier structure for actual data node 'ds.foo_db.foo_tbl' with JDBC 'jdbc:mock'."));
@@ -181,8 +181,7 @@ class SchemaMetaDataUtilsTest {
     void assertGetMetaDataLoaderMaterialsNormalizesFallbackTableName() {
         Map<String, StorageUnit> storageUnits = Collections.singletonMap("ds_0", mockStorageUnit(ORACLE_DATABASE_TYPE, mock(DataSource.class)));
         ConfigurationProperties props = createProperties(Boolean.TRUE, null);
-        GenericSchemaBuilderMaterial material = new GenericSchemaBuilderMaterial(storageUnits,
-                Collections.singleton(mockDataNodeRule(Collections.emptyList())), props, "foo_db",
+        GenericSchemaBuilderMaterial material = new GenericSchemaBuilderMaterial(storageUnits, Collections.singleton(mockDataNodeRule(Collections.emptyList())), props, "foo_db",
                 DatabaseIdentifierContextFactory.create(MYSQL_DATABASE_TYPE, new ResourceMetaData(Collections.emptyMap(), storageUnits), props));
         List<MetaDataLoaderMaterial> actual = new ArrayList<>(SchemaMetaDataUtils.getMetaDataLoaderMaterials(Collections.singleton("foo_tbl"), MYSQL_DATABASE_TYPE, material));
         assertThat(actual.size(), is(1));
@@ -193,9 +192,8 @@ class SchemaMetaDataUtilsTest {
     void assertGetMetaDataLoaderMaterialsPreservesActualTableNamesForSameDatabaseType() {
         Map<String, StorageUnit> storageUnits = Collections.singletonMap("ds_0", mockStorageUnit(POSTGRESQL_DATABASE_TYPE, mock(DataSource.class)));
         ConfigurationProperties props = createProperties(Boolean.TRUE, null);
-        GenericSchemaBuilderMaterial material = new GenericSchemaBuilderMaterial(storageUnits,
-                Collections.singleton(mockDataNodeRule(Collections.singleton(new DataNode("ds_0.T_USER")))), props, "foo_db",
-                DatabaseIdentifierContextFactory.create(POSTGRESQL_DATABASE_TYPE, new ResourceMetaData(Collections.emptyMap(), storageUnits), props));
+        GenericSchemaBuilderMaterial material = new GenericSchemaBuilderMaterial(storageUnits, Collections.singleton(mockDataNodeRule(Collections.singleton(new DataNode("ds_0.T_USER")))), props,
+                "foo_db", DatabaseIdentifierContextFactory.create(POSTGRESQL_DATABASE_TYPE, new ResourceMetaData(Collections.emptyMap(), storageUnits), props));
         List<MetaDataLoaderMaterial> actual = new ArrayList<>(SchemaMetaDataUtils.getMetaDataLoaderMaterials(Collections.singleton("foo_tbl"), POSTGRESQL_DATABASE_TYPE, material));
         assertThat(actual.size(), is(1));
         assertThat(new ArrayList<>(actual.get(0).getActualTableNames()), is(Collections.singletonList("T_USER")));

@@ -71,8 +71,8 @@ public final class MetaDataReviseEngine {
     }
     
     private Collection<ShardingSphereTable> convertToTables(final Collection<TableMetaData> tableMetaDataList) {
-        return tableMetaDataList.stream().map(each -> new ShardingSphereTable(
-                each.getName(), convertToColumns(each.getColumns()), convertToIndexes(each.getIndexes()), convertToConstraints(each.getConstraints()), each.getType())).collect(Collectors.toList());
+        return tableMetaDataList.stream().map(each -> new ShardingSphereTable(each.getName(), convertToColumns(each.getColumns()), convertToIndexes(each.getIndexes()),
+                convertToConstraints(each.getConstraints()), each.getType())).collect(Collectors.toList());
     }
     
     private Collection<ShardingSphereColumn> convertToColumns(final Collection<ColumnMetaData> columnMetaDataList) {

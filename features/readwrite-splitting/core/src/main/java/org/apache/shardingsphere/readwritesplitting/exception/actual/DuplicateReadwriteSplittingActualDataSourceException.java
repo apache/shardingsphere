@@ -29,8 +29,8 @@ public final class DuplicateReadwriteSplittingActualDataSourceException extends 
     
     private static final long serialVersionUID = -58671655670347084L;
     
-    public DuplicateReadwriteSplittingActualDataSourceException(final ReadwriteSplittingDataSourceType dataSourceType,
-                                                                final String dataSourceName, final ReadwriteSplittingRuleExceptionIdentifier exceptionIdentifier) {
+    public DuplicateReadwriteSplittingActualDataSourceException(final ReadwriteSplittingDataSourceType dataSourceType, final String dataSourceName,
+                                                                final ReadwriteSplittingRuleExceptionIdentifier exceptionIdentifier) {
         super(XOpenSQLState.DUPLICATE, 4, "Readwrite-splitting %s data source '%s' is duplicated in %s.", dataSourceType, dataSourceName, exceptionIdentifier);
     }
 }

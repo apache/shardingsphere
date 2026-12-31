@@ -49,8 +49,8 @@ class DefaultDistributedLockTest {
     
     @BeforeEach
     void setUp() {
-        distributedLock = new DefaultDistributedLock(
-                "foo_key", client, new DefaultLockTypedProperties(PropertiesBuilder.build(new Property(DefaultLockPropertyKey.INSTANCE_ID.getKey(), "foo_instance_id"))));
+        distributedLock = new DefaultDistributedLock("foo_key", client,
+                new DefaultLockTypedProperties(PropertiesBuilder.build(new Property(DefaultLockPropertyKey.INSTANCE_ID.getKey(), "foo_instance_id"))));
     }
     
     @Test

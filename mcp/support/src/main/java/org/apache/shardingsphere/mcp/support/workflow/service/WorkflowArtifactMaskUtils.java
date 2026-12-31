@@ -144,8 +144,8 @@ public final class WorkflowArtifactMaskUtils {
      * @param algorithmRole algorithm role
      * @return masked property values
      */
-    public static Map<String, String> maskPropertyMap(final Map<String, String> properties, final List<AlgorithmPropertyRequirement> propertyRequirements,
-                                                      final WorkflowRequest request, final String algorithmRole) {
+    public static Map<String, String> maskPropertyMap(final Map<String, String> properties, final List<AlgorithmPropertyRequirement> propertyRequirements, final WorkflowRequest request,
+                                                      final String algorithmRole) {
         return maskPropertyMap(properties, propertyRequirements, null == request ? Set.of() : request.getSecretReferences(algorithmRole).keySet());
     }
     

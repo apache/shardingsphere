@@ -47,25 +47,20 @@ class ShadowRuleConfigurationTest {
     }
     
     private static Stream<Arguments> validRuleConfigurationArguments() {
-        ShadowRuleConfiguration defaultAlgorithmRuleConfig = createRuleConfiguration(
-                Collections.singleton(new ShadowDataSourceConfiguration("foo_ds", "foo_primary", "foo_shadow")), Collections.emptyMap(),
-                Collections.singletonMap("foo_shadow_algorithm", new AlgorithmConfiguration("SQL_HINT", new Properties())));
+        ShadowRuleConfiguration defaultAlgorithmRuleConfig = createRuleConfiguration(Collections.singleton(new ShadowDataSourceConfiguration("foo_ds", "foo_primary", "foo_shadow")),
+                Collections.emptyMap(), Collections.singletonMap("foo_shadow_algorithm", new AlgorithmConfiguration("SQL_HINT", new Properties())));
         defaultAlgorithmRuleConfig.setDefaultShadowAlgorithmName("foo_shadow_algorithm");
         return Stream.of(
                 Arguments.of("Empty configuration", new ShadowRuleConfiguration()),
-                Arguments.of("Data source configuration", createRuleConfiguration(
-                        Collections.singleton(new ShadowDataSourceConfiguration("foo_ds", "foo_primary", "foo_shadow")),
+                Arguments.of("Data source configuration", createRuleConfiguration(Collections.singleton(new ShadowDataSourceConfiguration("foo_ds", "foo_primary", "foo_shadow")),
                         Collections.emptyMap(), Collections.emptyMap())),
-                Arguments.of("Complete configuration", createRuleConfiguration(
-                        Collections.singleton(new ShadowDataSourceConfiguration("foo_ds", "foo_primary", "foo_shadow")),
-                        Collections.singletonMap("foo_tbl", new ShadowTableConfiguration(
-                                Collections.singleton("foo_ds"), Collections.singleton("foo_shadow_algorithm"))),
+                Arguments.of("Complete configuration", createRuleConfiguration(Collections.singleton(new ShadowDataSourceConfiguration("foo_ds", "foo_primary", "foo_shadow")),
+                        Collections.singletonMap("foo_tbl", new ShadowTableConfiguration(Collections.singleton("foo_ds"), Collections.singleton("foo_shadow_algorithm"))),
                         Collections.singletonMap("foo_shadow_algorithm", new AlgorithmConfiguration("FIXTURE", new Properties())))),
                 Arguments.of("Default SQL hint algorithm", defaultAlgorithmRuleConfig));
     }
     
-    private static ShadowRuleConfiguration createRuleConfiguration(final Collection<ShadowDataSourceConfiguration> dataSources,
-                                                                   final Map<String, ShadowTableConfiguration> tables,
+    private static ShadowRuleConfiguration createRuleConfiguration(final Collection<ShadowDataSourceConfiguration> dataSources, final Map<String, ShadowTableConfiguration> tables,
                                                                    final Map<String, AlgorithmConfiguration> shadowAlgorithms) {
         ShadowRuleConfiguration result = new ShadowRuleConfiguration();
         result.setDataSources(dataSources);
@@ -119,26 +114,22 @@ class ShadowRuleConfigurationTest {
         ShadowRuleConfiguration missingDefaultAlgorithm = createRuleConfiguration(Collections.emptyList(), Collections.emptyMap(),
                 Collections.singletonMap("foo_shadow_algorithm", new AlgorithmConfiguration("SQL_HINT", new Properties())));
         missingDefaultAlgorithm.setDefaultShadowAlgorithmName("bar_shadow_algorithm");
-        ShadowRuleConfiguration invalidDefaultAlgorithmType = createRuleConfiguration(
-                Collections.emptyList(), Collections.emptyMap(), Collections.singletonMap("foo_shadow_algorithm", algorithmConfig));
+        ShadowRuleConfiguration invalidDefaultAlgorithmType = createRuleConfiguration(Collections.emptyList(), Collections.emptyMap(),
+                Collections.singletonMap("foo_shadow_algorithm", algorithmConfig));
         invalidDefaultAlgorithmType.setDefaultShadowAlgorithmName("foo_shadow_algorithm");
         return Stream.of(
                 Arguments.of("Null data sources", createRuleConfiguration(null, Collections.emptyMap(), Collections.emptyMap())),
                 Arguments.of("Null data source", createRuleConfiguration(Collections.singleton(null), Collections.emptyMap(), Collections.emptyMap())),
-                Arguments.of("Blank data source name", createRuleConfiguration(
-                        Collections.singleton(new ShadowDataSourceConfiguration("", "foo_primary", "foo_shadow")),
-                        Collections.emptyMap(), Collections.emptyMap())),
-                Arguments.of("Blank production data source name", createRuleConfiguration(
-                        Collections.singleton(new ShadowDataSourceConfiguration("foo_ds", "", "foo_shadow")),
-                        Collections.emptyMap(), Collections.emptyMap())),
-                Arguments.of("Blank shadow data source name", createRuleConfiguration(
-                        Collections.singleton(new ShadowDataSourceConfiguration("foo_ds", "foo_primary", "")),
-                        Collections.emptyMap(), Collections.emptyMap())),
+                Arguments.of("Blank data source name", createRuleConfiguration(Collections.singleton(new ShadowDataSourceConfiguration("", "foo_primary", "foo_shadow")), Collections.emptyMap(),
+                        Collections.emptyMap())),
+                Arguments.of("Blank production data source name", createRuleConfiguration(Collections.singleton(new ShadowDataSourceConfiguration("foo_ds", "", "foo_shadow")), Collections.emptyMap(),
+                        Collections.emptyMap())),
+                Arguments.of("Blank shadow data source name", createRuleConfiguration(Collections.singleton(new ShadowDataSourceConfiguration("foo_ds", "foo_primary", "")), Collections.emptyMap(),
+                        Collections.emptyMap())),
                 Arguments.of("Null tables", createRuleConfiguration(Collections.emptyList(), null, Collections.emptyMap())),
                 Arguments.of("Blank table name", createRuleConfiguration(Collections.emptyList(),
                         Collections.singletonMap("", new ShadowTableConfiguration(Collections.emptyList(), Collections.singleton("foo_shadow_algorithm"))), Collections.emptyMap())),
-                Arguments.of("Null table", createRuleConfiguration(
-                        Collections.emptyList(), Collections.singletonMap("foo_tbl", null), Collections.emptyMap())),
+                Arguments.of("Null table", createRuleConfiguration(Collections.emptyList(), Collections.singletonMap("foo_tbl", null), Collections.emptyMap())),
                 Arguments.of("Null table data source names", createRuleConfiguration(Collections.emptyList(),
                         Collections.singletonMap("foo_tbl", new ShadowTableConfiguration(null, Collections.singleton("foo_shadow_algorithm"))), Collections.emptyMap())),
                 Arguments.of("Blank table data source name", createRuleConfiguration(Collections.emptyList(),
@@ -150,21 +141,15 @@ class ShadowRuleConfigurationTest {
                 Arguments.of("Blank shadow algorithm name", createRuleConfiguration(Collections.emptyList(),
                         Collections.singletonMap("foo_tbl", new ShadowTableConfiguration(Collections.emptyList(), Collections.singleton(""))), Collections.emptyMap())),
                 Arguments.of("Null shadow algorithms", createRuleConfiguration(Collections.emptyList(), Collections.emptyMap(), null)),
-                Arguments.of("Blank shadow algorithm key", createRuleConfiguration(
-                        Collections.emptyList(), Collections.emptyMap(), Collections.singletonMap("", algorithmConfig))),
-                Arguments.of("Null shadow algorithm", createRuleConfiguration(
-                        Collections.emptyList(), Collections.emptyMap(), Collections.singletonMap("foo_shadow_algorithm", null))),
+                Arguments.of("Blank shadow algorithm key", createRuleConfiguration(Collections.emptyList(), Collections.emptyMap(), Collections.singletonMap("", algorithmConfig))),
+                Arguments.of("Null shadow algorithm", createRuleConfiguration(Collections.emptyList(), Collections.emptyMap(), Collections.singletonMap("foo_shadow_algorithm", null))),
                 Arguments.of("Missing shadow algorithm type", createRuleConfiguration(Collections.emptyList(), Collections.emptyMap(),
                         Collections.singletonMap("foo_shadow_algorithm", new AlgorithmConfiguration("MISSING", new Properties())))),
-                Arguments.of("Unconfigured table data source", createRuleConfiguration(
-                        Collections.singleton(new ShadowDataSourceConfiguration("foo_ds", "foo_primary", "foo_shadow")),
-                        Collections.singletonMap("foo_tbl", new ShadowTableConfiguration(
-                                Collections.singleton("bar_ds"), Collections.singleton("foo_shadow_algorithm"))),
+                Arguments.of("Unconfigured table data source", createRuleConfiguration(Collections.singleton(new ShadowDataSourceConfiguration("foo_ds", "foo_primary", "foo_shadow")),
+                        Collections.singletonMap("foo_tbl", new ShadowTableConfiguration(Collections.singleton("bar_ds"), Collections.singleton("foo_shadow_algorithm"))),
                         Collections.singletonMap("foo_shadow_algorithm", algorithmConfig))),
-                Arguments.of("Unconfigured table shadow algorithm", createRuleConfiguration(
-                        Collections.singleton(new ShadowDataSourceConfiguration("foo_ds", "foo_primary", "foo_shadow")),
-                        Collections.singletonMap("foo_tbl", new ShadowTableConfiguration(
-                                Collections.singleton("foo_ds"), Collections.singleton("bar_shadow_algorithm"))),
+                Arguments.of("Unconfigured table shadow algorithm", createRuleConfiguration(Collections.singleton(new ShadowDataSourceConfiguration("foo_ds", "foo_primary", "foo_shadow")),
+                        Collections.singletonMap("foo_tbl", new ShadowTableConfiguration(Collections.singleton("foo_ds"), Collections.singleton("bar_shadow_algorithm"))),
                         Collections.singletonMap("foo_shadow_algorithm", algorithmConfig))),
                 Arguments.of("Unconfigured default shadow algorithm", missingDefaultAlgorithm),
                 Arguments.of("Default shadow algorithm without SQL hint type", invalidDefaultAlgorithmType));

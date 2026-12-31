@@ -74,7 +74,7 @@ public final class InsertStatementConverter implements SQLStatementConverter<Ins
     }
     
     private SqlNode convertValues(final Collection<InsertValuesSegment> insertValuesSegments) {
-        List<SqlNode> operands = new ArrayList<>();
+        List<SqlNode> operands = new ArrayList<>(insertValuesSegments.size());
         for (InsertValuesSegment each : insertValuesSegments) {
             operands.add(convertRow(each));
         }

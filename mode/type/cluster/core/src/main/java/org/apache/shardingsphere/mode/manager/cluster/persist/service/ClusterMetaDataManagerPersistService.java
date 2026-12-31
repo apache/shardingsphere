@@ -265,8 +265,7 @@ public final class ClusterMetaDataManagerPersistService implements MetaDataManag
     
     private void persistReloadDatabaseByUnloadSingleTable(final ShardingSphereDatabase database, final MetaDataContexts originalMetaDataContexts) {
         metaDataPersistFacade.getDatabaseMetaDataFacade().persistReloadDatabaseByUnloadSingleTable(database.getName(),
-                rebuildDatabaseSchemaIndex(database.getName(), getReloadedMetaDataContexts(originalMetaDataContexts)),
-                originalMetaDataContexts.getMetaData().getDatabase(database.getName()));
+                rebuildDatabaseSchemaIndex(database.getName(), getReloadedMetaDataContexts(originalMetaDataContexts)), originalMetaDataContexts.getMetaData().getDatabase(database.getName()));
     }
     
     @Override
@@ -282,9 +281,9 @@ public final class ClusterMetaDataManagerPersistService implements MetaDataManag
     @SneakyThrows(InterruptedException.class)
     private MetaDataContexts getReloadedMetaDataContexts(final MetaDataContexts originalMetaDataContexts) {
         Thread.sleep(3000L);
-        MetaDataContexts reloadMetaDataContexts = metaDataContextManager.getMetaDataContexts();
-        if (reloadMetaDataContexts.getMetaData() != originalMetaDataContexts.getMetaData() && reloadMetaDataContexts.getStatistics() != originalMetaDataContexts.getStatistics()) {
-            return reloadMetaDataContexts;
+        MetaDataContexts result = metaDataContextManager.getMetaDataContexts();
+        if (result.getMetaData() != originalMetaDataContexts.getMetaData() && result.getStatistics() != originalMetaDataContexts.getStatistics()) {
+            return result;
         }
         RetryExecutor retryExecutor = new RetryExecutor(30000L, 1000L);
         ShardingSpherePreconditions.checkState(retryExecutor.execute(arg -> metaDataContextManager.getMetaDataContexts() != arg, originalMetaDataContexts), ReloadMetaDataContextFailedException::new);
@@ -297,7 +296,7 @@ public final class ClusterMetaDataManagerPersistService implements MetaDataManag
         GenericSchemaBuilderMaterial material = new GenericSchemaBuilderMaterial(database.getResourceMetaData().getStorageUnits(), database.getRuleMetaData().getRules(),
                 reloadMetaDataContexts.getMetaData().getProps(), database.getDefaultSchemaName(), database.getIdentifierContext(), database.getAllSchemas());
         Collection<ShardingSphereSchema> schemas = new LinkedList<>(GenericSchemaBuilder.build(database.getProtocolType(), material).values());
-        return new ShardingSphereDatabase(database.getName(), database.getProtocolType(), database.getResourceMetaData(),
-                database.getRuleMetaData(), schemas, reloadMetaDataContexts.getMetaData().getProps());
+        return new ShardingSphereDatabase(database.getName(), database.getProtocolType(), database.getResourceMetaData(), database.getRuleMetaData(), schemas,
+                reloadMetaDataContexts.getMetaData().getProps());
     }
 }

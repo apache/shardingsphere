@@ -99,8 +99,8 @@ public final class LLMChatModelClient {
         return new LLMChatCompletion(Objects.toString(message.get("content"), "").trim(), createToolCalls(message.get("tool_calls")), response.body());
     }
     
-    private Map<String, Object> createCompletionRequestPayload(final List<LLMChatMessage> messages, final List<Map<String, Object>> tools,
-                                                               final String toolChoice, final Map<String, Object> responseFormat, final int maxTokens) {
+    private Map<String, Object> createCompletionRequestPayload(final List<LLMChatMessage> messages, final List<Map<String, Object>> tools, final String toolChoice,
+                                                               final Map<String, Object> responseFormat, final int maxTokens) {
         Map<String, Object> result = new LinkedHashMap<>(16, 1F);
         result.put("model", config.getModelName());
         result.put("messages", createMessages(messages));

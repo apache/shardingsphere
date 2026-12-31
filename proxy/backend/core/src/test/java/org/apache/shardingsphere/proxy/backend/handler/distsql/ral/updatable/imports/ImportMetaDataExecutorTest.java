@@ -124,19 +124,6 @@ class ImportMetaDataExecutorTest {
         return new ImportMetaDataStatement(null, url.getPath());
     }
     
-    private static ImportMetaDataStatement createStatementWithEmptyFilePathInFileBranch() {
-        ImportMetaDataStatement result = mock(ImportMetaDataStatement.class);
-        when(result.getFilePath()).thenReturn(Optional.of("/tmp/mock-metadata.json"), Optional.empty());
-        when(result.getMetaDataValue()).thenReturn("");
-        return result;
-    }
-    
-    private static ContextManager mockContextManager() {
-        ContextManager result = mock(ContextManager.class, RETURNS_DEEP_STUBS);
-        when(result.getMetaDataContexts().getMetaData().getTemporaryProps()).thenReturn(new TemporaryConfigurationProperties(new Properties()));
-        return result;
-    }
-    
     private static ContextManager createContextManagerWithExistedDatabase() {
         ShardingSphereDatabase database = mockDatabase();
         ShardingSphereMetaData metaData = new ShardingSphereMetaData(Collections.singleton(database), new ResourceMetaData(Collections.emptyMap()),
@@ -144,8 +131,8 @@ class ImportMetaDataExecutorTest {
                         new GlobalClockRule(new DefaultGlobalClockRuleConfigurationBuilder().build()))),
                 new ConfigurationProperties(PropertiesBuilder.build(new Property(ConfigurationPropertyKey.SQL_SHOW.getKey(), "true"))));
         MetaDataContexts metaDataContexts = new MetaDataContexts(metaData, ShardingSphereStatisticsFactory.create(metaData, new ShardingSphereStatistics()));
-        ComputeNodeInstanceContext computeNodeInstanceContext = new ComputeNodeInstanceContext(
-                new ComputeNodeInstance(mock(InstanceMetaData.class)), new ModeConfiguration("Standalone", null), new EventBusContext());
+        ComputeNodeInstanceContext computeNodeInstanceContext = new ComputeNodeInstanceContext(new ComputeNodeInstance(mock(InstanceMetaData.class)), new ModeConfiguration("Standalone", null),
+                new EventBusContext());
         computeNodeInstanceContext.init(new StandaloneWorkerIdGenerator());
         ContextManager result = mock(ContextManager.class, RETURNS_DEEP_STUBS);
         when(result.getMetaDataContexts()).thenReturn(metaDataContexts);
@@ -180,6 +167,19 @@ class ImportMetaDataExecutorTest {
         Map<String, DataSource> result = new LinkedHashMap<>(2, 1F);
         result.put("ds_0", new MockedDataSource());
         result.put("ds_1", new MockedDataSource());
+        return result;
+    }
+    
+    private static ImportMetaDataStatement createStatementWithEmptyFilePathInFileBranch() {
+        ImportMetaDataStatement result = mock(ImportMetaDataStatement.class);
+        when(result.getFilePath()).thenReturn(Optional.of("/tmp/mock-metadata.json"), Optional.empty());
+        when(result.getMetaDataValue()).thenReturn("");
+        return result;
+    }
+    
+    private static ContextManager mockContextManager() {
+        ContextManager result = mock(ContextManager.class, RETURNS_DEEP_STUBS);
+        when(result.getMetaDataContexts().getMetaData().getTemporaryProps()).thenReturn(new TemporaryConfigurationProperties(new Properties()));
         return result;
     }
 }

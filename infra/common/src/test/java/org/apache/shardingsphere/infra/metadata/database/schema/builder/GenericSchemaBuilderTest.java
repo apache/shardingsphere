@@ -141,9 +141,8 @@ class GenericSchemaBuilderTest {
         ShardingSphereRule rule = mock(ShardingSphereRule.class);
         when(rule.getAttributes()).thenReturn(new RuleAttributes(tableMapperRuleAttribute));
         when(MetaDataLoader.load(any())).thenReturn(createSchemaMetaDataMap(Arrays.asList("foo_tbl", "bar_tbl"), material));
-        GenericSchemaBuilderMaterial newMaterial = new GenericSchemaBuilderMaterial(
-                Collections.singletonMap("foo_schema", material.getStorageUnits().get("foo_schema")), Collections.singleton(rule), new ConfigurationProperties(new Properties()), "foo_schema",
-                DatabaseIdentifierContextFactory.createDefault());
+        GenericSchemaBuilderMaterial newMaterial = new GenericSchemaBuilderMaterial(Collections.singletonMap("foo_schema", material.getStorageUnits().get("foo_schema")), Collections.singleton(rule),
+                new ConfigurationProperties(new Properties()), "foo_schema", DatabaseIdentifierContextFactory.createDefault());
         Map<String, ShardingSphereSchema> actual = GenericSchemaBuilder.build(databaseType, newMaterial);
         assertThat(actual.size(), is(1));
         assertTables(new ShardingSphereSchema("foo_schema", databaseType, actual.values().iterator().next().getAllTables(), Collections.emptyList()));
@@ -212,8 +211,8 @@ class GenericSchemaBuilderTest {
         StorageUnit storageUnit = mock(StorageUnit.class);
         when(storageUnit.getStorageType()).thenReturn(storageType);
         when(storageUnit.getDataSource()).thenReturn(dataSource);
-        return new GenericSchemaBuilderMaterial(Collections.singletonMap("foo_schema", storageUnit), Collections.singleton(rule), new ConfigurationProperties(new Properties()),
-                defaultSchemaName, DatabaseIdentifierContextFactory.createDefault());
+        return new GenericSchemaBuilderMaterial(Collections.singletonMap("foo_schema", storageUnit), Collections.singleton(rule), new ConfigurationProperties(new Properties()), defaultSchemaName,
+                DatabaseIdentifierContextFactory.createDefault());
     }
     
     private static DataSource mockMySQLDataSource(final int lowerCaseTableNames) throws SQLException {

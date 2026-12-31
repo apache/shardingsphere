@@ -38,8 +38,8 @@ class ShardingRuleConfigurationCheckerTest {
     
     @BeforeEach
     void setUp() {
-        checker = (ShardingRuleConfigurationChecker) OrderedSPILoader.getServicesByClass(
-                DatabaseRuleConfigurationChecker.class, Collections.singleton(ShardingRuleConfiguration.class)).get(ShardingRuleConfiguration.class);
+        checker = (ShardingRuleConfigurationChecker) OrderedSPILoader.getServicesByClass(DatabaseRuleConfigurationChecker.class,
+                Collections.singleton(ShardingRuleConfiguration.class)).get(ShardingRuleConfiguration.class);
     }
     
     @Test

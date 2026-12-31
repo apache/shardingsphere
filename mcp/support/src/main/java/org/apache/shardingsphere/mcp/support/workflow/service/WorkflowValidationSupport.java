@@ -53,8 +53,7 @@ public final class WorkflowValidationSupport {
         }
         if (!isValidatableStatus(snapshot)) {
             return createRejectedResponse(snapshot, WorkflowIssueCode.WORKFLOW_STATUS_INVALID,
-                    String.format("Workflow status `%s` cannot enter validate in the current lifecycle.", snapshot.getStatus()),
-                    "Execute the workflow first or continue from a validatable status.");
+                    String.format("Workflow status `%s` cannot enter validate in the current lifecycle.", snapshot.getStatus()), "Execute the workflow first or continue from a validatable status.");
         }
         return Map.of();
     }
@@ -108,9 +107,9 @@ public final class WorkflowValidationSupport {
      */
     public Map<String, Object> validateAndFinalize(final WorkflowSessionContext workflowSessionContext, final String sessionId, final WorkflowContextSnapshot snapshot,
                                                    final Supplier<ValidationReport> validationReportSupplier) {
-        Map<String, Object> rejectedResponse = checkValidatePreconditions(sessionId, snapshot);
-        if (!rejectedResponse.isEmpty()) {
-            return rejectedResponse;
+        Map<String, Object> result = checkValidatePreconditions(sessionId, snapshot);
+        if (!result.isEmpty()) {
+            return result;
         }
         ValidationReport validationReport = validationReportSupplier.get();
         snapshot.setValidationReport(validationReport);
@@ -203,8 +202,8 @@ public final class WorkflowValidationSupport {
      * @return issue payload
      */
     public Map<String, Object> createSQLExecutabilityIssue(final String message, final String sql) {
-        return new WorkflowIssue(WorkflowIssueCode.SQL_EXECUTABILITY_FAILED, "error", WorkflowLifecycle.STEP_REVIEW,
-                message, "Regenerate the workflow artifact through the feature planner before approval.", true, Map.of("sql", sql)).toMap();
+        return new WorkflowIssue(WorkflowIssueCode.SQL_EXECUTABILITY_FAILED, "error", WorkflowLifecycle.STEP_REVIEW, message,
+                "Regenerate the workflow artifact through the feature planner before approval.", true, Map.of("sql", sql)).toMap();
     }
     
     /**
@@ -215,9 +214,9 @@ public final class WorkflowValidationSupport {
      */
     public String resolveValidationIssueCode(final ValidationReport validationReport) {
         for (Map<String, Object> each : validationReport.getMismatches()) {
-            String actualCode = Objects.toString(each.get("code"), "").trim();
-            if (!actualCode.isEmpty()) {
-                return actualCode;
+            String result = Objects.toString(each.get("code"), "").trim();
+            if (!result.isEmpty()) {
+                return result;
             }
         }
         return WorkflowIssueCode.RULE_STATE_MISMATCH;

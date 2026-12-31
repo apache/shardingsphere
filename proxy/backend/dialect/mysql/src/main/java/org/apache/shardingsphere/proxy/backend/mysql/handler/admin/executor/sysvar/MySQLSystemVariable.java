@@ -917,8 +917,8 @@ public enum MySQLSystemVariable {
     
     VALIDATE_USER_PLUGINS(MySQLSystemVariableFlag.GLOBAL | MySQLSystemVariableFlag.READONLY | MySQLSystemVariableFlag.INVISIBLE, "1"),
     
-    VERSION(MySQLSystemVariableFlag.GLOBAL | MySQLSystemVariableFlag.READONLY,
-            DatabaseProtocolServerInfo.getDefaultProtocolVersion(TypedSPILoader.getService(DatabaseType.class, "MySQL")), new VersionValueProvider()),
+    VERSION(MySQLSystemVariableFlag.GLOBAL | MySQLSystemVariableFlag.READONLY, DatabaseProtocolServerInfo.getDefaultProtocolVersion(TypedSPILoader.getService(DatabaseType.class, "MySQL")),
+            new VersionValueProvider()),
     
     VERSION_COMMENT(MySQLSystemVariableFlag.GLOBAL | MySQLSystemVariableFlag.READONLY, "Source distribution"),
     
@@ -1055,8 +1055,7 @@ public enum MySQLSystemVariable {
                     () -> new IncorrectGlobalLocalVariableException(name().toLowerCase(), MySQLSystemVariableScope.SESSION.name()));
         }
         if (MySQLSystemVariableScope.SESSION == scope) {
-            ShardingSpherePreconditions.checkState(
-                    0 != ((MySQLSystemVariableFlag.SESSION | MySQLSystemVariableFlag.ONLY_SESSION) & scope()),
+            ShardingSpherePreconditions.checkState(0 != ((MySQLSystemVariableFlag.SESSION | MySQLSystemVariableFlag.ONLY_SESSION) & scope()),
                     () -> new IncorrectGlobalLocalVariableException(name().toLowerCase(), MySQLSystemVariableScope.GLOBAL.name()));
         }
     }

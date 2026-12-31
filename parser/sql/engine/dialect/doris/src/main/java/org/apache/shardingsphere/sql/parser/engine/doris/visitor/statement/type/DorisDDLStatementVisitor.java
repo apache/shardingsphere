@@ -343,6 +343,7 @@ public final class DorisDDLStatementVisitor extends DorisStatementVisitor implem
     public ASTNode visitAlterView(final AlterViewContext ctx) {
         AlterViewStatement result = new AlterViewStatement(getDatabaseType());
         result.setView((SimpleTableSegment) visit(ctx.viewName()));
+        // DORIS CHANGED BEGIN
         if (null != ctx.columnNames()) {
             CollectionValue<ColumnSegment> columns = (CollectionValue<ColumnSegment>) visit(ctx.columnNames());
             for (ColumnSegment each : columns.getValue()) {
@@ -353,6 +354,7 @@ public final class DorisDDLStatementVisitor extends DorisStatementVisitor implem
             CollectionValue<ViewColumnSegment> columns = (CollectionValue<ViewColumnSegment>) visit(ctx.viewColumnDefinitions());
             result.getColumns().addAll(columns.getValue());
         }
+        // DORIS CHANGED END
         result.setViewDefinition(getOriginalText(ctx.select()));
         result.setSelect((SelectStatement) visit(ctx.select()));
         return result;
@@ -366,15 +368,18 @@ public final class DorisDDLStatementVisitor extends DorisStatementVisitor implem
     
     @Override
     public ASTNode visitCreateDatabase(final CreateDatabaseContext ctx) {
+        // DORIS CHANGED BEGIN
         CreateDatabaseStatement result = new CreateDatabaseStatement(getDatabaseType(), new IdentifierValue(ctx.databaseName().getText()).getValue(), null != ctx.ifNotExists());
         if (null != ctx.propertiesClause()) {
             result.setProperties(extractPropertiesSegment(ctx.propertiesClause()));
         }
         return result;
+        // DORIS CHANGED END
     }
     
     @Override
     public ASTNode visitAlterDatabase(final AlterDatabaseContext ctx) {
+        // DORIS CHANGED BEGIN
         AlterDatabaseStatement result = new AlterDatabaseStatement(getDatabaseType());
         if (null != ctx.databaseName()) {
             result.setDatabaseName(new IdentifierValue(ctx.databaseName().getText()).getValue());
@@ -404,8 +409,10 @@ public final class DorisDDLStatementVisitor extends DorisStatementVisitor implem
             result.setProperties(propsSegment);
         }
         return result;
+        // DORIS CHANGED END
     }
     
+    // DORIS ADDED BEGIN
     private long getDataQuotaValue(final DataQuotaValueContext ctx) {
         if (null != ctx.NUMBER_()) {
             return parseQuotaNumber(ctx.NUMBER_());
@@ -463,16 +470,20 @@ public final class DorisDDLStatementVisitor extends DorisStatementVisitor implem
             throw new SQLParsingException(String.format("Quota value out of range: %s", text), text, token.getSymbol().getLine());
         }
     }
+    // DORIS ADDED END
     
     @Override
     public ASTNode visitDropDatabase(final DropDatabaseContext ctx) {
+        // DORIS CHANGED BEGIN
         DropDatabaseStatement result = new DropDatabaseStatement(getDatabaseType(), new IdentifierValue(ctx.databaseName().getText()).getValue(), null != ctx.ifExists());
         if (null != ctx.FORCE()) {
             result.setForce(true);
         }
         return result;
+        // DORIS CHANGED END
     }
     
+    // DORIS ADDED BEGIN
     @Override
     public ASTNode visitAlterCatalog(final AlterCatalogContext ctx) {
         AlterCatalogStatement result = new AlterCatalogStatement(getDatabaseType());
@@ -675,6 +686,7 @@ public final class DorisDDLStatementVisitor extends DorisStatementVisitor implem
         String mvName = ctx.tableName().getText();
         return new DorisCancelMaterializedViewTaskStatement(getDatabaseType(), taskId, mvName);
     }
+    // DORIS ADDED END
     
     @SuppressWarnings("unchecked")
     @Override
@@ -726,6 +738,7 @@ public final class DorisDDLStatementVisitor extends DorisStatementVisitor implem
     @Override
     public ASTNode visitCreateTableOptions(final CreateTableOptionsContext ctx) {
         CreateTableOptionSegment result = new CreateTableOptionSegment(ctx.getStart().getStartIndex(), ctx.getStop().getStopIndex());
+        // DORIS CHANGED BEGIN
         for (CreateTableOptionContext each : ctx.createTableOption()) {
             if (null != each.engineRef()) {
                 result.setEngine((EngineSegment) visit(each.engineRef()));
@@ -733,6 +746,7 @@ public final class DorisDDLStatementVisitor extends DorisStatementVisitor implem
                 result.setCommentSegment(new CommentSegment(each.string().getText(), each.string().getStart().getStartIndex(), each.string().getStop().getStopIndex()));
             }
         }
+        // DORIS CHANGED END
         return result;
     }
     
@@ -755,6 +769,7 @@ public final class DorisDDLStatementVisitor extends DorisStatementVisitor implem
         return visit(ctx.tableName());
     }
     
+    // DORIS ADDED BEGIN
     @Override
     public ASTNode visitCreateFile(final CreateFileContext ctx) {
         CreateFileStatement result = new CreateFileStatement(getDatabaseType());
@@ -790,15 +805,18 @@ public final class DorisDDLStatementVisitor extends DorisStatementVisitor implem
         }
         return SQLUtils.getExactlyValue(ctx.DOUBLE_QUOTED_TEXT().getText());
     }
+    // DORIS ADDED END
     
     @SuppressWarnings("unchecked")
     @Override
     public ASTNode visitAlterTable(final AlterTableContext ctx) {
         AlterTableStatement.AlterTableStatementBuilder result = AlterTableStatement.builder().databaseType(getDatabaseType()).table((SimpleTableSegment) visit(ctx.tableName()));
+        // DORIS CHANGED BEGIN
         if (null != ctx.standaloneAlterTableAction() && null != ctx.standaloneAlterTableAction().standaloneAlterCommands()) {
             processStandaloneAlterCommands(result, ctx.standaloneAlterTableAction().standaloneAlterCommands());
             return result.build();
         }
+        // DORIS CHANGED END
         if (null == ctx.alterTableActions() || null == ctx.alterTableActions().alterCommandList() || null == ctx.alterTableActions().alterCommandList().alterList()) {
             return result.build();
         }
@@ -808,6 +826,7 @@ public final class DorisDDLStatementVisitor extends DorisStatementVisitor implem
         return result.build();
     }
     
+    // DORIS ADDED BEGIN
     private void processStandaloneAlterCommands(final AlterTableStatement.AlterTableStatementBuilder statement, final StandaloneAlterCommandsContext ctx) {
         if (null != ctx.alterPartition()) {
             AlterDefinitionSegment alterDefinition = (AlterDefinitionSegment) visit(ctx.alterPartition());
@@ -881,8 +900,10 @@ public final class DorisDDLStatementVisitor extends DorisStatementVisitor implem
         }
         return result;
     }
+    // DORIS ADDED END
     
     private void setAlterDefinition(final AlterTableStatement.AlterTableStatementBuilder alterTableStatement, final AlterDefinitionSegment alterDefinitionSegment) {
+        // DORIS CHANGED BEGIN
         if (alterDefinitionSegment instanceof AddColumnDefinitionSegment) {
             alterTableStatement.addColumnDefinition((AddColumnDefinitionSegment) alterDefinitionSegment);
         } else if (alterDefinitionSegment instanceof ModifyColumnDefinitionSegment) {
@@ -928,6 +949,7 @@ public final class DorisDDLStatementVisitor extends DorisStatementVisitor implem
         } else if (alterDefinitionSegment instanceof LockTableSegment) {
             alterTableStatement.lockTableSegment((LockTableSegment) alterDefinitionSegment);
         }
+        // DORIS CHANGED END
     }
     
     @Override
@@ -955,6 +977,7 @@ public final class DorisDDLStatementVisitor extends DorisStatementVisitor implem
     private Collection<AlterDefinitionSegment> getAlterDefinitionSegments(final AlterListContext ctx) {
         Collection<AlterDefinitionSegment> result = new LinkedList<>();
         for (AlterListItemContext each : ctx.alterListItem()) {
+            // DORIS CHANGED BEGIN
             if (each instanceof AddRollupContext) {
                 result.addAll(((CollectionValue<AddRollupDefinitionSegment>) visit(each)).getValue());
             } else if (each instanceof DropRollupContext) {
@@ -962,6 +985,7 @@ public final class DorisDDLStatementVisitor extends DorisStatementVisitor implem
             } else {
                 getAlterDefinitionSegment(ctx, each).ifPresent(result::add);
             }
+            // DORIS CHANGED END
         }
         return result;
     }
@@ -988,9 +1012,11 @@ public final class DorisDDLStatementVisitor extends DorisStatementVisitor implem
         if (alterListItemContext instanceof AlterRenameTableContext) {
             return Optional.of((RenameTableDefinitionSegment) visit(alterListItemContext));
         }
+        // DORIS CHANGED BEGIN
         if (alterListItemContext instanceof ReplaceTableContext) {
             return Optional.of((ReplaceTableDefinitionSegment) visit(alterListItemContext));
         }
+        // DORIS CHANGED END
         if (alterListItemContext instanceof AlterConvertContext) {
             return Optional.of((ConvertTableDefinitionSegment) visit(alterListItemContext));
         }
@@ -1000,6 +1026,7 @@ public final class DorisDDLStatementVisitor extends DorisStatementVisitor implem
         if (alterListItemContext instanceof RenameIndexContext) {
             return Optional.of((RenameIndexDefinitionSegment) visit(alterListItemContext));
         }
+        // DORIS CHANGED BEGIN
         if (alterListItemContext instanceof RenameRollupContext) {
             return Optional.of((RenameRollupDefinitionSegment) visit(alterListItemContext));
         }
@@ -1009,10 +1036,12 @@ public final class DorisDDLStatementVisitor extends DorisStatementVisitor implem
         if (alterListItemContext instanceof RenamePartitionContext) {
             return Optional.of((RenamePartitionDefinitionSegment) visit(alterListItemContext));
         }
+        // DORIS CHANGED END
         return Optional.empty();
     }
     
     private Optional<AlterDefinitionSegment> getDropItemDefinitionSegment(final AlterListContext alterListContext, final AlterTableDropContext alterTableDrop) {
+        // DORIS CHANGED BEGIN
         if (null != alterTableDrop.CHECK() || null != alterTableDrop.CONSTRAINT()) {
             ConstraintSegment constraint = new ConstraintSegment(alterTableDrop.identifier(0).getStart().getStartIndex(), alterTableDrop.identifier(0).getStop().getStopIndex(),
                     (IdentifierValue) visit(alterTableDrop.identifier(0)));
@@ -1034,6 +1063,7 @@ public final class DorisDDLStatementVisitor extends DorisStatementVisitor implem
             }
             return Optional.of(dropColumnSegment);
         }
+        // DORIS CHANGED END
         if (null != alterTableDrop.keyOrIndex()) {
             return Optional.of(
                     new DropIndexDefinitionSegment(alterListContext.getStart().getStartIndex(), alterListContext.getStop().getStopIndex(), (IndexSegment) visit(alterTableDrop.indexName())));
@@ -1102,6 +1132,7 @@ public final class DorisDDLStatementVisitor extends DorisStatementVisitor implem
         return result;
     }
     
+    // DORIS ADDED BEGIN
     @Override
     public ASTNode visitReplaceTable(final ReplaceTableContext ctx) {
         ReplaceTableDefinitionSegment result = new ReplaceTableDefinitionSegment(ctx.start.getStartIndex(), ctx.stop.getStopIndex());
@@ -1111,6 +1142,7 @@ public final class DorisDDLStatementVisitor extends DorisStatementVisitor implem
         }
         return result;
     }
+    // DORIS ADDED END
     
     @Override
     public ASTNode visitRenameTable(final RenameTableContext ctx) {
@@ -1132,6 +1164,7 @@ public final class DorisDDLStatementVisitor extends DorisStatementVisitor implem
     
     private ModifyColumnDefinitionSegment generateModifyColumnDefinitionSegment(final ModifyColumnContext ctx) {
         ColumnSegment column = new ColumnSegment(ctx.columnInternalRef.start.getStartIndex(), ctx.columnInternalRef.stop.getStopIndex(), (IdentifierValue) visit(ctx.columnInternalRef));
+        // DORIS CHANGED BEGIN
         ColumnDefinitionSegment columnDefinition;
         if (null != ctx.fieldDefinition()) {
             columnDefinition = generateColumnDefinitionSegment(column, ctx.fieldDefinition());
@@ -1142,9 +1175,11 @@ public final class DorisDDLStatementVisitor extends DorisStatementVisitor implem
             }
         }
         ModifyColumnDefinitionSegment result = new ModifyColumnDefinitionSegment(ctx.getStart().getStartIndex(), ctx.getStop().getStopIndex(), columnDefinition);
+        // DORIS CHANGED END
         if (null != ctx.place()) {
             result.setColumnPosition((ColumnPositionSegment) visit(ctx.place()));
         }
+        // DORIS CHANGED BEGIN
         if (null != ctx.fromRollup) {
             int startIndex = ctx.fromRollup.getStart().getStartIndex();
             int stopIndex = ctx.fromRollup.getStop().getStopIndex();
@@ -1154,6 +1189,7 @@ public final class DorisDDLStatementVisitor extends DorisStatementVisitor implem
         if (null != ctx.propertiesClause()) {
             result.setProperties(extractPropertiesSegment(ctx.propertiesClause()));
         }
+        // DORIS CHANGED END
         return result;
     }
     
@@ -1174,11 +1210,13 @@ public final class DorisDDLStatementVisitor extends DorisStatementVisitor implem
         boolean isNotNull = ctx.columnAttribute().stream().anyMatch(each -> null != each.NOT() && null != each.NULL());
         ColumnDefinitionSegment result = new ColumnDefinitionSegment(column.getStartIndex(), ctx.getStop().getStopIndex(), column, dataTypeSegment, isPrimaryKey, isNotNull, getText(ctx));
         result.setAutoIncrement(isAutoIncrement);
+        // DORIS CHANGED BEGIN
         if (null != ctx.dorisColumnAggType()) {
             result.setAggType(ctx.dorisColumnAggType().getText());
         }
         ctx.columnAttribute().stream().filter(each -> null != each.COMMENT() && null != each.string()).findFirst()
                 .ifPresent(optional -> result.setComment(SQLUtils.getExactlyValue(optional.string().getText())));
+        // DORIS CHANGED END
         return result;
     }
     
@@ -1204,6 +1242,7 @@ public final class DorisDDLStatementVisitor extends DorisStatementVisitor implem
             Preconditions.checkState(1 == columnDefinitions.size());
             result.setColumnPosition((ColumnPositionSegment) visit(ctx.place()));
         }
+        // DORIS CHANGED BEGIN
         if (null != ctx.identifier()) {
             int startIndex = ctx.identifier().getStart().getStartIndex();
             int stopIndex = ctx.identifier().getStop().getStopIndex();
@@ -1213,9 +1252,11 @@ public final class DorisDDLStatementVisitor extends DorisStatementVisitor implem
         if (null != ctx.propertiesClause()) {
             result.setProperties(extractPropertiesSegment(ctx.propertiesClause()));
         }
+        // DORIS CHANGED END
         return result;
     }
     
+    // DORIS ADDED BEGIN
     @Override
     public ASTNode visitAlterTableOrder(final AlterTableOrderContext ctx) {
         OrderByColumnDefinitionSegment result = new OrderByColumnDefinitionSegment(ctx.start.getStartIndex(), ctx.stop.getStopIndex());
@@ -1233,6 +1274,7 @@ public final class DorisDDLStatementVisitor extends DorisStatementVisitor implem
         }
         return result;
     }
+    // DORIS ADDED END
     
     @Override
     public ASTNode visitRenameColumn(final RenameColumnContext ctx) {
@@ -1251,9 +1293,11 @@ public final class DorisDDLStatementVisitor extends DorisStatementVisitor implem
         ColumnDefinitionSegment result = new ColumnDefinitionSegment(ctx.getStart().getStartIndex(), ctx.getStop().getStopIndex(), column, dataTypeSegment, isPrimaryKey, isNotNull, getText(ctx));
         result.getReferencedTables().addAll(getReferencedTables(ctx));
         result.setAutoIncrement(isAutoIncrement);
+        // DORIS CHANGED BEGIN
         if (null != ctx.fieldDefinition().dorisColumnAggType()) {
             result.setAggType(ctx.fieldDefinition().dorisColumnAggType().getText());
         }
+        // DORIS CHANGED END
         return result;
     }
     
@@ -1334,18 +1378,22 @@ public final class DorisDDLStatementVisitor extends DorisStatementVisitor implem
     
     @Override
     public ASTNode visitTruncateTable(final TruncateTableContext ctx) {
+        // DORIS CHANGED BEGIN
         Collection<PartitionSegment> partitions = null == ctx.partitionNames()
                 ? Collections.emptyList()
                 : ctx.partitionNames().identifier().stream()
                         .map(each -> new PartitionSegment(each.getStart().getStartIndex(), each.getStop().getStopIndex(), (IdentifierValue) visit(each))).collect(Collectors.toList());
         return new TruncateStatement(getDatabaseType(), Collections.singleton((SimpleTableSegment) visit(ctx.tableName())), partitions);
+        // DORIS CHANGED END
     }
     
     @SuppressWarnings({"unchecked", "rawtypes"})
     @Override
     public ASTNode visitCreateIndex(final CreateIndexContext ctx) {
         IndexNameSegment indexName = new IndexNameSegment(ctx.indexName().start.getStartIndex(), ctx.indexName().stop.getStopIndex(), new IdentifierValue(ctx.indexName().getText()));
+        // DORIS CHANGED BEGIN
         String comment = null == ctx.commentClause() || null == ctx.commentClause().literals() ? null : SQLUtils.getExactlyValue(ctx.commentClause().literals().getText());
+        // DORIS CHANGED END
         AlgorithmTypeSegment algorithmType = null;
         LockTableSegment lockTable = null;
         if (null != ctx.algorithmOptionAndLockOption()) {
@@ -1356,6 +1404,7 @@ public final class DorisDDLStatementVisitor extends DorisStatementVisitor implem
                 lockTable = (LockTableSegment) visit(ctx.algorithmOptionAndLockOption().alterLockOption());
             }
         }
+        // DORIS CHANGED BEGIN
         CreateIndexStatement result = CreateIndexStatement.builder()
                 .databaseType(getDatabaseType())
                 .table((SimpleTableSegment) visit(ctx.tableName()))
@@ -1372,6 +1421,7 @@ public final class DorisDDLStatementVisitor extends DorisStatementVisitor implem
             result.getComments().add(new CommentSegment(comment, ctx.commentClause().literals().getStart().getStartIndex(), ctx.commentClause().literals().getStop().getStopIndex()));
         }
         return result;
+        // DORIS CHANGED END
     }
     
     @Override
@@ -1387,6 +1437,7 @@ public final class DorisDDLStatementVisitor extends DorisStatementVisitor implem
             }
         }
         IndexNameSegment indexName = new IndexNameSegment(ctx.indexName().start.getStartIndex(), ctx.indexName().stop.getStopIndex(), new IdentifierValue(ctx.indexName().getText()));
+        // DORIS CHANGED BEGIN
         return DropIndexStatement.builder()
                 .databaseType(getDatabaseType())
                 .ifExists(null != ctx.ifExists())
@@ -1395,6 +1446,7 @@ public final class DorisDDLStatementVisitor extends DorisStatementVisitor implem
                 .algorithmType(algorithmType)
                 .lockTable(lockTable)
                 .build();
+        // DORIS CHANGED END
     }
     
     @Override
@@ -1404,6 +1456,7 @@ public final class DorisDDLStatementVisitor extends DorisStatementVisitor implem
         return new RenameIndexDefinitionSegment(ctx.start.getStartIndex(), ctx.stop.getStopIndex(), indexNameSegment, renameIndexName);
     }
     
+    // DORIS ADDED BEGIN
     @Override
     public ASTNode visitBuildIndex(final BuildIndexContext ctx) {
         IndexNameSegment indexName = new IndexNameSegment(ctx.indexName().start.getStartIndex(), ctx.indexName().stop.getStopIndex(), new IdentifierValue(ctx.indexName().getText()));
@@ -1411,8 +1464,8 @@ public final class DorisDDLStatementVisitor extends DorisStatementVisitor implem
                 ? Collections.emptyList()
                 : ctx.partitionNames().identifier().stream()
                         .map(each -> new PartitionSegment(each.getStart().getStartIndex(), each.getStop().getStopIndex(), (IdentifierValue) visit(each))).collect(Collectors.toList());
-        return new BuildIndexStatement(
-                getDatabaseType(), new IndexSegment(ctx.indexName().start.getStartIndex(), ctx.indexName().stop.getStopIndex(), indexName), (SimpleTableSegment) visit(ctx.tableName()), partitions);
+        return new BuildIndexStatement(getDatabaseType(), new IndexSegment(ctx.indexName().start.getStartIndex(), ctx.indexName().stop.getStopIndex(), indexName),
+                (SimpleTableSegment) visit(ctx.tableName()), partitions);
     }
     
     @Override
@@ -1431,8 +1484,8 @@ public final class DorisDDLStatementVisitor extends DorisStatementVisitor implem
         } else if (null != ctx.ROLLUP()) {
             alterType = "ROLLUP";
         }
-        return new CancelAlterTableStatement(getDatabaseType(), (SimpleTableSegment) visit(ctx.tableName()),
-                alterType, null == ctx.jobIdList() ? Collections.emptyList() : ctx.jobIdList().jobId().stream().map(RuleContext::getText).collect(Collectors.toList()));
+        return new CancelAlterTableStatement(getDatabaseType(), (SimpleTableSegment) visit(ctx.tableName()), alterType,
+                null == ctx.jobIdList() ? Collections.emptyList() : ctx.jobIdList().jobId().stream().map(RuleContext::getText).collect(Collectors.toList()));
     }
     
     @Override
@@ -1642,11 +1695,12 @@ public final class DorisDDLStatementVisitor extends DorisStatementVisitor implem
     private String getPropertyValue(final PropertyContext ctx) {
         return SQLUtils.getExactlyValue(ctx.literals().getText());
     }
+    // DORIS ADDED END
     
     @Override
     public ASTNode visitKeyParts(final KeyPartsContext ctx) {
         CollectionValue<ColumnSegment> result = new CollectionValue<>();
-        List<KeyPartContext> keyParts = ctx.keyPart();
+        Collection<KeyPartContext> keyParts = ctx.keyPart();
         for (KeyPartContext each : keyParts) {
             if (null != each.columnName()) {
                 result.getValue().add((ColumnSegment) visit(each.columnName()));
@@ -1659,7 +1713,9 @@ public final class DorisDDLStatementVisitor extends DorisStatementVisitor implem
     public ASTNode visitCreateProcedure(final CreateProcedureContext ctx) {
         CreateProcedureStatement result = new CreateProcedureStatement(getDatabaseType());
         result.setProcedureName((FunctionNameSegment) visit(ctx.functionName()));
+        // DORIS CHANGED BEGIN
         result.setRoutineBody((RoutineBodySegment) visit(ctx.routineBody()));
+        // DORIS CHANGED END
         return result;
     }
     
@@ -1684,6 +1740,7 @@ public final class DorisDDLStatementVisitor extends DorisStatementVisitor implem
     
     @Override
     public ASTNode visitCreateFunction(final CreateFunctionContext ctx) {
+        // DORIS CHANGED BEGIN
         RoutineBodySegment routineBody = null == ctx.routineBody() ? null : (RoutineBodySegment) visit(ctx.routineBody());
         DorisCreateFunctionStatement result = new DorisCreateFunctionStatement(getDatabaseType(), (FunctionNameSegment) visit(ctx.functionName()), routineBody);
         if (null == routineBody) {
@@ -1740,8 +1797,10 @@ public final class DorisDDLStatementVisitor extends DorisStatementVisitor implem
             }
         }
         return result;
+        // DORIS CHANGED END
     }
     
+    // DORIS ADDED BEGIN
     private void fillCreateFunctionProperties(final CreateFunctionContext ctx, final DorisCreateFunctionStatement statement) {
         for (int i = 0; i < ctx.properties().property().size(); i++) {
             String key = getPropertyKey(ctx.properties().property(i));
@@ -1759,6 +1818,7 @@ public final class DorisDDLStatementVisitor extends DorisStatementVisitor implem
         }
         return SQLUtils.getExactlyValue(property.identifier().getText());
     }
+    // DORIS ADDED END
     
     @SuppressWarnings("unchecked")
     @Override
@@ -1811,6 +1871,7 @@ public final class DorisDDLStatementVisitor extends DorisStatementVisitor implem
     private ValidStatementSegment createValidStatementSegment(final ValidStatementContext ctx) {
         ValidStatementSegment result = new ValidStatementSegment(ctx.start.getStartIndex(), ctx.stop.getStopIndex());
         SQLStatement sqlStatement = null;
+        // DORIS CHANGED BEGIN
         if (null != ctx.createTable()) {
             sqlStatement = (CreateTableStatement) visit(ctx.createTable());
         } else if (null != ctx.alterTable()) {
@@ -1830,6 +1891,7 @@ public final class DorisDDLStatementVisitor extends DorisStatementVisitor implem
         } else if (null != ctx.select()) {
             sqlStatement = (SelectStatement) visit(ctx.select());
         }
+        // DORIS CHANGED END
         result.setSqlStatement(sqlStatement);
         return result;
     }
@@ -1911,6 +1973,7 @@ public final class DorisDDLStatementVisitor extends DorisStatementVisitor implem
         return new AlterFunctionStatement(getDatabaseType());
     }
     
+    // DORIS ADDED BEGIN
     @Override
     public ASTNode visitDorisDropFunction(final DorisDropFunctionContext ctx) {
         DorisDropFunctionStatement result = new DorisDropFunctionStatement(getDatabaseType());
@@ -1921,6 +1984,7 @@ public final class DorisDDLStatementVisitor extends DorisStatementVisitor implem
         }
         return result;
     }
+    // DORIS ADDED END
     
     @Override
     public ASTNode visitCreateEvent(final CreateEventContext ctx) {
@@ -1994,14 +2058,14 @@ public final class DorisDDLStatementVisitor extends DorisStatementVisitor implem
     
     @Override
     public ASTNode visitAlterTablespaceInnodb(final AlterTablespaceInnodbContext ctx) {
-        return new AlterTablespaceStatement(
-                getDatabaseType(), null == ctx.tablespace ? null : createTablespaceSegment(ctx.tablespace), null == ctx.renameTablespace ? null : createTablespaceSegment(ctx.renameTablespace));
+        return new AlterTablespaceStatement(getDatabaseType(), null == ctx.tablespace ? null : createTablespaceSegment(ctx.tablespace),
+                null == ctx.renameTablespace ? null : createTablespaceSegment(ctx.renameTablespace));
     }
     
     @Override
     public ASTNode visitAlterTablespaceNdb(final AlterTablespaceNdbContext ctx) {
-        return new AlterTablespaceStatement(
-                getDatabaseType(), null == ctx.tablespace ? null : createTablespaceSegment(ctx.tablespace), null == ctx.renameTableSpace ? null : createTablespaceSegment(ctx.renameTableSpace));
+        return new AlterTablespaceStatement(getDatabaseType(), null == ctx.tablespace ? null : createTablespaceSegment(ctx.tablespace),
+                null == ctx.renameTableSpace ? null : createTablespaceSegment(ctx.renameTableSpace));
     }
     
     private TablespaceSegment createTablespaceSegment(final IdentifierContext ctx) {
@@ -2028,6 +2092,7 @@ public final class DorisDDLStatementVisitor extends DorisStatementVisitor implem
         return new DeallocateStatement(getDatabaseType());
     }
     
+    // DORIS ADDED BEGIN
     @Override
     public ASTNode visitCreateMaterializedView(final CreateMaterializedViewContext ctx) {
         return new CreateMaterializedViewStatement(getDatabaseType());
@@ -2060,4 +2125,5 @@ public final class DorisDDLStatementVisitor extends DorisStatementVisitor implem
         }
         return new DropEncryptKeyStatement(getDatabaseType(), null != ctx.ifExists(), keyName);
     }
+    // DORIS ADDED END
 }

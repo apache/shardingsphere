@@ -41,8 +41,8 @@ class RouteUnitTest {
     
     private static final String ACTUAL_TABLE_1 = "tbl_1";
     
-    private final RouteUnit routeUnit = new RouteUnit(
-            new RouteMapper(LOGIC_DATA_SOURCE, ACTUAL_DATA_SOURCE), Arrays.asList(new RouteMapper(LOGIC_TABLE, ACTUAL_TABLE_0), new RouteMapper(LOGIC_TABLE, ACTUAL_TABLE_1)));
+    private final RouteUnit routeUnit = new RouteUnit(new RouteMapper(LOGIC_DATA_SOURCE, ACTUAL_DATA_SOURCE),
+            Arrays.asList(new RouteMapper(LOGIC_TABLE, ACTUAL_TABLE_0), new RouteMapper(LOGIC_TABLE, ACTUAL_TABLE_1)));
     
     @Test
     void assertGetLogicTableNames() {

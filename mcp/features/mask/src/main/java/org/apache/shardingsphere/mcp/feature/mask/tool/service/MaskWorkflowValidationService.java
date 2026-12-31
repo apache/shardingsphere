@@ -73,8 +73,8 @@ public final class MaskWorkflowValidationService implements MCPWorkflowRuntimeHa
         return result;
     }
     
-    private ValidationSection validateRules(final WorkflowContextSnapshot snapshot, final List<Map<String, Object>> maskRules,
-                                            final ValidationReport validationReport, final MCPFeatureQueryFacade queryFacade) {
+    private ValidationSection validateRules(final WorkflowContextSnapshot snapshot, final List<Map<String, Object>> maskRules, final ValidationReport validationReport,
+                                            final MCPFeatureQueryFacade queryFacade) {
         Optional<RuleWorkflowFeatureData> ruleFeatureData = getRuleFeatureData(snapshot);
         if (ruleFeatureData.isPresent()) {
             return validateExpectedRules(snapshot, ruleFeatureData.get().getExpectedRules(), maskRules, validationReport, queryFacade);
@@ -88,14 +88,13 @@ public final class MaskWorkflowValidationService implements MCPWorkflowRuntimeHa
                 return new ValidationSection(WorkflowLifecycle.STATUS_PASSED, List.of(), "Mask rule has been removed.");
             }
             Map<String, Object> maskedActualRule = createMaskedRules(snapshot, List.of(actualRule.get())).getFirst();
-            validationReport.getMismatches().add(validationSupport.createMismatch(WorkflowIssueCode.RULE_STATE_MISMATCH, "rule", "no mask rule",
-                    String.valueOf(maskedActualRule),
+            validationReport.getMismatches().add(validationSupport.createMismatch(WorkflowIssueCode.RULE_STATE_MISMATCH, "rule", "no mask rule", String.valueOf(maskedActualRule),
                     "Mask rule still exists after drop.", "Drop the mask rule again or investigate the failure."));
             return new ValidationSection(WorkflowLifecycle.STATUS_FAILED, maskedActualRule, "Mask rule still exists.");
         }
         if (actualRule.isEmpty()) {
-            validationReport.getMismatches().add(validationSupport.createMismatch(WorkflowIssueCode.RULE_STATE_MISMATCH, "rule", snapshot.getRequest().getColumn(), "",
-                    "Mask rule is missing.", "Generate the mask rule artifact again and re-run validation."));
+            validationReport.getMismatches().add(validationSupport.createMismatch(WorkflowIssueCode.RULE_STATE_MISMATCH, "rule", snapshot.getRequest().getColumn(), "", "Mask rule is missing.",
+                    "Generate the mask rule artifact again and re-run validation."));
             return new ValidationSection(WorkflowLifecycle.STATUS_FAILED, List.of(), "Mask rule is missing.");
         }
         Map<String, Object> actualRuleValue = actualRule.get();
@@ -142,16 +141,16 @@ public final class MaskWorkflowValidationService implements MCPWorkflowRuntimeHa
         return new ValidationSection(WorkflowLifecycle.STATUS_PASSED, createMaskedRules(snapshot, actualRules), createPassedRuleStateMessage(snapshot));
     }
     
-    private List<Map<String, Object>> createExpectedRuleMismatches(final WorkflowContextSnapshot snapshot, final List<Map<String, Object>> expectedRules,
-                                                                   final List<Map<String, Object>> actualRules, final MCPFeatureQueryFacade queryFacade) {
+    private List<Map<String, Object>> createExpectedRuleMismatches(final WorkflowContextSnapshot snapshot, final List<Map<String, Object>> expectedRules, final List<Map<String, Object>> actualRules,
+                                                                   final MCPFeatureQueryFacade queryFacade) {
         List<Map<String, Object>> result = new LinkedList<>();
         String databaseName = snapshot.getRequest().getDatabase();
         for (Map<String, Object> each : expectedRules) {
             String expectedColumn = WorkflowRuleValueUtils.getRuleValue(each, "column");
             Optional<Map<String, Object>> actualRule = findRuleByColumn(actualRules, queryFacade, databaseName, expectedColumn);
             if (actualRule.isEmpty()) {
-                result.add(validationSupport.createMismatch(WorkflowIssueCode.RULE_STATE_MISMATCH, "rule", formatFieldValue("column", expectedColumn), "",
-                        "Expected mask rule column is missing.", "Re-apply the intended mask rule."));
+                result.add(validationSupport.createMismatch(WorkflowIssueCode.RULE_STATE_MISMATCH, "rule", formatFieldValue("column", expectedColumn), "", "Expected mask rule column is missing.",
+                        "Re-apply the intended mask rule."));
                 continue;
             }
             addExpectedRuleValueMismatches(result, snapshot, each, actualRule.get());
@@ -187,9 +186,8 @@ public final class MaskWorkflowValidationService implements MCPWorkflowRuntimeHa
         String expectedAlgorithmType = WorkflowRuleValueUtils.getRuleValue(expectedRule, "algorithm_type");
         String actualAlgorithmType = WorkflowRuleValueUtils.getRuleValue(actualRule, "algorithm_type");
         if (!expectedAlgorithmType.equalsIgnoreCase(actualAlgorithmType)) {
-            mismatches.add(validationSupport.createMismatch(WorkflowIssueCode.RULE_STATE_MISMATCH, "rule",
-                    formatFieldValue("algorithm_type", expectedAlgorithmType), formatFieldValue("algorithm_type", actualAlgorithmType),
-                    "Mask algorithm type does not match.", "Re-apply the intended mask rule."));
+            mismatches.add(validationSupport.createMismatch(WorkflowIssueCode.RULE_STATE_MISMATCH, "rule", formatFieldValue("algorithm_type", expectedAlgorithmType),
+                    formatFieldValue("algorithm_type", actualAlgorithmType), "Mask algorithm type does not match.", "Re-apply the intended mask rule."));
         }
         addPropertyMismatch(mismatches, snapshot, expectedRule.get("algorithm_props"), actualRule.get("algorithm_props"));
     }

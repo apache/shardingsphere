@@ -49,15 +49,15 @@ class PostgreSQLCommandPacketFactoryTest {
     
     @ParameterizedTest(name = "{0}")
     @MethodSource("nonExtendedProtocolCases")
-    void assertNewInstanceWithNonExtendedProtocol(final String name, final PostgreSQLCommandPacketType commandPacketType,
-                                                  final int packetTypeValue, final byte[] packetBody, final Class<? extends PostgreSQLCommandPacket> expectedPacketClass) {
+    void assertNewInstanceWithNonExtendedProtocol(final String name, final PostgreSQLCommandPacketType commandPacketType, final int packetTypeValue, final byte[] packetBody,
+                                                  final Class<? extends PostgreSQLCommandPacket> expectedPacketClass) {
         assertThat(PostgreSQLCommandPacketFactory.newInstance(commandPacketType, createPayload(packetTypeValue, packetBody)), isA(expectedPacketClass));
     }
     
     @Test
     void assertNewInstanceWithExtendedProtocolWithoutPackets() {
-        assertTrue(((PostgreSQLAggregatedCommandPacket) PostgreSQLCommandPacketFactory.newInstance(
-                PostgreSQLCommandPacketType.PARSE_COMMAND, new PostgreSQLPacketPayload(Unpooled.buffer(), StandardCharsets.UTF_8))).getPackets().isEmpty());
+        assertTrue(((PostgreSQLAggregatedCommandPacket) PostgreSQLCommandPacketFactory.newInstance(PostgreSQLCommandPacketType.PARSE_COMMAND,
+                new PostgreSQLPacketPayload(Unpooled.buffer(), StandardCharsets.UTF_8))).getPackets().isEmpty());
     }
     
     @ParameterizedTest(name = "{0}")

@@ -92,8 +92,7 @@ class ExecuteQueryToolHandlerTest {
         MCPFeatureRequestContext requestContext = mock(MCPFeatureRequestContext.class);
         mockDatabaseCapability(requestContext);
         MCPUnsupportedException actual = assertThrows(MCPUnsupportedException.class,
-                () -> new ExecuteQueryToolHandler().handle(requestContext,
-                        Map.of("database", "logic_db", "schema", "public", "sql", "EXPLAIN SELECT * FROM orders")));
+                () -> new ExecuteQueryToolHandler().handle(requestContext, Map.of("database", "logic_db", "schema", "public", "sql", "EXPLAIN SELECT * FROM orders")));
         assertThat(actual.getMessage(), is("Statement is not supported by the MCP contract."));
     }
     
@@ -130,8 +129,7 @@ class ExecuteQueryToolHandlerTest {
         when(requestContext.getExecutionFacade()).thenReturn(executionFacade);
         mockDatabaseCapability(requestContext);
         MCPInvalidRequestException actual = assertThrows(MCPInvalidRequestException.class,
-                () -> new ExecuteQueryToolHandler().handle(requestContext,
-                        Map.of("database", "logic_db", "sql", "select * from orders", "max_rows", 5001)));
+                () -> new ExecuteQueryToolHandler().handle(requestContext, Map.of("database", "logic_db", "sql", "select * from orders", "max_rows", 5001)));
         assertThat(actual.getMessage(), is("max_rows must be an integer between 0 and 5000."));
         verifyNoInteractions(executionFacade);
     }

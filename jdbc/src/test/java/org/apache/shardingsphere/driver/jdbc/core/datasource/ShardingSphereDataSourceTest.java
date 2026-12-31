@@ -92,8 +92,8 @@ class ShardingSphereDataSourceTest {
         ShardingRuleConfiguration shardingRuleConfig = new ShardingRuleConfiguration();
         shardingRuleConfig.setDefaultShardingColumn("user_id");
         try (
-                ShardingSphereDataSource actual = new ShardingSphereDataSource("foo_db",
-                        null, Collections.singletonMap("ds", new MockedDataSource(connection)), Arrays.asList(shardingRuleConfig, sqlParserRuleConfig), new Properties())) {
+                ShardingSphereDataSource actual = new ShardingSphereDataSource("foo_db", null, Collections.singletonMap("ds", new MockedDataSource(connection)),
+                        Arrays.asList(shardingRuleConfig, sqlParserRuleConfig), new Properties())) {
             assertThat(getContextManager(actual).getMetaDataContexts().getMetaData().getDatabase("foo_db").getRuleMetaData().getConfigurations().size(), is(2));
         }
     }

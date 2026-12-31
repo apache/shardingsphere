@@ -65,7 +65,7 @@ class SQLFederationEngineTest {
     private final SQLFederationCacheOption cacheOption = new SQLFederationCacheOption(1, 1L);
     
     @Test
-    void assertCreatePreviewEngineWithoutJDBCExecutor() throws SQLException {
+    void assertCreatePreviewEngineWithoutJdbcExecutor() throws SQLException {
         SQLFederationProvider provider = mock(SQLFederationProvider.class);
         SQLFederationExecutor executor = mock(SQLFederationExecutor.class);
         ShardingSphereStatistics statistics = mock(ShardingSphereStatistics.class);
@@ -76,8 +76,8 @@ class SQLFederationEngineTest {
         }
     }
     
-    private ShardingSphereMetaData createMetaData(final SQLFederationProvider provider, final SQLFederationRuleConfiguration config,
-                                                  final Collection<ShardingSphereRule> databaseRules, final boolean enabled) {
+    private ShardingSphereMetaData createMetaData(final SQLFederationProvider provider, final SQLFederationRuleConfiguration config, final Collection<ShardingSphereRule> databaseRules,
+                                                  final boolean enabled) {
         SQLFederationRule rule = mock(SQLFederationRule.class);
         when(rule.getConfiguration()).thenReturn(config);
         when(rule.getProvider()).thenReturn(provider);

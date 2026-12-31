@@ -116,7 +116,6 @@ class StatementManagerTest {
         ExecutionUnit executionUnit = createExecutionUnit();
         PreparedStatement expected = mockPreparedStatement(connection);
         when(expected.getConnection()).thenReturn(connection);
-        when(connection.isClosed()).thenReturn(false);
         when(expected.isClosed()).thenReturn(false);
         Statement actual = statementManager.createStorageResource(executionUnit, connection, 0, ConnectionMode.CONNECTION_STRICTLY, STATEMENT_OPTION, DATABASE_TYPE);
         assertThat(actual, is(expected));
@@ -143,7 +142,6 @@ class StatementManagerTest {
         PreparedStatement expected = mock(PreparedStatement.class);
         when(connection.prepareStatement(SQL, ResultSet.TYPE_FORWARD_ONLY, ResultSet.CONCUR_READ_ONLY, ResultSet.HOLD_CURSORS_OVER_COMMIT)).thenReturn(cached, expected);
         when(cached.getConnection()).thenReturn(connection);
-        when(connection.isClosed()).thenReturn(false);
         when(cached.isClosed()).thenReturn(true);
         ExecutionUnit executionUnit = createExecutionUnit();
         assertThat(statementManager.createStorageResource(executionUnit, connection, 0, ConnectionMode.CONNECTION_STRICTLY, STATEMENT_OPTION, DATABASE_TYPE), is(cached));

@@ -351,7 +351,6 @@ class MySQLAdminExecutorCreatorTest {
         ShardingSphereDatabase database = mock(ShardingSphereDatabase.class);
         when(database.getName()).thenReturn("information_schema");
         when(database.getProtocolType()).thenReturn(databaseType);
-        when(database.isComplete()).thenReturn(false);
         initProxyContext(Collections.singleton(database));
         SimpleTableSegment tableSegment = new SimpleTableSegment(new TableNameSegment(10, 13, new IdentifierValue("SCHEMATA")));
         tableSegment.setOwner(new OwnerSegment(7, 8, new IdentifierValue("information_schema")));
