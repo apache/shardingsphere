@@ -32,6 +32,7 @@ import org.apache.shardingsphere.mcp.support.database.metadata.model.MCPColumnMe
 import org.apache.shardingsphere.mcp.support.database.metadata.model.MCPMetadataSnapshot;
 import org.apache.shardingsphere.mcp.support.database.metadata.model.MCPSequenceMetadata;
 
+import javax.annotation.Nullable;
 import java.sql.Connection;
 import java.sql.DatabaseMetaData;
 import java.sql.ResultSet;
@@ -150,8 +151,8 @@ public final class MCPJdbcMetadataLoader {
      * @return column metadata
      * @throws RuntimeDatabaseConnectionException when metadata loading fails
      */
-    public List<MCPColumnMetadata> loadColumns(final String databaseName, final RuntimeDatabaseConfiguration runtimeDatabaseConfig,
-                                               final RuntimeDatabaseProfile databaseProfile, final String schemaName, final String relationName) {
+    public List<MCPColumnMetadata> loadColumns(final String databaseName, final RuntimeDatabaseConfiguration runtimeDatabaseConfig, final RuntimeDatabaseProfile databaseProfile,
+                                               final String schemaName, final String relationName) {
         try (Connection connection = runtimeDatabaseConfig.openConnection(databaseName)) {
             DatabaseMetaData databaseMetaData = connection.getMetaData();
             return loadColumnMetadata(connection, databaseMetaData, databaseProfile, schemaName, escapePattern(databaseMetaData, relationName));
@@ -170,8 +171,8 @@ public final class MCPJdbcMetadataLoader {
      * @return column metadata
      * @throws RuntimeDatabaseConnectionException when metadata loading fails
      */
-    public List<MCPColumnMetadata> loadSchemaColumns(final String databaseName, final RuntimeDatabaseConfiguration runtimeDatabaseConfig,
-                                                     final RuntimeDatabaseProfile databaseProfile, final String schemaName) {
+    public List<MCPColumnMetadata> loadSchemaColumns(final String databaseName, final RuntimeDatabaseConfiguration runtimeDatabaseConfig, final RuntimeDatabaseProfile databaseProfile,
+                                                     final String schemaName) {
         try (Connection connection = runtimeDatabaseConfig.openConnection(databaseName)) {
             return loadColumnMetadata(connection, connection.getMetaData(), databaseProfile, schemaName, "%");
         } catch (final SQLException ex) {
@@ -190,8 +191,8 @@ public final class MCPJdbcMetadataLoader {
      * @return index metadata
      * @throws RuntimeDatabaseConnectionException when metadata loading fails
      */
-    public List<ShardingSphereIndex> loadIndexes(final String databaseName, final RuntimeDatabaseConfiguration runtimeDatabaseConfig,
-                                                 final RuntimeDatabaseProfile databaseProfile, final String schemaName, final String tableName) {
+    public List<ShardingSphereIndex> loadIndexes(final String databaseName, final RuntimeDatabaseConfiguration runtimeDatabaseConfig, final RuntimeDatabaseProfile databaseProfile,
+                                                 final String schemaName, final String tableName) {
         try (Connection connection = runtimeDatabaseConfig.openConnection(databaseName)) {
             return loadIndexMetadata(connection, connection.getMetaData(), databaseProfile, schemaName, tableName);
         } catch (final SQLException ex) {
@@ -241,10 +242,8 @@ public final class MCPJdbcMetadataLoader {
             while (columns.next()) {
                 String columnName = Objects.toString(columns.getString("COLUMN_NAME"), "").trim();
                 if (!columnName.isEmpty()) {
-                    result.add(new MCPColumnMetadata(
-                            Objects.toString(columns.getString("TABLE_NAME"), "").trim(), columnName, columns.getInt("ORDINAL_POSITION"),
-                            columns.getInt("DATA_TYPE"), Objects.toString(columns.getString("TYPE_NAME"), "").trim(),
-                            Nullability.fromJdbcValue(columns.getInt("NULLABLE"))));
+                    result.add(new MCPColumnMetadata(Objects.toString(columns.getString("TABLE_NAME"), "").trim(), columnName, columns.getInt("ORDINAL_POSITION"), columns.getInt("DATA_TYPE"),
+                            Objects.toString(columns.getString("TYPE_NAME"), "").trim(), Nullability.fromJdbcValue(columns.getInt("NULLABLE"))));
                 }
             }
         }
@@ -256,6 +255,7 @@ public final class MCPJdbcMetadataLoader {
         return null == result ? trimToNull(schemaName) : result;
     }
     
+    @Nullable
     private String escapePattern(final DatabaseMetaData databaseMetaData, final String value) throws SQLException {
         String result = Objects.toString(value, "").trim();
         if (result.isEmpty()) {

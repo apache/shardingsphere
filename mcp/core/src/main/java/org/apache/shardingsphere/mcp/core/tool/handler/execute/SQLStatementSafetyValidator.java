@@ -44,13 +44,39 @@ final class SQLStatementSafetyValidator {
     
     private static final Pattern WHITESPACE_PATTERN = Pattern.compile("\\s+");
     
-    private static final List<String> SIDE_EFFECTING_FUNCTION_NAMES = List.of("NEXTVAL", "NEXT VALUE FOR", "SETVAL", "GET_LOCK", "RELEASE_LOCK", "RELEASE_ALL_LOCKS",
-            "PG_ADVISORY_LOCK", "PG_ADVISORY_XACT_LOCK", "PG_TRY_ADVISORY_LOCK", "PG_TRY_ADVISORY_XACT_LOCK", "PG_ADVISORY_UNLOCK", "PG_ADVISORY_UNLOCK_ALL",
-            "SET_CONFIG", "PG_REPLICATION_SLOT_ADVANCE", "PG_LOGICAL_SLOT_GET_CHANGES", "PG_LOGICAL_SLOT_GET_BINARY_CHANGES", "PG_LOGICAL_EMIT_MESSAGE", "PG_SWITCH_WAL",
-            "PG_RELOAD_CONF", "PG_CANCEL_BACKEND", "PG_TERMINATE_BACKEND");
+    private static final List<String> SIDE_EFFECTING_FUNCTION_NAMES = List.of(
+            "NEXTVAL",
+            "NEXT VALUE FOR",
+            "SETVAL",
+            "GET_LOCK",
+            "RELEASE_LOCK",
+            "RELEASE_ALL_LOCKS",
+            "PG_ADVISORY_LOCK",
+            "PG_ADVISORY_XACT_LOCK",
+            "PG_TRY_ADVISORY_LOCK",
+            "PG_TRY_ADVISORY_XACT_LOCK",
+            "PG_ADVISORY_UNLOCK",
+            "PG_ADVISORY_UNLOCK_ALL",
+            "SET_CONFIG",
+            "PG_REPLICATION_SLOT_ADVANCE",
+            "PG_LOGICAL_SLOT_GET_CHANGES",
+            "PG_LOGICAL_SLOT_GET_BINARY_CHANGES",
+            "PG_LOGICAL_EMIT_MESSAGE",
+            "PG_SWITCH_WAL",
+            "PG_RELOAD_CONF",
+            "PG_CANCEL_BACKEND",
+            "PG_TERMINATE_BACKEND");
     
-    private static final List<String> METADATA_LOOKUP_FUNCTION_NAMES = List.of("TO_REGCLASS", "TO_REGTYPE", "TO_REGPROC", "TO_REGPROCEDURE", "TO_REGOPER",
-            "TO_REGOPERATOR", "TO_REGNAMESPACE", "TO_REGROLE", "OBJECT_ID");
+    private static final List<String> METADATA_LOOKUP_FUNCTION_NAMES = List.of(
+            "TO_REGCLASS",
+            "TO_REGTYPE",
+            "TO_REGPROC",
+            "TO_REGPROCEDURE",
+            "TO_REGOPER",
+            "TO_REGOPERATOR",
+            "TO_REGNAMESPACE",
+            "TO_REGROLE",
+            "OBJECT_ID");
     
     void checkLeadingStatement(final String upperSql, final boolean executableComment) {
         if (executableComment || upperSql.startsWith("USE ") || upperSql.startsWith("SET ") || upperSql.startsWith("COPY ") || upperSql.startsWith("LOAD ")
@@ -83,9 +109,7 @@ final class SQLStatementSafetyValidator {
             if (select.getInto().isPresent() || select.getOutfile().isPresent()) {
                 throw new MCPBannedSQLStatementException();
             }
-            if (select.getLock().isPresent()) {
-                throw new MCPLockingReadStatementException();
-            }
+            ShardingSpherePreconditions.checkState(!select.getLock().isPresent(), MCPLockingReadStatementException::new);
         }
     }
     

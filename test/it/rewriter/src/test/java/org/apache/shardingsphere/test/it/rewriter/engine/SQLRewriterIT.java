@@ -148,9 +148,9 @@ public abstract class SQLRewriterIT {
         if (null != result) {
             return result;
         }
-        RewriteScenarioContext created = createRewriteScenarioContext(testParams, databaseType, sqlStatement);
-        REWRITE_SCENARIO_CONTEXT_CACHE.put(cacheKey, created);
-        return created;
+        result = createRewriteScenarioContext(testParams, databaseType, sqlStatement);
+        REWRITE_SCENARIO_CONTEXT_CACHE.put(cacheKey, result);
+        return result;
     }
     
     private String getRewriteScenarioCacheKey(final SQLRewriteEngineTestParameters testParams, final SQLStatement sqlStatement) {
@@ -226,8 +226,8 @@ public abstract class SQLRewriterIT {
         return new ConfigurationProperties(result);
     }
     
-    private SQLStatementContext bind(final SQLRewriteEngineTestParameters testParams, final ShardingSphereMetaData metaData, final String databaseName,
-                                     final HintValueContext hintValueContext, final SQLStatement sqlStatement, final SQLParserEngine sqlParserEngine) {
+    private SQLStatementContext bind(final SQLRewriteEngineTestParameters testParams, final ShardingSphereMetaData metaData, final String databaseName, final HintValueContext hintValueContext,
+                                     final SQLStatement sqlStatement, final SQLParserEngine sqlParserEngine) {
         SQLStatementContext result = new SQLBindEngine(metaData, databaseName, hintValueContext).bind(sqlStatement);
         if (result instanceof ParameterAware) {
             ((ParameterAware) result).bindParameters(testParams.getInputParameters());
@@ -250,8 +250,8 @@ public abstract class SQLRewriterIT {
     }
     
     private Collection<ShardingSphereRule> createDatabaseRules(final DatabaseConfiguration databaseConfig, final String schemaName, final SQLStatement sqlStatement, final DatabaseType databaseType) {
-        Collection<ShardingSphereRule> result = DatabaseRulesBuilder.build(DefaultDatabase.LOGIC_NAME, databaseType,
-                databaseConfig, mock(ComputeNodeInstanceContext.class), new ResourceMetaData(databaseConfig.getDataSources(), databaseConfig.getStorageUnits()));
+        Collection<ShardingSphereRule> result = DatabaseRulesBuilder.build(DefaultDatabase.LOGIC_NAME, databaseType, databaseConfig, mock(ComputeNodeInstanceContext.class),
+                new ResourceMetaData(databaseConfig.getDataSources(), databaseConfig.getStorageUnits()));
         mockDatabaseRules(result, schemaName, sqlStatement);
         return result;
     }

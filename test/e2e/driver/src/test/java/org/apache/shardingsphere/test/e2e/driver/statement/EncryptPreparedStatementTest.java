@@ -165,10 +165,10 @@ class EncryptPreparedStatementTest extends AbstractEncryptDriverTest {
     @Test
     void assertSelectWithExecuteWithProperties() throws SQLException {
         try (
-                PreparedStatement preparedStatement = getEncryptConnection().prepareStatement(
-                        SELECT_ALL_LOGICAL_SQL, ResultSet.TYPE_FORWARD_ONLY, ResultSet.CONCUR_READ_ONLY, ResultSet.HOLD_CURSORS_OVER_COMMIT)) {
-            boolean result = preparedStatement.execute();
-            assertTrue(result);
+                PreparedStatement preparedStatement = getEncryptConnection().prepareStatement(SELECT_ALL_LOGICAL_SQL, ResultSet.TYPE_FORWARD_ONLY, ResultSet.CONCUR_READ_ONLY,
+                        ResultSet.HOLD_CURSORS_OVER_COMMIT)) {
+            boolean actual = preparedStatement.execute();
+            assertTrue(actual);
             assertThat(preparedStatement.getResultSetType(), is(ResultSet.TYPE_FORWARD_ONLY));
             assertThat(preparedStatement.getResultSetConcurrency(), is(ResultSet.CONCUR_READ_ONLY));
             assertThat(preparedStatement.getResultSetHoldability(), is(ResultSet.HOLD_CURSORS_OVER_COMMIT));

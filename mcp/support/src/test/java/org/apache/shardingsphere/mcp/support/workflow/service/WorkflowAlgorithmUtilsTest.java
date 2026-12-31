@@ -21,6 +21,8 @@ import org.apache.shardingsphere.infra.spi.ShardingSphereServiceLoader;
 import org.apache.shardingsphere.infra.spi.exception.ServiceProviderNotFoundException;
 import org.apache.shardingsphere.infra.spi.type.typed.TypedSPI;
 import org.apache.shardingsphere.infra.spi.type.typed.TypedSPILoader;
+import org.apache.shardingsphere.infra.util.props.PropertiesBuilder;
+import org.apache.shardingsphere.infra.util.props.PropertiesBuilder.Property;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
@@ -85,8 +87,7 @@ class WorkflowAlgorithmUtilsTest {
     
     @Test
     void assertCreatePropertyMapHandlesProperties() {
-        Properties props = new Properties();
-        props.setProperty("aes-key-value", " 123456 ");
+        Properties props = PropertiesBuilder.build(new Property("aes-key-value", " 123456 "));
         assertThat(WorkflowAlgorithmUtils.createPropertyMap(props), is(Map.of("aes-key-value", "123456")));
     }
     
@@ -106,23 +107,23 @@ class WorkflowAlgorithmUtilsTest {
     }
     
     @Test
-    void assertCreatePropertyMapHandlesJSONString() {
+    void assertCreatePropertyMapHandlesJsonString() {
         String value = "{\"expression\":\"left,{right}=middle:right\",\"escaped\":\"quote=\\\" and slash=\\\\\"}";
         assertThat(WorkflowAlgorithmUtils.createPropertyMap(value), is(Map.of("expression", "left,{right}=middle:right", "escaped", "quote=\" and slash=\\")));
     }
     
     @ParameterizedTest(name = "{0}")
-    @MethodSource("getMalformedJSONPropertyStrings")
-    void assertCreatePropertyMapHandlesMalformedJSONString(final String name, final String value) {
+    @MethodSource("getMalformedJsonPropertyStrings")
+    void assertCreatePropertyMapHandlesMalformedJsonString(final String name, final String value) {
         assertThat(WorkflowAlgorithmUtils.createPropertyMap(value), is(Map.of()));
     }
     
     @Test
-    void assertCreatePropertyMapIgnoresBlankJSONKey() {
+    void assertCreatePropertyMapIgnoresBlankJsonKey() {
         assertThat(WorkflowAlgorithmUtils.createPropertyMap("{\" \":\"foo_secret\"}"), is(Map.of()));
     }
     
-    private static Stream<Arguments> getMalformedJSONPropertyStrings() {
+    private static Stream<Arguments> getMalformedJsonPropertyStrings() {
         return Stream.of(
                 Arguments.of("corrupted key", "{\"aes-key-value:\"foo_secret\",\"broken\":[}"),
                 Arguments.of("truncated object", "{\"aes-key-value\":\"foo_secret\""),

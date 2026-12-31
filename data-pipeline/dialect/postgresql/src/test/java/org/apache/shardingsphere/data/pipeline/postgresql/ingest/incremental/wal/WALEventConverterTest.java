@@ -102,8 +102,7 @@ class WALEventConverterTest {
         poolProps.put("url", "jdbc:h2:mem:test;DB_CLOSE_DELAY=-1;DATABASE_TO_UPPER=false;MODE=PostgreSQL");
         poolProps.put("username", "root");
         poolProps.put("password", "root");
-        DumperCommonContext commonContext = new DumperCommonContext(null,
-                new StandardPipelineDataSourceConfiguration(poolProps),
+        DumperCommonContext commonContext = new DumperCommonContext(null, new StandardPipelineDataSourceConfiguration(poolProps),
                 new ActualAndLogicTableNameMapper(Collections.singletonMap(new ShardingSphereIdentifier("t_order"), new ShardingSphereIdentifier("t_order"))),
                 new TableAndSchemaNameMapper(Collections.emptyMap()));
         return new IncrementalDumperContext(commonContext, null, false);
@@ -157,25 +156,25 @@ class WALEventConverterTest {
     void assertConvertBeginTXEvent() {
         BeginTXEvent beginTXEvent = new BeginTXEvent(100L, null);
         beginTXEvent.setLogSequenceNumber(new PostgreSQLLogSequenceNumber(logSequenceNumber));
-        Record record = walEventConverter.convert(beginTXEvent);
-        assertThat(record, isA(PlaceholderRecord.class));
-        assertThat(((WALPosition) record.getPosition()).getLogSequenceNumber().asString(), is(logSequenceNumber.asString()));
+        Record actual = walEventConverter.convert(beginTXEvent);
+        assertThat(actual, isA(PlaceholderRecord.class));
+        assertThat(((WALPosition) actual.getPosition()).getLogSequenceNumber().asString(), is(logSequenceNumber.asString()));
     }
     
     @Test
     void assertConvertCommitTXEvent() {
         CommitTXEvent commitTXEvent = new CommitTXEvent(1L, 3468L);
         commitTXEvent.setLogSequenceNumber(new PostgreSQLLogSequenceNumber(logSequenceNumber));
-        Record record = walEventConverter.convert(commitTXEvent);
-        assertThat(record, isA(PlaceholderRecord.class));
-        assertThat(((WALPosition) record.getPosition()).getLogSequenceNumber().asString(), is(logSequenceNumber.asString()));
+        Record actual = walEventConverter.convert(commitTXEvent);
+        assertThat(actual, isA(PlaceholderRecord.class));
+        assertThat(((WALPosition) actual.getPosition()).getLogSequenceNumber().asString(), is(logSequenceNumber.asString()));
     }
     
     @Test
     void assertConvertWriteRowEvent() {
-        Record record = walEventConverter.convert(mockWriteRowEvent());
-        assertThat(record, isA(DataRecord.class));
-        assertThat(((DataRecord) record).getType(), is(PipelineSQLOperationType.INSERT));
+        Record actual = walEventConverter.convert(mockWriteRowEvent());
+        assertThat(actual, isA(DataRecord.class));
+        assertThat(((DataRecord) actual).getType(), is(PipelineSQLOperationType.INSERT));
     }
     
     private AbstractRowEvent mockWriteRowEvent() {
@@ -188,9 +187,9 @@ class WALEventConverterTest {
     
     @Test
     void assertConvertUpdateRowEvent() {
-        Record record = walEventConverter.convert(mockUpdateRowEvent());
-        assertThat(record, isA(DataRecord.class));
-        assertThat(((DataRecord) record).getType(), is(PipelineSQLOperationType.UPDATE));
+        Record actual = walEventConverter.convert(mockUpdateRowEvent());
+        assertThat(actual, isA(DataRecord.class));
+        assertThat(((DataRecord) actual).getType(), is(PipelineSQLOperationType.UPDATE));
     }
     
     private AbstractRowEvent mockUpdateRowEvent() {
@@ -203,9 +202,9 @@ class WALEventConverterTest {
     
     @Test
     void assertConvertDeleteRowEvent() {
-        Record record = walEventConverter.convert(mockDeleteRowEvent());
-        assertThat(record, isA(DataRecord.class));
-        assertThat(((DataRecord) record).getType(), is(PipelineSQLOperationType.DELETE));
+        Record actual = walEventConverter.convert(mockDeleteRowEvent());
+        assertThat(actual, isA(DataRecord.class));
+        assertThat(((DataRecord) actual).getType(), is(PipelineSQLOperationType.DELETE));
     }
     
     private AbstractRowEvent mockDeleteRowEvent() {
@@ -218,8 +217,8 @@ class WALEventConverterTest {
     
     @Test
     void assertConvertPlaceholderEvent() {
-        Record record = walEventConverter.convert(new PlaceholderEvent());
-        assertThat(record, isA(PlaceholderRecord.class));
+        Record actual = walEventConverter.convert(new PlaceholderEvent());
+        assertThat(actual, isA(PlaceholderRecord.class));
     }
     
     @Test

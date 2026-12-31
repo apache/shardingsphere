@@ -728,4 +728,6 @@
     <sql-case id="select_mysql_window_range_bound_parameters" value="SELECT FIRST_VALUE(id) OVER (ORDER BY id RANGE BETWEEN ? PRECEDING AND ? FOLLOWING) FROM t_order WHERE id &gt; ?" db-types="MySQL" case-types="Placeholder" />
     <sql-case id="select_mysql_window_rows_literal_bounds" value="SELECT FIRST_VALUE(id) OVER (ORDER BY id ROWS BETWEEN 1 PRECEDING AND 1 FOLLOWING) FROM t_order WHERE id &gt; ?" db-types="MySQL" case-types="Placeholder" />
     <sql-case id="select_mysql_named_window_frame_parameters" value="SELECT FIRST_VALUE(id) OVER foo_window FROM t_order WHERE id &gt; ? WINDOW foo_window AS (ORDER BY id ROWS BETWEEN ? PRECEDING AND ? FOLLOWING)" db-types="MySQL" case-types="Placeholder" />
+    <sql-case id="select_context_variables_firebird" value="SELECT CURRENT_CONNECTION, CURRENT_TRANSACTION FROM RDB$DATABASE" db-types="Firebird" />
+    <sql-case id="select_context_variable_where_firebird" value="SELECT 1 FROM RDB$DATABASE WHERE CURRENT_CONNECTION &gt; 0" db-types="Firebird" />
 </sql-cases>

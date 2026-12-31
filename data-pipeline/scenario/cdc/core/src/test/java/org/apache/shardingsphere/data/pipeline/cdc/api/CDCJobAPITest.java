@@ -36,7 +36,6 @@ import org.apache.shardingsphere.data.pipeline.core.exception.job.PipelineJobCre
 import org.apache.shardingsphere.data.pipeline.core.exception.job.PrepareJobWithGetBinlogPositionException;
 import org.apache.shardingsphere.data.pipeline.core.exception.param.PipelineInvalidParameterException;
 import org.apache.shardingsphere.data.pipeline.core.importer.sink.PipelineSink;
-import org.apache.shardingsphere.data.pipeline.core.ingest.position.DialectIncrementalPositionManager;
 import org.apache.shardingsphere.data.pipeline.core.ingest.position.IngestPosition;
 import org.apache.shardingsphere.data.pipeline.core.job.PipelineJobRegistry;
 import org.apache.shardingsphere.data.pipeline.core.job.api.PipelineAPIFactory;
@@ -83,7 +82,6 @@ import org.mockito.InOrder;
 import org.mockito.MockedConstruction;
 import org.mockito.MockedStatic;
 import org.mockito.internal.configuration.plugins.Plugins;
-import org.mockito.invocation.InvocationOnMock;
 import org.mockito.junit.jupiter.MockitoSettings;
 import org.mockito.quality.Strictness;
 
@@ -130,32 +128,17 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 @ExtendWith(AutoMockExtension.class)
-@StaticMockSettings({PipelineAPIFactory.class, PipelineJobIdUtils.class, CDCImporterManager.class})
+@StaticMockSettings({PipelineAPIFactory.class, PipelineJobIdUtils.class, CDCImporterManager.class, DatabaseTypedSPILoader.class})
 @MockitoSettings(strictness = Strictness.LENIENT)
 class CDCJobAPITest {
-    
-    private MockedStatic<DatabaseTypedSPILoader> databaseTypedSPILoader;
     
     private CDCJobAPI jobAPI;
     
     @BeforeEach
     void setUp() throws ReflectiveOperationException {
-        databaseTypedSPILoader = mockStatic(DatabaseTypedSPILoader.class, this::mockDatabaseTypedSPILoader);
+        when(DatabaseTypedSPILoader.findService(any(), any())).thenReturn(Optional.empty());
+        when(DatabaseTypedSPILoader.getService(any(), any())).thenAnswer(invocation -> mock((Class<?>) invocation.getArgument(0)));
         jobAPI = createJobAPI();
-    }
-    
-    private Object mockDatabaseTypedSPILoader(final InvocationOnMock invocation) {
-        if ("findService".equals(invocation.getMethod().getName())) {
-            return Optional.empty();
-        }
-        Class<?> targetClass = invocation.getArgument(0);
-        if (DialectPipelineSQLBuilder.class.equals(targetClass)) {
-            return mock(DialectPipelineSQLBuilder.class);
-        }
-        if (DialectIncrementalPositionManager.class.equals(targetClass)) {
-            return mock(DialectIncrementalPositionManager.class);
-        }
-        return mock(targetClass);
     }
     
     private CDCJobAPI createJobAPI() throws ReflectiveOperationException {
@@ -183,9 +166,6 @@ class CDCJobAPITest {
     void tearDown() {
         PipelineContextManager.removeContext(new PipelineContextKey("foo_db", InstanceType.PROXY));
         PipelineContextManager.removeContext(new PipelineContextKey(InstanceType.PROXY));
-        if (null != databaseTypedSPILoader) {
-            databaseTypedSPILoader.close();
-        }
     }
     
     @Test
@@ -341,8 +321,8 @@ class CDCJobAPITest {
         try (
                 MockedConstruction<PipelineJobItemManager> ignoredJobItemManager = mockConstruction(PipelineJobItemManager.class,
                         (mock, context) -> when(mock.getProgress("foo_job", 0)).thenReturn(Optional.empty()));
-                MockedConstruction<IncrementalTaskPositionManager> positionManagerConstruction = mockConstruction(
-                        IncrementalTaskPositionManager.class, (mock, context) -> when(mock.getPosition(any(), any(), any())).thenThrow(SQLException.class))) {
+                MockedConstruction<IncrementalTaskPositionManager> positionManagerConstruction = mockConstruction(IncrementalTaskPositionManager.class,
+                        (mock, context) -> when(mock.getPosition(any(), any(), any())).thenThrow(SQLException.class))) {
             StreamDataParameter param = buildStreamDataParameter(Collections.singleton("foo_ds"));
             assertThrows(PrepareJobWithGetBinlogPositionException.class, () -> jobAPI.create(param, CDCSinkType.SOCKET, new Properties()));
             assertThat(positionManagerConstruction.constructed().size(), is(1));
@@ -357,9 +337,8 @@ class CDCJobAPITest {
         dataSources.put("foo_ds", createStandardDataSourceProperties());
         dataSources.put("bar_ds", createStandardDataSourceProperties());
         ShardingSpherePipelineDataSourceConfiguration dataSourceConfig = new ShardingSpherePipelineDataSourceConfiguration(buildYamlRootConfiguration(dataSources));
-        CDCJobConfiguration jobConfig = new CDCJobConfiguration("foo_job", "foo_db", Collections.singletonList("foo_schema.foo_tbl"), false,
-                mock(DatabaseType.class), dataSourceConfig, new JobDataNodeLine(Collections.singletonList(
-                        new JobDataNodeEntry("foo_tbl", Collections.singletonList(new DataNode("foo_ds" + ".foo_tbl"))))),
+        CDCJobConfiguration jobConfig = new CDCJobConfiguration("foo_job", "foo_db", Collections.singletonList("foo_schema.foo_tbl"), false, mock(DatabaseType.class), dataSourceConfig,
+                new JobDataNodeLine(Collections.singletonList(new JobDataNodeEntry("foo_tbl", Collections.singletonList(new DataNode("foo_ds" + ".foo_tbl"))))),
                 Collections.singletonList(new JobDataNodeLine(Collections.singletonList(new JobDataNodeEntry("foo_tbl", Collections.singletonList(new DataNode("foo_ds" + ".foo_tbl")))))), false,
                 new CDCJobConfiguration.SinkConfiguration(CDCSinkType.SOCKET, new Properties()), 1, 0);
         PipelineJobConfigurationManager jobConfigManager = mock(PipelineJobConfigurationManager.class);
@@ -583,8 +562,8 @@ class CDCJobAPITest {
         List<JobDataNodeLine> jobDataNodeLines = dataSourceNames.stream().map(
                 each -> new JobDataNodeLine(Collections.singletonList(new JobDataNodeEntry("foo_tbl", Collections.singletonList(new DataNode(each + ".foo_tbl"))))))
                 .collect(Collectors.toList());
-        return new CDCJobConfiguration("foo_job", "foo_db", schemaTableNames, full, mock(),
-                dataSourceConfig, jobDataNodeLines.get(0), jobDataNodeLines, false, new CDCJobConfiguration.SinkConfiguration(CDCSinkType.SOCKET, new Properties()), 1, 0);
+        return new CDCJobConfiguration("foo_job", "foo_db", schemaTableNames, full, mock(), dataSourceConfig, jobDataNodeLines.get(0), jobDataNodeLines, false,
+                new CDCJobConfiguration.SinkConfiguration(CDCSinkType.SOCKET, new Properties()), 1, 0);
     }
     
     private YamlRootConfiguration buildYamlRootConfiguration(final Map<String, Map<String, Object>> dataSources) {

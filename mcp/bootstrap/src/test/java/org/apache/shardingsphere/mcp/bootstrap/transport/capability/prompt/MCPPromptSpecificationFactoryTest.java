@@ -24,6 +24,7 @@ import io.modelcontextprotocol.spec.McpSchema;
 import org.apache.shardingsphere.mcp.support.descriptor.MCPShardingSphereMetadataKeys;
 import org.junit.jupiter.api.Test;
 
+import java.util.Collection;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -42,7 +43,7 @@ class MCPPromptSpecificationFactoryTest {
     @Test
     void assertCreatePromptSpecifications() {
         List<SyncPromptSpecification> actual = new MCPPromptSpecificationFactory().createPromptSpecifications();
-        List<String> actualNames = actual.stream().map(each -> each.prompt().name()).toList();
+        Collection<String> actualNames = actual.stream().map(each -> each.prompt().name()).toList();
         assertTrue(actualNames.containsAll(Set.of("inspect_metadata", "safe_sql_execution", "recover_workflow", "plan_encrypt_rule", "plan_mask_rule")));
         SyncPromptSpecification actualPromptSpecification = findPrompt(actual, "safe_sql_execution");
         assertThat(actualPromptSpecification.prompt().title(), is("Safe SQL Execution"));
@@ -170,7 +171,7 @@ class MCPPromptSpecificationFactoryTest {
     }
     
     private void assertRenderedLines(final String text, final List<String> expectedLines) {
-        List<String> actualLines = text.lines().toList();
+        Collection<String> actualLines = text.lines().toList();
         for (String each : expectedLines) {
             assertTrue(actualLines.contains(each), () -> "Missing rendered line: " + each);
         }

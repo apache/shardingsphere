@@ -45,7 +45,6 @@ class SetTransactionProxyBackendHandlerTest {
         ConnectionSession connectionSession = mock(ConnectionSession.class);
         when(connectionSession.getTransactionStatus()).thenReturn(transactionStatus);
         SetTransactionStatement sqlStatement = mock(SetTransactionStatement.class);
-        when(sqlStatement.containsScope()).thenReturn(false);
         assertThrows(SwitchTypeInTransactionException.class, () -> new SetTransactionProxyBackendHandler(sqlStatement, connectionSession).execute());
     }
     
@@ -79,7 +78,6 @@ class SetTransactionProxyBackendHandlerTest {
         ConnectionSession connectionSession = mock(ConnectionSession.class);
         when(connectionSession.getTransactionStatus()).thenReturn(new TransactionStatus());
         SetTransactionStatement sqlStatement = mock(SetTransactionStatement.class);
-        when(sqlStatement.containsScope()).thenReturn(false);
         when(sqlStatement.isDesiredAccessMode(any())).thenReturn(false);
         when(sqlStatement.getIsolationLevel()).thenReturn(Optional.of(TransactionIsolationLevel.SERIALIZABLE));
         new SetTransactionProxyBackendHandler(sqlStatement, connectionSession).execute();

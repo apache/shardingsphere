@@ -39,6 +39,7 @@ import org.apache.shardingsphere.data.pipeline.core.registrycenter.repository.Pi
 import org.apache.shardingsphere.data.pipeline.core.task.runner.PipelineTasksRunner;
 import org.apache.shardingsphere.elasticjob.api.ShardingContext;
 
+import javax.annotation.Nullable;
 import java.sql.SQLException;
 
 /**
@@ -111,6 +112,7 @@ public final class DistributedPipelineJobExecutor {
         return true;
     }
     
+    @Nullable
     private TransmissionProcessContext createTransmissionProcessContext(final String jobId, final PipelineJobType<?> jobType, final PipelineContextKey contextKey) {
         if (!jobType.getOption().isTransmissionJob()) {
             return null;

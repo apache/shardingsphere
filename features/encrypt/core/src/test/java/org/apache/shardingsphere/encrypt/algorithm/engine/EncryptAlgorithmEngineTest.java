@@ -21,6 +21,8 @@ import org.apache.shardingsphere.encrypt.spi.EncryptAlgorithm;
 import org.apache.shardingsphere.encrypt.spi.EncryptAlgorithmMetaData;
 import org.apache.shardingsphere.infra.algorithm.core.config.AlgorithmConfiguration;
 import org.apache.shardingsphere.infra.algorithm.core.context.AlgorithmSQLContext;
+import org.apache.shardingsphere.infra.util.props.PropertiesBuilder;
+import org.apache.shardingsphere.infra.util.props.PropertiesBuilder.Property;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 
@@ -151,8 +153,7 @@ class EncryptAlgorithmEngineTest {
     
     @Test
     void assertFindEncoderFromConfiguration() {
-        Properties props = new Properties();
-        props.setProperty("aes-encoder", "HEX");
+        Properties props = PropertiesBuilder.build(new Property("aes-encoder", "HEX"));
         assertThat(EncryptAlgorithmEngine.findEncoder(new AlgorithmConfiguration("AES", props)), is(Optional.of("HEX")));
     }
     

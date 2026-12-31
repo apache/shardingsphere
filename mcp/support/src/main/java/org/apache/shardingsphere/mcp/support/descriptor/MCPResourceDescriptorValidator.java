@@ -70,7 +70,7 @@ public final class MCPResourceDescriptorValidator {
     }
     
     private static void validateResourceVariables(final MCPResourceDescriptor descriptor, final Collection<MCPUriVariableDescriptor> uriVariables) {
-        List<String> templateVariables = new MCPUriTemplate(descriptor.getUriTemplate()).getVariableNames();
+        Collection<String> templateVariables = new MCPUriTemplate(descriptor.getUriTemplate()).getVariableNames();
         Set<String> registeredTemplateVariables = new HashSet<>();
         for (String each : templateVariables) {
             ShardingSpherePreconditions.checkState(registeredTemplateVariables.add(each),

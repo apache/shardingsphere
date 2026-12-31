@@ -119,22 +119,26 @@ public final class MySQLComStmtExecuteExecutor implements QueryCommandExecutor {
     }
     
     private List<MySQLPreparedStatementParameterType> getParameterTypes(final MySQLServerPreparedStatement preparedStatement) {
-        List<MySQLPreparedStatementParameterType> parameterTypes = preparedStatement.getParameterTypes();
-        if (!parameterTypes.isEmpty()) {
-            return parameterTypes;
+        List<MySQLPreparedStatementParameterType> result = preparedStatement.getParameterTypes();
+        if (!result.isEmpty()) {
+            return result;
         }
-        List<MySQLPreparedStatementParameterType> originalTypes = packet.getNewParameterTypes();
-        if (null != originalTypes && !originalTypes.isEmpty()) {
-            return originalTypes;
+        return resolveParameterTypes(preparedStatement, result);
+    }
+    
+    private List<MySQLPreparedStatementParameterType> resolveParameterTypes(final MySQLServerPreparedStatement preparedStatement, final List<MySQLPreparedStatementParameterType> currentTypes) {
+        List<MySQLPreparedStatementParameterType> result = packet.getNewParameterTypes();
+        if (null != result && !result.isEmpty()) {
+            return result;
         }
         int expectedParamCount = preparedStatement.getSqlStatementContext().getSqlStatement().getParameterCount();
         if (expectedParamCount <= 0) {
-            return parameterTypes;
+            return currentTypes;
         }
         if (null == packet.getNullBitmap() || !isAllParametersNull(expectedParamCount)) {
             throw new UnsupportedPreparedStatementException();
         }
-        List<MySQLPreparedStatementParameterType> result = new ArrayList<>(expectedParamCount);
+        result = new ArrayList<>(expectedParamCount);
         for (int i = 0; i < expectedParamCount; i++) {
             result.add(new MySQLPreparedStatementParameterType(MySQLBinaryColumnType.NULL, 0));
         }

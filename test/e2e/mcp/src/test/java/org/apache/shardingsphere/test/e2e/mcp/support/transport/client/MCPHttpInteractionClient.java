@@ -59,8 +59,8 @@ public final class MCPHttpInteractionClient extends AbstractMCPInteractionClient
             return;
         }
         HttpRequest request = createJsonRequestBuilder()
-                .POST(HttpRequest.BodyPublishers.ofString(MCPInteractionProtocolSupport.createJsonRpcRequestBody(
-                        INITIALIZE_REQUEST_ID, "initialize", MCPInteractionProtocolSupport.createInitializeRequestParams(CLIENT_NAME))))
+                .POST(HttpRequest.BodyPublishers.ofString(MCPInteractionProtocolSupport.createJsonRpcRequestBody(INITIALIZE_REQUEST_ID, "initialize",
+                        MCPInteractionProtocolSupport.createInitializeRequestParams(CLIENT_NAME))))
                 .build();
         HttpResponse<String> response = httpClient.send(request, HttpResponse.BodyHandlers.ofString());
         if (200 != response.statusCode()) {
@@ -101,11 +101,11 @@ public final class MCPHttpInteractionClient extends AbstractMCPInteractionClient
     
     private HttpResponse<String> sendPostRequest(final String requestId, final String method, final Map<String, Object> params) throws IOException, InterruptedException {
         HttpRequest request = createSessionRequestBuilder().POST(HttpRequest.BodyPublishers.ofString(MCPInteractionProtocolSupport.createJsonRpcRequestBody(requestId, method, params))).build();
-        HttpResponse<String> response = httpClient.send(request, HttpResponse.BodyHandlers.ofString());
-        if (200 != response.statusCode()) {
-            throw new IllegalStateException("MCP request failed with status " + response.statusCode() + ".");
+        HttpResponse<String> result = httpClient.send(request, HttpResponse.BodyHandlers.ofString());
+        if (200 != result.statusCode()) {
+            throw new IllegalStateException("MCP request failed with status " + result.statusCode() + ".");
         }
-        return response;
+        return result;
     }
     
     @Override

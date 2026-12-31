@@ -158,11 +158,8 @@ class MySQLComStmtExecuteExecutorTest {
                 new ResourceMetaData(Collections.emptyMap()), new RuleMetaData(Collections.emptyList()), new ConfigurationProperties(new Properties())));
     }
     
-    private SQLStatementContext prepareSelectStatementContext() {
-        SelectStatementContext result = mock(SelectStatementContext.class, RETURNS_DEEP_STUBS);
-        when(result.getTablesContext().getDatabaseName()).thenReturn(Optional.empty());
-        when(result.getSqlStatement()).thenReturn(prepareSelectStatement());
-        return result;
+    private UpdateStatement prepareUpdateStatement() {
+        return UpdateStatement.builder().databaseType(databaseType).build();
     }
     
     private ConnectionContext mockConnectionContext() {
@@ -171,12 +168,15 @@ class MySQLComStmtExecuteExecutorTest {
         return result;
     }
     
-    private SelectStatement prepareSelectStatement() {
-        return SelectStatement.builder().databaseType(databaseType).projections(new ProjectionsSegment(0, 0)).build();
+    private SQLStatementContext prepareSelectStatementContext() {
+        SelectStatementContext result = mock(SelectStatementContext.class, RETURNS_DEEP_STUBS);
+        when(result.getTablesContext().getDatabaseName()).thenReturn(Optional.empty());
+        when(result.getSqlStatement()).thenReturn(prepareSelectStatement());
+        return result;
     }
     
-    private UpdateStatement prepareUpdateStatement() {
-        return UpdateStatement.builder().databaseType(databaseType).build();
+    private SelectStatement prepareSelectStatement() {
+        return SelectStatement.builder().databaseType(databaseType).projections(new ProjectionsSegment(0, 0)).build();
     }
     
     private MySQLServerPreparedStatement prepareLongDataStatement(final MySQLBinaryColumnType columnType) {

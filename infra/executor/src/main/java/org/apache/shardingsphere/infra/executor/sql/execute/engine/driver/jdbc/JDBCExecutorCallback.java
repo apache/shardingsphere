@@ -32,6 +32,7 @@ import org.apache.shardingsphere.infra.metadata.database.resource.ResourceMetaDa
 import org.apache.shardingsphere.infra.metadata.database.resource.unit.StorageUnit;
 import org.apache.shardingsphere.sql.parser.statement.core.statement.SQLStatement;
 
+import javax.annotation.Nullable;
 import java.sql.SQLException;
 import java.sql.Statement;
 import java.util.Collection;
@@ -71,6 +72,7 @@ public abstract class JDBCExecutorCallback<T> implements ExecutorCallback<JDBCEx
     }
     
     // TODO Update the SkyWalking plugin if this method signature changes.
+    @Nullable
     private T execute(final JDBCExecutionUnit jdbcExecutionUnit, final boolean isTrunkThread, final String processId) throws SQLException {
         SQLExecutorExceptionHandler.setExceptionThrown(isExceptionThrown);
         String dataSourceName = jdbcExecutionUnit.getExecutionUnit().getDataSourceName();

@@ -28,9 +28,9 @@ import java.util.Map;
 @NoArgsConstructor(access = AccessLevel.PRIVATE)
 final class LLMMCPJsonValues {
     
-    static Map<String, Object> parseToolArguments(final String argumentsJson) {
+    static Map<String, Object> parseToolArguments(final String argsJson) {
         try {
-            return JsonEngine.unmarshal(argumentsJson, new JsonTypeReference<Map<String, Object>>() {
+            return JsonEngine.unmarshal(argsJson, new JsonTypeReference<Map<String, Object>>() {
             });
         } catch (final JsonException ex) {
             throw new IllegalArgumentException("Invalid tool arguments JSON.", ex);

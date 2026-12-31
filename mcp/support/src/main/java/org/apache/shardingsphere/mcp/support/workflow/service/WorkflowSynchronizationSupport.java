@@ -102,9 +102,9 @@ public final class WorkflowSynchronizationSupport {
     
     private String resolveFailureMessage(final ValidationReport validationReport) {
         for (Map<String, Object> each : validationReport.getMismatches()) {
-            String impact = Objects.toString(each.get("impact"), "").trim();
-            if (!impact.isEmpty()) {
-                return impact;
+            String result = Objects.toString(each.get("impact"), "").trim();
+            if (!result.isEmpty()) {
+                return result;
             }
         }
         return "Workflow execution completed before the resulting state became visible to Proxy validation.";

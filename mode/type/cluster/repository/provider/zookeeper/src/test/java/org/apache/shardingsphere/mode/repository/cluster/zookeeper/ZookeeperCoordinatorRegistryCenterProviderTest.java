@@ -21,6 +21,8 @@ import org.apache.shardingsphere.elasticjob.reg.base.CoordinatorRegistryCenter;
 import org.apache.shardingsphere.elasticjob.reg.zookeeper.ZookeeperConfiguration;
 import org.apache.shardingsphere.elasticjob.reg.zookeeper.ZookeeperRegistryCenter;
 import org.apache.shardingsphere.infra.spi.type.typed.TypedSPILoader;
+import org.apache.shardingsphere.infra.util.props.PropertiesBuilder;
+import org.apache.shardingsphere.infra.util.props.PropertiesBuilder.Property;
 import org.apache.shardingsphere.mode.repository.cluster.ClusterPersistRepositoryConfiguration;
 import org.apache.shardingsphere.schedule.spi.CoordinatorRegistryCenterProvider;
 import org.junit.jupiter.api.Test;
@@ -52,12 +54,8 @@ class ZookeeperCoordinatorRegistryCenterProviderTest {
     
     @Test
     void assertCreate() {
-        Properties props = new Properties();
-        props.setProperty("retryIntervalMilliseconds", "200");
-        props.setProperty("maxRetries", "4");
-        props.setProperty("timeToLiveSeconds", "5");
-        props.setProperty("operationTimeoutMilliseconds", "800");
-        props.setProperty("digest", "digest");
+        Properties props = PropertiesBuilder.build(new Property("retryIntervalMilliseconds", "200"), new Property("maxRetries", "4"), new Property("timeToLiveSeconds", "5"),
+                new Property("operationTimeoutMilliseconds", "800"), new Property("digest", "digest"));
         ClusterPersistRepositoryConfiguration repositoryConfig = new ClusterPersistRepositoryConfiguration("ZooKeeper", "namespace", "127.0.0.1:2181", props);
         AtomicReference<ZookeeperConfiguration> config = new AtomicReference<>();
         try (
@@ -81,9 +79,7 @@ class ZookeeperCoordinatorRegistryCenterProviderTest {
     
     @Test
     void assertCreateWithZeroTimeoutsAndNullNamespaceRelativePath() {
-        Properties props = new Properties();
-        props.setProperty("timeToLiveSeconds", "0");
-        props.setProperty("operationTimeoutMilliseconds", "0");
+        Properties props = PropertiesBuilder.build(new Property("timeToLiveSeconds", "0"), new Property("operationTimeoutMilliseconds", "0"));
         ClusterPersistRepositoryConfiguration repositoryConfig = new ClusterPersistRepositoryConfiguration("ZooKeeper", "namespace", "127.0.0.1:2181", props);
         AtomicReference<ZookeeperConfiguration> config = new AtomicReference<>();
         try (

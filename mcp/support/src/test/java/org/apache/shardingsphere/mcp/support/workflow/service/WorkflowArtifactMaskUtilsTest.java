@@ -36,7 +36,7 @@ class WorkflowArtifactMaskUtilsTest {
     private final WorkflowRequest request = createRequest();
     
     @Test
-    void assertCreateMaskedRuleArtifactMapMasksSecretProperties() {
+    void assertCreateMaskedRuleArtifactMap() {
         RuleArtifact ruleArtifact = new RuleArtifact("create", "SQL primary-secret 'assist-secret' like-secret");
         Map<String, Object> actualRuleArtifact = WorkflowArtifactMaskUtils.createMaskedRuleArtifactMap(ruleArtifact, request, List.of(
                 new AlgorithmPropertyRequirement("primary", "aes-key-value", true, true, "primary", ""),

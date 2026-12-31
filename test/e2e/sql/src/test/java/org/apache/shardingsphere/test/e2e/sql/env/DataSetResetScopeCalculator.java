@@ -237,6 +237,12 @@ public final class DataSetResetScopeCalculator {
         }
     }
     
+    private void addDeleteStatementTableNames(final Collection<String> tableNames, final Collection<String> virtualTableNames, final DeleteStatement deleteStatement) {
+        addTableSegmentTableNames(tableNames, virtualTableNames, deleteStatement.getTable());
+        deleteStatement.getWith().ifPresent(optional -> addWithTableNames(tableNames, virtualTableNames, optional));
+        deleteStatement.getOrderBy().ifPresent(optional -> addOrderByTableNames(tableNames, virtualTableNames, optional));
+    }
+    
     private void addCreateTableStatementTableNames(final Collection<String> tableNames, final Collection<String> virtualTableNames, final CreateTableStatement createTableStatement) {
         createTableStatement.getSelectStatement().ifPresent(optional -> {
             TableExtractor tableExtractor = new TableExtractor();
@@ -268,12 +274,6 @@ public final class DataSetResetScopeCalculator {
         updateStatement.getWith().ifPresent(optional -> addWithTableNames(tableNames, virtualTableNames, optional));
         updateStatement.getAssignment().ifPresent(optional -> addSetAssignmentTableNames(tableNames, virtualTableNames, optional));
         updateStatement.getOrderBy().ifPresent(optional -> addOrderByTableNames(tableNames, virtualTableNames, optional));
-    }
-    
-    private void addDeleteStatementTableNames(final Collection<String> tableNames, final Collection<String> virtualTableNames, final DeleteStatement deleteStatement) {
-        addTableSegmentTableNames(tableNames, virtualTableNames, deleteStatement.getTable());
-        deleteStatement.getWith().ifPresent(optional -> addWithTableNames(tableNames, virtualTableNames, optional));
-        deleteStatement.getOrderBy().ifPresent(optional -> addOrderByTableNames(tableNames, virtualTableNames, optional));
     }
     
     private void addOrderByTableNames(final Collection<String> tableNames, final Collection<String> virtualTableNames, final OrderBySegment orderBy) {

@@ -109,8 +109,8 @@ class EncryptStatementTest extends AbstractEncryptDriverTest {
     void assertSelectWithExecuteWithProperties() throws SQLException {
         try (Statement statement = getEncryptConnection().createStatement(ResultSet.TYPE_FORWARD_ONLY, ResultSet.CONCUR_READ_ONLY, ResultSet.HOLD_CURSORS_OVER_COMMIT)) {
             int[] columnIndexes = {1, 2};
-            boolean result = statement.execute(SELECT_SQL, columnIndexes);
-            assertTrue(result);
+            boolean actual = statement.execute(SELECT_SQL, columnIndexes);
+            assertTrue(actual);
             assertThat(statement.getResultSetType(), is(ResultSet.TYPE_FORWARD_ONLY));
             assertThat(statement.getResultSetConcurrency(), is(ResultSet.CONCUR_READ_ONLY));
             assertThat(statement.getResultSetHoldability(), is(ResultSet.HOLD_CURSORS_OVER_COMMIT));

@@ -210,6 +210,17 @@ public final class ShardingTableRuleStatementChecker {
         return requiredRuleNames.stream().filter(currentRuleNames::contains).collect(Collectors.toSet());
     }
     
+    private static Collection<String> getCurrentShardingTables(final ShardingRuleConfiguration currentRuleConfig) {
+        Collection<String> result = new CaseInsensitiveSet<>();
+        result.addAll(currentRuleConfig.getTables().stream().map(ShardingTableRuleConfiguration::getLogicTable).collect(Collectors.toSet()));
+        result.addAll(currentRuleConfig.getAutoTables().stream().map(ShardingAutoTableRuleConfiguration::getLogicTable).collect(Collectors.toSet()));
+        return result;
+    }
+    
+    private static Set<String> getNotExistedRules(final Collection<String> requiredRuleNames, final Collection<String> currentRuleNames) {
+        return requiredRuleNames.stream().filter(each -> !currentRuleNames.contains(each)).collect(Collectors.toSet());
+    }
+    
     private static void checkDataSources(final String databaseName, final Collection<AbstractTableRuleSegment> rules, final ShardingSphereDatabase database) {
         Collection<String> requiredDataSource = getRequiredDataSources(rules);
         Collection<String> notExistedDataSources = database.getResourceMetaData().getNotExistedDataSources(requiredDataSource);
@@ -218,8 +229,8 @@ public final class ShardingTableRuleStatementChecker {
         ShardingSpherePreconditions.checkMustEmpty(notExistedDataSources, () -> new MissingRequiredStorageUnitsException(databaseName, notExistedDataSources));
     }
     
-    private static Collection<String> getDataSourceNames(final Collection<ShardingTableRuleConfiguration> tableRuleConfigs,
-                                                         final Collection<ShardingAutoTableRuleConfiguration> autoTableRuleConfigs, final Collection<String> dataSourceNames) {
+    private static Collection<String> getDataSourceNames(final Collection<ShardingTableRuleConfiguration> tableRuleConfigs, final Collection<ShardingAutoTableRuleConfiguration> autoTableRuleConfigs,
+                                                         final Collection<String> dataSourceNames) {
         if (tableRuleConfigs.isEmpty() && autoTableRuleConfigs.isEmpty()) {
             return dataSourceNames;
         }
@@ -404,17 +415,6 @@ public final class ShardingTableRuleStatementChecker {
         return InlineExpressionParserFactory.newInstance(dateSource).splitAndEvaluate();
     }
     
-    private static Set<String> getNotExistedRules(final Collection<String> requiredRuleNames, final Collection<String> currentRuleNames) {
-        return requiredRuleNames.stream().filter(each -> !currentRuleNames.contains(each)).collect(Collectors.toSet());
-    }
-    
-    private static Collection<String> getCurrentShardingTables(final ShardingRuleConfiguration currentRuleConfig) {
-        Collection<String> result = new CaseInsensitiveSet<>();
-        result.addAll(currentRuleConfig.getTables().stream().map(ShardingTableRuleConfiguration::getLogicTable).collect(Collectors.toSet()));
-        result.addAll(currentRuleConfig.getAutoTables().stream().map(ShardingAutoTableRuleConfiguration::getLogicTable).collect(Collectors.toSet()));
-        return result;
-    }
-    
     private static void checkKeyGenerators(final String databaseName, final Collection<AbstractTableRuleSegment> rules, final ShardingRuleConfiguration currentRuleConfig) {
         Collection<String> missingKeyGenerators = new LinkedList<>();
         rules.stream().map(AbstractTableRuleSegment::getKeyGenerateStrategySegment).filter(Objects::nonNull).forEach(each -> {
@@ -502,6 +502,19 @@ public final class ShardingTableRuleStatementChecker {
         return new DataNodeInfo(prefix, suffixMinLength, ShardingTableConstants.DEFAULT_PADDING_CHAR);
     }
     
+    private static Collection<String> getRequiredTables(final Collection<TableRuleSegment> rules) {
+        return rules.stream().map(TableRuleSegment::getDataSourceNodes).flatMap(Collection::stream)
+                .map(ShardingTableRuleStatementChecker::parseDateSource).map(ShardingTableRuleStatementChecker::getTableNames).flatMap(Collection::stream).collect(Collectors.toList());
+    }
+    
+    private static Collection<String> getTableNames(final Collection<String> actualDataNodes) {
+        Collection<String> result = new HashSet<>(actualDataNodes.size(), 1F);
+        for (String each : actualDataNodes) {
+            result.add(isValidDataNode(each) ? new DataNode(each).getTableName() : each);
+        }
+        return result;
+    }
+    
     private static void checkTableShardingAlgorithm(final TableRuleSegment tableRuleSegment, final ShardingStrategySegment tableStrategySegment) {
         AlgorithmSegment tableShardingAlgorithm = tableStrategySegment.getShardingAlgorithm();
         if (null != tableShardingAlgorithm) {
@@ -532,19 +545,6 @@ public final class ShardingTableRuleStatementChecker {
     
     private static boolean isValidStrategy(final ShardingStrategySegment shardingStrategySegment) {
         return ShardingStrategyType.getValueOf(shardingStrategySegment.getType()).isValid(shardingStrategySegment.getShardingColumn()) && null != shardingStrategySegment.getShardingAlgorithm();
-    }
-    
-    private static Collection<String> getRequiredTables(final Collection<TableRuleSegment> rules) {
-        return rules.stream().map(TableRuleSegment::getDataSourceNodes).flatMap(Collection::stream)
-                .map(ShardingTableRuleStatementChecker::parseDateSource).map(ShardingTableRuleStatementChecker::getTableNames).flatMap(Collection::stream).collect(Collectors.toList());
-    }
-    
-    private static Collection<String> getTableNames(final Collection<String> actualDataNodes) {
-        Collection<String> result = new HashSet<>(actualDataNodes.size(), 1F);
-        for (String each : actualDataNodes) {
-            result.add(isValidDataNode(each) ? new DataNode(each).getTableName() : each);
-        }
-        return result;
     }
     
     private static void checkDataNodeSchemas(final Collection<TableRuleSegment> tableRules) {

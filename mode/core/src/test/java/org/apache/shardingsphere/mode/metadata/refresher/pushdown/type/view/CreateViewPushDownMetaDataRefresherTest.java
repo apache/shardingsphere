@@ -115,8 +115,8 @@ class CreateViewPushDownMetaDataRefresherTest {
     }
     
     private ShardingSphereDatabase createDatabase(final JdbcDataSource dataSource, final RuleMetaData ruleMetaData) {
-        return new ShardingSphereDatabase("foo_db", databaseType,
-                new ResourceMetaData(Collections.singletonMap(LOGIC_DATA_SOURCE_NAME, dataSource)), ruleMetaData, Collections.emptyList(), new ConfigurationProperties(new Properties()));
+        return new ShardingSphereDatabase("foo_db", databaseType, new ResourceMetaData(Collections.singletonMap(LOGIC_DATA_SOURCE_NAME, dataSource)), ruleMetaData, Collections.emptyList(),
+                new ConfigurationProperties(new Properties()));
     }
     
     private JdbcDataSource createDataSource(final String databaseName) {
@@ -137,7 +137,7 @@ class CreateViewPushDownMetaDataRefresherTest {
     
     private static final class SingleTableRule implements ShardingSphereRule {
         
-        private final RuleConfiguration configuration = new SingleRuleConfiguration();
+        private final RuleConfiguration config = new SingleRuleConfiguration();
         
         private final RuleAttributes attributes;
         
@@ -147,7 +147,7 @@ class CreateViewPushDownMetaDataRefresherTest {
         
         @Override
         public RuleConfiguration getConfiguration() {
-            return configuration;
+            return config;
         }
         
         @Override
@@ -194,8 +194,8 @@ class CreateViewPushDownMetaDataRefresherTest {
         }
         
         @Override
-        public ShardingSphereRule reloadRule(final RuleConfiguration ruleConfig, final String databaseName,
-                                             final Map<String, DataSource> dataSourceMap, final Collection<ShardingSphereRule> builtRules) {
+        public ShardingSphereRule reloadRule(final RuleConfiguration ruleConfig, final String databaseName, final Map<String, DataSource> dataSourceMap,
+                                             final Collection<ShardingSphereRule> builtRules) {
             throw new UnsupportedOperationException();
         }
     }

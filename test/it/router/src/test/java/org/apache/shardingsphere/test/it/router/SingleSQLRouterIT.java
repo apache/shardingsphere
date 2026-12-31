@@ -79,14 +79,14 @@ class SingleSQLRouterIT {
     
     private static RouteContext route(final String sql, final List<Object> params) {
         DatabaseType databaseType = TypedSPILoader.getService(DatabaseType.class, "MySQL");
-        Map<String, DataSource> dataSources = new LinkedHashMap<>();
+        Map<String, DataSource> dataSources = new LinkedHashMap<>(3);
         dataSources.put("ds_0", new MockedDataSource());
         dataSources.put("ds_1", new MockedDataSource());
         SingleRule singleRule = new SingleRule(new SingleRuleConfiguration(), DATABASE_NAME, databaseType, dataSources, Collections.emptyList());
         singleRule.getAttributes().getAttribute(MutableDataNodeRuleAttribute.class).put("ds_0", DATABASE_NAME, "t_category");
         ConfigurationProperties props = new ConfigurationProperties(new Properties());
-        ShardingSphereDatabase database = new ShardingSphereDatabase(DATABASE_NAME, databaseType, new ResourceMetaData(dataSources),
-                new RuleMetaData(Collections.singleton(singleRule)), buildSchemas(databaseType), props);
+        ShardingSphereDatabase database = new ShardingSphereDatabase(DATABASE_NAME, databaseType, new ResourceMetaData(dataSources), new RuleMetaData(Collections.singleton(singleRule)),
+                buildSchemas(databaseType), props);
         RuleMetaData globalRuleMetaData = mock(RuleMetaData.class);
         ShardingSphereMetaData metaData = new ShardingSphereMetaData(Collections.singleton(database), mock(), globalRuleMetaData, props);
         SQLParserEngine parserEngine = new SQLParserRule(new DefaultSQLParserRuleConfigurationBuilder().build()).getSQLParserEngine(databaseType);

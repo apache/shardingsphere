@@ -45,7 +45,11 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
+import org.mockito.Answers;
+import org.mockito.Mock;
 import org.mockito.MockedStatic;
+import org.mockito.junit.jupiter.MockitoSettings;
+import org.mockito.quality.Strictness;
 
 import java.sql.Connection;
 import java.sql.DatabaseMetaData;
@@ -71,17 +75,18 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.ArgumentMatchers.nullable;
-import static org.mockito.Mockito.CALLS_REAL_METHODS;
 import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.when;
 
+@MockitoSettings(strictness = Strictness.LENIENT)
 class MetadataQueryServiceTest {
     
     private MockedStatic<DatabaseTypeFactory> databaseTypeFactory;
     
+    @Mock(answer = Answers.CALLS_REAL_METHODS)
     private MockedStatic<TypedSPILoader> typedSPILoader;
     
+    @Mock
     private MockedStatic<DatabaseTypedSPILoader> databaseTypedSPILoader;
     
     private MetadataQueryService metadataQueryService;
@@ -89,8 +94,6 @@ class MetadataQueryServiceTest {
     @BeforeEach
     void setUp() {
         databaseTypeFactory = SupportDatabaseTypeFactoryMocker.mockByConnectionMetadata();
-        typedSPILoader = mockStatic(TypedSPILoader.class, CALLS_REAL_METHODS);
-        databaseTypedSPILoader = mockStatic(DatabaseTypedSPILoader.class);
         mockDatabaseType("MySQL", false);
         mockDatabaseType("PostgreSQL", true);
         mockDatabaseType("Hive", false);
@@ -122,8 +125,6 @@ class MetadataQueryServiceTest {
     
     @AfterEach
     void closeMocks() {
-        databaseTypedSPILoader.close();
-        typedSPILoader.close();
         databaseTypeFactory.close();
     }
     
@@ -285,7 +286,7 @@ class MetadataQueryServiceTest {
     
     @Test
     void assertQuerySchemaColumns() {
-        List<MCPColumnMetadata> actual = metadataQueryService.querySchemaColumns("logic_db", "public");
+        Collection<MCPColumnMetadata> actual = metadataQueryService.querySchemaColumns("logic_db", "public");
         assertThat(actual.stream().map(each -> each.getRelationName() + "." + each.getName()).toList(), is(List.of("order_items.item_id", "orders.amount", "orders.order_id", "orders_view.order_id")));
     }
     

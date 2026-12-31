@@ -329,7 +329,7 @@ public final class PostgreSQLColumnPropertiesAppender {
         Collection<Map<String, String>> attOptions = new LinkedList<>();
         Collection<String> columnVariables = Arrays.stream((String[]) ((Array) column.get("attoptions")).getArray()).toList();
         for (String each : columnVariables) {
-            Map<String, String> columnVariable = new LinkedHashMap<>();
+            Map<String, String> columnVariable = new LinkedHashMap<>(3);
             columnVariable.put("name", each.substring(0, each.indexOf(ATT_OPTION_SPLIT)));
             columnVariable.put("value", each.substring(each.indexOf(ATT_OPTION_SPLIT) + 1));
             attOptions.add(columnVariable);

@@ -26,6 +26,7 @@ import org.junit.jupiter.api.condition.EnabledIf;
 
 import java.io.IOException;
 import java.sql.SQLException;
+import java.util.Collection;
 import java.util.List;
 import java.util.Map;
 
@@ -123,10 +124,10 @@ class MySQLSQLExecutionE2EIT extends AbstractMySQLRuntimeE2EIT {
     void assertRefreshMetadataVisibleForTargetDatabaseOnly() throws IOException, InterruptedException {
         try (MCPInteractionClient firstInteractionClient = createOpenedInteractionClient(createPreparedProgrammaticRuntimeDatabases())) {
             firstInteractionClient.call("database_gateway_execute_update", createExecuteUpdateArguments(LOGICAL_DATABASE_NAME, "CREATE TABLE orders_archive (order_id INT PRIMARY KEY)"));
-            List<String> firstSessionTableNames = readTableNames(firstInteractionClient, LOGICAL_DATABASE_NAME);
+            Collection<String> firstSessionTableNames = readTableNames(firstInteractionClient, LOGICAL_DATABASE_NAME);
             try (MCPInteractionClient secondInteractionClient = createOpenedInteractionClient(createPreparedProgrammaticRuntimeDatabases())) {
-                List<String> secondSessionTableNames = readTableNames(secondInteractionClient, LOGICAL_DATABASE_NAME);
-                List<String> analyticsDatabaseTableNames = readTableNames(secondInteractionClient, "analytics_db");
+                Collection<String> secondSessionTableNames = readTableNames(secondInteractionClient, LOGICAL_DATABASE_NAME);
+                Collection<String> analyticsDatabaseTableNames = readTableNames(secondInteractionClient, "analytics_db");
                 assertTrue(firstSessionTableNames.contains("orders_archive"));
                 assertTrue(secondSessionTableNames.contains("orders_archive"));
                 assertFalse(analyticsDatabaseTableNames.contains("orders_archive"));

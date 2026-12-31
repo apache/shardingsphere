@@ -32,7 +32,7 @@ import static org.mockito.Mockito.mock;
 class YamlAdvisorConfigurationSwapperTest {
     
     @Test
-    void assertSwapWithPointcut() throws NoSuchMethodException {
+    void assertSwap() throws NoSuchMethodException {
         YamlAdvisorConfiguration yamlConfig = new YamlAdvisorConfiguration();
         yamlConfig.setTarget(getClass().getName());
         Object adviceMock = mock(Object.class);

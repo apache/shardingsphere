@@ -386,8 +386,8 @@ class InternalPostgreSQLParserIT extends InternalSQLParserIT {
     
     @ParameterizedTest(name = "{0}")
     @ValueSource(strings = {"DISTINCT 0.5", "VARIADIC ARRAY[1]", "0.5, VARIADIC ARRAY[1]", "0.5 ORDER BY price"})
-    void assertInvalidOrderedSetArguments(final String arguments) {
-        String sql = "SELECT percentile_cont(" + arguments + ") WITHIN GROUP (ORDER BY price) FILTER (WHERE active) FROM sales";
+    void assertInvalidOrderedSetArguments(final String args) {
+        String sql = "SELECT percentile_cont(" + args + ") WITHIN GROUP (ORDER BY price) FILTER (WHERE active) FROM sales";
         assertThrows(SQLParsingException.class, () -> new SQLParserEngine("PostgreSQL", new CacheOption(128, 1024L)).parse(sql, false));
     }
     

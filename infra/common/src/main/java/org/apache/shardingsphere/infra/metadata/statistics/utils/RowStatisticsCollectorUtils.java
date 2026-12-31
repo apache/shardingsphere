@@ -21,6 +21,7 @@ import lombok.AccessLevel;
 import lombok.NoArgsConstructor;
 import org.apache.shardingsphere.infra.metadata.database.schema.model.ShardingSphereTable;
 
+import javax.annotation.Nullable;
 import java.sql.Types;
 import java.util.List;
 import java.util.Map;
@@ -43,6 +44,7 @@ public final class RowStatisticsCollectorUtils {
         return table.getAllColumns().stream().map(each -> columnValues.getOrDefault(each.getName(), mockValue(each.getDataType()))).collect(Collectors.toList());
     }
     
+    @Nullable
     private static Object mockValue(final int dataType) {
         switch (dataType) {
             case Types.BIGINT:

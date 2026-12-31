@@ -81,8 +81,8 @@ public final class MySQLMetaDataLoader implements DialectMetaDataLoader {
             Collection<IndexMetaData> indexMetaDataList = indexMetaDataMap.getOrDefault(entry.getKey(), Collections.emptyList());
             Collection<ColumnMetaData> columnMetaDataList = revisePrimaryKeyColumnMetaData(entry.getValue(), indexMetaDataList);
             Collection<ConstraintMetaData> constraintMetaDataList = constraintMetaDataMap.getOrDefault(entry.getKey(), Collections.emptyList());
-            TableMetaData tableMetaData = new TableMetaData(
-                    entry.getKey(), columnMetaDataList, indexMetaDataList, constraintMetaDataList, viewNames.contains(entry.getKey()) ? TableType.VIEW : TableType.TABLE);
+            TableMetaData tableMetaData = new TableMetaData(entry.getKey(), columnMetaDataList, indexMetaDataList, constraintMetaDataList,
+                    viewNames.contains(entry.getKey()) ? TableType.VIEW : TableType.TABLE);
             tableMetaDataList.add(tableMetaData);
         }
         return Collections.singletonList(new SchemaMetaData(material.getDefaultSchemaName(), tableMetaDataList));
@@ -206,16 +206,16 @@ public final class MySQLMetaDataLoader implements DialectMetaDataLoader {
                 .filter(each -> PRIMARY_KEY_INDEX_NAME.equalsIgnoreCase(each.getName())).findFirst().map(IndexMetaData::getColumns).orElse(Collections.emptyList());
         Collection<ColumnMetaData> result = new LinkedList<>();
         for (ColumnMetaData each : columnMetaDataList) {
-            result.add(new ColumnMetaData(each.getName(),
-                    each.getDataType(), primaryKeyColumns.contains(each.getName()), each.isGenerated(), each.isCaseSensitive(), each.isVisible(), each.isUnsigned(), each.isNullable()));
+            result.add(new ColumnMetaData(each.getName(), each.getDataType(), primaryKeyColumns.contains(each.getName()), each.isGenerated(), each.isCaseSensitive(), each.isVisible(),
+                    each.isUnsigned(), each.isNullable()));
         }
         return result;
     }
     
     private String getDatabaseName(final Connection connection, final Collection<String> tableNames) throws SQLException {
-        String catalog = connection.getCatalog();
-        if (!Strings.isNullOrEmpty(catalog)) {
-            return catalog;
+        String result = connection.getCatalog();
+        if (!Strings.isNullOrEmpty(result)) {
+            return result;
         }
         return tableNames.isEmpty() ? null : GlobalDataSourceRegistry.getInstance().getCachedDatabaseTables().get(tableNames.iterator().next());
     }

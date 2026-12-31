@@ -42,6 +42,7 @@ import java.time.OffsetDateTime;
 import java.time.Year;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Collection;
 import java.util.Collections;
 import java.util.Iterator;
 import java.util.LinkedList;
@@ -57,17 +58,100 @@ import java.util.concurrent.atomic.AtomicBoolean;
 @Slf4j
 public final class E2EIncrementalTask implements Runnable {
     
-    private static final List<String> MYSQL_COLUMN_NAMES = Arrays.asList("order_id", "user_id", "status", "t_mediumint", "t_smallint", "t_tinyint", "t_unsigned_int", "t_unsigned_mediumint",
-            "t_unsigned_smallint", "t_unsigned_tinyint", "t_float", "t_double", "t_decimal", "t_timestamp", "t_datetime", "t_date", "t_time", "t_year", "t_bit", "t_binary", "t_varbinary", "t_blob",
-            "t_mediumblob", "t_char", "t_text", "t_mediumtext", "t_enum", "t_set", "t_json");
+    private static final List<String> MYSQL_COLUMN_NAMES = Arrays.asList(
+            "order_id",
+            "user_id",
+            "status",
+            "t_mediumint",
+            "t_smallint",
+            "t_tinyint",
+            "t_unsigned_int",
+            "t_unsigned_mediumint",
+            "t_unsigned_smallint",
+            "t_unsigned_tinyint",
+            "t_float",
+            "t_double",
+            "t_decimal",
+            "t_timestamp",
+            "t_datetime",
+            "t_date",
+            "t_time",
+            "t_year",
+            "t_bit",
+            "t_binary",
+            "t_varbinary",
+            "t_blob",
+            "t_mediumblob",
+            "t_char",
+            "t_text",
+            "t_mediumtext",
+            "t_enum",
+            "t_set",
+            "t_json");
     
-    private static final List<String> POSTGRESQL_COLUMN_NAMES = Arrays.asList("order_id", "user_id", "status", "t_int2", "t_numeric", "t_bool", "t_bytea", "t_char", "t_varchar", "t_float",
-            "t_double", "t_json", "t_jsonb", "t_text", "t_date", "t_time", "t_timestamp", "t_timestamptz");
+    private static final List<String> POSTGRESQL_COLUMN_NAMES = Arrays.asList(
+            "order_id",
+            "user_id",
+            "status",
+            "t_int2",
+            "t_numeric",
+            "t_bool",
+            "t_bytea",
+            "t_char",
+            "t_varchar",
+            "t_float",
+            "t_double",
+            "t_json",
+            "t_jsonb",
+            "t_text",
+            "t_date",
+            "t_time",
+            "t_timestamp",
+            "t_timestamptz");
     
-    private static final List<String> OPENGAUSS_COLUMN_NAMES = Arrays.asList("order_id", "user_id", "status", "c_int", "c_smallint", "c_float", "c_double", "c_numeric", "c_boolean",
-            "c_char", "c_text", "c_bytea", "c_raw", "c_date", "c_time", "c_smalldatetime", "c_timestamp", "c_timestamptz", "c_interval", "c_array", "c_json", "c_jsonb", "c_uuid", "c_hash32",
-            "c_tsvector", "c_tsquery", "c_bit", "c_int4range", "c_daterange", "c_tsrange", "c_reltime", "c_abstime", "c_point", "c_lseg", "c_box", "c_circle", "c_bitvarying", "c_cidr", "c_inet",
-            "c_macaddr", "c_hll", "c_money");
+    private static final List<String> OPENGAUSS_COLUMN_NAMES = Arrays.asList(
+            "order_id",
+            "user_id",
+            "status",
+            "c_int",
+            "c_smallint",
+            "c_float",
+            "c_double",
+            "c_numeric",
+            "c_boolean",
+            "c_char",
+            "c_text",
+            "c_bytea",
+            "c_raw",
+            "c_date",
+            "c_time",
+            "c_smalldatetime",
+            "c_timestamp",
+            "c_timestamptz",
+            "c_interval",
+            "c_array",
+            "c_json",
+            "c_jsonb",
+            "c_uuid",
+            "c_hash32",
+            "c_tsvector",
+            "c_tsquery",
+            "c_bit",
+            "c_int4range",
+            "c_daterange",
+            "c_tsrange",
+            "c_reltime",
+            "c_abstime",
+            "c_point",
+            "c_lseg",
+            "c_box",
+            "c_circle",
+            "c_bitvarying",
+            "c_cidr",
+            "c_inet",
+            "c_macaddr",
+            "c_hll",
+            "c_money");
     
     private final DataSource dataSource;
     
@@ -92,17 +176,21 @@ public final class E2EIncrementalTask implements Runnable {
     }
     
     private void run0() throws SQLException {
-        List<Object[]> orderInsertData = new IntPkLargeOrderDAO(dataSource, databaseType, orderQualifiedTableName).generateInsertData(primaryKeyGenerateAlgorithm, loopCount);
-        List<Object> primaryKeys = new LinkedList<>();
+        Collection<Object[]> orderInsertData = new IntPkLargeOrderDAO(dataSource, databaseType, orderQualifiedTableName).generateInsertData(primaryKeyGenerateAlgorithm, loopCount);
+        Collection<Object> primaryKeys = new LinkedList<>();
         for (Object[] each : orderInsertData) {
             primaryKeys.add(each[0]);
             insertOrder(each);
         }
         Iterator<Object> primaryKeysIterator = primaryKeys.iterator();
         Iterator<List<IncrementalAction>> incrementalActionsIterator = Arrays.asList(
-                Arrays.asList(IncrementalAction.PLAIN_UPDATE, IncrementalAction.UPDATE_NULL), Arrays.asList(IncrementalAction.UPDATE_NULL, IncrementalAction.PLAIN_UPDATE),
-                Arrays.asList(IncrementalAction.PLAIN_UPDATE, IncrementalAction.DELETE), Arrays.asList(IncrementalAction.UPDATE_NULL, IncrementalAction.DELETE),
-                Collections.singletonList(IncrementalAction.PLAIN_UPDATE), Collections.singletonList(IncrementalAction.UPDATE_NULL), Collections.singletonList(IncrementalAction.DELETE)).iterator();
+                Arrays.asList(IncrementalAction.PLAIN_UPDATE, IncrementalAction.UPDATE_NULL),
+                Arrays.asList(IncrementalAction.UPDATE_NULL, IncrementalAction.PLAIN_UPDATE),
+                Arrays.asList(IncrementalAction.PLAIN_UPDATE, IncrementalAction.DELETE),
+                Arrays.asList(IncrementalAction.UPDATE_NULL, IncrementalAction.DELETE),
+                Collections.singletonList(IncrementalAction.PLAIN_UPDATE),
+                Collections.singletonList(IncrementalAction.UPDATE_NULL),
+                Collections.singletonList(IncrementalAction.DELETE)).iterator();
         while (primaryKeysIterator.hasNext() && incrementalActionsIterator.hasNext()) {
             doIncrementalChanges(primaryKeysIterator.next(), incrementalActionsIterator.next());
         }

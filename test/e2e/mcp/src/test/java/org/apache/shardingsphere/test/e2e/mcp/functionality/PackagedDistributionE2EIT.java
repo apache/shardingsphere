@@ -72,13 +72,22 @@ class PackagedDistributionE2EIT {
     private static final String IMAGE_PROPERTY = "mcp.e2e.container.image";
     
     private static final List<String> EXPECTED_RUNTIME_ARTIFACT_IDS = List.of(
-            "shardingsphere-mcp-bootstrap", "shardingsphere-mcp-feature-encrypt", "shardingsphere-mcp-feature-mask",
-            "shardingsphere-mcp-feature-broadcast", "shardingsphere-mcp-feature-readwrite-splitting", "shardingsphere-mcp-feature-shadow",
+            "shardingsphere-mcp-bootstrap",
+            "shardingsphere-mcp-feature-encrypt",
+            "shardingsphere-mcp-feature-mask",
+            "shardingsphere-mcp-feature-broadcast",
+            "shardingsphere-mcp-feature-readwrite-splitting",
+            "shardingsphere-mcp-feature-shadow",
             "shardingsphere-mcp-feature-sharding");
     
-    private static final List<String> CORE_TOOL_NAMES = List.of("database_gateway_search_metadata", "database_gateway_validate_runtime_database",
-            "database_gateway_execute_query", "database_gateway_execute_explain_query", "database_gateway_execute_update",
-            "database_gateway_apply_workflow", "database_gateway_validate_workflow");
+    private static final List<String> CORE_TOOL_NAMES = List.of(
+            "database_gateway_search_metadata",
+            "database_gateway_validate_runtime_database",
+            "database_gateway_execute_query",
+            "database_gateway_execute_explain_query",
+            "database_gateway_execute_update",
+            "database_gateway_apply_workflow",
+            "database_gateway_validate_workflow");
     
     private static final List<String> OFFICIAL_TOOL_NAMES = ToolDefinitionRegistry.getSupportedToolDescriptors().stream().map(MCPToolDescriptor::getName).toList();
     
@@ -129,7 +138,7 @@ class PackagedDistributionE2EIT {
     @Test
     void assertDiscoverFixturePluginFromPluginsDirectory() throws IOException, InterruptedException, SQLException, URISyntaxException {
         PreparedPackagedDistribution distribution = preparePackagedDistribution("plugin-discovery", RuntimeTransport.STDIO);
-        List<String> actualRemovedJarNames = PackagedDistributionPluginFixtureSupport.removeOfficialFeatureJars(distribution.home().resolve("lib"));
+        Collection<String> actualRemovedJarNames = PackagedDistributionPluginFixtureSupport.removeOfficialFeatureJars(distribution.home().resolve("lib"));
         assertTrue(actualRemovedJarNames.stream().anyMatch(each -> each.contains("shardingsphere-mcp-feature-encrypt")));
         assertTrue(actualRemovedJarNames.stream().anyMatch(each -> each.contains("shardingsphere-mcp-feature-mask")));
         assertTrue(actualRemovedJarNames.stream().anyMatch(each -> each.contains("shardingsphere-mcp-feature-broadcast")));
@@ -203,8 +212,7 @@ class PackagedDistributionE2EIT {
     
     private PreparedPackagedDistribution prepareReusableOfficialPackagedDistribution(final RuntimeTransport transport) throws IOException, SQLException, URISyntaxException {
         prepareMySQLContainer();
-        PreparedPackagedDistribution result = PackagedDistributionTestSupport.prepareReusable(
-                tempDir.resolve("official-distribution-home-" + transport.name().toLowerCase(Locale.ENGLISH)), transport,
+        PreparedPackagedDistribution result = PackagedDistributionTestSupport.prepareReusable(tempDir.resolve("official-distribution-home-" + transport.name().toLowerCase(Locale.ENGLISH)), transport,
                 MySQLRuntimeTestSupport.createRuntimeDatabases(mysqlContainer, LOGICAL_DATABASE_NAME));
         installMySQLDriver(result.home());
         return result;
@@ -310,7 +318,7 @@ class PackagedDistributionE2EIT {
     
     private void assertOfficialFeatureJarsPackaged(final Path distributionHome) throws IOException {
         try (Stream<Path> paths = Files.list(distributionHome.resolve("lib"))) {
-            List<String> actualJarNames = paths.map(each -> each.getFileName().toString()).toList();
+            Collection<String> actualJarNames = paths.map(each -> each.getFileName().toString()).toList();
             for (String each : EXPECTED_RUNTIME_ARTIFACT_IDS) {
                 assertTrue(actualJarNames.stream().anyMatch(actual -> actual.contains(each)));
             }
@@ -356,7 +364,7 @@ class PackagedDistributionE2EIT {
     }
     
     private void assertDiscoveredResources(final Map<String, Object> payload) {
-        List<Map<String, Object>> actualResources = MCPInteractionPayloads.getRequiredObjectList(payload, "resources");
+        Collection<Map<String, Object>> actualResources = MCPInteractionPayloads.getRequiredObjectList(payload, "resources");
         assertTrue(actualResources.stream().anyMatch(each -> FIXTURE_RESOURCE_URI.equals(each.get("uri"))));
     }
     

@@ -28,6 +28,7 @@ import org.apache.shardingsphere.database.connector.core.metadata.identifier.Loo
 import org.apache.shardingsphere.infra.exception.kernel.metadata.AmbiguousIdentifierException;
 import org.apache.shardingsphere.sql.parser.statement.core.value.identifier.IdentifierValue;
 
+import javax.annotation.Nullable;
 import java.util.Collection;
 import java.util.Collections;
 import java.util.LinkedHashMap;
@@ -184,6 +185,7 @@ public final class IdentifierIndex<T> {
                 : findByQuotedNormalizedIdentifier(currentSnapshot, policy, identifierValue);
     }
     
+    @Nullable
     private T getByNormalizedIdentifier(final Snapshot<T> currentSnapshot, final IdentifierCasePolicy policy, final String identifier) {
         NormalizedBucket<T> normalizedBucket = currentSnapshot.getNormalizedBuckets().get(policy.normalizeForLookup(identifier));
         if (null == normalizedBucket) {
@@ -192,6 +194,7 @@ public final class IdentifierIndex<T> {
         return getByUnquotedNormalizedIdentifier(currentSnapshot, normalizedBucket, identifier);
     }
     
+    @Nullable
     private T getByUnquotedNormalizedIdentifier(final Snapshot<T> currentSnapshot, final NormalizedBucket<T> normalizedBucket, final String identifier) {
         if (!normalizedBucket.hasUnquotedIdentifier()) {
             return null;
@@ -199,9 +202,9 @@ public final class IdentifierIndex<T> {
         if (normalizedBucket.hasSingleUnquotedIdentifier()) {
             return normalizedBucket.getSingleUnquotedValue();
         }
-        T exactMatchedValue = findExactMatchedValue(currentSnapshot.getExactValues(), normalizedBucket.getUnquotedIdentifiers(), identifier);
-        if (null != exactMatchedValue) {
-            return exactMatchedValue;
+        T result = findExactMatchedValue(currentSnapshot.getExactValues(), normalizedBucket.getUnquotedIdentifiers(), identifier);
+        if (null != result) {
+            return result;
         }
         throw new AmbiguousIdentifierException(identifier, normalizedBucket.getUnquotedIdentifiers());
     }
@@ -245,6 +248,7 @@ public final class IdentifierIndex<T> {
         throw new AmbiguousIdentifierException(identifierValue.getValue(), ambiguousIdentifiers);
     }
     
+    @Nullable
     private T findExactMatchedValue(final Map<String, T> exactValues, final Collection<String> matchedIdentifiers, final String identifierValue) {
         if (!matchedIdentifiers.contains(identifierValue)) {
             return null;
@@ -286,8 +290,8 @@ public final class IdentifierIndex<T> {
             immutableNormalizedIdentifiers.put(entry.getKey(), identifiers);
             normalizedBuckets.put(entry.getKey(), createNormalizedBucket(exactValues, identifiers, policy));
         }
-        return new Snapshot<>(Collections.unmodifiableMap(new LinkedHashMap<>(exactValues)),
-                Collections.unmodifiableMap(immutableNormalizedIdentifiers), Collections.unmodifiableMap(normalizedBuckets));
+        return new Snapshot<>(Collections.unmodifiableMap(new LinkedHashMap<>(exactValues)), Collections.unmodifiableMap(immutableNormalizedIdentifiers),
+                Collections.unmodifiableMap(normalizedBuckets));
     }
     
     private NormalizedBucket<T> createNormalizedBucket(final Map<String, T> exactValues, final Collection<String> identifiers, final IdentifierCasePolicy policy) {
@@ -315,8 +319,8 @@ public final class IdentifierIndex<T> {
             }
             unquotedIdentifiers.add(each);
         }
-        return new NormalizedBucket<>(singleIdentifier, singleValue, identifiers, singleUnquotedIdentifier,
-                singleUnquotedValue, null == unquotedIdentifiers ? null : Collections.unmodifiableCollection(unquotedIdentifiers));
+        return new NormalizedBucket<>(singleIdentifier, singleValue, identifiers, singleUnquotedIdentifier, singleUnquotedValue,
+                null == unquotedIdentifiers ? null : Collections.unmodifiableCollection(unquotedIdentifiers));
     }
     
     @Override

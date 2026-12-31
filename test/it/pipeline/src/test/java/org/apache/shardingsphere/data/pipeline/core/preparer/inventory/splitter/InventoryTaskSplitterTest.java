@@ -41,6 +41,7 @@ import java.sql.Connection;
 import java.sql.SQLException;
 import java.sql.Statement;
 import java.sql.Types;
+import java.util.Collection;
 import java.util.Collections;
 import java.util.List;
 
@@ -166,7 +167,7 @@ class InventoryTaskSplitterTest {
     @Test
     void assertSplitWithoutPrimaryButWithUniqueIndex() throws SQLException {
         initUniqueIndexOnNotNullColumnEnvironment(dumperContext.getCommonContext());
-        List<InventoryTask> actual = inventoryTaskSplitter.split(jobItemContext);
+        Collection<InventoryTask> actual = inventoryTaskSplitter.split(jobItemContext);
         assertThat(actual.size(), is(1));
     }
     
@@ -186,7 +187,7 @@ class InventoryTaskSplitterTest {
         try (PipelineDataSource dataSource = dataSourceManager.getDataSource(dumperContext.getCommonContext().getDataSourceConfig())) {
             List<PipelineColumnMetaData> uniqueKeyColumns = PipelineTableMetaDataUtils.getUniqueKeyColumns(null, "t_order", new StandardPipelineTableMetaDataLoader(dataSource));
             dumperContext.setUniqueKeyColumns(uniqueKeyColumns);
-            List<InventoryTask> actual = inventoryTaskSplitter.split(jobItemContext);
+            Collection<InventoryTask> actual = inventoryTaskSplitter.split(jobItemContext);
             assertThat(actual.size(), is(1));
         }
     }
@@ -204,9 +205,9 @@ class InventoryTaskSplitterTest {
     void assertSplitWithoutPrimaryAndUniqueIndex() throws SQLException {
         initNoPrimaryEnvironment(dumperContext.getCommonContext());
         try (PipelineDataSource dataSource = dataSourceManager.getDataSource(dumperContext.getCommonContext().getDataSourceConfig())) {
-            List<PipelineColumnMetaData> uniqueKeyColumns = PipelineTableMetaDataUtils.getUniqueKeyColumns(null, "t_order", new StandardPipelineTableMetaDataLoader(dataSource));
+            Collection<PipelineColumnMetaData> uniqueKeyColumns = PipelineTableMetaDataUtils.getUniqueKeyColumns(null, "t_order", new StandardPipelineTableMetaDataLoader(dataSource));
             assertTrue(uniqueKeyColumns.isEmpty());
-            List<InventoryTask> inventoryTasks = inventoryTaskSplitter.split(jobItemContext);
+            Collection<InventoryTask> inventoryTasks = inventoryTaskSplitter.split(jobItemContext);
             assertThat(inventoryTasks.size(), is(1));
         }
     }

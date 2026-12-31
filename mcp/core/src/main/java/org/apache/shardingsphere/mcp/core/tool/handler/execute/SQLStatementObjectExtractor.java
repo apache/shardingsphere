@@ -112,31 +112,10 @@ final class SQLStatementObjectExtractor {
         extractSequenceTargets(sqlStatement, objectNames);
     }
     
-    private void extractDCLTargets(final SQLStatement sqlStatement, final Collection<SQLStatementObjectName> objectNames) {
-        Collection<PrivilegeObjectSegment> privilegeObjects;
-        if (sqlStatement instanceof GrantStatement grant) {
-            privilegeObjects = grant.getPrivilegeObjects();
-        } else if (sqlStatement instanceof RevokeStatement revoke) {
-            privilegeObjects = revoke.getPrivilegeObjects();
-        } else {
-            return;
-        }
-        for (PrivilegeObjectSegment each : privilegeObjects) {
-            if (!each.getIdentifiers().isEmpty()) {
-                objectNames.add(NAMESPACE_PRIVILEGE_OBJECT_TYPES.contains(each.getObjectType())
-                        ? SQLStatementObjectName.fromNamespace(each.getIdentifiers())
-                        : SQLStatementObjectName.from(each.getIdentifiers()));
-            }
-        }
-    }
-    
-    private void extractQualifiedFunctions(final SQLStatement sqlStatement, final Collection<SQLStatementObjectName> objectNames) {
-        new SQLStatementTreeWalker(each -> {
-        }, expression -> {
-            if (expression instanceof FunctionSegment function && null != function.getOwner()) {
-                objectNames.add(SQLStatementObjectName.from(function.getOwner(), new IdentifierValue(function.getFunctionName())));
-            }
-        }).walk(sqlStatement);
+    private void addSelectTables(final SelectStatement selectStatement, final Collection<SQLStatementObjectName> objectNames) {
+        TableExtractor extractor = new TableExtractor();
+        extractor.extractTablesFromSelect(selectStatement);
+        addTableSegments(extractor.getTableContext(), objectNames);
     }
     
     private void extractIndexTargets(final SQLStatement sqlStatement, final Collection<SQLStatementObjectName> objectNames) {
@@ -234,12 +213,6 @@ final class SQLStatementObjectExtractor {
         });
     }
     
-    private void addSelectTables(final SelectStatement selectStatement, final Collection<SQLStatementObjectName> objectNames) {
-        TableExtractor extractor = new TableExtractor();
-        extractor.extractTablesFromSelect(selectStatement);
-        addTableSegments(extractor.getTableContext(), objectNames);
-    }
-    
     private void removeCommonTableExpressionAliases(final SQLStatement sqlStatement, final Collection<SQLStatementObjectName> objectNames) {
         Set<String> aliases = new HashSet<>();
         collectCommonTableExpressionAliases(sqlStatement, aliases);
@@ -261,6 +234,33 @@ final class SQLStatementObjectExtractor {
         } else if (sqlStatement instanceof AlterViewStatement alterViewStatement) {
             alterViewStatement.getSelect().ifPresent(optional -> collectCommonTableExpressionAliases(optional, aliases));
         }
+    }
+    
+    private void extractDCLTargets(final SQLStatement sqlStatement, final Collection<SQLStatementObjectName> objectNames) {
+        Collection<PrivilegeObjectSegment> privilegeObjects;
+        if (sqlStatement instanceof GrantStatement grant) {
+            privilegeObjects = grant.getPrivilegeObjects();
+        } else if (sqlStatement instanceof RevokeStatement revoke) {
+            privilegeObjects = revoke.getPrivilegeObjects();
+        } else {
+            return;
+        }
+        for (PrivilegeObjectSegment each : privilegeObjects) {
+            if (!each.getIdentifiers().isEmpty()) {
+                objectNames.add(NAMESPACE_PRIVILEGE_OBJECT_TYPES.contains(each.getObjectType())
+                        ? SQLStatementObjectName.fromNamespace(each.getIdentifiers())
+                        : SQLStatementObjectName.from(each.getIdentifiers()));
+            }
+        }
+    }
+    
+    private void extractQualifiedFunctions(final SQLStatement sqlStatement, final Collection<SQLStatementObjectName> objectNames) {
+        new SQLStatementTreeWalker(each -> {
+        }, expression -> {
+            if (expression instanceof FunctionSegment function && null != function.getOwner()) {
+                objectNames.add(SQLStatementObjectName.from(function.getOwner(), new IdentifierValue(function.getFunctionName())));
+            }
+        }).walk(sqlStatement);
     }
     
     private Optional<WithSegment> findWithSegment(final SQLStatement sqlStatement) {

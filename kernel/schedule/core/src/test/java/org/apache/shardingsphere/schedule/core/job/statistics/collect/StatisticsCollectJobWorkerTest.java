@@ -65,7 +65,6 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockConstruction;
-import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
@@ -80,6 +79,7 @@ class StatisticsCollectJobWorkerTest {
     
     private StatisticsCollectJobWorker jobWorker;
     
+    @Mock
     private MockedStatic<TypedSPILoader> serviceLoader;
     
     @Mock(answer = Answers.RETURNS_DEEP_STUBS)
@@ -94,7 +94,6 @@ class StatisticsCollectJobWorkerTest {
         workerInitialized = (AtomicBoolean) Plugins.getMemberAccessor().get(StatisticsCollectJobWorker.class.getDeclaredField("WORKER_INITIALIZED"), StatisticsCollectJobWorker.class);
         workerInitialized.set(false);
         jobWorker = new StatisticsCollectJobWorker();
-        serviceLoader = mockStatic(TypedSPILoader.class);
     }
     
     @AfterEach
@@ -103,7 +102,6 @@ class StatisticsCollectJobWorkerTest {
         setStaticField("scheduleJobBootstrap", null);
         setStaticField("contextManager", null);
         setStaticField("registryCenter", null);
-        serviceLoader.close();
     }
     
     @SneakyThrows(ReflectiveOperationException.class)

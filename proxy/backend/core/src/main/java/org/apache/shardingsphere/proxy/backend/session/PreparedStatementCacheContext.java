@@ -63,15 +63,15 @@ public final class PreparedStatementCacheContext {
     public synchronized PreparedStatement getOrCreate(final Connection connection, final String sql, final boolean returnGeneratedKeys,
                                                       final PreparedStatementCacheKey preparedStatementCacheKey, final PreparedStatementSupplier supplier) throws SQLException {
         CacheKey cacheKey = new CacheKey(connection, sql, returnGeneratedKeys, preparedStatementCacheKey);
-        PreparedStatement cachedPreparedStatement = cachedPreparedStatements.get(cacheKey);
-        if (null != cachedPreparedStatement && !isClosed(cachedPreparedStatement)) {
-            return cachedPreparedStatement;
+        PreparedStatement result = cachedPreparedStatements.get(cacheKey);
+        if (null != result && !isClosed(result)) {
+            return result;
         }
-        if (null != cachedPreparedStatement) {
+        if (null != result) {
             cachedPreparedStatements.remove(cacheKey);
-            closeQuietly(cachedPreparedStatement);
+            closeQuietly(result);
         }
-        PreparedStatement result = supplier.get();
+        result = supplier.get();
         cachedPreparedStatements.put(cacheKey, result);
         evictIfNecessary();
         return result;

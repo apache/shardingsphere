@@ -292,9 +292,9 @@ class StreamableHttpMCPServerIT {
         assertThat(actual.get("jsonrpc"), is("2.0"));
         assertThat(actual.get("id"), is(requestId));
         assertFalse(actual.containsKey("result"));
-        Map<?, ?> error = (Map<?, ?>) actual.get("error");
-        assertTrue(error.get("code") instanceof Number);
-        return error;
+        Map<?, ?> result = (Map<?, ?>) actual.get("error");
+        assertTrue(result.get("code") instanceof Number);
+        return result;
     }
     
     private String getRecoveryCategory(final HttpResponse<String> response) {

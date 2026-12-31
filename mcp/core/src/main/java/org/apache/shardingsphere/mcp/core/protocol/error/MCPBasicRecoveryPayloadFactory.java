@@ -29,6 +29,7 @@ import org.apache.shardingsphere.mcp.support.protocol.MCPPayloadFieldNames;
 import org.apache.shardingsphere.mcp.support.protocol.MCPResourceHintUtils;
 import org.apache.shardingsphere.mcp.support.workflow.model.WorkflowFieldNames;
 
+import java.util.Collection;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -51,8 +52,8 @@ final class MCPBasicRecoveryPayloadFactory {
     }
     
     static Map<String, Object> createUnsupportedResourceRecovery(final String resourceUri) {
-        Map<String, Object> result = MCPRecoveryPayloadSupport.createBaseRecovery(
-                "unsupported_resource", "Read one of the supported resources or templates returned by resources/list and resources/templates/list.");
+        Map<String, Object> result = MCPRecoveryPayloadSupport.createBaseRecovery("unsupported_resource",
+                "Read one of the supported resources or templates returned by resources/list and resources/templates/list.");
         result.put(MCPPayloadFieldNames.RESOURCE, MCPResourceHintUtils.create(resourceUri, "resource", "inspect_detail", "Unsupported resource URI requested.", MCPPayloadFieldNames.RECOVERY));
         result.put("discovery_methods", List.of("resources/list", "resources/templates/list"));
         result.put(MCPPayloadFieldNames.RESOURCES_TO_READ, MCPRecoveryPayloadSupport.createResourceHintList(
@@ -78,8 +79,8 @@ final class MCPBasicRecoveryPayloadFactory {
         return createInvalidIntegerArgumentRecovery(cause.getArgumentPath(), cause.getSuggestedValue(), cause.getSourceTool(), cause.getTargetTool(), cause.getMinimumValue(), cause.getMaximumValue());
     }
     
-    private static Map<String, Object> createInvalidIntegerArgumentRecovery(final String fieldName, final int suggestedValue, final String sourceTool, final String targetTool,
-                                                                            final int minimumValue, final int maximumValue) {
+    private static Map<String, Object> createInvalidIntegerArgumentRecovery(final String fieldName, final int suggestedValue, final String sourceTool, final String targetTool, final int minimumValue,
+                                                                            final int maximumValue) {
         Map<String, Object> result = MCPRecoveryPayloadSupport.createBaseRecovery("invalid_integer_argument", "Retry with an integer value inside the documented bounds.");
         result.put(MCPPayloadFieldNames.FIELD, fieldName);
         if (!sourceTool.isEmpty()) {
@@ -175,7 +176,7 @@ final class MCPBasicRecoveryPayloadFactory {
     }
     
     private static List<Map<String, Object>> createMissingArgumentNextActions(final String argumentName) {
-        List<Map<String, Object>> resources = createMissingArgumentResourcesToRead(argumentName);
+        Collection<Map<String, Object>> resources = createMissingArgumentResourcesToRead(argumentName);
         if (resources.isEmpty()) {
             return List.of(MCPNextActionUtils.askUser("Ask the user for the missing argument.", List.of(argumentName)));
         }

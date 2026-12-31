@@ -154,9 +154,9 @@ public final class SingleMutableDataNodeRuleAttribute implements MutableDataNode
      */
     public Collection<DataNode> findTableDataNodes(final String tableName) {
         for (String each : findMatchedTableKeys(tableName)) {
-            Collection<DataNode> dataNodes = singleTableDataNodes.get(each);
-            if (null != dataNodes) {
-                return dataNodes;
+            Collection<DataNode> result = singleTableDataNodes.get(each);
+            if (null != result) {
+                return result;
             }
         }
         return Collections.emptyList();

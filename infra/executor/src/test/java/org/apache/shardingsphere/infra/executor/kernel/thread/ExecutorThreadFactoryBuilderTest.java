@@ -27,7 +27,7 @@ import static org.hamcrest.Matchers.is;
 class ExecutorThreadFactoryBuilderTest {
     
     @Test
-    void assertBuildWithNameFormat() {
+    void assertBuild() {
         ThreadFactory threadFactory = ExecutorThreadFactoryBuilder.build("test");
         Thread thread = threadFactory.newThread(() -> {
         });

@@ -104,12 +104,12 @@ public final class MetadataCompletionHandler implements MCPCompletionHandler<MCP
         if (!target.requires("schema") || !Objects.toString(contextArgs.get("schema"), "").isEmpty() || Objects.toString(contextArgs.get("database"), "").isEmpty()) {
             return Map.of();
         }
-        List<ShardingSphereSchema> schemas = handlerContext.getMetadataQueryFacade().querySchemas(contextArgs.get("database"));
+        Collection<ShardingSphereSchema> schemas = handlerContext.getMetadataQueryFacade().querySchemas(contextArgs.get("database"));
         return 1 == schemas.size() ? Map.of("schema", schemas.iterator().next().getName()) : Map.of();
     }
     
     private List<String> createMissingContextArguments(final MetadataCompletionTarget target, final Map<String, String> contextArgs) {
-        return target.requiredContextArguments.stream().filter(each -> Objects.toString(contextArgs.get(each), "").isEmpty()).toList();
+        return target.requiredContextArgs.stream().filter(each -> Objects.toString(contextArgs.get(each), "").isEmpty()).toList();
     }
     
     private String createNearestResourceUri(final MetadataCompletionTarget target, final Map<String, String> contextArgs) {
@@ -218,9 +218,7 @@ public final class MetadataCompletionHandler implements MCPCompletionHandler<MCP
             return List.of();
         }
         MCPFeatureQueryFacade queryFacade = handlerContext.getQueryFacade();
-        return governanceMetadataQueryService.queryStorageUnits(queryFacade, database).stream()
-                .map(each -> Objects.toString(each.get("name"), ""))
-                .filter(each -> !each.isEmpty())
+        return governanceMetadataQueryService.queryStorageUnits(queryFacade, database).stream().map(each -> Objects.toString(each.get("name"), "")).filter(each -> !each.isEmpty())
                 .map(each -> new MCPCompletionCandidate(each, "storage unit", "metadata")).toList();
     }
     
@@ -241,11 +239,11 @@ public final class MetadataCompletionHandler implements MCPCompletionHandler<MCP
         
         private final String argumentName;
         
-        private final List<String> requiredContextArguments;
+        private final List<String> requiredContextArgs;
         
-        MetadataCompletionTarget(final String argumentName, final String... requiredContextArguments) {
+        MetadataCompletionTarget(final String argumentName, final String... requiredContextArgs) {
             this.argumentName = argumentName;
-            this.requiredContextArguments = List.of(requiredContextArguments);
+            this.requiredContextArgs = List.of(requiredContextArgs);
         }
         
         private static MetadataCompletionTarget from(final String argumentName) {
@@ -259,7 +257,7 @@ public final class MetadataCompletionHandler implements MCPCompletionHandler<MCP
         }
         
         private boolean requires(final String argumentName) {
-            return requiredContextArguments.contains(argumentName);
+            return requiredContextArgs.contains(argumentName);
         }
     }
 }

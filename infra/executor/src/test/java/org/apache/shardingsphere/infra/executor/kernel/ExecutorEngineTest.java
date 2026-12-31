@@ -82,14 +82,14 @@ class ExecutorEngineTest {
     
     @Test
     void assertParallelExecuteWithFirstCallback() throws SQLException, InterruptedException {
-        List<String> actual = executorEngine.execute(executionGroupContext, firstCallback, callback, false);
+        Collection<String> actual = executorEngine.execute(executionGroupContext, firstCallback, callback, false);
         latch.await();
         assertThat(actual.size(), is(4));
     }
     
     @Test
     void assertSerialExecute() throws SQLException, InterruptedException {
-        List<String> actual = executorEngine.execute(executionGroupContext, firstCallback, callback, true);
+        Collection<String> actual = executorEngine.execute(executionGroupContext, firstCallback, callback, true);
         latch.await();
         assertThat(actual.size(), is(4));
     }

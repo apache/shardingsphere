@@ -47,9 +47,9 @@ public final class MySQLAdminExecutorCreator implements DatabaseAdminExecutorCre
                     ProxyContext.getInstance().getContextManager().getMetaDataContexts().getMetaData());
         }
         SQLStatement sqlStatement = sqlStatementContext.getSqlStatement();
-        Optional<DatabaseAdminExecutor> showExecutor = MySQLShowAdminExecutorFactory.newInstance(sqlStatement);
-        if (showExecutor.isPresent()) {
-            return showExecutor;
+        Optional<DatabaseAdminExecutor> result = MySQLShowAdminExecutorFactory.newInstance(sqlStatement);
+        if (result.isPresent()) {
+            return result;
         }
         if (sqlStatement instanceof MySQLUseStatement) {
             return Optional.of(new MySQLUseDatabaseExecutor((MySQLUseStatement) sqlStatement));

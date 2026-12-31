@@ -103,8 +103,8 @@ class OpenGaussPacketCodecEngineTest {
     
     @ParameterizedTest(name = "{0}")
     @MethodSource("decodeWithPreparedStateCases")
-    void assertDecodeWithPreparedState(final String name, final ByteBuf packet, final int initialPendingMessages, final int expectedOutSize,
-                                       final int expectedPendingMessages, final boolean expectedComposite, final int expectedResultReadableBytes) {
+    void assertDecodeWithPreparedState(final String name, final ByteBuf packet, final int initialPendingMessages, final int expectedOutSize, final int expectedPendingMessages,
+                                       final boolean expectedComposite, final int expectedResultReadableBytes) {
         OpenGaussPacketCodecEngine codecEngine = new OpenGaussPacketCodecEngine();
         setStartupPhase(codecEngine, false);
         for (int i = 0; i < initialPendingMessages; i++) {
@@ -188,12 +188,6 @@ class OpenGaussPacketCodecEngineTest {
         return result;
     }
     
-    private static ByteBuf createStartupPacketWithAdditionalByte(final int length, final int code) {
-        ByteBuf result = createStartupPacket(length, code);
-        result.writeByte(0);
-        return result;
-    }
-    
     private static ByteBuf createCommandPacket(final char commandType, final int payloadLength) {
         ByteBuf result = Unpooled.buffer(1 + Integer.BYTES);
         result.writeByte(commandType);
@@ -221,6 +215,12 @@ class OpenGaussPacketCodecEngineTest {
                 Arguments.of("decode startup packet and enter command phase", createStartupPacket(SSL_REQUEST_PAYLOAD_LENGTH, 1), 1, false),
                 Arguments.of("decode startup packet with mismatched declared length", createStartupPacket(SSL_REQUEST_PAYLOAD_LENGTH - 1, 1), 0, true),
                 Arguments.of("decode startup packet with additional payload byte", createStartupPacketWithAdditionalByte(SSL_REQUEST_PAYLOAD_LENGTH + 1, 1), 1, false));
+    }
+    
+    private static ByteBuf createStartupPacketWithAdditionalByte(final int length, final int code) {
+        ByteBuf result = createStartupPacket(length, code);
+        result.writeByte(0);
+        return result;
     }
     
     private static Stream<Arguments> decodeWithoutPendingMessagesCases() {

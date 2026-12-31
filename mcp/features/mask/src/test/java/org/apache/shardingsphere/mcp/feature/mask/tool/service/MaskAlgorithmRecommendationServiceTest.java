@@ -23,6 +23,7 @@ import org.apache.shardingsphere.mcp.support.workflow.model.WorkflowIssueCode;
 import org.apache.shardingsphere.mcp.support.workflow.model.WorkflowRequest;
 import org.junit.jupiter.api.Test;
 
+import java.util.Collection;
 import java.util.LinkedList;
 import java.util.List;
 import java.util.Map;
@@ -51,7 +52,7 @@ class MaskAlgorithmRecommendationServiceTest {
         WorkflowRequest request = new WorkflowRequest();
         request.setAlgorithmType("CUSTOM");
         List<WorkflowIssue> issues = new LinkedList<>();
-        List<AlgorithmCandidate> actual = service.recommendMaskAlgorithms(request, List.of(Map.of("type", "MD5")), issues);
+        Collection<AlgorithmCandidate> actual = service.recommendMaskAlgorithms(request, List.of(Map.of("type", "MD5")), issues);
         assertTrue(actual.isEmpty());
         assertThat(issues.get(0).getCode(), is(WorkflowIssueCode.ALGORITHM_NOT_FOUND));
     }
@@ -78,7 +79,7 @@ class MaskAlgorithmRecommendationServiceTest {
     @Test
     void assertRecommendMaskAlgorithmsWithoutAvailableAlgorithms() {
         List<WorkflowIssue> issues = new LinkedList<>();
-        List<AlgorithmCandidate> actual = service.recommendMaskAlgorithms(new WorkflowRequest(), List.of(), issues);
+        Collection<AlgorithmCandidate> actual = service.recommendMaskAlgorithms(new WorkflowRequest(), List.of(), issues);
         assertTrue(actual.isEmpty());
         assertThat(issues.get(0).getCode(), is(WorkflowIssueCode.ALGORITHM_NOT_FOUND));
     }

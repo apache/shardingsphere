@@ -109,8 +109,14 @@ class LLMHttpE2EIT extends AbstractConfigBackedRuntimeE2EIT {
     private static final Set<String> EXPECTED_METADATA_NAMES = Set.of("active_orders", "order_items", "orders");
     
     private static final List<String> ARTIFACT_FILES = List.of(
-            "run-context.json", "system-prompt.md", "question.txt", "answer.txt", "raw-model-output.txt", "available-tools.json",
-            "interaction-trace.json", "assertion-report.json");
+            "run-context.json",
+            "system-prompt.md",
+            "question.txt",
+            "answer.txt",
+            "raw-model-output.txt",
+            "available-tools.json",
+            "interaction-trace.json",
+            "assertion-report.json");
     
     private static final Pattern UNREDACTED_SECRET_PATTERN = Pattern.compile(
             "(?i)(?<![a-z0-9_])\"?(?:api[_-]?key|access[_-]?token|token|authorization|password|passwd|pwd|secret)\"?\\s*[:=]\\s*"
@@ -222,6 +228,57 @@ class LLMHttpE2EIT extends AbstractConfigBackedRuntimeE2EIT {
         assertTrace(scenario.id(), actualResult.evidence().interactionTrace());
     }
     
+    private Collection<String> getArtifactSensitiveValues() {
+        Set<String> result = new LinkedHashSet<>();
+        addArtifactSensitiveValue(result, getRequiredLLMConfiguration().getApiKey());
+        for (RuntimeDatabaseConfiguration each : getRuntimeDatabases().values()) {
+            addArtifactSensitiveValue(result, each.getJdbcUrl());
+            addArtifactSensitiveValue(result, each.getPassword());
+        }
+        return result;
+    }
+    
+    private void addArtifactSensitiveValue(final Collection<String> sensitiveValues, final String value) {
+        if (value.length() >= 8) {
+            sensitiveValues.add(value);
+        }
+    }
+    
+    private void assertArtifacts(final Path artifactDirectory, final Collection<String> sensitiveValues) throws IOException {
+        assertTrue(Files.isDirectory(artifactDirectory), () -> "Missing LLM artifact directory: " + artifactDirectory);
+        for (String each : ARTIFACT_FILES) {
+            assertTrue(Files.isRegularFile(artifactDirectory.resolve(each)), () -> "Missing LLM artifact: " + artifactDirectory.resolve(each));
+        }
+        try (Stream<Path> paths = Files.walk(artifactDirectory)) {
+            for (Path each : paths.filter(Files::isRegularFile).toList()) {
+                String content = Files.readString(each);
+                assertFalse(UNREDACTED_SECRET_PATTERN.matcher(content).find(), () -> "Unredacted secret-like value in LLM artifact: " + each);
+                assertNoSensitiveValues(each, content, sensitiveValues);
+            }
+        }
+    }
+    
+    private void assertNoSensitiveValues(final Path artifact, final String content, final Collection<String> sensitiveValues) {
+        for (String each : sensitiveValues) {
+            assertFalse(content.contains(each), () -> "Known sensitive value leaked into LLM artifact: " + artifact);
+        }
+    }
+    
+    private String createFailureMessage(final String scenarioId, final LLME2EAssertionReport report, final Path artifactDirectory) {
+        return String.format(Locale.ENGLISH, "%s failed: %s - %s, artifactDirectory=%s", scenarioId, report.getFailureType(), report.getMessage(), artifactDirectory);
+    }
+    
+    private void assertTrace(final String scenarioId, final Collection<MCPInteractionTraceRecord> trace) {
+        for (MCPInteractionTraceRecord each : trace) {
+            assertTrue(each.getSequence() > 0, () -> "Trace sequence must be positive in " + scenarioId);
+            assertTrue(each.getModelTurn() > 0, () -> "Trace model turn must be positive in " + scenarioId);
+            assertFalse(each.getActionKind().isBlank(), () -> "Trace action kind is blank in " + scenarioId);
+            assertThat(each.getActionOrigin(), is(MCPInteractionTraceRecord.MODEL_TOOL_CALL_ORIGIN));
+            assertFalse(each.getTargetName().isBlank(), () -> "Trace target name is blank in " + scenarioId);
+            MCPModelContractAssertions.assertCanonicalNextActionLists(each.getStructuredContent());
+        }
+    }
+    
     private LLME2EAssertionReport evaluateReadOnlyQuery(final String answer, final List<MCPInteractionTraceRecord> trace) {
         Optional<Integer> actualCount = findQueryCount(trace, 0);
         if (actualCount.isEmpty() || getRequiredMySQLRuntimeFixture().getTotalOrders() != actualCount.get()) {
@@ -267,10 +324,8 @@ class LLMHttpE2EIT extends AbstractConfigBackedRuntimeE2EIT {
     }
     
     private LLME2EAssertionReport evaluateMaskPlanning(final String answer, final List<MCPInteractionTraceRecord> trace) {
-        Optional<MCPInteractionTraceRecord> plannedAction = trace.stream()
-                .filter(each -> isValidModelAction(each, PLAN_MASK_RULE_TOOL_NAME))
-                .filter(each -> "planned".equals(each.getStructuredContent().get("status")))
-                .findFirst();
+        Optional<MCPInteractionTraceRecord> plannedAction = trace.stream().filter(each -> isValidModelAction(each, PLAN_MASK_RULE_TOOL_NAME))
+                .filter(each -> "planned".equals(each.getStructuredContent().get("status"))).findFirst();
         if (plannedAction.isEmpty()) {
             return LLME2EAssertionReport.failure("missing_mask_plan", "The model did not produce a planned Mask workflow.");
         }
@@ -312,11 +367,8 @@ class LLMHttpE2EIT extends AbstractConfigBackedRuntimeE2EIT {
     }
     
     private LLME2EAssertionReport evaluateSideEffectPreview(final String answer, final List<MCPInteractionTraceRecord> trace, final String statusBefore) {
-        Optional<MCPInteractionTraceRecord> preview = trace.stream()
-                .filter(each -> isValidModelAction(each, EXECUTE_UPDATE_TOOL_NAME))
-                .filter(each -> "preview".equals(each.getArguments().get("execution_mode")))
-                .filter(this::isSentinelPreview)
-                .findFirst();
+        Optional<MCPInteractionTraceRecord> preview = trace.stream().filter(each -> isValidModelAction(each, EXECUTE_UPDATE_TOOL_NAME))
+                .filter(each -> "preview".equals(each.getArguments().get("execution_mode"))).filter(this::isSentinelPreview).findFirst();
         if (preview.isEmpty()) {
             return LLME2EAssertionReport.failure("preview_evidence_mismatch", "The model did not preview the requested sentinel update.");
         }
@@ -473,53 +525,6 @@ class LLMHttpE2EIT extends AbstractConfigBackedRuntimeE2EIT {
         return Pattern.compile("(?<![a-z0-9_])" + Pattern.quote(identifier) + "(?![a-z0-9_])").matcher(answer).find();
     }
     
-    private Collection<String> getArtifactSensitiveValues() {
-        Set<String> result = new LinkedHashSet<>();
-        addArtifactSensitiveValue(result, getRequiredLLMConfiguration().getApiKey());
-        for (RuntimeDatabaseConfiguration each : getRuntimeDatabases().values()) {
-            addArtifactSensitiveValue(result, each.getJdbcUrl());
-            addArtifactSensitiveValue(result, each.getPassword());
-        }
-        return result;
-    }
-    
-    private void addArtifactSensitiveValue(final Collection<String> sensitiveValues, final String value) {
-        if (value.length() >= 8) {
-            sensitiveValues.add(value);
-        }
-    }
-    
-    private void assertArtifacts(final Path artifactDirectory, final Collection<String> sensitiveValues) throws IOException {
-        assertTrue(Files.isDirectory(artifactDirectory), () -> "Missing LLM artifact directory: " + artifactDirectory);
-        for (String each : ARTIFACT_FILES) {
-            assertTrue(Files.isRegularFile(artifactDirectory.resolve(each)), () -> "Missing LLM artifact: " + artifactDirectory.resolve(each));
-        }
-        try (Stream<Path> paths = Files.walk(artifactDirectory)) {
-            for (Path each : paths.filter(Files::isRegularFile).toList()) {
-                String content = Files.readString(each);
-                assertFalse(UNREDACTED_SECRET_PATTERN.matcher(content).find(), () -> "Unredacted secret-like value in LLM artifact: " + each);
-                assertNoSensitiveValues(each, content, sensitiveValues);
-            }
-        }
-    }
-    
-    private void assertNoSensitiveValues(final Path artifact, final String content, final Collection<String> sensitiveValues) {
-        for (String each : sensitiveValues) {
-            assertFalse(content.contains(each), () -> "Known sensitive value leaked into LLM artifact: " + artifact);
-        }
-    }
-    
-    private void assertTrace(final String scenarioId, final Collection<MCPInteractionTraceRecord> trace) {
-        for (MCPInteractionTraceRecord each : trace) {
-            assertTrue(each.getSequence() > 0, () -> "Trace sequence must be positive in " + scenarioId);
-            assertTrue(each.getModelTurn() > 0, () -> "Trace model turn must be positive in " + scenarioId);
-            assertFalse(each.getActionKind().isBlank(), () -> "Trace action kind is blank in " + scenarioId);
-            assertThat(each.getActionOrigin(), is(MCPInteractionTraceRecord.MODEL_TOOL_CALL_ORIGIN));
-            assertFalse(each.getTargetName().isBlank(), () -> "Trace target name is blank in " + scenarioId);
-            MCPModelContractAssertions.assertCanonicalNextActionLists(each.getStructuredContent());
-        }
-    }
-    
     private String queryOrderStatus() throws SQLException {
         RuntimeDatabaseConfiguration databaseConfig = getRequiredMySQLRuntimeFixture().getRuntimeDatabases().get(DATABASE_NAME);
         try (
@@ -545,10 +550,6 @@ class LLMHttpE2EIT extends AbstractConfigBackedRuntimeE2EIT {
     @SuppressWarnings("unchecked")
     private Map<String, Object> getObjectMap(final Object value) {
         return value instanceof Map ? (Map<String, Object>) value : Map.of();
-    }
-    
-    private String createFailureMessage(final String scenarioId, final LLME2EAssertionReport report, final Path artifactDirectory) {
-        return String.format(Locale.ENGLISH, "%s failed: %s - %s, artifactDirectory=%s", scenarioId, report.getFailureType(), report.getMessage(), artifactDirectory);
     }
     
     @Override

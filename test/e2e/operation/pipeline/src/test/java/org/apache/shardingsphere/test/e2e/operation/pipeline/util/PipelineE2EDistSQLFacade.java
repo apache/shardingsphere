@@ -84,8 +84,7 @@ public final class PipelineE2EDistSQLFacade {
                 .replace("${user}", username)
                 .replace("${password}", containerComposer.getPassword())
                 .replace("${driverClassName}", containerComposer.getDriverClassName())
-                .replace("${url}", containerComposer.getActualJdbcUrlTemplate(storageUnitName,
-                        RunEnvironment.Type.DOCKER == E2ETestEnvironment.getInstance().getRunEnvironment().getType()));
+                .replace("${url}", containerComposer.getActualJdbcUrlTemplate(storageUnitName, RunEnvironment.Type.DOCKER == E2ETestEnvironment.getInstance().getRunEnvironment().getType()));
         containerComposer.proxyExecuteOneSQLWithLog(registerStorageUnitSQL, 0);
         int timeout = containerComposer.getDatabaseType() instanceof OpenGaussDatabaseType ? 60 : 10;
         Awaitility.waitAtMost(timeout, TimeUnit.SECONDS).ignoreExceptions().pollInterval(3L, TimeUnit.SECONDS).until(() -> containerComposer.showStorageUnitsName().contains(storageUnitName));
@@ -232,7 +231,7 @@ public final class PipelineE2EDistSQLFacade {
         for (int i = 0; i < 10; i++) {
             List<Map<String, Object>> jobStatusRecords = containerComposer.queryForListWithLog(sql);
             log.info("Wait job Incremental stage started, job status records: {}", jobStatusRecords);
-            List<String> statusList = jobStatusRecords.stream().map(each -> String.valueOf(each.get("status"))).toList();
+            Collection<String> statusList = jobStatusRecords.stream().map(each -> String.valueOf(each.get("status"))).toList();
             if (statusList.stream().allMatch(each -> each.equals(jobStatus.name()))) {
                 return;
             }
@@ -250,17 +249,17 @@ public final class PipelineE2EDistSQLFacade {
     public List<Map<String, Object>> waitJobIncrementalStageFinished(final String jobId) {
         String sql = buildShowJobStatusDistSQL(jobId);
         for (int i = 0; i < 10; i++) {
-            List<Map<String, Object>> jobStatusRecords = containerComposer.queryForListWithLog(sql);
-            log.info("Wait job incremental stage finished, job status records: {}", jobStatusRecords);
-            Set<String> statusSet = new HashSet<>(jobStatusRecords.size(), 1F);
+            List<Map<String, Object>> result = containerComposer.queryForListWithLog(sql);
+            log.info("Wait job incremental stage finished, job status records: {}", result);
+            Set<String> statusSet = new HashSet<>(result.size(), 1F);
             List<Integer> incrementalIdleSecondsList = new LinkedList<>();
-            collectJobStatus(jobStatusRecords, statusSet, incrementalIdleSecondsList);
+            collectJobStatus(result, statusSet, incrementalIdleSecondsList);
             if (Collections.min(incrementalIdleSecondsList) <= 5) {
                 containerComposer.sleepSeconds(3);
                 continue;
             }
             if (1 == statusSet.size() && statusSet.contains(JobStatus.EXECUTE_INCREMENTAL_TASK.name())) {
-                return jobStatusRecords;
+                return result;
             }
         }
         return Collections.emptyList();
@@ -326,7 +325,7 @@ public final class PipelineE2EDistSQLFacade {
                 containerComposer.sleepSeconds(3);
                 continue;
             }
-            List<String> checkEndTimeList = checkStatusRecords.stream().map(map -> map.get("check_end_time").toString()).filter(each -> !Strings.isNullOrEmpty(each)).toList();
+            Collection<String> checkEndTimeList = checkStatusRecords.stream().map(map -> map.get("check_end_time").toString()).filter(each -> !Strings.isNullOrEmpty(each)).toList();
             if (checkEndTimeList.size() == checkStatusRecords.size()) {
                 break;
             } else {
