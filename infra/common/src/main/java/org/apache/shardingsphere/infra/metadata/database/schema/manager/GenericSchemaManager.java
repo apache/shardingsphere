@@ -24,9 +24,9 @@ import org.apache.shardingsphere.infra.metadata.database.schema.model.ShardingSp
 import org.apache.shardingsphere.infra.metadata.database.schema.model.ShardingSphereTable;
 
 import java.util.Collection;
-import java.util.LinkedHashMap;
 import java.util.LinkedList;
 import java.util.Map;
+import java.util.function.Function;
 import java.util.stream.Collectors;
 
 /**
@@ -43,11 +43,16 @@ public final class GenericSchemaManager {
      * @return to be altered schemas with tables added
      */
     public static Collection<ShardingSphereSchema> getToBeAlteredSchemasWithTablesAdded(final ShardingSphereDatabase reloadDatabase, final ShardingSphereDatabase currentDatabase) {
+        Map<String, ShardingSphereSchema> currentSchemas = createNameMap(currentDatabase.getAllSchemas(), ShardingSphereSchema::getName);
+        Collection<ShardingSphereSchema> reloadSchemas = reloadDatabase.getAllSchemas();
         Collection<ShardingSphereSchema> result = new LinkedList<>();
-        reloadDatabase.getAllSchemas().stream().filter(each -> !currentDatabase.containsSchema(each.getName())).forEach(result::add);
-        reloadDatabase.getAllSchemas().stream().filter(each -> currentDatabase.containsSchema(each.getName())).collect(Collectors.toList())
-                .forEach(each -> result.add(getToBeAlteredSchemaWithTablesAdded(each, currentDatabase.getSchema(each.getName()))));
+        reloadSchemas.stream().filter(each -> !currentSchemas.containsKey(each.getName())).forEach(result::add);
+        reloadSchemas.stream().filter(each -> currentSchemas.containsKey(each.getName())).forEach(each -> result.add(getToBeAlteredSchemaWithTablesAdded(each, currentSchemas.get(each.getName()))));
         return result;
+    }
+    
+    private static <T> Map<String, T> createNameMap(final Collection<T> values, final Function<T, String> nameGetter) {
+        return values.stream().collect(Collectors.toMap(nameGetter, Function.identity()));
     }
     
     private static ShardingSphereSchema getToBeAlteredSchemaWithTablesAdded(final ShardingSphereSchema reloadSchema, final ShardingSphereSchema currentSchema) {
@@ -62,7 +67,7 @@ public final class GenericSchemaManager {
      * @return to be added tables
      */
     public static Collection<ShardingSphereTable> getToBeAddedTables(final ShardingSphereSchema reloadSchema, final ShardingSphereSchema currentSchema) {
-        Map<String, ShardingSphereTable> currentTables = createTableMap(currentSchema.getAllTables());
+        Map<String, ShardingSphereTable> currentTables = createNameMap(currentSchema.getAllTables(), ShardingSphereTable::getName);
         return reloadSchema.getAllTables().stream().filter(each -> isNotExistingOrChanged(each, currentTables)).collect(Collectors.toList());
     }
     
@@ -79,10 +84,9 @@ public final class GenericSchemaManager {
      * @return to be altered schemas with tables dropped
      */
     public static Collection<ShardingSphereSchema> getToBeAlteredSchemasWithTablesDropped(final ShardingSphereDatabase reloadDatabase, final ShardingSphereDatabase currentDatabase) {
-        Collection<ShardingSphereSchema> result = new LinkedList<>();
-        currentDatabase.getAllSchemas().stream().filter(each -> reloadDatabase.containsSchema(each.getName())).collect(Collectors.toMap(ShardingSphereSchema::getName, each -> each))
-                .forEach((key, value) -> result.add(getToBeAlteredSchemaWithTablesDropped(reloadDatabase.getSchema(key), value)));
-        return result;
+        Map<String, ShardingSphereSchema> reloadSchemas = createNameMap(reloadDatabase.getAllSchemas(), ShardingSphereSchema::getName);
+        return currentDatabase.getAllSchemas().stream().filter(each -> reloadSchemas.containsKey(each.getName()))
+                .map(each -> getToBeAlteredSchemaWithTablesDropped(reloadSchemas.get(each.getName()), each)).collect(Collectors.toList());
     }
     
     private static ShardingSphereSchema getToBeAlteredSchemaWithTablesDropped(final ShardingSphereSchema reloadSchema, final ShardingSphereSchema currentSchema) {
@@ -97,12 +101,8 @@ public final class GenericSchemaManager {
      * @return to be dropped table
      */
     public static Collection<ShardingSphereTable> getToBeDroppedTables(final ShardingSphereSchema reloadSchema, final ShardingSphereSchema currentSchema) {
-        Map<String, ShardingSphereTable> reloadTables = createTableMap(reloadSchema.getAllTables());
+        Map<String, ShardingSphereTable> reloadTables = createNameMap(reloadSchema.getAllTables(), ShardingSphereTable::getName);
         return currentSchema.getAllTables().stream().filter(each -> !reloadTables.containsKey(each.getName())).collect(Collectors.toList());
-    }
-    
-    private static Map<String, ShardingSphereTable> createTableMap(final Collection<ShardingSphereTable> tables) {
-        return tables.stream().collect(Collectors.toMap(ShardingSphereTable::getName, each -> each, (oldValue, currentValue) -> currentValue, () -> new LinkedHashMap<>(tables.size(), 1F)));
     }
     
     /**
@@ -113,6 +113,7 @@ public final class GenericSchemaManager {
      * @return to be dropped schema names
      */
     public static Collection<String> getToBeDroppedSchemaNames(final ShardingSphereDatabase reloadDatabase, final ShardingSphereDatabase currentDatabase) {
-        return currentDatabase.getAllSchemas().stream().map(ShardingSphereSchema::getName).filter(each -> !reloadDatabase.containsSchema(each)).collect(Collectors.toSet());
+        Map<String, ShardingSphereSchema> reloadSchemas = createNameMap(reloadDatabase.getAllSchemas(), ShardingSphereSchema::getName);
+        return currentDatabase.getAllSchemas().stream().map(ShardingSphereSchema::getName).filter(each -> !reloadSchemas.containsKey(each)).collect(Collectors.toSet());
     }
 }

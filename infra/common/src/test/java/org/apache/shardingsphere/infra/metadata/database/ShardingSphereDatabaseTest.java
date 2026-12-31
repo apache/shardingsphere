@@ -70,6 +70,7 @@ import java.util.logging.Logger;
 import java.util.stream.Stream;
 
 import static org.hamcrest.MatcherAssert.assertThat;
+import static org.hamcrest.Matchers.contains;
 import static org.hamcrest.Matchers.is;
 import static org.hamcrest.Matchers.not;
 import static org.hamcrest.Matchers.sameInstance;
@@ -145,6 +146,16 @@ class ShardingSphereDatabaseTest {
                 Collections.singleton(new ShardingSphereSchema("foo_schema", databaseType)), new ConfigurationProperties(new Properties()));
         database.dropSchema(schemaName);
         assertTrue(database.containsSchema("foo_schema") == expectedSchemaRetained);
+    }
+    
+    @Test
+    void assertDropSchemaByActualName() {
+        ShardingSphereSchema expectedRemainingSchema = createSchema("foo_schema", postgresqlDatabaseType);
+        ShardingSphereSchema expectedRemovedSchema = createSchema("FOO_SCHEMA", postgresqlDatabaseType);
+        ShardingSphereDatabase database = createDatabase(postgresqlDatabaseType, expectedRemainingSchema);
+        database.addSchema(expectedRemovedSchema);
+        assertThat(database.dropSchemaByActualName("FOO_SCHEMA"), is(Optional.of(expectedRemovedSchema)));
+        assertThat(database.getAllSchemas(), contains(sameInstance(expectedRemainingSchema)));
     }
     
     @ParameterizedTest(name = "{0}")
