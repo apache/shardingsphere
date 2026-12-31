@@ -19,6 +19,7 @@ package org.apache.shardingsphere.sharding.algorithm.sharding.inline;
 
 import com.google.common.collect.Range;
 import org.apache.shardingsphere.infra.algorithm.core.exception.AlgorithmInitializationException;
+import org.apache.shardingsphere.infra.annotation.HighFrequencyInvocation;
 import org.apache.shardingsphere.infra.exception.ShardingSpherePreconditions;
 import org.apache.shardingsphere.infra.exception.generic.UnsupportedSQLOperationException;
 import org.apache.shardingsphere.infra.expr.entry.InlineExpressionParserFactory;
@@ -29,6 +30,7 @@ import org.apache.shardingsphere.sharding.api.sharding.standard.StandardSharding
 import org.apache.shardingsphere.sharding.exception.algorithm.MismatchedInlineShardingAlgorithmExpressionAndColumnException;
 import org.apache.shardingsphere.sharding.exception.data.NullShardingValueException;
 
+import java.math.BigInteger;
 import java.util.Collection;
 import java.util.Collections;
 import java.util.Optional;
@@ -80,7 +82,7 @@ public final class InlineShardingAlgorithm implements StandardShardingAlgorithm<
         ShardingSpherePreconditions.checkState(allowRangeQuery,
                 () -> new UnsupportedSQLOperationException(String.format("Since the property of `%s` is false, inline sharding algorithm can not tackle with range query", ALLOW_RANGE_QUERY_KEY)));
         Range<Comparable<?>> valueRange = shardingValue.getValueRange();
-        if (!isSingletonRange(valueRange)) {
+        if (!isSingletonIntegerRange(valueRange)) {
             return availableTargetNames;
         }
         String target = doSharding(availableTargetNames,
@@ -88,8 +90,13 @@ public final class InlineShardingAlgorithm implements StandardShardingAlgorithm<
         return availableTargetNames.contains(target) ? Collections.singleton(target) : Collections.emptyList();
     }
     
-    private boolean isSingletonRange(final Range<Comparable<?>> valueRange) {
-        return valueRange.hasLowerBound() && Range.singleton(valueRange.lowerEndpoint()).equals(valueRange);
+    @HighFrequencyInvocation
+    private boolean isSingletonIntegerRange(final Range<Comparable<?>> valueRange) {
+        return valueRange.hasLowerBound() && isInteger(valueRange.lowerEndpoint()) && Range.singleton(valueRange.lowerEndpoint()).equals(valueRange);
+    }
+    
+    private boolean isInteger(final Comparable<?> value) {
+        return value instanceof Integer || value instanceof Long || value instanceof BigInteger;
     }
     
     @Override

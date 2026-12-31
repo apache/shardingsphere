@@ -32,6 +32,7 @@ import org.apache.shardingsphere.sharding.spi.ShardingAlgorithm;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
+import java.math.BigDecimal;
 import java.math.BigInteger;
 import java.util.Arrays;
 import java.util.Collection;
@@ -121,21 +122,29 @@ class InlineShardingAlgorithmTest {
     
     @Test
     void assertDoShardingWithNonSingletonClosedRange() {
-        List<String> availableTargetNames = Arrays.asList("t_order_0", "t_order_1", "t_order_2", "t_order_3");
+        Collection<String> availableTargetNames = Arrays.asList("t_order_0", "t_order_1", "t_order_2", "t_order_3");
         Collection<String> actual = shardingAlgorithm.doSharding(availableTargetNames, new RangeShardingValue<>("t_order", "order_id", DATA_NODE_INFO, Range.closed(1, 2)));
         assertThat(actual, is(availableTargetNames));
     }
     
     @Test
     void assertDoShardingWithSingletonRange() {
-        List<String> availableTargetNames = Arrays.asList("t_order_0", "t_order_1", "t_order_2", "t_order_3");
+        Collection<String> availableTargetNames = Arrays.asList("t_order_0", "t_order_1", "t_order_2", "t_order_3");
         Collection<String> actual = shardingAlgorithm.doSharding(availableTargetNames, new RangeShardingValue<>("t_order", "order_id", DATA_NODE_INFO, Range.closed(5, 5)));
         assertThat(actual, is(Collections.singleton("t_order_1")));
     }
     
     @Test
+    void assertDoShardingWithDecimalSingletonRange() {
+        Collection<String> availableTargetNames = Arrays.asList("t_order_0", "t_order_1", "t_order_2", "t_order_3");
+        Collection<String> actual = shardingAlgorithm.doSharding(availableTargetNames,
+                new RangeShardingValue<>("t_order", "order_id", DATA_NODE_INFO, Range.closed(new BigDecimal("2.0"), new BigDecimal("2.0"))));
+        assertThat(actual, is(availableTargetNames));
+    }
+    
+    @Test
     void assertDoShardingWithSingletonRangeAndNonExistNodes() {
-        List<String> availableTargetNames = Arrays.asList("t_order_0", "t_order_1");
+        Collection<String> availableTargetNames = Arrays.asList("t_order_0", "t_order_1");
         Collection<String> actual = shardingAlgorithm.doSharding(availableTargetNames, new RangeShardingValue<>("t_order", "order_id", DATA_NODE_INFO, Range.closed(2, 2)));
         assertTrue(actual.isEmpty());
     }
