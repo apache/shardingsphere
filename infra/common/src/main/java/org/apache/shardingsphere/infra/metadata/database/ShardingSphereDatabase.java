@@ -179,6 +179,16 @@ public final class ShardingSphereDatabase {
     }
     
     /**
+     * Drop schema by its exact stored name.
+     *
+     * @param schemaName actual schema name
+     * @return removed schema
+     */
+    public Optional<ShardingSphereSchema> dropSchemaByActualName(final String schemaName) {
+        return Optional.ofNullable(schemaIndex.remove(schemaName));
+    }
+    
+    /**
      * Judge whether is completed.
      *
      * @return is completed or not

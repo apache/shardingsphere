@@ -70,6 +70,7 @@ import java.util.logging.Logger;
 import java.util.stream.Stream;
 
 import static org.hamcrest.MatcherAssert.assertThat;
+import static org.hamcrest.Matchers.contains;
 import static org.hamcrest.Matchers.is;
 import static org.hamcrest.Matchers.not;
 import static org.hamcrest.Matchers.sameInstance;
@@ -110,7 +111,7 @@ class ShardingSphereDatabaseTest {
     void assertContainsSchema(final String name, final String schemaName, final boolean expectedContainsSchema) {
         ShardingSphereDatabase database = new ShardingSphereDatabase("foo_db", databaseType, mock(ResourceMetaData.class), new RuleMetaData(Collections.emptyList()),
                 Collections.singleton(new ShardingSphereSchema("foo_schema", databaseType)), new ConfigurationProperties(new Properties()));
-        assertTrue(database.containsSchema(schemaName) == expectedContainsSchema);
+        assertThat(database.containsSchema(schemaName), is(expectedContainsSchema));
     }
     
     @Test
@@ -144,7 +145,18 @@ class ShardingSphereDatabaseTest {
         ShardingSphereDatabase database = new ShardingSphereDatabase("foo_db", databaseType, mock(ResourceMetaData.class), new RuleMetaData(Collections.emptyList()),
                 Collections.singleton(new ShardingSphereSchema("foo_schema", databaseType)), new ConfigurationProperties(new Properties()));
         database.dropSchema(schemaName);
-        assertTrue(database.containsSchema("foo_schema") == expectedSchemaRetained);
+        assertThat(database.containsSchema("foo_schema"), is(expectedSchemaRetained));
+    }
+    
+    @Test
+    void assertDropSchemaByActualName() {
+        ShardingSphereSchema expectedRemainingSchema = createSchema("foo_schema", postgresqlDatabaseType);
+        ShardingSphereSchema expectedRemovedSchema = createSchema("FOO_SCHEMA", postgresqlDatabaseType);
+        ShardingSphereDatabase database = createDatabase(postgresqlDatabaseType, expectedRemainingSchema);
+        database.addSchema(expectedRemovedSchema);
+        Optional<ShardingSphereSchema> droppedSchema = database.dropSchemaByActualName("FOO_SCHEMA");
+        assertThat(droppedSchema, is(Optional.of(expectedRemovedSchema)));
+        assertThat(database.getAllSchemas(), contains(sameInstance(expectedRemainingSchema)));
     }
     
     @ParameterizedTest(name = "{0}")
