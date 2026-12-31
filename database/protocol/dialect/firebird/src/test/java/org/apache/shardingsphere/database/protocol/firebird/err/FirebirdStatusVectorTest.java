@@ -47,7 +47,7 @@ class FirebirdStatusVectorTest {
         FirebirdStatusVector vector = new FirebirdStatusVector(new SQLException("prefix; detail [SQLState:42000]", "42000", ISCConstants.isc_arith_except));
         assertThat(vector.getGdsCode(), is(ISCConstants.isc_arith_except));
         assertThat(vector.getErrorMessage(), is("prefix; detail"));
-        vector.write(payload);
+        vector.write((PacketPayload) payload);
         InOrder inOrder = inOrder(payload);
         inOrder.verify(payload).writeInt4(ISCConstants.isc_arg_gds);
         inOrder.verify(payload).writeInt4(ISCConstants.isc_arith_except);
@@ -62,7 +62,7 @@ class FirebirdStatusVectorTest {
         String message = "violation of PRIMARY or UNIQUE KEY constraint \"INTEG_2\" on table \"MY_TABLE\"; Problematic key value is (\"COL1\" = 1) [SQLState:23000, ISC error code:335544665]";
         FirebirdStatusVector vector = new FirebirdStatusVector(new SQLException(message, "23000", ISCConstants.isc_unique_key_violation));
         assertThat(vector.getGdsCode(), is(ISCConstants.isc_unique_key_violation));
-        vector.write(payload);
+        vector.write((PacketPayload) payload);
         InOrder inOrder = inOrder(payload);
         inOrder.verify(payload).writeInt4(ISCConstants.isc_arg_gds);
         inOrder.verify(payload).writeInt4(ISCConstants.isc_unique_key_violation);
@@ -134,7 +134,7 @@ class FirebirdStatusVectorTest {
     @Test
     void assertWriteOmitsArgumentWhenMessageIsEmpty() {
         FirebirdStatusVector vector = new FirebirdStatusVector(new SQLException("", "28000", ISCConstants.isc_login));
-        vector.write(payload);
+        vector.write((PacketPayload) payload);
         InOrder inOrder = inOrder(payload);
         inOrder.verify(payload).writeInt4(ISCConstants.isc_arg_gds);
         inOrder.verify(payload).writeInt4(ISCConstants.isc_login);
@@ -158,10 +158,26 @@ class FirebirdStatusVectorTest {
     }
     
     @Test
+    void assertWriteCursorOpenErrorWithSQLCode() {
+        FirebirdStatusVector vector = new FirebirdStatusVector(new SQLException("Attempt to reopen an open cursor", "24000", ISCConstants.isc_dsql_cursor_open_err));
+        assertThat(vector.getGdsCode(), is(ISCConstants.isc_dsql_cursor_open_err));
+        vector.write((PacketPayload) payload);
+        InOrder inOrder = inOrder(payload);
+        inOrder.verify(payload).writeInt4(ISCConstants.isc_arg_gds);
+        inOrder.verify(payload).writeInt4(ISCConstants.isc_sqlerr);
+        inOrder.verify(payload).writeInt4(ISCConstants.isc_arg_number);
+        inOrder.verify(payload).writeInt4(-502);
+        inOrder.verify(payload).writeInt4(ISCConstants.isc_arg_gds);
+        inOrder.verify(payload).writeInt4(ISCConstants.isc_dsql_cursor_open_err);
+        inOrder.verify(payload).writeInt4(ISCConstants.isc_arg_end);
+        verifyNoMoreInteractions(payload);
+    }
+    
+    @Test
     void assertWriteWithNullMessage() {
         FirebirdStatusVector vector = new FirebirdStatusVector(new SQLException(null, "28000", ISCConstants.isc_login));
         assertThat(vector.getErrorMessage(), is(""));
-        vector.write(payload);
+        vector.write((PacketPayload) payload);
         InOrder inOrder = inOrder(payload);
         inOrder.verify(payload).writeInt4(ISCConstants.isc_arg_gds);
         inOrder.verify(payload).writeInt4(ISCConstants.isc_login);
@@ -173,7 +189,7 @@ class FirebirdStatusVectorTest {
     void assertWriteUsesRandomCodeWhenErrorCodeIsLowerThanArithExcept() {
         FirebirdStatusVector vector = new FirebirdStatusVector(new SQLException("plain", "00000", ISCConstants.isc_arith_except - 1));
         assertThat(vector.getGdsCode(), is(ISCConstants.isc_random));
-        vector.write(payload);
+        vector.write((PacketPayload) payload);
         InOrder inOrder = inOrder(payload);
         inOrder.verify(payload).writeInt4(ISCConstants.isc_arg_gds);
         inOrder.verify(payload).writeInt4(ISCConstants.isc_random);
@@ -187,7 +203,7 @@ class FirebirdStatusVectorTest {
     void assertWriteFailSafeUsesRandomCodeAndKeepsSqlStateForUnmatchedParameterizedTemplate() {
         FirebirdStatusVector vector = new FirebirdStatusVector(new SQLException("totally unrelated text", "23000", ISCConstants.isc_unique_key_violation));
         assertThat(vector.getGdsCode(), is(ISCConstants.isc_random));
-        vector.write(payload);
+        vector.write((PacketPayload) payload);
         InOrder inOrder = inOrder(payload);
         inOrder.verify(payload).writeInt4(ISCConstants.isc_arg_gds);
         inOrder.verify(payload).writeInt4(ISCConstants.isc_random);

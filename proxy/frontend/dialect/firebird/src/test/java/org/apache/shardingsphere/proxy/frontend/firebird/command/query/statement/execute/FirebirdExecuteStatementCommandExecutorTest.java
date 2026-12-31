@@ -20,6 +20,7 @@ package org.apache.shardingsphere.proxy.frontend.firebird.command.query.statemen
 import io.netty.buffer.ByteBuf;
 import io.netty.buffer.Unpooled;
 import org.apache.shardingsphere.database.connector.core.type.DatabaseType;
+import org.apache.shardingsphere.database.exception.firebird.exception.protocol.CursorOpenException;
 import org.apache.shardingsphere.database.exception.firebird.exception.protocol.InvalidSegstrHandleException;
 import org.apache.shardingsphere.database.exception.firebird.exception.protocol.InvalidSegstrIdException;
 import org.apache.shardingsphere.database.exception.firebird.exception.protocol.InvalidStatementHandleException;
@@ -60,6 +61,7 @@ import org.apache.shardingsphere.proxy.backend.session.ConnectionSession;
 import org.apache.shardingsphere.proxy.backend.session.ServerPreparedStatementRegistry;
 import org.apache.shardingsphere.proxy.frontend.command.executor.ResponseType;
 import org.apache.shardingsphere.proxy.frontend.firebird.command.query.FirebirdServerPreparedStatement;
+import org.apache.shardingsphere.proxy.frontend.firebird.command.query.batch.FirebirdBatchStatementManager;
 import org.apache.shardingsphere.proxy.frontend.firebird.command.query.blob.FirebirdCloseBlobCommandExecutor;
 import org.apache.shardingsphere.proxy.frontend.firebird.command.query.blob.FirebirdCreateBlobCommandExecutor;
 import org.apache.shardingsphere.proxy.frontend.firebird.command.query.blob.FirebirdPutBlobSegmentCommandExecutor;
@@ -166,7 +168,7 @@ class FirebirdExecuteStatementCommandExecutorTest {
         when(selectContext.getSqlStatement()).thenReturn(SelectStatement.builder().databaseType(DATABASE_TYPE).build());
         registry.addPreparedStatement(1, new FirebirdServerPreparedStatement("SELECT * FROM tbl", selectContext, new HintValueContext()));
         when(updateContext.getSqlStatement()).thenReturn(UpdateStatement.builder().databaseType(DATABASE_TYPE).build());
-        registry.addPreparedStatement(2, new FirebirdServerPreparedStatement("UPDATE tbl SET col=1", updateContext, new HintValueContext()));
+        registry.addPreparedStatement(2, new FirebirdServerPreparedStatement("UPDATE tbl SET col=?", updateContext, new HintValueContext()));
     }
     
     @AfterEach
@@ -195,6 +197,40 @@ class FirebirdExecuteStatementCommandExecutorTest {
         executor = new FirebirdExecuteStatementCommandExecutor(packet, connectionSession);
         assertThrows(InvalidTransactionHandleException.class, executor::execute);
         verify(connectionSession).finishPreparedStatementCache();
+    }
+    
+    @Test
+    void assertExecuteWithOpenBatch() {
+        int openBatchStatementId = 2;
+        when(packet.getStatementId()).thenReturn(openBatchStatementId);
+        FirebirdBatchStatementManager batchStatementManager = FirebirdBatchStatementManager.getInstance();
+        batchStatementManager.registerConnection(CONNECTION_ID);
+        batchStatementManager.registerBatchStatement(CONNECTION_ID, openBatchStatementId, Collections.emptyList(), 16L * 1024 * 1024, false, false);
+        try {
+            executor = new FirebirdExecuteStatementCommandExecutor(packet, connectionSession);
+            assertThrows(CursorOpenException.class, executor::execute);
+            verify(connectionSession).finishPreparedStatementCache();
+        } finally {
+            batchStatementManager.unregisterConnection(CONNECTION_ID);
+        }
+    }
+    
+    @Test
+    void assertExecuteAfterBatchReleased() throws SQLException {
+        when(packet.getStatementId()).thenReturn(2);
+        when(packet.getParameterValues()).thenReturn(Collections.singletonList(1));
+        FirebirdBatchStatementManager batchStatementManager = FirebirdBatchStatementManager.getInstance();
+        batchStatementManager.registerConnection(CONNECTION_ID);
+        batchStatementManager.registerBatchStatement(CONNECTION_ID, 2, Collections.emptyList(), 16L * 1024 * 1024, false, false);
+        batchStatementManager.unregisterBatchStatement(CONNECTION_ID, 2);
+        try {
+            executor = new FirebirdExecuteStatementCommandExecutor(packet, connectionSession);
+            when(proxyBackendHandler.execute()).thenReturn(new UpdateResponseHeader(UpdateStatement.builder().databaseType(DATABASE_TYPE).build(), Collections.singleton(new UpdateResult(1, 0L))));
+            when(ProxyBackendHandlerFactory.newInstance(eq(DATABASE_TYPE), any(QueryContext.class), eq(connectionSession), eq(true))).thenReturn(proxyBackendHandler);
+            assertThat(executor.execute().iterator().next(), isA(FirebirdGenericResponsePacket.class));
+        } finally {
+            batchStatementManager.unregisterConnection(CONNECTION_ID);
+        }
     }
     
     @Test
