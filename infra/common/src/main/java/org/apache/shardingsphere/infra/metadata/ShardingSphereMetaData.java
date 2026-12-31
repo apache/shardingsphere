@@ -32,7 +32,7 @@ import org.apache.shardingsphere.infra.metadata.database.resource.ResourceMetaDa
 import org.apache.shardingsphere.infra.metadata.database.rule.RuleMetaData;
 import org.apache.shardingsphere.infra.metadata.identifier.DatabaseIdentifierContext;
 import org.apache.shardingsphere.infra.metadata.identifier.DatabaseIdentifierContextFactory;
-import org.apache.shardingsphere.infra.metadata.identifier.IdentifierIndex;
+import org.apache.shardingsphere.infra.metadata.identifier.ShardingSphereMetaDataContainer;
 import org.apache.shardingsphere.infra.rule.ShardingSphereRule;
 import org.apache.shardingsphere.infra.rule.attribute.datasource.StaticDataSourceRuleAttribute;
 import org.apache.shardingsphere.infra.rule.scope.GlobalRule;
@@ -54,7 +54,7 @@ import java.util.stream.Collectors;
 public final class ShardingSphereMetaData implements AutoCloseable {
     
     @Getter(AccessLevel.NONE)
-    private final IdentifierIndex<ShardingSphereDatabase> databaseIndex;
+    private final ShardingSphereMetaDataContainer<ShardingSphereDatabase> databases;
     
     private final ResourceMetaData globalResourceMetaData;
     
@@ -90,15 +90,15 @@ public final class ShardingSphereMetaData implements AutoCloseable {
         this(databases, globalResourceMetaData, globalRuleMetaData, props, protocolType, DatabaseIdentifierContextFactory.create(protocolType, props));
     }
     
-    private ShardingSphereMetaData(final Collection<ShardingSphereDatabase> databases, final ResourceMetaData globalResourceMetaData, final RuleMetaData globalRuleMetaData,
+    private ShardingSphereMetaData(final Collection<ShardingSphereDatabase> initialDatabases, final ResourceMetaData globalResourceMetaData, final RuleMetaData globalRuleMetaData,
                                    final ConfigurationProperties props, final DatabaseType protocolType, final DatabaseIdentifierContext identifierContext) {
         this.globalResourceMetaData = globalResourceMetaData;
         this.globalRuleMetaData = globalRuleMetaData;
         this.props = props;
         temporaryProps = new TemporaryConfigurationProperties(props.getProps());
         this.protocolType = protocolType;
-        databaseIndex = new IdentifierIndex<>(identifierContext, IdentifierScope.DATABASE);
-        databaseIndex.rebuild(new LinkedHashMap<>(databases.stream().collect(Collectors.toMap(ShardingSphereDatabase::getName, each -> each))));
+        databases = new ShardingSphereMetaDataContainer<>(identifierContext, IdentifierScope.DATABASE);
+        databases.rebuild(new LinkedHashMap<>(initialDatabases.stream().collect(Collectors.toMap(ShardingSphereDatabase::getName, each -> each))));
     }
     
     /**
@@ -107,7 +107,7 @@ public final class ShardingSphereMetaData implements AutoCloseable {
      * @return all databases
      */
     public Collection<ShardingSphereDatabase> getAllDatabases() {
-        return databaseIndex.getAll();
+        return databases.getAll();
     }
     
     /**
@@ -117,7 +117,7 @@ public final class ShardingSphereMetaData implements AutoCloseable {
      * @return found database
      */
     private Optional<ShardingSphereDatabase> findDatabase(final IdentifierValue databaseName) {
-        return databaseIndex.find(databaseName);
+        return databases.find(databaseName);
     }
     
     /**
@@ -127,7 +127,7 @@ public final class ShardingSphereMetaData implements AutoCloseable {
      * @return contains database from meta data or not
      */
     public boolean containsDatabase(final String databaseName) {
-        return databaseIndex.contains(databaseName);
+        return databases.contains(databaseName);
     }
     
     /**
@@ -147,7 +147,7 @@ public final class ShardingSphereMetaData implements AutoCloseable {
      * @return meta data database
      */
     public ShardingSphereDatabase getDatabase(final String databaseName) {
-        return databaseIndex.get(databaseName);
+        return databases.get(databaseName);
     }
     
     /**
@@ -169,7 +169,7 @@ public final class ShardingSphereMetaData implements AutoCloseable {
      */
     public void addDatabase(final String databaseName, final DatabaseType protocolType, final ConfigurationProperties props) {
         ShardingSphereDatabase database = ShardingSphereDatabaseFactory.create(databaseName, protocolType, props);
-        databaseIndex.put(database.getName(), database);
+        databases.put(database.getName(), database);
         globalRuleMetaData.getRules().forEach(each -> ((GlobalRule) each).refresh(getAllDatabases(), GlobalRuleChangedType.DATABASE_CHANGED));
     }
     
@@ -179,7 +179,7 @@ public final class ShardingSphereMetaData implements AutoCloseable {
      * @param database database
      */
     public void putDatabase(final ShardingSphereDatabase database) {
-        databaseIndex.put(database.getName(), database);
+        databases.put(database.getName(), database);
     }
     
     /**
@@ -192,7 +192,7 @@ public final class ShardingSphereMetaData implements AutoCloseable {
         if (null == database) {
             return;
         }
-        databaseIndex.remove(database.getName());
+        databases.remove(database.getName());
         cleanResources(database);
     }
     

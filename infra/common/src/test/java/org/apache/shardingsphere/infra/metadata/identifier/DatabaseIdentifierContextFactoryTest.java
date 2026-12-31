@@ -117,7 +117,7 @@ class DatabaseIdentifierContextFactoryTest {
         DatabaseIdentifierContext actual = DatabaseIdentifierContextFactory.create(protocolType, props);
         IdentifierCasePolicy actualRule = actual.getMetaDataPolicy(IdentifierScope.TABLE);
         assertThat(actualRule.getLookupMode(QuoteCharacter.NONE), is(expectedLookupMode));
-        assertTrue(actualRule.matches(actualIdentifier, logicIdentifier, QuoteCharacter.NONE) == expectedMatched);
+        assertThat(actualRule.matches(actualIdentifier, logicIdentifier, QuoteCharacter.NONE), is(expectedMatched));
     }
     
     @ParameterizedTest(name = "{0}")
@@ -127,7 +127,7 @@ class DatabaseIdentifierContextFactoryTest {
         DatabaseIdentifierContext actual = DatabaseIdentifierContextFactory.create(protocolType, resourceMetaData, props);
         IdentifierCasePolicy actualRule = actual.getMetaDataPolicy(IdentifierScope.TABLE);
         assertThat(actualRule.getLookupMode(QuoteCharacter.NONE), is(expectedLookupMode));
-        assertTrue(actualRule.matches(actualIdentifier, logicIdentifier, QuoteCharacter.NONE) == expectedMatched);
+        assertThat(actualRule.matches(actualIdentifier, logicIdentifier, QuoteCharacter.NONE), is(expectedMatched));
     }
     
     @Test
@@ -158,7 +158,7 @@ class DatabaseIdentifierContextFactoryTest {
         DatabaseIdentifierContextFactory.refresh(actual, protocolType, resourceMetaData, props);
         IdentifierCasePolicy actualRule = actual.getMetaDataPolicy(IdentifierScope.TABLE);
         assertThat(actualRule.getLookupMode(QuoteCharacter.NONE), is(expectedLookupMode));
-        assertTrue(actualRule.matches(actualIdentifier, logicIdentifier, QuoteCharacter.NONE) == expectedMatched);
+        assertThat(actualRule.matches(actualIdentifier, logicIdentifier, QuoteCharacter.NONE), is(expectedMatched));
     }
     
     @Test
@@ -314,8 +314,8 @@ class DatabaseIdentifierContextFactoryTest {
         IdentifierCasePolicy actualRule = actual.getMetaDataPolicy(identifierScope);
         assertThat(actualRule.getLookupMode(QuoteCharacter.NONE), is(expectedLookupMode));
         assertThat(actualRule.normalizeForDefinition("FooName", QuoteCharacter.NONE), is("FooName"));
-        IdentifierIndex<String> identifierIndex = createIdentifierIndex(actual, identifierScope, "foo_name");
-        assertThat(identifierIndex.find(new IdentifierValue("FOO_NAME")).isPresent(), is(expectedMatched));
+        ShardingSphereMetaDataContainer<String> container = createContainer(actual, identifierScope, "foo_name");
+        assertThat(container.find(new IdentifierValue("FOO_NAME")).isPresent(), is(expectedMatched));
     }
     
     @ParameterizedTest(name = "{0}")
@@ -326,8 +326,8 @@ class DatabaseIdentifierContextFactoryTest {
         IdentifierCasePolicy actualRule = actual.getMetaDataPolicy(identifierScope);
         assertThat(actualRule.getLookupMode(QuoteCharacter.NONE), is(expectedLookupMode));
         assertThat(actualRule.normalizeForDefinition("FooName", QuoteCharacter.NONE), is("FooName"));
-        IdentifierIndex<String> identifierIndex = createIdentifierIndex(actual, identifierScope, "foo_name");
-        assertThat(identifierIndex.find(new IdentifierValue("FOO_NAME")).isPresent(), is(expectedMatched));
+        ShardingSphereMetaDataContainer<String> container = createContainer(actual, identifierScope, "foo_name");
+        assertThat(container.find(new IdentifierValue("FOO_NAME")).isPresent(), is(expectedMatched));
     }
     
     @ParameterizedTest(name = "{0}")
@@ -335,8 +335,8 @@ class DatabaseIdentifierContextFactoryTest {
     void assertCreateFindSupportedDatabaseSchemaIdentifiers(final String name, final DatabaseType protocolType, final ResourceMetaData resourceMetaData, final String actualSchemaName,
                                                             final IdentifierValue lookupIdentifier, final String expectedSchemaName) {
         DatabaseIdentifierContext actual = DatabaseIdentifierContextFactory.create(protocolType, resourceMetaData, new ConfigurationProperties(new Properties()));
-        IdentifierIndex<String> schemaIndex = createIdentifierIndex(actual, IdentifierScope.SCHEMA, actualSchemaName);
-        assertThat(schemaIndex.find(lookupIdentifier), is(getExpectedResult(expectedSchemaName)));
+        ShardingSphereMetaDataContainer<String> schemas = createContainer(actual, IdentifierScope.SCHEMA, actualSchemaName);
+        assertThat(schemas.find(lookupIdentifier), is(getExpectedResult(expectedSchemaName)));
     }
     
     @ParameterizedTest(name = "{0}")
@@ -344,8 +344,8 @@ class DatabaseIdentifierContextFactoryTest {
     void assertCreateFindSupportedDatabaseTableIdentifiers(final String name, final DatabaseType protocolType, final ResourceMetaData resourceMetaData, final String actualTableName,
                                                            final IdentifierValue lookupIdentifier, final String expectedTableName) {
         DatabaseIdentifierContext actual = DatabaseIdentifierContextFactory.create(protocolType, resourceMetaData, new ConfigurationProperties(new Properties()));
-        IdentifierIndex<String> tableIndex = createIdentifierIndex(actual, IdentifierScope.TABLE, actualTableName);
-        assertThat(tableIndex.find(lookupIdentifier), is(getExpectedResult(expectedTableName)));
+        ShardingSphereMetaDataContainer<String> tables = createContainer(actual, IdentifierScope.TABLE, actualTableName);
+        assertThat(tables.find(lookupIdentifier), is(getExpectedResult(expectedTableName)));
     }
     
     @ParameterizedTest(name = "{0}")
@@ -353,8 +353,8 @@ class DatabaseIdentifierContextFactoryTest {
     void assertCreateFindSupportedDatabaseColumnIdentifiers(final String name, final DatabaseType protocolType, final ResourceMetaData resourceMetaData, final String actualColumnName,
                                                             final IdentifierValue lookupIdentifier, final String expectedColumnName) {
         DatabaseIdentifierContext actual = DatabaseIdentifierContextFactory.create(protocolType, resourceMetaData, new ConfigurationProperties(new Properties()));
-        IdentifierIndex<String> columnIndex = createIdentifierIndex(actual, IdentifierScope.COLUMN, actualColumnName);
-        assertThat(columnIndex.find(lookupIdentifier), is(getExpectedResult(expectedColumnName)));
+        ShardingSphereMetaDataContainer<String> columns = createContainer(actual, IdentifierScope.COLUMN, actualColumnName);
+        assertThat(columns.find(lookupIdentifier), is(getExpectedResult(expectedColumnName)));
     }
     
     @ParameterizedTest(name = "{0}")
@@ -363,8 +363,8 @@ class DatabaseIdentifierContextFactoryTest {
                                                              final IdentifierValue lookupIdentifier, final String expectedSchemaName) {
         DatabaseIdentifierContext actual = DatabaseIdentifierContextFactory.createDefault();
         DatabaseIdentifierContextFactory.refresh(actual, protocolType, resourceMetaData, new ConfigurationProperties(new Properties()));
-        IdentifierIndex<String> schemaIndex = createIdentifierIndex(actual, IdentifierScope.SCHEMA, actualSchemaName);
-        assertThat(schemaIndex.find(lookupIdentifier), is(getExpectedResult(expectedSchemaName)));
+        ShardingSphereMetaDataContainer<String> schemas = createContainer(actual, IdentifierScope.SCHEMA, actualSchemaName);
+        assertThat(schemas.find(lookupIdentifier), is(getExpectedResult(expectedSchemaName)));
     }
     
     @ParameterizedTest(name = "{0}")
@@ -373,8 +373,8 @@ class DatabaseIdentifierContextFactoryTest {
                                                             final IdentifierValue lookupIdentifier, final String expectedTableName) {
         DatabaseIdentifierContext actual = DatabaseIdentifierContextFactory.createDefault();
         DatabaseIdentifierContextFactory.refresh(actual, protocolType, resourceMetaData, new ConfigurationProperties(new Properties()));
-        IdentifierIndex<String> tableIndex = createIdentifierIndex(actual, IdentifierScope.TABLE, actualTableName);
-        assertThat(tableIndex.find(lookupIdentifier), is(getExpectedResult(expectedTableName)));
+        ShardingSphereMetaDataContainer<String> tables = createContainer(actual, IdentifierScope.TABLE, actualTableName);
+        assertThat(tables.find(lookupIdentifier), is(getExpectedResult(expectedTableName)));
     }
     
     @ParameterizedTest(name = "{0}")
@@ -383,8 +383,8 @@ class DatabaseIdentifierContextFactoryTest {
                                                              final IdentifierValue lookupIdentifier, final String expectedColumnName) {
         DatabaseIdentifierContext actual = DatabaseIdentifierContextFactory.createDefault();
         DatabaseIdentifierContextFactory.refresh(actual, protocolType, resourceMetaData, new ConfigurationProperties(new Properties()));
-        IdentifierIndex<String> columnIndex = createIdentifierIndex(actual, IdentifierScope.COLUMN, actualColumnName);
-        assertThat(columnIndex.find(lookupIdentifier), is(getExpectedResult(expectedColumnName)));
+        ShardingSphereMetaDataContainer<String> columns = createContainer(actual, IdentifierScope.COLUMN, actualColumnName);
+        assertThat(columns.find(lookupIdentifier), is(getExpectedResult(expectedColumnName)));
     }
     
     @ParameterizedTest(name = "{0}")
@@ -392,8 +392,8 @@ class DatabaseIdentifierContextFactoryTest {
     void assertCreateFindMixedStoredCaseSchemaIdentifiers(final String name, final DatabaseType protocolType, final ResourceMetaData resourceMetaData, final IdentifierValue lookupIdentifier,
                                                           final String expectedSchemaName) {
         DatabaseIdentifierContext actual = DatabaseIdentifierContextFactory.create(protocolType, resourceMetaData, new ConfigurationProperties(new Properties()));
-        IdentifierIndex<String> schemaIndex = createIdentifierIndex(actual, IdentifierScope.SCHEMA, "foo_schema", "FOO_SCHEMA");
-        assertThat(schemaIndex.find(lookupIdentifier), is(getExpectedResult(expectedSchemaName)));
+        ShardingSphereMetaDataContainer<String> schemas = createContainer(actual, IdentifierScope.SCHEMA, "foo_schema", "FOO_SCHEMA");
+        assertThat(schemas.find(lookupIdentifier), is(getExpectedResult(expectedSchemaName)));
     }
     
     @ParameterizedTest(name = "{0}")
@@ -401,8 +401,8 @@ class DatabaseIdentifierContextFactoryTest {
     void assertCreateFindMixedStoredCaseTableIdentifiers(final String name, final DatabaseType protocolType, final ResourceMetaData resourceMetaData, final IdentifierValue lookupIdentifier,
                                                          final String expectedTableName) {
         DatabaseIdentifierContext actual = DatabaseIdentifierContextFactory.create(protocolType, resourceMetaData, new ConfigurationProperties(new Properties()));
-        IdentifierIndex<String> tableIndex = createIdentifierIndex(actual, IdentifierScope.TABLE, "foo_tbl", "FOO_TBL");
-        assertThat(tableIndex.find(lookupIdentifier), is(getExpectedResult(expectedTableName)));
+        ShardingSphereMetaDataContainer<String> tables = createContainer(actual, IdentifierScope.TABLE, "foo_tbl", "FOO_TBL");
+        assertThat(tables.find(lookupIdentifier), is(getExpectedResult(expectedTableName)));
     }
     
     @ParameterizedTest(name = "{0}")
@@ -410,8 +410,8 @@ class DatabaseIdentifierContextFactoryTest {
     void assertCreateFindMixedStoredCaseColumnIdentifiers(final String name, final DatabaseType protocolType, final ResourceMetaData resourceMetaData, final IdentifierValue lookupIdentifier,
                                                           final String expectedColumnName) {
         DatabaseIdentifierContext actual = DatabaseIdentifierContextFactory.create(protocolType, resourceMetaData, new ConfigurationProperties(new Properties()));
-        IdentifierIndex<String> columnIndex = createIdentifierIndex(actual, IdentifierScope.COLUMN, "foo_col", "FOO_COL");
-        assertThat(columnIndex.find(lookupIdentifier), is(getExpectedResult(expectedColumnName)));
+        ShardingSphereMetaDataContainer<String> columns = createContainer(actual, IdentifierScope.COLUMN, "foo_col", "FOO_COL");
+        assertThat(columns.find(lookupIdentifier), is(getExpectedResult(expectedColumnName)));
     }
     
     @ParameterizedTest(name = "{0}")
@@ -420,8 +420,8 @@ class DatabaseIdentifierContextFactoryTest {
                                                            final String expectedSchemaName) {
         DatabaseIdentifierContext actual = DatabaseIdentifierContextFactory.createDefault();
         DatabaseIdentifierContextFactory.refresh(actual, protocolType, resourceMetaData, new ConfigurationProperties(new Properties()));
-        IdentifierIndex<String> schemaIndex = createIdentifierIndex(actual, IdentifierScope.SCHEMA, "foo_schema", "FOO_SCHEMA");
-        assertThat(schemaIndex.find(lookupIdentifier), is(getExpectedResult(expectedSchemaName)));
+        ShardingSphereMetaDataContainer<String> schemas = createContainer(actual, IdentifierScope.SCHEMA, "foo_schema", "FOO_SCHEMA");
+        assertThat(schemas.find(lookupIdentifier), is(getExpectedResult(expectedSchemaName)));
     }
     
     @ParameterizedTest(name = "{0}")
@@ -430,8 +430,8 @@ class DatabaseIdentifierContextFactoryTest {
                                                           final String expectedTableName) {
         DatabaseIdentifierContext actual = DatabaseIdentifierContextFactory.createDefault();
         DatabaseIdentifierContextFactory.refresh(actual, protocolType, resourceMetaData, new ConfigurationProperties(new Properties()));
-        IdentifierIndex<String> tableIndex = createIdentifierIndex(actual, IdentifierScope.TABLE, "foo_tbl", "FOO_TBL");
-        assertThat(tableIndex.find(lookupIdentifier), is(getExpectedResult(expectedTableName)));
+        ShardingSphereMetaDataContainer<String> tables = createContainer(actual, IdentifierScope.TABLE, "foo_tbl", "FOO_TBL");
+        assertThat(tables.find(lookupIdentifier), is(getExpectedResult(expectedTableName)));
     }
     
     @ParameterizedTest(name = "{0}")
@@ -440,8 +440,8 @@ class DatabaseIdentifierContextFactoryTest {
                                                            final String expectedColumnName) {
         DatabaseIdentifierContext actual = DatabaseIdentifierContextFactory.createDefault();
         DatabaseIdentifierContextFactory.refresh(actual, protocolType, resourceMetaData, new ConfigurationProperties(new Properties()));
-        IdentifierIndex<String> columnIndex = createIdentifierIndex(actual, IdentifierScope.COLUMN, "foo_col", "FOO_COL");
-        assertThat(columnIndex.find(lookupIdentifier), is(getExpectedResult(expectedColumnName)));
+        ShardingSphereMetaDataContainer<String> columns = createContainer(actual, IdentifierScope.COLUMN, "foo_col", "FOO_COL");
+        assertThat(columns.find(lookupIdentifier), is(getExpectedResult(expectedColumnName)));
     }
     
     private static Stream<Arguments> createWithProtocolTypeAndPropsArguments() {
@@ -573,8 +573,8 @@ class DatabaseIdentifierContextFactoryTest {
                 Arguments.of("constraint", IdentifierScope.CONSTRAINT, LookupMode.NORMALIZED, true));
     }
     
-    private static IdentifierIndex<String> createIdentifierIndex(final DatabaseIdentifierContext identifierContext, final IdentifierScope identifierScope, final String... actualNames) {
-        IdentifierIndex<String> result = new IdentifierIndex<>(identifierContext, identifierScope);
+    private static ShardingSphereMetaDataContainer<String> createContainer(final DatabaseIdentifierContext identifierContext, final IdentifierScope identifierScope, final String... actualNames) {
+        ShardingSphereMetaDataContainer<String> result = new ShardingSphereMetaDataContainer<>(identifierContext, identifierScope);
         Map<String, String> values = new LinkedHashMap<>(actualNames.length, 1F);
         for (String each : actualNames) {
             values.put(each, each);
