@@ -62,6 +62,14 @@ class ShardingSphereTableTest {
     }
     
     @Test
+    void assertGetColumnNames() {
+        ShardingSphereColumn visibleColumn = new ShardingSphereColumn("foo_col", Types.INTEGER, false, false, false, true, false, false);
+        ShardingSphereColumn invisibleColumn = new ShardingSphereColumn("FOO_COL", Types.VARCHAR, false, false, false, false, false, false);
+        ShardingSphereTable table = new ShardingSphereTable("foo_tbl", Arrays.asList(visibleColumn, visibleColumn, invisibleColumn), Collections.emptyList(), Collections.emptyList());
+        assertThat(table.getColumnNames(), is(Arrays.asList("foo_col", "FOO_COL")));
+    }
+    
+    @Test
     void assertGetAllColumns() {
         ShardingSphereColumn column1 = new ShardingSphereColumn("foo_col_1", Types.INTEGER, true, true, false, true, false, false);
         ShardingSphereColumn column2 = new ShardingSphereColumn("foo_col_2", Types.INTEGER, false, true, false, true, false, false);
