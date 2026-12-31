@@ -32,13 +32,12 @@ import static org.hamcrest.Matchers.is;
 
 class PipelineInventoryCalculateSQLBuilderTest {
     
-    private final PipelineInventoryCalculateSQLBuilder sqlBuilder =
-            new PipelineInventoryCalculateSQLBuilder(TypedSPILoader.getService(DatabaseType.class, "PostgreSQL"));
+    private final PipelineInventoryCalculateSQLBuilder sqlBuilder = new PipelineInventoryCalculateSQLBuilder(TypedSPILoader.getService(DatabaseType.class, "PostgreSQL"));
     
     @Test
     void assertBuildRangeQueryOrderingSQLWithActualIdentifiers() {
-        assertThat(sqlBuilder.buildRangeQueryOrderingSQL(new QualifiedTable("TEST", "T_ORDER"), Arrays.asList("ID", "STATUS"), Collections.singletonList("ID"),
-                Range.closed(1, 5), true, Collections.singletonList("TENANT_ID")),
+        assertThat(sqlBuilder.buildRangeQueryOrderingSQL(new QualifiedTable("TEST", "T_ORDER"), Arrays.asList("ID", "STATUS"), Collections.singletonList("ID"), Range.closed(1, 5), true,
+                Collections.singletonList("TENANT_ID")),
                 is("SELECT \"ID\",\"STATUS\" FROM \"TEST\".\"T_ORDER\" WHERE \"ID\">=? AND \"ID\"<=? ORDER BY \"ID\" ASC, \"TENANT_ID\" ASC LIMIT ?"));
     }
     

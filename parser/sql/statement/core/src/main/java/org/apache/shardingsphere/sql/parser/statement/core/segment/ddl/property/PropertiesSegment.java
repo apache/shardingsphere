@@ -47,6 +47,6 @@ public final class PropertiesSegment implements SQLSegment {
      */
     public Map<String, String> toMap() {
         return properties.stream()
-                .collect(Collectors.toMap(PropertySegment::getKey, PropertySegment::getValue, (existingValue, newValue) -> newValue, () -> new LinkedHashMap<>(properties.size(), 1F)));
+                .collect(Collectors.toMap(PropertySegment::getKey, PropertySegment::getValue, (oldValue, currentValue) -> currentValue, () -> new LinkedHashMap<>(properties.size(), 1F)));
     }
 }

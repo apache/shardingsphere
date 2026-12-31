@@ -25,6 +25,9 @@ import java.util.Collections;
 import java.util.HashMap;
 import java.util.Map;
 
+/**
+ * Data source pool metadata fixture.
+ */
 public final class DataSourcePoolMetaDataFixture implements DataSourcePoolMetaData {
     
     @Override

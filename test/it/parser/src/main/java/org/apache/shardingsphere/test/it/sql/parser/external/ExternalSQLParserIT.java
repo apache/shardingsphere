@@ -47,6 +47,9 @@ import java.util.stream.Stream;
 
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
+/**
+ * External SQL parser integration test.
+ */
 public abstract class ExternalSQLParserIT {
     
     @ParameterizedTest(name = "{0} ({1}) -> {2}")
@@ -79,7 +82,7 @@ public abstract class ExternalSQLParserIT {
     private static final class TestCaseArgumentsProvider implements ArgumentsProvider {
         
         @Override
-        public Stream<? extends Arguments> provideArguments(final ParameterDeclarations parameters, final ExtensionContext context) throws ReflectiveOperationException {
+        public Stream<? extends Arguments> provideArguments(final ParameterDeclarations params, final ExtensionContext context) throws ReflectiveOperationException {
             ExternalCaseSettings settings = context.getRequiredTestClass().getAnnotation(ExternalCaseSettings.class);
             Preconditions.checkNotNull(settings, "Annotation ExternalSQLParserITSettings is required.");
             return getTestParameters(settings).map(each -> Arguments.of(each.getSqlCaseId(), each.getDatabaseType(), each.getSql(), each.getReportType(), each.getParseExpectation()));

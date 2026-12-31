@@ -90,8 +90,7 @@ class OracleBinderIT extends SQLBinderIT {
     
     @Test
     void assertBindRemovedUnparenthesizedFunctionNamesAsDerivedColumns() {
-        String sql = "SELECT derived.day, derived.rownum_, derived.row_number "
-                + "FROM (SELECT order_id AS day, user_id AS rownum_, status AS row_number FROM t_order) derived";
+        String sql = "SELECT derived.day, derived.rownum_, derived.row_number " + "FROM (SELECT order_id AS day, user_id AS rownum_, status AS row_number FROM t_order) derived";
         SelectStatement actual = (SelectStatement) bindSQLStatement("Oracle", sql);
         List<ProjectionSegment> actualProjections = actual.getProjections().getProjections();
         assertColumnBound(actualProjections.get(0), "t_order", "order_id");

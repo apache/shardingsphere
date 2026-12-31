@@ -139,8 +139,7 @@ class ExecuteUpdateToolHandlerTest {
         when(requestContext.getExecutionFacade()).thenReturn(executionFacade);
         mockDatabaseCapability(requestContext, "logic_db");
         MCPUnsupportedException actual = assertThrows(MCPUnsupportedException.class,
-                () -> new ExecuteUpdateToolHandler().handle(requestContext,
-                        Map.of("database", "logic_db", "sql", "select * from orders", "execution_mode", "execute")));
+                () -> new ExecuteUpdateToolHandler().handle(requestContext, Map.of("database", "logic_db", "sql", "select * from orders", "execution_mode", "execute")));
         assertThat(actual.getMessage(), is("database_gateway_execute_update does not accept read-only SQL. Use database_gateway_execute_query for read-only SQL."));
         verifyNoInteractions(executionFacade);
     }
@@ -179,8 +178,7 @@ class ExecuteUpdateToolHandlerTest {
         assertThat(actualToolCallAction.get("order"), is(2));
         assertThat(actualToolCallAction.get("tool_name"), is("database_gateway_execute_update"));
         assertThat(actualToolCallAction.get("depends_on"), is(List.of(1)));
-        assertThat(actualToolCallAction.get("reason"),
-                is("Execute only after reviewing normalized_sql and side_effect_scope; preview did not validate runtime executability."));
+        assertThat(actualToolCallAction.get("reason"), is("Execute only after reviewing normalized_sql and side_effect_scope; preview did not validate runtime executability."));
         assertThat(((Map<?, ?>) actualToolCallAction.get("arguments")).get("execution_mode"), is("execute"));
         assertThat(((Map<?, ?>) ((List<?>) actual.toPayload().get("resources_to_read")).getFirst()).get("uri"),
                 is("shardingsphere://databases/logic_db/capabilities"));
@@ -228,8 +226,7 @@ class ExecuteUpdateToolHandlerTest {
         MCPFeatureRequestContext requestContext = mock(MCPFeatureRequestContext.class);
         when(requestContext.getExecutionFacade()).thenReturn(executionFacade);
         MCPInvalidRequestException actual = assertThrows(MCPInvalidRequestException.class,
-                () -> new ExecuteUpdateToolHandler().handle(requestContext,
-                        Map.of("database", "logic_db", "sql", "update orders set status = 'PAID'", "execution_mode", "dry-run")));
+                () -> new ExecuteUpdateToolHandler().handle(requestContext, Map.of("database", "logic_db", "sql", "update orders set status = 'PAID'", "execution_mode", "dry-run")));
         assertThat(actual.getMessage(), is("database_gateway_execute_update execution_mode must be one of [execute, preview]."));
         verifyNoInteractions(executionFacade);
     }

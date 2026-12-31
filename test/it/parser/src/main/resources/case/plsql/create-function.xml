@@ -19,4 +19,12 @@
 <sql-parser-test-cases>
     <create-function sql-case-id="pl_sql_create_function" />
     <create-function sql-case-id="pl_sql_create_function_with_in_variable" />
+    <create-function sql-case-id="pl_sql_create_function_with_package_parameter_and_return_types">
+        <package-type-names>
+            <package-name name="foo_pkg" start-index="48" stop-index="54" />
+            <package-name name="foo_pkg" start-index="84" stop-index="90">
+                <owner name="foo_schema" start-index="73" stop-index="82" />
+            </package-name>
+        </package-type-names>
+    </create-function>
 </sql-parser-test-cases>

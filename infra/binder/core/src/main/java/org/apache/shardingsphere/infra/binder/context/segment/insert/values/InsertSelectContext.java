@@ -41,13 +41,13 @@ public final class InsertSelectContext {
         parameters = getParameters(params, parametersOffset);
     }
     
-    private List<Object> getParameters(final List<Object> params, final int parametersOffset) {
+    private List<Object> getParameters(final List<Object> params, final int paramsOffset) {
         int parameterCount = selectStatementContext.getSqlStatement().getParameterCount();
         if (params.isEmpty() || 0 == parameterCount) {
             return Collections.emptyList();
         }
         List<Object> result = new ArrayList<>(parameterCount);
-        result.addAll(params.subList(parametersOffset, parametersOffset + parameterCount));
+        result.addAll(params.subList(paramsOffset, paramsOffset + parameterCount));
         return result;
     }
 }

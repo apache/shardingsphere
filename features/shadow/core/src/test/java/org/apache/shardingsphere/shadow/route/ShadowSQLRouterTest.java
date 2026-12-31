@@ -64,8 +64,8 @@ class ShadowSQLRouterTest {
     
     @ParameterizedTest(name = "{0}")
     @MethodSource("decorateRouteContextArguments")
-    void assertDecorateRouteContext(final String name, final String routeActualDataSourceName, final String productionDataSourceName,
-                                    final Map<String, String> shadowDataSourceMappings, final String expectedActualDataSourceName) {
+    void assertDecorateRouteContext(final String name, final String routeActualDataSourceName, final String productionDataSourceName, final Map<String, String> shadowDataSourceMappings,
+                                    final String expectedActualDataSourceName) {
         QueryContext queryContext = mock(QueryContext.class);
         ShadowDataSourceMappingsRetriever retriever = mock(ShadowDataSourceMappingsRetriever.class);
         when(retriever.retrieve(rule)).thenReturn(shadowDataSourceMappings);

@@ -156,8 +156,8 @@ public final class CDCJobAPI implements TransmissionJobAPI {
         List<JobDataNodeLine> jobDataNodeLines = JobDataNodeLineConvertUtils.convertDataNodesToLines(param.getTableAndDataNodesMap());
         JobDataNodeLine tableFirstDataNodes = new JobDataNodeLine(param.getTableAndDataNodesMap().entrySet().stream()
                 .map(entry -> new JobDataNodeEntry(entry.getKey(), entry.getValue().subList(0, 1))).collect(Collectors.toList()));
-        return new CDCJobConfiguration(jobId, param.getDatabaseName(), schemaTableNames, param.isFull(), dataSourceConfig.getDatabaseType(), dataSourceConfig,
-                tableFirstDataNodes, jobDataNodeLines, param.isDecodeWithTransaction(), new SinkConfiguration(sinkType, sinkProps), 1, 0);
+        return new CDCJobConfiguration(jobId, param.getDatabaseName(), schemaTableNames, param.isFull(), dataSourceConfig.getDatabaseType(), dataSourceConfig, tableFirstDataNodes, jobDataNodeLines,
+                param.isDecodeWithTransaction(), new SinkConfiguration(sinkType, sinkProps), 1, 0);
     }
     
     private ShardingSpherePipelineDataSourceConfiguration getDataSourceConfiguration(final ShardingSphereDatabase database) {

@@ -24,10 +24,12 @@ import org.apache.shardingsphere.mcp.support.database.spi.MCPFeatureQueryFacade;
 import org.apache.shardingsphere.mcp.support.workflow.model.ClarifiedIntent;
 import org.apache.shardingsphere.mcp.support.workflow.model.InteractionPlan;
 import org.apache.shardingsphere.mcp.support.workflow.model.WorkflowContextSnapshot;
-import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.mockito.Mock;
 import org.mockito.MockedConstruction;
+import org.mockito.junit.jupiter.MockitoSettings;
+import org.mockito.quality.Strictness;
 
 import java.util.List;
 import java.util.Map;
@@ -36,24 +38,19 @@ import static org.hamcrest.MatcherAssert.assertThat;
 import static org.hamcrest.Matchers.is;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.mockConstruction;
 import static org.mockito.Mockito.when;
 
+@MockitoSettings(strictness = Strictness.LENIENT)
 class BroadcastWorkflowValidationServiceTest {
     
+    @Mock
     private MockedConstruction<BroadcastRuleInspectionService> mockedRuleInspectionServices;
     
     private BroadcastWorkflowValidationService service;
     
     @BeforeEach
     void setUp() {
-        mockedRuleInspectionServices = mockConstruction(BroadcastRuleInspectionService.class);
         service = new BroadcastWorkflowValidationService();
-    }
-    
-    @AfterEach
-    void tearDown() {
-        mockedRuleInspectionServices.close();
     }
     
     @Test

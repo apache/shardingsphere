@@ -185,10 +185,17 @@ public final class RouteContext {
      */
     public boolean containsTableSharding() {
         for (RouteUnit each : routeUnits) {
-            for (RouteMapper tableMapper : each.getTableMappers()) {
-                if (!tableMapper.getActualName().equals(tableMapper.getLogicName())) {
-                    return true;
-                }
+            if (hasShardedTable(each)) {
+                return true;
+            }
+        }
+        return false;
+    }
+    
+    private boolean hasShardedTable(final RouteUnit routeUnit) {
+        for (RouteMapper each : routeUnit.getTableMappers()) {
+            if (!each.getActualName().equals(each.getLogicName())) {
+                return true;
             }
         }
         return false;

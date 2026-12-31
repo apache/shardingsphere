@@ -43,6 +43,8 @@ public final class AddColumnDefinitionSegment implements AlterDefinitionSegment 
     
     private final Collection<ColumnDefinitionSegment> columnDefinitions;
     
+    private boolean ifNotExists;
+    
     private ColumnPositionSegment columnPosition;
     
     private IndexSegment rollupIndex;

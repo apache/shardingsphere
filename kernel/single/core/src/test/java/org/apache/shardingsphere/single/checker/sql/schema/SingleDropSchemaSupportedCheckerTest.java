@@ -69,8 +69,8 @@ class SingleDropSchemaSupportedCheckerTest {
     
     @ParameterizedTest(name = "{0}")
     @MethodSource("checkCases")
-    void assertCheck(final String scenario, final String schemaName, final boolean containsCascade, final boolean schemaExisted,
-                     final boolean schemaEmpty, final Class<? extends Throwable> expectedThrowableType) {
+    void assertCheck(final String scenario, final String schemaName, final boolean containsCascade, final boolean schemaExisted, final boolean schemaEmpty,
+                     final Class<? extends Throwable> expectedThrowableType) {
         ShardingSphereDatabase database = mockDatabase(schemaName, schemaExisted, containsCascade, schemaEmpty);
         SQLStatementContext sqlStatementContext = createSQLStatementContext(schemaName, containsCascade);
         if (null == expectedThrowableType) {
@@ -78,14 +78,6 @@ class SingleDropSchemaSupportedCheckerTest {
         } else {
             assertThrows(expectedThrowableType, () -> checker.check(rule, database, mock(ShardingSphereSchema.class), sqlStatementContext));
         }
-    }
-    
-    private static Stream<Arguments> checkCases() {
-        return Stream.of(
-                Arguments.of("not empty schema without cascade should throw", "foo_schema", false, true, false, DropNotEmptySchemaException.class),
-                Arguments.of("not existed schema should throw", "not_existed_schema", true, false, false, SchemaNotFoundException.class),
-                Arguments.of("not empty schema with cascade should pass", "foo_schema", true, true, false, null),
-                Arguments.of("empty schema without cascade should pass", "empty_schema", false, true, true, null));
     }
     
     private ShardingSphereDatabase mockDatabase(final String schemaName, final boolean schemaExisted, final boolean containsCascade, final boolean schemaEmpty) {
@@ -99,6 +91,14 @@ class SingleDropSchemaSupportedCheckerTest {
         }
         when(result.getSchema(schemaName)).thenReturn(schema);
         return result;
+    }
+    
+    private static Stream<Arguments> checkCases() {
+        return Stream.of(
+                Arguments.of("not empty schema without cascade should throw", "foo_schema", false, true, false, DropNotEmptySchemaException.class),
+                Arguments.of("not existed schema should throw", "not_existed_schema", true, false, false, SchemaNotFoundException.class),
+                Arguments.of("not empty schema with cascade should pass", "foo_schema", true, true, false, null),
+                Arguments.of("empty schema without cascade should pass", "empty_schema", false, true, true, null));
     }
     
     private SQLStatementContext createSQLStatementContext(final String schemaName, final boolean containsCascade) {

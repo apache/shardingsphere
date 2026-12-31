@@ -105,8 +105,8 @@ class MySQLTimeBinaryProtocolValueTest {
     
     @ParameterizedTest(name = "{0}")
     @MethodSource("localTimeArguments")
-    void assertWriteLocalTime(final String name, final LocalTime value, final int expectedLength, final int expectedHour, final int expectedMinute,
-                              final int expectedSecond, final long expectedMicroseconds) {
+    void assertWriteLocalTime(final String name, final LocalTime value, final int expectedLength, final int expectedHour, final int expectedMinute, final int expectedSecond,
+                              final long expectedMicroseconds) {
         ByteBuf buffer = Unpooled.buffer();
         try {
             binaryProtocolValue.write(new MySQLPacketPayload(buffer, StandardCharsets.UTF_8), value);
@@ -145,6 +145,12 @@ class MySQLTimeBinaryProtocolValueTest {
                 Arguments.of("twelve_bytes_fractional_second", new int[]{12, 0, 10, 59, 0}, new int[]{0, 230000}, createTimestamp(230_000_000)));
     }
     
+    private static Timestamp createTimestamp(final int nanos) {
+        Timestamp result = Timestamp.valueOf(LocalDateTime.of(0, 1, 1, 10, 59, 0));
+        result.setNanos(nanos);
+        return result;
+    }
+    
     private static Stream<Arguments> writeArguments() {
         return Stream.of(
                 Arguments.of("time_and_nanos_absent", Time.valueOf(LocalTime.of(0, 0)), Collections.singletonList(0), Collections.emptyList()),
@@ -152,12 +158,6 @@ class MySQLTimeBinaryProtocolValueTest {
                 Arguments.of("minutes_present_without_nanos", Time.valueOf(LocalTime.of(0, 30)), Arrays.asList(8, 0, 0, 30, 0), Collections.singletonList(0)),
                 Arguments.of("seconds_present_without_nanos", Time.valueOf(LocalTime.of(0, 0, 10)), Arrays.asList(8, 0, 0, 0, 10), Collections.singletonList(0)),
                 Arguments.of("nanos_only", createTimeAtLocalDateStart(), Arrays.asList(12, 0, 0, 0, 0), Arrays.asList(0, 1000)));
-    }
-    
-    private static Timestamp createTimestamp(final int nanos) {
-        Timestamp result = Timestamp.valueOf(LocalDateTime.of(0, 1, 1, 10, 59, 0));
-        result.setNanos(nanos);
-        return result;
     }
     
     private static Time createTimeAtLocalDateStart() {

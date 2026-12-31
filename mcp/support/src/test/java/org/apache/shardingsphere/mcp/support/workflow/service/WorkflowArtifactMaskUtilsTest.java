@@ -36,7 +36,7 @@ class WorkflowArtifactMaskUtilsTest {
     private final WorkflowRequest request = createRequest();
     
     @Test
-    void assertCreateMaskedRuleArtifactMapMasksSecretProperties() {
+    void assertCreateMaskedRuleArtifactMap() {
         RuleArtifact ruleArtifact = new RuleArtifact("create", "SQL primary-secret 'assist-secret' like-secret");
         Map<String, Object> actualRuleArtifact = WorkflowArtifactMaskUtils.createMaskedRuleArtifactMap(ruleArtifact, request, List.of(
                 new AlgorithmPropertyRequirement("primary", "aes-key-value", true, true, "primary", ""),
@@ -72,18 +72,16 @@ class WorkflowArtifactMaskUtilsTest {
         assertFalse(String.valueOf(actualSummary).contains("placeholder://"));
     }
     
-    private WorkflowRequest createRequest() {
-        WorkflowRequest result = new WorkflowRequest();
-        result.getPrimaryAlgorithmProperties().putAll(Map.of("aes-key-value", "primary-secret", "salt", "assist-secret", "token", "like-secret"));
-        return result;
-    }
-    
     private WorkflowRequest createSecretReferenceRequest() {
         WorkflowRequest result = new WorkflowRequest();
         result.getPrimaryAlgorithmProperties().put("aes-key-value", "secret_reference:primary.aes-key-value");
-        result.getPrimaryAlgorithmSecretReferences().putAll(Map.of(
-                "aes-key-value", SecretReferenceValue.create(),
-                "replace-char", SecretReferenceValue.create()));
+        result.getPrimaryAlgorithmSecretReferences().putAll(Map.of("aes-key-value", SecretReferenceValue.create(), "replace-char", SecretReferenceValue.create()));
+        return result;
+    }
+    
+    private WorkflowRequest createRequest() {
+        WorkflowRequest result = new WorkflowRequest();
+        result.getPrimaryAlgorithmProperties().putAll(Map.of("aes-key-value", "primary-secret", "salt", "assist-secret", "token", "like-secret"));
         return result;
     }
 }

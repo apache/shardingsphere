@@ -69,6 +69,10 @@ public final class SubqueryNestedInBinaryOperationEncryptorChecker {
         checkEncryptorIsSame(leftColumnInfo, rightColumnInfo, encryptRule, scenario);
     }
     
+    private static boolean isNotColumnAndSubquery(final ExpressionSegment expression) {
+        return !(expression instanceof ColumnSegment) && !(expression instanceof RowExpression) && !isSubquerySegment(expression);
+    }
+    
     private static void checkRowExpressionEncryptor(final RowExpression rowExpression, final ExpressionSegment otherExpression, final EncryptRule encryptRule, final String scenario) {
         List<ColumnSegmentBoundInfo> rowColumnInfos = getRowExpressionColumnBoundInfos(rowExpression);
         List<ColumnSegmentBoundInfo> otherColumnInfos = getExpressionColumnBoundInfos(otherExpression, rowColumnInfos.size());
@@ -85,6 +89,16 @@ public final class SubqueryNestedInBinaryOperationEncryptorChecker {
             }
         }
         return result;
+    }
+    
+    private static ColumnSegmentBoundInfo getSubqueryColumnBoundInfo(final ExpressionSegment expression) {
+        ShardingSpherePreconditions.checkState(isSubquerySegment(expression),
+                () -> new UnsupportedSQLOperationException(String.format("only support subquery segment, but got %s", expression.getClass().getName())));
+        SubquerySegment subquerySegment = getSubquerySegment(expression);
+        ProjectionSegment projection = subquerySegment.getSelect().getProjections().getProjections().iterator().next();
+        return projection instanceof ColumnProjectionSegment
+                ? ((ColumnProjectionSegment) projection).getColumn().getColumnBoundInfo()
+                : new ColumnSegmentBoundInfo(new IdentifierValue(projection.getColumnLabel()));
     }
     
     private static List<ColumnSegmentBoundInfo> getExpressionColumnBoundInfos(final ExpressionSegment expression, final int expectedSize) {
@@ -110,29 +124,15 @@ public final class SubqueryNestedInBinaryOperationEncryptorChecker {
         return result;
     }
     
+    private static boolean isSubquerySegment(final ExpressionSegment expression) {
+        return expression instanceof SubqueryExpressionSegment || expression instanceof SubquerySegment || expression instanceof QuantifySubqueryExpression;
+    }
+    
     private static SubquerySegment getSubquerySegment(final ExpressionSegment expression) {
         if (expression instanceof SubquerySegment) {
             return (SubquerySegment) expression;
         }
         return expression instanceof QuantifySubqueryExpression ? ((QuantifySubqueryExpression) expression).getSubquery() : ((SubqueryExpressionSegment) expression).getSubquery();
-    }
-    
-    private static ColumnSegmentBoundInfo getSubqueryColumnBoundInfo(final ExpressionSegment expression) {
-        ShardingSpherePreconditions.checkState(isSubquerySegment(expression),
-                () -> new UnsupportedSQLOperationException(String.format("only support subquery segment, but got %s", expression.getClass().getName())));
-        SubquerySegment subquerySegment = getSubquerySegment(expression);
-        ProjectionSegment projection = subquerySegment.getSelect().getProjections().getProjections().iterator().next();
-        return projection instanceof ColumnProjectionSegment
-                ? ((ColumnProjectionSegment) projection).getColumn().getColumnBoundInfo()
-                : new ColumnSegmentBoundInfo(new IdentifierValue(projection.getColumnLabel()));
-    }
-    
-    private static boolean isNotColumnAndSubquery(final ExpressionSegment expression) {
-        return !(expression instanceof ColumnSegment) && !(expression instanceof RowExpression) && !isSubquerySegment(expression);
-    }
-    
-    private static boolean isSubquerySegment(final ExpressionSegment expression) {
-        return expression instanceof SubqueryExpressionSegment || expression instanceof SubquerySegment || expression instanceof QuantifySubqueryExpression;
     }
     
     private static void checkEncryptorIsSame(final ColumnSegmentBoundInfo leftColumnInfo, final ColumnSegmentBoundInfo rightColumnInfo, final EncryptRule encryptRule, final String scenario) {

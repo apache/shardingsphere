@@ -44,8 +44,13 @@ public final class ReadwriteSplittingMCPHandlerProvider implements MCPWorkflowDe
     
     @Override
     public Collection<MCPResourceHandler<?>> getResourceHandlers() {
-        return List.of(new ReadwriteSplittingRulesHandler(), new ReadwriteSplittingRuleHandler(), new ReadwriteSplittingStatusHandler(),
-                new ReadwriteSplittingRuleStatusHandler(), new ReadwriteSplittingRuleCountHandler(), new LoadBalanceAlgorithmPluginsHandler());
+        return List.of(
+                new ReadwriteSplittingRulesHandler(),
+                new ReadwriteSplittingRuleHandler(),
+                new ReadwriteSplittingStatusHandler(),
+                new ReadwriteSplittingRuleStatusHandler(),
+                new ReadwriteSplittingRuleCountHandler(),
+                new LoadBalanceAlgorithmPluginsHandler());
     }
     
     @Override

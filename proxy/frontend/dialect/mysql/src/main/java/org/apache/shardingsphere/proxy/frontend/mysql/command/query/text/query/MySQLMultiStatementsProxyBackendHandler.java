@@ -102,8 +102,7 @@ public final class MySQLMultiStatementsProxyBackendHandler implements ProxyBacke
     
     private QueryContext createQueryContext(final String sql, final SQLStatement sqlStatement) {
         HintValueContext hintValueContext = SQLHintUtils.extractHint(sql);
-        SQLStatementContext sqlStatementContext = new SQLBindEngine(
-                metaDataContexts.getMetaData(), connectionSession.getCurrentDatabaseName(), hintValueContext).bind(sqlStatement);
+        SQLStatementContext sqlStatementContext = new SQLBindEngine(metaDataContexts.getMetaData(), connectionSession.getCurrentDatabaseName(), hintValueContext).bind(sqlStatement);
         return new QueryContext(sqlStatementContext, sql, Collections.emptyList(), hintValueContext, connectionSession.getConnectionContext(), metaDataContexts.getMetaData());
     }
     
@@ -127,15 +126,6 @@ public final class MySQLMultiStatementsProxyBackendHandler implements ProxyBacke
         return new MultiStatementsUpdateResponseHeader(buildUpdateResponseHeaders(batchExecutor.executeBatch(multiSQLQueryContexts.iterator().next().getSqlStatementContext())));
     }
     
-    private List<ExecutionUnit> createExecutionUnits() {
-        List<ExecutionUnit> result = new ArrayList<>(batchExecutor.getBatchExecutionUnits().size());
-        for (BatchExecutionUnit each : batchExecutor.getBatchExecutionUnits()) {
-            ExecutionUnit executionUnit = each.getExecutionUnit();
-            result.add(executionUnit);
-        }
-        return result;
-    }
-    
     private Collection<ExecutionContext> createExecutionContexts() {
         Collection<ExecutionContext> result = new LinkedList<>();
         for (QueryContext each : multiSQLQueryContexts) {
@@ -152,11 +142,24 @@ public final class MySQLMultiStatementsProxyBackendHandler implements ProxyBacke
         return new KernelProcessor().generateExecutionContext(queryContext, metaDataContexts.getMetaData().getGlobalRuleMetaData(), metaDataContexts.getMetaData().getProps());
     }
     
+    private List<ExecutionUnit> createExecutionUnits() {
+        List<ExecutionUnit> result = new ArrayList<>(batchExecutor.getBatchExecutionUnits().size());
+        for (BatchExecutionUnit each : batchExecutor.getBatchExecutionUnits()) {
+            ExecutionUnit executionUnit = each.getExecutionUnit();
+            result.add(executionUnit);
+        }
+        return result;
+    }
+    
     private void executeAddBatch(final ExecutionGroupContext<JDBCExecutionUnit> executionGroupContext) throws SQLException {
         for (ExecutionGroup<JDBCExecutionUnit> each : executionGroupContext.getInputGroups()) {
-            for (JDBCExecutionUnit unit : each.getInputs()) {
-                unit.getStorageResource().addBatch(unit.getExecutionUnit().getSqlUnit().getSql());
-            }
+            addBatch(each);
+        }
+    }
+    
+    private void addBatch(final ExecutionGroup<JDBCExecutionUnit> group) throws SQLException {
+        for (JDBCExecutionUnit each : group.getInputs()) {
+            each.getStorageResource().addBatch(each.getExecutionUnit().getSqlUnit().getSql());
         }
     }
     

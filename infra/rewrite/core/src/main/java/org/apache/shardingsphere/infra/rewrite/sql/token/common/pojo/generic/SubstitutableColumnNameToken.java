@@ -55,12 +55,20 @@ public final class SubstitutableColumnNameToken extends SQLToken implements Subs
     @Getter
     private final DatabaseType databaseType;
     
+    @Getter
+    private final boolean tableShorthand;
+    
     public SubstitutableColumnNameToken(final int startIndex, final int stopIndex, final Collection<Projection> projections, final DatabaseType databaseType) {
+        this(startIndex, stopIndex, projections, databaseType, false);
+    }
+    
+    public SubstitutableColumnNameToken(final int startIndex, final int stopIndex, final Collection<Projection> projections, final DatabaseType databaseType, final boolean tableShorthand) {
         super(startIndex);
         this.stopIndex = stopIndex;
         quoteCharacter = new DatabaseTypeRegistry(databaseType).getDialectDatabaseMetaData().getQuoteCharacter();
         this.projections = projections;
         this.databaseType = databaseType;
+        this.tableShorthand = tableShorthand;
     }
     
     @Override
@@ -70,14 +78,14 @@ public final class SubstitutableColumnNameToken extends SQLToken implements Subs
         return result.toString();
     }
     
-    private void appendProjections(final RouteUnit routeUnit, final StringBuilder result) {
+    private void appendProjections(final RouteUnit routeUnit, final StringBuilder builder) {
         Map<String, String> logicAndActualTables = getLogicAndActualTables(routeUnit);
         int index = 0;
         for (Projection each : projections) {
             if (index > 0) {
-                result.append(COLUMN_NAME_SPLITTER);
+                builder.append(COLUMN_NAME_SPLITTER);
             }
-            result.append(getColumnExpression(each, logicAndActualTables));
+            builder.append(getColumnExpression(each, logicAndActualTables));
             index++;
         }
     }

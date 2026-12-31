@@ -96,9 +96,9 @@ public final class FirebirdBlobBinaryProtocolValue implements FirebirdBinaryProt
     }
     
     private static long register(final int connectionId, final byte[] bytes) {
-        long id = ID_SEQ.getAndDecrement();
-        getContentMap(connectionId).put(id, bytes.clone());
-        return id;
+        long result = ID_SEQ.getAndDecrement();
+        getContentMap(connectionId).put(result, bytes.clone());
+        return result;
     }
     
     private static Map<Long, byte[]> getContentMap(final int connectionId) {

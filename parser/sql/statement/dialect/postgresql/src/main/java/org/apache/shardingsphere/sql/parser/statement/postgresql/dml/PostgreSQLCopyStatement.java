@@ -45,8 +45,7 @@ public final class PostgreSQLCopyStatement extends DMLStatement {
     
     private final SQLStatementAttributes attributes;
     
-    public PostgreSQLCopyStatement(final DatabaseType databaseType,
-                                   final SimpleTableSegment table, final Collection<ColumnSegment> columns, final PrepareStatementQuerySegment prepareStatementQuery) {
+    public PostgreSQLCopyStatement(final DatabaseType databaseType, final SimpleTableSegment table, final Collection<ColumnSegment> columns, final PrepareStatementQuerySegment prepareStatementQuery) {
         super(databaseType);
         this.table = table;
         this.columns = columns;

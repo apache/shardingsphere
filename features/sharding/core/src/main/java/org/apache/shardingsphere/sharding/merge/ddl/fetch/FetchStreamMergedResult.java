@@ -102,7 +102,7 @@ public final class FetchStreamMergedResult extends StreamMergedResult {
     private List<FetchOrderByValueGroup> getFetchOrderByValueGroups(final List<QueryResult> queryResults, final SelectStatementContext selectStatementContext,
                                                                     final ShardingSphereSchema schema, final String cursorName, final ConnectionContext connectionContext) throws SQLException {
         long actualFetchCount = Math.max(fetchCount - connectionContext.getCursorContext().getMinGroupRowCounts().getOrDefault(cursorName, 0L), 0L);
-        List<FetchGroup> fetchGroups = connectionContext.getCursorContext().getOrderByValueGroups().computeIfAbsent(cursorName, key -> createFetchOrderByValueGroups(queryResults.size()));
+        Collection<FetchGroup> fetchGroups = connectionContext.getCursorContext().getOrderByValueGroups().computeIfAbsent(cursorName, key -> createFetchOrderByValueGroups(queryResults.size()));
         List<FetchOrderByValueGroup> result = new ArrayList<>(fetchGroups.size());
         for (FetchGroup each : fetchGroups) {
             result.add((FetchOrderByValueGroup) each);
@@ -143,9 +143,7 @@ public final class FetchStreamMergedResult extends StreamMergedResult {
     
     private void addOrderedResultSetsToQueue(final List<FetchOrderByValueGroup> fetchOrderByValueGroups, final List<QueryResult> queryResults) {
         for (FetchOrderByValueGroup each : fetchOrderByValueGroups) {
-            for (OrderByValue orderByValue : each.getOrderByValues()) {
-                orderByValuesQueue.offer(orderByValue);
-            }
+            orderByValuesQueue.addAll(each.getOrderByValues());
         }
         setCurrentQueryResult(orderByValuesQueue.isEmpty() ? queryResults.get(0) : orderByValuesQueue.peek().getQueryResult());
     }
@@ -159,21 +157,12 @@ public final class FetchStreamMergedResult extends StreamMergedResult {
     
     private void setMinResultSetRowCount(final String cursorName, final ConnectionContext connectionContext) {
         Collection<Long> rowCounts = new LinkedList<>();
-        List<FetchGroup> fetchOrderByValueGroups = connectionContext.getCursorContext().getOrderByValueGroups().getOrDefault(cursorName, new LinkedList<>());
+        Collection<FetchGroup> fetchOrderByValueGroups = connectionContext.getCursorContext().getOrderByValueGroups().getOrDefault(cursorName, new LinkedList<>());
         for (FetchGroup each : fetchOrderByValueGroups) {
             rowCounts.add(getGroupRowCount((FetchOrderByValueGroup) each));
         }
         long minResultSetRowCount = DirectionType.isAllDirectionType(directionType) ? 0L : Collections.min(rowCounts) - fetchCount;
         connectionContext.getCursorContext().getMinGroupRowCounts().put(cursorName, Math.max(minResultSetRowCount, 0L));
-    }
-    
-    private void handleExecutedAllDirections(final ConnectionContext connectionContext, final String cursorName) {
-        if (connectionContext.getCursorContext().getExecutedAllDirections().containsKey(cursorName)) {
-            isExecutedAllDirection = true;
-        }
-        if (DirectionType.isAllDirectionType(directionType)) {
-            connectionContext.getCursorContext().getExecutedAllDirections().put(cursorName, true);
-        }
     }
     
     private long getGroupRowCount(final FetchOrderByValueGroup fetchOrderByValueGroup) {
@@ -185,5 +174,14 @@ public final class FetchStreamMergedResult extends StreamMergedResult {
             }
         }
         return result;
+    }
+    
+    private void handleExecutedAllDirections(final ConnectionContext connectionContext, final String cursorName) {
+        if (connectionContext.getCursorContext().getExecutedAllDirections().containsKey(cursorName)) {
+            isExecutedAllDirection = true;
+        }
+        if (DirectionType.isAllDirectionType(directionType)) {
+            connectionContext.getCursorContext().getExecutedAllDirections().put(cursorName, true);
+        }
     }
 }

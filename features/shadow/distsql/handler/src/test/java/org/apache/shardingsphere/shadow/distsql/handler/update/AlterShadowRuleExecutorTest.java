@@ -102,8 +102,8 @@ class AlterShadowRuleExecutorTest {
     
     @ParameterizedTest(name = "{0}")
     @MethodSource("checkBeforeUpdateFailureArguments")
-    void assertCheckBeforeUpdateWithInvalidInput(final String name, final AlterShadowRuleStatement sqlStatement,
-                                                 final List<String> notExistedStorageUnits, final Class<? extends Exception> expectedException) {
+    void assertCheckBeforeUpdateWithInvalidInput(final String name, final AlterShadowRuleStatement sqlStatement, final List<String> notExistedStorageUnits,
+                                                 final Class<? extends Exception> expectedException) {
         when(resourceMetaData.getNotExistedDataSources(any())).thenReturn(notExistedStorageUnits);
         assertThrows(expectedException, () -> executor.checkBeforeUpdate(sqlStatement));
     }
@@ -151,8 +151,7 @@ class AlterShadowRuleExecutorTest {
     private static Stream<Arguments> checkBeforeUpdateFailureArguments() {
         ShadowAlgorithmSegment duplicatedAlgorithmSegment = new ShadowAlgorithmSegment("duplicated_algorithm",
                 new AlgorithmSegment("SQL_HINT", PropertiesBuilder.build(new Property("type", "value"))));
-        ShadowAlgorithmSegment invalidTypeSegment = new ShadowAlgorithmSegment("invalid_type_algorithm",
-                new AlgorithmSegment("INVALID_TYPE", PropertiesBuilder.build(new Property("type", "value"))));
+        ShadowAlgorithmSegment invalidTypeSegment = new ShadowAlgorithmSegment("invalid_type_algorithm", new AlgorithmSegment("INVALID_TYPE", PropertiesBuilder.build(new Property("type", "value"))));
         return Stream.of(
                 Arguments.of("duplicate rule name", new AlterShadowRuleStatement(
                         Arrays.asList(new ShadowRuleSegment("rule_name", null, null, null),
@@ -164,10 +163,9 @@ class AlterShadowRuleExecutorTest {
                         Collections.singleton(new ShadowRuleSegment("initRuleName1", "missing_storage_unit", null, null))), Collections.singletonList("missing_storage_unit"),
                         MissingRequiredStorageUnitsException.class),
                 Arguments.of("duplicate algorithm name", new AlterShadowRuleStatement(
-                        Arrays.asList(new ShadowRuleSegment("initRuleName1", "ds_0", null,
-                                Collections.singletonMap("t_order", Collections.singleton(duplicatedAlgorithmSegment))),
-                                new ShadowRuleSegment("initRuleName2", "ds_1", null,
-                                        Collections.singletonMap("t_order_1", Collections.singleton(duplicatedAlgorithmSegment))))),
+                        Arrays.asList(
+                                new ShadowRuleSegment("initRuleName1", "ds_0", null, Collections.singletonMap("t_order", Collections.singleton(duplicatedAlgorithmSegment))),
+                                new ShadowRuleSegment("initRuleName2", "ds_1", null, Collections.singletonMap("t_order_1", Collections.singleton(duplicatedAlgorithmSegment))))),
                         Collections.emptyList(), InUsedAlgorithmException.class),
                 Arguments.of("invalid algorithm type", new AlterShadowRuleStatement(
                         Collections.singleton(new ShadowRuleSegment("initRuleName1", "ds_0", null, Collections.singletonMap("t_order", Collections.singleton(invalidTypeSegment))))),

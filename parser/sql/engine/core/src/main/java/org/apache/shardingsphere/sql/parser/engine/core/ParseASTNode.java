@@ -96,11 +96,11 @@ public final class ParseASTNode implements ASTNode {
     private Token buildMergedExecutableCommentToken(final Token startToken, final Token endToken) {
         CharStream charStream = tokenStream.getTokenSource().getInputStream();
         String fullText = charStream.getText(Interval.of(startToken.getStartIndex(), endToken.getStopIndex()));
-        CommonToken merged = new CommonToken(startToken.getType());
-        merged.setText(fullText);
-        merged.setStartIndex(startToken.getStartIndex());
-        merged.setStopIndex(endToken.getStopIndex());
-        merged.setChannel(Token.HIDDEN_CHANNEL);
-        return merged;
+        CommonToken result = new CommonToken(startToken.getType());
+        result.setText(fullText);
+        result.setStartIndex(startToken.getStartIndex());
+        result.setStopIndex(endToken.getStopIndex());
+        result.setChannel(Token.HIDDEN_CHANNEL);
+        return result;
     }
 }

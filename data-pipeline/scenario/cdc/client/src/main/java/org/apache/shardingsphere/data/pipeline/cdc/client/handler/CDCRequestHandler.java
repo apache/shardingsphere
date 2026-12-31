@@ -71,7 +71,7 @@ public final class CDCRequestHandler extends ChannelInboundHandlerAdapter {
         CDCResponse response = (CDCResponse) msg;
         ClientConnectionContext connectionContext = ctx.channel().attr(ClientConnectionContext.CONTEXT_KEY).get();
         Optional<ResponseFuture> responseFuture = Optional.ofNullable(connectionContext.getResponseFutureMap().get(response.getRequestId()));
-        if (response.getStatus() != Status.SUCCEED) {
+        if (Status.SUCCEED != response.getStatus()) {
             Type requestType = Type.UNKNOWN;
             if (responseFuture.isPresent()) {
                 ResponseFuture future = responseFuture.get();
@@ -81,10 +81,10 @@ public final class CDCRequestHandler extends ChannelInboundHandlerAdapter {
                 requestType = future.getRequestType();
             }
             errorResultHandler.handleServerError(ctx, new ServerErrorResult(response.getErrorCode(), response.getErrorMessage(), requestType));
-            responseFuture.ifPresent(future -> {
-                future.setErrorCode(response.getErrorCode());
-                future.setErrorMessage(response.getErrorMessage());
-                future.countDown();
+            responseFuture.ifPresent(optional -> {
+                optional.setErrorCode(response.getErrorCode());
+                optional.setErrorMessage(response.getErrorMessage());
+                optional.countDown();
             });
             return;
         }
@@ -100,7 +100,7 @@ public final class CDCRequestHandler extends ChannelInboundHandlerAdapter {
         }
         if (response.hasStreamDataResult()) {
             StreamDataResult streamDataResult = response.getStreamDataResult();
-            responseFuture.ifPresent(future -> future.setResult(response.getStreamDataResult().getStreamingId()));
+            responseFuture.ifPresent(optional -> optional.setResult(response.getStreamDataResult().getStreamingId()));
             connectionContext.getStreamingIds().add(streamDataResult.getStreamingId());
         } else if (response.hasDataRecordResult()) {
             processDataRecords(ctx, response.getDataRecordResult());
@@ -108,9 +108,10 @@ public final class CDCRequestHandler extends ChannelInboundHandlerAdapter {
         responseFuture.ifPresent(ResponseFuture::countDown);
     }
     
-    private void processDataRecords(final ChannelHandlerContext ctx, final DataRecordResult result) {
-        consumer.accept(result.getRecordList());
-        ctx.channel().writeAndFlush(CDCRequest.newBuilder().setType(Type.ACK_STREAMING).setAckStreamingRequestBody(AckStreamingRequestBody.newBuilder().setAckId(result.getAckId()).build()).build());
+    private void processDataRecords(final ChannelHandlerContext ctx, final DataRecordResult recordResult) {
+        consumer.accept(recordResult.getRecordList());
+        ctx.channel().writeAndFlush(CDCRequest.newBuilder().setType(Type.ACK_STREAMING)
+                .setAckStreamingRequestBody(AckStreamingRequestBody.newBuilder().setAckId(recordResult.getAckId()).build()).build());
     }
     
     @Override

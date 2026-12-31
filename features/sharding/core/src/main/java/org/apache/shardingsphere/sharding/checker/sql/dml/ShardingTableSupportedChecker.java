@@ -44,8 +44,8 @@ public final class ShardingTableSupportedChecker implements SupportedSQLChecker<
     public void check(final ShardingRule rule, final ShardingSphereDatabase database, final ShardingSphereSchema currentSchema, final SQLStatementContext sqlStatementContext) {
         for (SimpleTableSegment each : sqlStatementContext.getSqlStatement().getAttributes().getAttribute(TableSQLStatementAttribute.class).getTables()) {
             String tableName = each.getTableName().getIdentifier().getValue();
-            ShardingSpherePreconditions.checkState(
-                    !rule.isShardingTable(tableName), () -> new UnsupportedShardingOperationException(sqlStatementContext.getSqlStatement().getClass().getSimpleName(), tableName));
+            ShardingSpherePreconditions.checkState(!rule.isShardingTable(tableName),
+                    () -> new UnsupportedShardingOperationException(sqlStatementContext.getSqlStatement().getClass().getSimpleName(), tableName));
         }
     }
 }

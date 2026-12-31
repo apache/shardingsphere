@@ -55,10 +55,7 @@ class SystemSchemasTest {
     
     @Container
     @AutoClose
-    private final GenericContainer<?> postgres = new GenericContainer<>("postgres:18.4-trixie")
-            .withEnv("POSTGRES_PASSWORD", "example")
-            .withNetwork(network)
-            .withNetworkAliases("some-postgres");
+    private final GenericContainer<?> postgres = new GenericContainer<>("postgres:18.4-trixie").withEnv("POSTGRES_PASSWORD", "example").withNetwork(network).withNetworkAliases("some-postgres");
     
     @Container
     @AutoClose
@@ -118,23 +115,12 @@ class SystemSchemasTest {
         testShardingService.cleanEnvironment();
     }
     
-    private void initEnvironment() throws SQLException {
-        testShardingService.getOrderRepository().createIcebergTableInHiveServer2();
-        testShardingService.getOrderItemRepository().createIcebergTableInHiveServer2();
-        testShardingService.getAddressRepository().createIcebergTableInHiveServer2();
-        testShardingService.getOrderRepository().truncateTable();
-        testShardingService.getOrderItemRepository().truncateTable();
-        testShardingService.getAddressRepository().truncateTable();
-    }
-    
     private DataSource createDataSource() throws SQLException {
         Awaitility.await().atMost(Duration.ofMinutes(1L)).ignoreExceptions().until(() -> {
             DriverManager.getConnection(jdbcUrlPrefix).close();
             return true;
         });
-        try (
-                Connection connection = DriverManager.getConnection(jdbcUrlPrefix);
-                Statement statement = connection.createStatement()) {
+        try (Connection connection = DriverManager.getConnection(jdbcUrlPrefix); Statement statement = connection.createStatement()) {
             statement.execute("CREATE DATABASE demo_ds_0");
             statement.execute("CREATE DATABASE demo_ds_1");
             statement.execute("CREATE DATABASE demo_ds_2");
@@ -146,5 +132,14 @@ class SystemSchemasTest {
         System.setProperty(systemPropKeyPrefix + "ds1.jdbc-url", jdbcUrlPrefix + "demo_ds_1");
         System.setProperty(systemPropKeyPrefix + "ds2.jdbc-url", jdbcUrlPrefix + "demo_ds_2");
         return new HikariDataSource(config);
+    }
+    
+    private void initEnvironment() throws SQLException {
+        testShardingService.getOrderRepository().createIcebergTableInHiveServer2();
+        testShardingService.getOrderItemRepository().createIcebergTableInHiveServer2();
+        testShardingService.getAddressRepository().createIcebergTableInHiveServer2();
+        testShardingService.getOrderRepository().truncateTable();
+        testShardingService.getOrderItemRepository().truncateTable();
+        testShardingService.getAddressRepository().truncateTable();
     }
 }

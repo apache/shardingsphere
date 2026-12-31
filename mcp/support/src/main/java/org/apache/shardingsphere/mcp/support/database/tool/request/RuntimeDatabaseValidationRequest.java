@@ -44,7 +44,7 @@ public final class RuntimeDatabaseValidationRequest {
         return new RuntimeDatabaseValidationRequest(getRawString(arguments, "database"));
     }
     
-    private static String getRawString(final Map<String, Object> arguments, final String fieldName) {
-        return Objects.toString(arguments.get(fieldName), "");
+    private static String getRawString(final Map<String, Object> args, final String fieldName) {
+        return Objects.toString(args.get(fieldName), "");
     }
 }

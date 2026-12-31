@@ -62,11 +62,11 @@ public final class InlineExpressionParserFactory {
         return TypedSPILoader.getService(InlineExpressionParser.class, getTypeName(inlineExpression, typeBeginIndex, typeEndIndex), props);
     }
     
-    private static String getTypeName(final String inlineExpression, final Integer beginIndex, final Integer endIndex) {
-        return beginIndex.equals(-1) || endIndex.equals(-1) ? DEFAULT_TYPE_NAME : inlineExpression.substring(beginIndex + 1, endIndex);
-    }
-    
     private static String getExprWithoutTypeName(final String inlineExpression, final Integer beginIndex, final Integer endIndex) {
         return inlineExpression.substring(0, beginIndex) + inlineExpression.substring(endIndex + 1);
+    }
+    
+    private static String getTypeName(final String inlineExpression, final Integer beginIndex, final Integer endIndex) {
+        return -1 == beginIndex || -1 == endIndex ? DEFAULT_TYPE_NAME : inlineExpression.substring(beginIndex + 1, endIndex);
     }
 }

@@ -57,8 +57,8 @@ import static org.mockito.Mockito.when;
 @ExtendWith(MockitoExtension.class)
 class AlterReadwriteSplittingStorageUnitStatusExecutorTest {
     
-    private final AlterReadwriteSplittingStorageUnitStatusExecutor executor = (AlterReadwriteSplittingStorageUnitStatusExecutor) TypedSPILoader.getService(
-            DistSQLUpdateExecutor.class, AlterReadwriteSplittingStorageUnitStatusStatement.class);
+    private final AlterReadwriteSplittingStorageUnitStatusExecutor executor = (AlterReadwriteSplittingStorageUnitStatusExecutor) TypedSPILoader.getService(DistSQLUpdateExecutor.class,
+            AlterReadwriteSplittingStorageUnitStatusStatement.class);
     
     @Mock
     private ShardingSphereDatabase database;
@@ -77,8 +77,8 @@ class AlterReadwriteSplittingStorageUnitStatusExecutorTest {
     
     @ParameterizedTest(name = "{0}")
     @MethodSource("executeUpdateFailureArguments")
-    void assertExecuteUpdateWithInvalidStatus(final String name, final String configuredRuleName, final Collection<String> readDataSources,
-                                              final Collection<String> disabledDataSourceNames, final boolean enable, final Class<? extends Exception> expectedException) {
+    void assertExecuteUpdateWithInvalidStatus(final String name, final String configuredRuleName, final Collection<String> readDataSources, final Collection<String> disabledDataSourceNames,
+                                              final boolean enable, final Class<? extends Exception> expectedException) {
         lenient().when(database.getName()).thenReturn("test_db");
         setRuleGroup(configuredRuleName, readDataSources, disabledDataSourceNames);
         assertThrows(expectedException, () -> executor.executeUpdate(new AlterReadwriteSplittingStorageUnitStatusStatement(null, "readwrite_group", "read_ds_0", enable), contextManager));
@@ -86,8 +86,8 @@ class AlterReadwriteSplittingStorageUnitStatusExecutorTest {
     
     @ParameterizedTest(name = "{0}")
     @MethodSource("executeUpdateSuccessArguments")
-    void assertExecuteUpdate(final String name, final String statementRuleName, final String configuredRuleName,
-                             final boolean enable, final Collection<String> disabledDataSourceNames, final DataSourceState expectedState) {
+    void assertExecuteUpdate(final String name, final String statementRuleName, final String configuredRuleName, final boolean enable, final Collection<String> disabledDataSourceNames,
+                             final DataSourceState expectedState) {
         when(database.getName()).thenReturn("test_db");
         QualifiedDataSourceStatePersistService qualifiedDataSourceStateService = mock(QualifiedDataSourceStatePersistService.class);
         when(contextManager.getPersistServiceFacade().getQualifiedDataSourceStateService()).thenReturn(qualifiedDataSourceStateService);

@@ -57,6 +57,8 @@ import org.apache.shardingsphere.sql.parser.statement.core.statement.type.tcl.xa
 import org.apache.shardingsphere.sql.parser.statement.core.statement.type.tcl.xa.XARollbackStatement;
 import org.apache.shardingsphere.sql.parser.statement.core.value.identifier.IdentifierValue;
 
+import javax.annotation.Nullable;
+
 /**
  * TCL statement visitor for MySQL.
  */
@@ -73,6 +75,7 @@ public final class MySQLTCLStatementVisitor extends MySQLStatementVisitor implem
                 getTransactionAccessType(ctx.transactionCharacteristics().transactionAccessMode()));
     }
     
+    @Nullable
     private OperationScope getOperationScope(final OptionTypeContext ctx) {
         if (null == ctx) {
             return null;
@@ -86,6 +89,7 @@ public final class MySQLTCLStatementVisitor extends MySQLStatementVisitor implem
         return null;
     }
     
+    @Nullable
     private TransactionIsolationLevel getTransactionIsolationLevel(final IsolationTypesContext ctx) {
         if (null == ctx) {
             return null;
@@ -105,6 +109,7 @@ public final class MySQLTCLStatementVisitor extends MySQLStatementVisitor implem
         return null;
     }
     
+    @Nullable
     private TransactionAccessType getTransactionAccessType(final TransactionAccessModeContext ctx) {
         if (null == ctx) {
             return null;

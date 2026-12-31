@@ -34,8 +34,6 @@ import java.util.Optional;
 @RequiredArgsConstructor
 public abstract class AbstractSQLBuilder implements SQLBuilder {
     
-    private static final String TABLE_KEYWORD = "TABLE";
-    
     private final String sql;
     
     private final List<SQLToken> sqlTokens;
@@ -51,7 +49,7 @@ public abstract class AbstractSQLBuilder implements SQLBuilder {
         Optional<SQLToken> previousToken = Optional.empty();
         for (int i = 0; i < sqlTokens.size(); i++) {
             SQLToken each = sqlTokens.get(i);
-            boolean tableShorthand = isTableShorthandToken(each);
+            boolean tableShorthand = each instanceof SubstitutableColumnNameToken && ((SubstitutableColumnNameToken) each).isTableShorthand();
             int previousStopIndex = previousToken.map(SQLToken::getStopIndex).orElse(tableShorthand ? -1 : 0);
             if (isContainsAttachableToken(each, previousToken.orElse(null)) || each.getStartIndex() > previousStopIndex) {
                 appendRewriteSQL(each, result, i, tableShorthand);
@@ -59,12 +57,6 @@ public abstract class AbstractSQLBuilder implements SQLBuilder {
             }
         }
         return result.toString();
-    }
-    
-    private boolean isTableShorthandToken(final SQLToken token) {
-        return token instanceof SubstitutableColumnNameToken && token.getStopIndex() - token.getStartIndex() + 1 == TABLE_KEYWORD.length()
-                && "PostgreSQL".equals(((SubstitutableColumnNameToken) token).getDatabaseType().getType())
-                && sql.regionMatches(true, token.getStartIndex(), TABLE_KEYWORD, 0, TABLE_KEYWORD.length());
     }
     
     private boolean isContainsAttachableToken(final SQLToken sqlToken, final SQLToken previousToken) {
@@ -79,8 +71,6 @@ public abstract class AbstractSQLBuilder implements SQLBuilder {
         }
         builder.append(getConjunctionText(sqlTokens, sql.length(), currentSQLTokenIndex));
     }
-    
-    protected abstract String getSQLTokenText(SQLToken sqlToken);
     
     private String getConjunctionText(final List<SQLToken> sqlTokens, final int sqlLength, final int currentSQLTokenIndex) {
         SQLToken sqlToken = sqlTokens.get(currentSQLTokenIndex);
@@ -106,4 +96,6 @@ public abstract class AbstractSQLBuilder implements SQLBuilder {
     private Optional<SQLToken> getNextSQLToken(final List<SQLToken> sqlTokens, final int currentSQLTokenIndex) {
         return sqlTokens.size() - 1 == currentSQLTokenIndex ? Optional.empty() : Optional.ofNullable(sqlTokens.get(currentSQLTokenIndex + 1));
     }
+    
+    protected abstract String getSQLTokenText(SQLToken sqlToken);
 }

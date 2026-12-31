@@ -19,6 +19,7 @@ package org.apache.shardingsphere.distsql.handler.executor.resource;
 
 import org.apache.shardingsphere.database.connector.core.metadata.database.enums.TableType;
 import org.apache.shardingsphere.database.connector.core.type.DatabaseType;
+import org.apache.shardingsphere.distsql.handler.executor.spi.query.DistSQLQueryExecutor;
 import org.apache.shardingsphere.distsql.statement.type.rql.resource.ShowLogicalTablesStatement;
 import org.apache.shardingsphere.infra.merge.result.impl.local.LocalDataQueryResultRow;
 import org.apache.shardingsphere.infra.metadata.database.ShardingSphereDatabase;
@@ -48,7 +49,7 @@ import static org.mockito.Mockito.when;
 @MockitoSettings(strictness = Strictness.LENIENT)
 class ShowLogicalTablesExecutorTest {
     
-    private final ShowLogicalTablesExecutor executor = new ShowLogicalTablesExecutor();
+    private final ShowLogicalTablesExecutor executor = (ShowLogicalTablesExecutor) TypedSPILoader.getService(DistSQLQueryExecutor.class, ShowLogicalTablesStatement.class);
     
     @Mock
     private ShardingSphereDatabase database;
@@ -62,6 +63,13 @@ class ShowLogicalTablesExecutorTest {
         Collection<ShardingSphereTable> tables = Arrays.asList(mockShardingSphereTable("t_order"), mockShardingSphereTable("t_order_item"));
         when(schema.getAllTables()).thenReturn(tables);
         executor.setDatabase(database);
+    }
+    
+    private ShardingSphereTable mockShardingSphereTable(final String tableName) {
+        ShardingSphereTable result = mock(ShardingSphereTable.class);
+        when(result.getName()).thenReturn(tableName);
+        when(result.getType()).thenReturn(TableType.TABLE);
+        return result;
     }
     
     @Test
@@ -90,12 +98,5 @@ class ShowLogicalTablesExecutorTest {
         LocalDataQueryResultRow row = actual.iterator().next();
         assertThat(row.getCell(1), is("t_order_item"));
         assertThat(row.getCell(2), is("TABLE"));
-    }
-    
-    private ShardingSphereTable mockShardingSphereTable(final String tableName) {
-        ShardingSphereTable result = mock(ShardingSphereTable.class);
-        when(result.getName()).thenReturn(tableName);
-        when(result.getType()).thenReturn(TableType.TABLE);
-        return result;
     }
 }

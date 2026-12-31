@@ -23,6 +23,9 @@ import org.apache.shardingsphere.infra.rule.builder.global.GlobalRuleBuilder;
 
 import java.util.Collection;
 
+/**
+ * Global rule builder fixture.
+ */
 public final class FixtureGlobalRuleBuilder implements GlobalRuleBuilder<FixtureGlobalRuleConfiguration> {
     
     @Override

@@ -53,8 +53,8 @@ public final class DropIndexStatement extends DDLStatement {
     private final SQLStatementAttributes attributes;
     
     @Builder
-    private DropIndexStatement(final DatabaseType databaseType, final Collection<IndexSegment> indexes, final boolean ifExists,
-                               final SimpleTableSegment simpleTable, final AlgorithmTypeSegment algorithmType, final LockTableSegment lockTable) {
+    private DropIndexStatement(final DatabaseType databaseType, final Collection<IndexSegment> indexes, final boolean ifExists, final SimpleTableSegment simpleTable,
+                               final AlgorithmTypeSegment algorithmType, final LockTableSegment lockTable) {
         super(databaseType);
         this.indexes = null == indexes ? Collections.emptyList() : indexes;
         this.ifExists = ifExists;
@@ -91,7 +91,7 @@ public final class DropIndexStatement extends DDLStatement {
         return Optional.ofNullable(lockTable);
     }
     
-    private class DropIndexIndexSQLStatementAttribute implements IndexSQLStatementAttribute {
+    private final class DropIndexIndexSQLStatementAttribute implements IndexSQLStatementAttribute {
         
         @Override
         public Collection<IndexSegment> getIndexes() {

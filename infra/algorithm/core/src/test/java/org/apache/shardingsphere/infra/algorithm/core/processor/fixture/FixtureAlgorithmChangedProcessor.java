@@ -23,6 +23,9 @@ import org.apache.shardingsphere.mode.spi.rule.RuleChangedItemType;
 
 import java.util.Map;
 
+/**
+ * Algorithm changed processor fixture.
+ */
 public final class FixtureAlgorithmChangedProcessor extends AlgorithmChangedProcessor<AlgorithmChangedProcessorFixtureRuleConfiguration> {
     
     public FixtureAlgorithmChangedProcessor() {

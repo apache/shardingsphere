@@ -52,19 +52,17 @@ public final class PostgreSQLIncrementalPositionManager implements DialectIncrem
     }
     
     private WALPosition getWALPosition(final Connection connection, final String logSequenceNumberSQL) throws SQLException {
-        try (
-                PreparedStatement preparedStatement = connection.prepareStatement(logSequenceNumberSQL);
-                ResultSet resultSet = preparedStatement.executeQuery()) {
+        try (PreparedStatement preparedStatement = connection.prepareStatement(logSequenceNumberSQL); ResultSet resultSet = preparedStatement.executeQuery()) {
             resultSet.next();
             return new WALPosition(new PostgreSQLLogSequenceNumber(LogSequenceNumber.valueOf(resultSet.getString(1))));
         }
     }
     
     private String getLogSequenceNumberSQL(final DatabaseMetaData metaData) throws SQLException {
-        if (9 == metaData.getDatabaseMajorVersion() && 6 <= metaData.getDatabaseMinorVersion()) {
+        if (9 == metaData.getDatabaseMajorVersion() && metaData.getDatabaseMinorVersion() >= 6) {
             return "SELECT PG_CURRENT_XLOG_LOCATION()";
         }
-        if (10 <= metaData.getDatabaseMajorVersion()) {
+        if (metaData.getDatabaseMajorVersion() >= 10) {
             return "SELECT PG_CURRENT_WAL_LSN()";
         }
         throw new PipelineInternalException("Unsupported PostgreSQL version: " + metaData.getDatabaseProductVersion());

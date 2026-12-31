@@ -45,16 +45,16 @@ import static org.mockito.Mockito.when;
 class MaskTableChangedProcessorTest {
     
     @SuppressWarnings("unchecked")
-    private final RuleItemConfigurationChangedProcessor<MaskRuleConfiguration, MaskTableRuleConfiguration> processor = TypedSPILoader.getService(
-            RuleItemConfigurationChangedProcessor.class, new RuleChangedItemType("mask", "tables"));
+    private final RuleItemConfigurationChangedProcessor<MaskRuleConfiguration, MaskTableRuleConfiguration> processor = TypedSPILoader.getService(RuleItemConfigurationChangedProcessor.class,
+            new RuleChangedItemType("mask", "tables"));
     
     @Test
     void assertSwapRuleItemConfiguration() {
-        MaskTableRuleConfiguration actual = processor.swapRuleItemConfiguration(null, createYAMLContent());
+        MaskTableRuleConfiguration actual = processor.swapRuleItemConfiguration(null, createYamlContent());
         assertThat(actual, deepEqual(new MaskTableRuleConfiguration("foo_tbl", Collections.singletonList(new MaskColumnRuleConfiguration("foo_col", "foo_algo")))));
     }
     
-    private String createYAMLContent() {
+    private String createYamlContent() {
         YamlMaskTableRuleConfiguration yamlConfig = new YamlMaskTableRuleConfiguration();
         yamlConfig.setName("foo_tbl");
         YamlMaskColumnRuleConfiguration yamlColumnRuleConfig = new YamlMaskColumnRuleConfiguration();

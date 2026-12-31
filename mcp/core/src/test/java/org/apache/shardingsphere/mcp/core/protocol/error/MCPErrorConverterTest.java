@@ -195,8 +195,8 @@ class MCPErrorConverterTest {
     
     @Test
     void assertConvertMissingWorkflowExecutionModeWithRecovery() {
-        Map<String, Object> actual = MCPErrorConverter.convert(new MCPExecutionModeRequiredException(
-                "database_gateway_apply_workflow", List.of("preview", "review-then-execute", "manual-only"), Map.of())).toPayload();
+        Map<String, Object> actual = MCPErrorConverter.convert(new MCPExecutionModeRequiredException("database_gateway_apply_workflow", List.of("preview", "review-then-execute", "manual-only"),
+                Map.of())).toPayload();
         Map<?, ?> actualRecovery = (Map<?, ?>) actual.get("recovery");
         assertThat(actualRecovery.get("category"), is("missing_execution_mode"));
         assertThat(actualRecovery.get("recovery_category"), is("missing_context"));
@@ -211,8 +211,8 @@ class MCPErrorConverterTest {
     
     @Test
     void assertConvertInvalidWorkflowExecutionModeWithRecovery() {
-        Map<String, Object> actual = MCPErrorConverter.convert(new MCPInvalidExecutionModeException(
-                "database_gateway_apply_workflow", List.of("preview", "review-then-execute", "manual-only"), Map.of())).toPayload();
+        Map<String, Object> actual = MCPErrorConverter.convert(new MCPInvalidExecutionModeException("database_gateway_apply_workflow", List.of("preview", "review-then-execute", "manual-only"),
+                Map.of())).toPayload();
         Map<?, ?> actualRecovery = (Map<?, ?>) actual.get("recovery");
         assertThat(actualRecovery.get("category"), is("invalid_enum_value"));
         assertThat(actualRecovery.get("recovery_category"), is("invalid_enum"));
@@ -282,16 +282,16 @@ class MCPErrorConverterTest {
     
     @Test
     void assertConvertToolArgumentContractViolationWithRecovery() {
-        Map<String, Object> suggestedArguments = Map.of("query", "order");
-        Map<String, Object> actual = MCPErrorConverter.convert(new MCPToolArgumentContractViolationException("database_gateway_search_metadata", "object_types[0]",
-                "invalid_enum_value", "", List.of("database", "schema", "table"), suggestedArguments)).toPayload();
+        Map<String, Object> suggestedArgs = Map.of("query", "order");
+        Map<String, Object> actual = MCPErrorConverter.convert(new MCPToolArgumentContractViolationException("database_gateway_search_metadata", "object_types[0]", "invalid_enum_value", "",
+                List.of("database", "schema", "table"), suggestedArgs)).toPayload();
         Map<?, ?> actualRecovery = (Map<?, ?>) actual.get("recovery");
         assertThat(actualRecovery.get("category"), is("invalid_enum_value"));
         assertThat(actualRecovery.get("recovery_category"), is("invalid_enum"));
         assertThat(actualRecovery.get("field"), is("object_types[0]"));
         assertThat(actualRecovery.get("tool_name"), is("database_gateway_search_metadata"));
         assertThat(actualRecovery.get("allowed_values"), is(List.of("database", "schema", "table")));
-        assertThat(actualRecovery.get("suggested_arguments"), is(suggestedArguments));
+        assertThat(actualRecovery.get("suggested_arguments"), is(suggestedArgs));
         Map<?, ?> actualNextAction = (Map<?, ?>) ((List<?>) actual.get("next_actions")).getFirst();
         assertThat(actualNextAction.get("type"), is("tool_call"));
         assertThat(actualNextAction.get("tool_name"), is("database_gateway_search_metadata"));
@@ -341,18 +341,17 @@ class MCPErrorConverterTest {
         when(classificationResult.getNormalizedSql()).thenReturn("UPDATE orders SET status = 'PAID'");
         when(classificationResult.getTargetObjectName()).thenReturn(Optional.of("orders"));
         when(classificationResult.getSavepointName()).thenReturn(Optional.empty());
-        Map<String, Object> suggestedArguments = Map.of("database", "logic_db", "schema", "public", "sql", "UPDATE orders SET status = 'PAID'", "execution_mode", "preview");
-        Map<String, Object> actual = MCPErrorConverter.convert(new SQLToolMismatchException(
-                "database_gateway_execute_query only supports parser-approved QUERY statements. "
-                        + "Use database_gateway_execute_explain_query for EXPLAIN diagnostics or database_gateway_execute_update for side-effecting SQL.",
-                "database_gateway_execute_query", "database_gateway_execute_update", classificationResult, suggestedArguments)).toPayload();
+        Map<String, Object> suggestedArgs = Map.of("database", "logic_db", "schema", "public", "sql", "UPDATE orders SET status = 'PAID'", "execution_mode", "preview");
+        Map<String, Object> actual = MCPErrorConverter.convert(new SQLToolMismatchException("database_gateway_execute_query only supports parser-approved QUERY statements. "
+                + "Use database_gateway_execute_explain_query for EXPLAIN diagnostics or database_gateway_execute_update for side-effecting SQL.", "database_gateway_execute_query",
+                "database_gateway_execute_update", classificationResult, suggestedArgs)).toPayload();
         Map<?, ?> actualRecovery = (Map<?, ?>) actual.get("recovery");
         assertThat(actualRecovery.get("category"), is("unsafe_sql_attempted"));
         assertThat(actualRecovery.get("recovery_category"), is("unsafe_sql"));
         assertThat(actualRecovery.get("source_tool"), is("database_gateway_execute_query"));
         assertThat(actualRecovery.get("normalized_sql"), is("UPDATE orders SET status = 'PAID'"));
-        assertThat(actualRecovery.get("suggested_arguments"), is(suggestedArguments));
-        assertThat(((Map<?, ?>) ((List<?>) actual.get("next_actions")).getFirst()).get("arguments"), is(suggestedArguments));
+        assertThat(actualRecovery.get("suggested_arguments"), is(suggestedArgs));
+        assertThat(((Map<?, ?>) ((List<?>) actual.get("next_actions")).getFirst()).get("arguments"), is(suggestedArgs));
     }
     
     @Test
@@ -365,8 +364,7 @@ class MCPErrorConverterTest {
         assertThat(actualRecovery.get("rejected_explain_sql"), is("EXPLAIN BROKEN SELECT * FROM orders"));
         assertThat(actualRecovery.get("suggested_arguments"), is(Map.of("database", "logic_db", "schema", "public", "sql", "SELECT * FROM orders")));
         List<?> actualNextActions = (List<?>) actual.get("next_actions");
-        assertThat(((Map<?, ?>) actualNextActions.getFirst()).get("reason"),
-                is("Read the target database type before regenerating database-native explain_sql."));
+        assertThat(((Map<?, ?>) actualNextActions.getFirst()).get("reason"), is("Read the target database type before regenerating database-native explain_sql."));
         assertThat(((Map<?, ?>) actualNextActions.get(1)).get("tool_name"), is("database_gateway_execute_explain_query"));
     }
     
@@ -378,15 +376,15 @@ class MCPErrorConverterTest {
         when(classificationResult.getNormalizedSql()).thenReturn("SELECT * FROM orders");
         when(classificationResult.getTargetObjectName()).thenReturn(Optional.of("orders"));
         when(classificationResult.getSavepointName()).thenReturn(Optional.empty());
-        Map<String, Object> suggestedArguments = Map.of("database", "logic_db", "sql", "SELECT * FROM orders");
+        Map<String, Object> suggestedArgs = Map.of("database", "logic_db", "sql", "SELECT * FROM orders");
         Map<String, Object> actual = MCPErrorConverter.convert(new SQLToolMismatchException(
-                "database_gateway_execute_update does not accept read-only SQL. Use database_gateway_execute_query for read-only SQL.",
-                "database_gateway_execute_update", "database_gateway_execute_query", classificationResult, suggestedArguments)).toPayload();
+                "database_gateway_execute_update does not accept read-only SQL. Use database_gateway_execute_query for read-only SQL.", "database_gateway_execute_update",
+                "database_gateway_execute_query", classificationResult, suggestedArgs)).toPayload();
         Map<?, ?> actualRecovery = (Map<?, ?>) actual.get("recovery");
         assertThat(actualRecovery.get("category"), is("read_only_sql_sent_to_update_tool"));
         assertThat(actualRecovery.get("recovery_category"), is("unsupported_target"));
         assertThat(actualRecovery.get("normalized_sql"), is("SELECT * FROM orders"));
-        assertThat(actualRecovery.get("suggested_arguments"), is(suggestedArguments));
+        assertThat(actualRecovery.get("suggested_arguments"), is(suggestedArgs));
     }
     
     @Test
@@ -395,10 +393,8 @@ class MCPErrorConverterTest {
         when(classificationResult.getStatementClass()).thenReturn(SupportedMCPStatement.DDL);
         when(classificationResult.getStatementType()).thenReturn("CREATE");
         when(classificationResult.getSideEffectScope()).thenReturn("rule-metadata");
-        Map<String, Object> actual = MCPErrorConverter.convert(new RuleDistSQLExecutionException(
-                "sharding_db", classificationResult, new SQLSyntaxErrorException("syntax error"))).toPayload();
-        assertThat(actual.get("summary"),
-                is("Rule DistSQL execution failed for database `sharding_db`; check MCP runtime capability and workflow guidance before asking for corrected SQL."));
+        Map<String, Object> actual = MCPErrorConverter.convert(new RuleDistSQLExecutionException("sharding_db", classificationResult, new SQLSyntaxErrorException("syntax error"))).toPayload();
+        assertThat(actual.get("summary"), is("Rule DistSQL execution failed for database `sharding_db`; check MCP runtime capability and workflow guidance before asking for corrected SQL."));
         Map<?, ?> actualRecovery = (Map<?, ?>) actual.get("recovery");
         assertThat(actualRecovery.get("category"), is("rule_distsql_execution_failed"));
         assertThat(actualRecovery.get("recovery_category"), is("rule_metadata_execution"));
@@ -452,8 +448,8 @@ class MCPErrorConverterTest {
     
     @Test
     void assertConvertWorkflowStateWithRecovery() {
-        Map<String, Object> actual = MCPErrorConverter.convert(new MCPWorkflowStateException(
-                "Unknown or unavailable plan_id `plan-missing`. Call the planning tool again in the current MCP session.", "plan-missing")).toPayload();
+        Map<String, Object> actual = MCPErrorConverter.convert(new MCPWorkflowStateException("Unknown or unavailable plan_id `plan-missing`. Call the planning tool again in the current MCP session.",
+                "plan-missing")).toPayload();
         Map<?, ?> actualRecovery = (Map<?, ?>) actual.get("recovery");
         assertThat(actualRecovery.get("category"), is("stale_workflow"));
         assertThat(actualRecovery.get("recovery_category"), is("stale_workflow"));
@@ -470,8 +466,8 @@ class MCPErrorConverterTest {
     
     @Test
     void assertConvertRuntimeDatabaseConnectionWithRecovery() {
-        Map<String, Object> actual = MCPErrorConverter.convert(new RuntimeDatabaseConnectionException("logic_db",
-                RuntimeDatabaseConnectionException.CATEGORY_AUTHENTICATION_FAILED, new SQLException("Access denied."))).toPayload();
+        Map<String, Object> actual = MCPErrorConverter.convert(new RuntimeDatabaseConnectionException("logic_db", RuntimeDatabaseConnectionException.CATEGORY_AUTHENTICATION_FAILED,
+                new SQLException("Access denied."))).toPayload();
         Map<?, ?> actualRecovery = (Map<?, ?>) actual.get("recovery");
         assertThat(actualRecovery.get("category"), is("authentication_failed"));
         assertThat(actualRecovery.get("recovery_category"), is("unavailable_runtime"));
@@ -487,8 +483,8 @@ class MCPErrorConverterTest {
     
     @Test
     void assertConvertRuntimeDatabaseAuthorizationWithRecovery() {
-        Map<String, Object> actual = MCPErrorConverter.convert(new RuntimeDatabaseConnectionException("logic_db",
-                RuntimeDatabaseConnectionException.CATEGORY_AUTHORIZATION_FAILED, new SQLException("permission denied"))).toPayload();
+        Map<String, Object> actual = MCPErrorConverter.convert(new RuntimeDatabaseConnectionException("logic_db", RuntimeDatabaseConnectionException.CATEGORY_AUTHORIZATION_FAILED,
+                new SQLException("permission denied"))).toPayload();
         Map<?, ?> actualRecovery = (Map<?, ?>) actual.get("recovery");
         assertThat(actualRecovery.get("category"), is("authorization_failed"));
         assertThat(actualRecovery.get("recovery_category"), is("unavailable_runtime"));
@@ -586,8 +582,8 @@ class MCPErrorConverterTest {
                 Arguments.of("object not visible", new MCPQueryFailedException("Query failed.", new SQLException("Missing table.", "42P01")), "MCP query failed.", "object_not_visible",
                         "resource_read"),
                 Arguments.of("insufficient privileges", new SQLException("Permission denied.", "42501"), "MCP query failed.", "insufficient_privileges", "ask_user"),
-                Arguments.of("classified insufficient privileges", new MCPDatabaseQueryFailedException(
-                        MCPJDBCErrorCategory.AUTHORIZATION, new SQLSyntaxErrorException("Permission denied.", "42000", 1044)),
+                Arguments.of("classified insufficient privileges", new MCPDatabaseQueryFailedException(MCPJDBCErrorCategory.AUTHORIZATION,
+                        new SQLSyntaxErrorException("Permission denied.", "42000", 1044)),
                         "MCP query failed.", "insufficient_privileges", "ask_user"),
                 Arguments.of("ambiguous class 42", new SQLException("Query failed.", "42000"), "MCP query failed.", "query_failed", "resource_read"),
                 Arguments.of("execution timeout", new MCPTimeoutException("Timed out.", new SQLTimeoutException("Timed out.")), "MCP operation timeout.", "execution_timeout",

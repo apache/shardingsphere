@@ -21,6 +21,7 @@ import lombok.AccessLevel;
 import lombok.NoArgsConstructor;
 import org.apache.shardingsphere.database.exception.core.exception.protocol.DatabaseProtocolException;
 import org.apache.shardingsphere.infra.exception.ShardingSpherePreconditions;
+import org.apache.shardingsphere.proxy.frontend.firebird.command.query.FirebirdLatestObjectRegistry;
 
 import java.util.BitSet;
 import java.util.Map;
@@ -47,6 +48,11 @@ public final class FirebirdBlobHandleGenerator {
     
     private final Map<Integer, ConnectionBlobHandles> connectionRegistry = new ConcurrentHashMap<>();
     
+    /**
+     * Get the shared BLOB handle generator.
+     *
+     * @return BLOB handle generator
+     */
     public static FirebirdBlobHandleGenerator getInstance() {
         return INSTANCE;
     }
@@ -58,6 +64,7 @@ public final class FirebirdBlobHandleGenerator {
      */
     public void registerConnection(final int connectionId) {
         connectionRegistry.put(connectionId, new ConnectionBlobHandles());
+        FirebirdLatestObjectRegistry.getInstance().registerConnection(connectionId);
     }
     
     /**
@@ -78,6 +85,7 @@ public final class FirebirdBlobHandleGenerator {
             connectionBlobHandles.handles.set(handleIndex);
             connectionBlobHandles.lastBlobHandle = handleIndex + 1;
             connectionBlobHandles.searchPosition = connectionBlobHandles.lastBlobHandle;
+            FirebirdLatestObjectRegistry.getInstance().markNonTransactionAllocated(connectionId);
             return connectionBlobHandles.lastBlobHandle;
         }
     }
@@ -150,6 +158,7 @@ public final class FirebirdBlobHandleGenerator {
      */
     public void unregisterConnection(final int connectionId) {
         connectionRegistry.remove(connectionId);
+        FirebirdLatestObjectRegistry.getInstance().unregisterConnection(connectionId);
     }
     
     private static final class ConnectionBlobHandles {

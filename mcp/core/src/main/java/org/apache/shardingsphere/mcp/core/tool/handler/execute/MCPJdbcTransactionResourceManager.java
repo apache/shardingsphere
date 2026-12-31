@@ -22,6 +22,7 @@ import lombok.RequiredArgsConstructor;
 import org.apache.shardingsphere.infra.exception.ShardingSpherePreconditions;
 import org.apache.shardingsphere.mcp.support.database.metadata.jdbc.RuntimeDatabaseConfiguration;
 
+import javax.annotation.Nullable;
 import java.sql.Connection;
 import java.sql.SQLException;
 import java.sql.Savepoint;
@@ -203,11 +204,20 @@ public final class MCPJdbcTransactionResourceManager {
         throwIfNecessary(failure);
     }
     
+    @Nullable
+    private SQLException rollback(final Connection connection) {
+        try {
+            connection.rollback();
+            return null;
+        } catch (final SQLException ex) {
+            return ex;
+        }
+    }
+    
     private void closeSessionTransaction(final String sessionId, final TransactionResourceContext transactionResource) {
         try {
             rollbackAndClose(transactionResource.getConnection());
         } catch (final SQLException ignored) {
-            // Client disconnects can invalidate the connection before session teardown, so cleanup remains best-effort.
         } finally {
             transactionResources.remove(sessionId);
         }
@@ -227,15 +237,7 @@ public final class MCPJdbcTransactionResourceManager {
         throwIfNecessary(close(connection, resetAutoCommit(connection)));
     }
     
-    private SQLException rollback(final Connection connection) {
-        try {
-            connection.rollback();
-            return null;
-        } catch (final SQLException ex) {
-            return ex;
-        }
-    }
-    
+    @Nullable
     private SQLException resetAutoCommit(final Connection connection) {
         try {
             connection.setAutoCommit(true);

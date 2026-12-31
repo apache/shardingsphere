@@ -38,8 +38,8 @@ import static org.mockito.Mockito.verify;
 @ExtendWith(MockitoExtension.class)
 class OpenGaussStatisticsCollectorTest {
     
-    private final DialectDatabaseStatisticsCollector collector = DatabaseTypedSPILoader.getService(
-            DialectDatabaseStatisticsCollector.class, TypedSPILoader.getService(DatabaseType.class, "openGauss"));
+    private final DialectDatabaseStatisticsCollector collector = DatabaseTypedSPILoader.getService(DialectDatabaseStatisticsCollector.class,
+            TypedSPILoader.getService(DatabaseType.class, "openGauss"));
     
     @Mock
     private PostgreSQLStatisticsCollector delegate;

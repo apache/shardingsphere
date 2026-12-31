@@ -68,7 +68,7 @@ public final class PrometheusPluginLifecycleService implements PluginLifecycleSe
         if (isEnhancedForProxy) {
             registerCollectorForProxy();
         } else {
-            registerCollectorForJDBC();
+            registerCollectorForJdbc();
         }
         if (isCollectJVMInformation) {
             DefaultExports.initialize();
@@ -80,7 +80,7 @@ public final class PrometheusPluginLifecycleService implements PluginLifecycleSe
         new PrometheusMetricsExporter(new ProxyMetaDataInfoExporter()).register();
     }
     
-    private void registerCollectorForJDBC() {
+    private void registerCollectorForJdbc() {
         new PrometheusMetricsExporter(new JDBCStateExporter()).register();
         new PrometheusMetricsExporter(new JDBCMetaDataInfoExporter()).register();
     }

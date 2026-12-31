@@ -40,6 +40,7 @@ import java.util.stream.Stream;
 import static org.hamcrest.MatcherAssert.assertThat;
 import static org.hamcrest.Matchers.is;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
@@ -50,8 +51,7 @@ class ShardingWorkflowPlanningServiceTest {
     
     @Test
     void assertPlanTableRuleClarifiesMissingDatabase() {
-        WorkflowContextSnapshot actual = planningService.planTableRule(
-                new TestWorkflowSessionContext(), mock(MCPFeatureQueryFacade.class), new ShardingWorkflowRequest());
+        WorkflowContextSnapshot actual = planningService.planTableRule(new TestWorkflowSessionContext(), mock(MCPFeatureQueryFacade.class), new ShardingWorkflowRequest());
         assertThat(actual.getStatus(), is(WorkflowLifecycle.STATUS_CLARIFYING));
         assertThat(actual.getInteractionPlan().getCurrentStep(), is(WorkflowLifecycle.STEP_CLARIFYING));
         assertThat(actual.getClarifiedIntent().getClarificationMessages(), is(List.of("Please provide logical database first.")));
@@ -74,6 +74,11 @@ class ShardingWorkflowPlanningServiceTest {
         assertRuleDistSQLOnlyPayloadDoesNotExpose(actual, "replace");
     }
     
+    private void assertRuleDistSQLOnlyPayloadDoesNotExpose(final WorkflowContextSnapshot snapshot, final String term) {
+        Map<String, Object> actualPayload = WorkflowPlanPayloadBuilder.buildWithArtifacts(snapshot, snapshot.getRequest());
+        assertFalse(String.valueOf(actualPayload).toLowerCase(Locale.ENGLISH).contains(term));
+    }
+    
     @Test
     void assertPlanTableRuleContinuesAfterOperationClarification() {
         TestWorkflowSessionContext sessionContext = new TestWorkflowSessionContext();
@@ -92,8 +97,7 @@ class ShardingWorkflowPlanningServiceTest {
     
     @Test
     void assertPlanTableRule() {
-        WorkflowContextSnapshot actual = planningService.planTableRule(
-                new TestWorkflowSessionContext(), createQueryFacade(List.of()), createTableRuleRequest());
+        WorkflowContextSnapshot actual = planningService.planTableRule(new TestWorkflowSessionContext(), createQueryFacade(List.of()), createTableRuleRequest());
         assertThat(actual.getStatus(), is(WorkflowLifecycle.STATUS_PLANNED));
         assertThat(actual.getRuleArtifacts().getFirst().getSql(), is("CREATE SHARDING TABLE RULE `t_order`(DATANODES('ds_0.t_order'))"));
     }
@@ -151,8 +155,7 @@ class ShardingWorkflowPlanningServiceTest {
         ShardingWorkflowRequest request = createDatabaseRequest();
         request.setRuleName("order_reference");
         request.getReferenceTables().addAll(List.of("t_order", "t_order_item"));
-        WorkflowContextSnapshot actual = planningService.planTableReferenceRule(
-                new TestWorkflowSessionContext(), createQueryFacade(List.of()), request);
+        WorkflowContextSnapshot actual = planningService.planTableReferenceRule(new TestWorkflowSessionContext(), createQueryFacade(List.of()), request);
         assertThat(actual.getStatus(), is(WorkflowLifecycle.STATUS_PLANNED));
         assertThat(actual.getRuleArtifacts().getFirst().getSql(), is("CREATE SHARDING TABLE REFERENCE RULE `order_reference`(`t_order`, `t_order_item`)"));
     }
@@ -162,8 +165,7 @@ class ShardingWorkflowPlanningServiceTest {
         ShardingWorkflowRequest request = createDatabaseRequest();
         request.setRuleName("order_reference");
         request.getReferenceTables().addAll(List.of("t_order", "t_order_item"));
-        WorkflowContextSnapshot actual = planningService.planTableReferenceRule(
-                new TestWorkflowSessionContext(), createQueryFacade(List.of(Map.of("name", "order_reference"))), request);
+        WorkflowContextSnapshot actual = planningService.planTableReferenceRule(new TestWorkflowSessionContext(), createQueryFacade(List.of(Map.of("name", "order_reference"))), request);
         assertThat(actual.getStatus(), is(WorkflowLifecycle.STATUS_FAILED));
         assertThat(actual.getIssues().getFirst().getCode(), is(WorkflowIssueCode.RULE_STATE_MISMATCH));
     }
@@ -182,8 +184,7 @@ class ShardingWorkflowPlanningServiceTest {
         ShardingWorkflowRequest request = createDatabaseRequest();
         request.setDefaultStrategyType("DATABASE");
         request.setStrategyType("none");
-        WorkflowContextSnapshot actual = planningService.planDefaultStrategy(
-                new TestWorkflowSessionContext(), createQueryFacade(List.of()), request);
+        WorkflowContextSnapshot actual = planningService.planDefaultStrategy(new TestWorkflowSessionContext(), createQueryFacade(List.of()), request);
         assertThat(actual.getStatus(), is(WorkflowLifecycle.STATUS_PLANNED));
         assertThat(actual.getRuleArtifacts().getFirst().getSql(), is("CREATE DEFAULT SHARDING DATABASE STRATEGY (TYPE='none')"));
     }
@@ -216,8 +217,7 @@ class ShardingWorkflowPlanningServiceTest {
         ShardingWorkflowRequest request = createDatabaseRequest();
         request.setDefaultStrategyType("DATABASE");
         request.setStrategyType("none");
-        WorkflowContextSnapshot actual = planningService.planDefaultStrategy(new TestWorkflowSessionContext(),
-                createQueryFacade(List.of(Map.of("name", "TABLE", "type", "NONE"))), request);
+        WorkflowContextSnapshot actual = planningService.planDefaultStrategy(new TestWorkflowSessionContext(), createQueryFacade(List.of(Map.of("name", "TABLE", "type", "NONE"))), request);
         assertThat(actual.getStatus(), is(WorkflowLifecycle.STATUS_PLANNED));
     }
     
@@ -228,8 +228,7 @@ class ShardingWorkflowPlanningServiceTest {
         request.setStrategyType("standard");
         request.setColumn("order_id");
         request.setAlgorithmType("INLINE");
-        WorkflowContextSnapshot actual = planningService.planDefaultStrategy(
-                new TestWorkflowSessionContext(), createQueryFacade(List.of()), request);
+        WorkflowContextSnapshot actual = planningService.planDefaultStrategy(new TestWorkflowSessionContext(), createQueryFacade(List.of()), request);
         assertThat(actual.getStatus(), is(WorkflowLifecycle.STATUS_CLARIFYING));
         assertThat(actual.getIssues().getFirst().getCode(), is(WorkflowIssueCode.REQUIRED_PROPERTY_MISSING));
     }
@@ -248,8 +247,7 @@ class ShardingWorkflowPlanningServiceTest {
         ShardingWorkflowRequest request = createDatabaseRequest();
         request.setKeyGeneratorName("snowflake_generator");
         request.setKeyGeneratorType("SNOWFLAKE");
-        WorkflowContextSnapshot actual = planningService.planKeyGenerator(
-                new TestWorkflowSessionContext(), createQueryFacade(List.of()), request);
+        WorkflowContextSnapshot actual = planningService.planKeyGenerator(new TestWorkflowSessionContext(), createQueryFacade(List.of()), request);
         assertThat(actual.getStatus(), is(WorkflowLifecycle.STATUS_PLANNED));
         assertThat(actual.getRuleArtifacts().getFirst().getSql(), is("CREATE SHARDING KEY GENERATOR `snowflake_generator`(TYPE(NAME='snowflake'))"));
     }
@@ -259,8 +257,7 @@ class ShardingWorkflowPlanningServiceTest {
         ShardingWorkflowRequest request = createDatabaseRequest();
         request.setKeyGeneratorName("snowflake_generator");
         request.setKeyGeneratorType("SNOWFLAKE");
-        WorkflowContextSnapshot actual = planningService.planKeyGenerator(
-                new TestWorkflowSessionContext(), createQueryFacade(List.of(Map.of("name", "snowflake_generator"))), request);
+        WorkflowContextSnapshot actual = planningService.planKeyGenerator(new TestWorkflowSessionContext(), createQueryFacade(List.of(Map.of("name", "snowflake_generator"))), request);
         assertThat(actual.getStatus(), is(WorkflowLifecycle.STATUS_FAILED));
         assertThat(actual.getIssues().getFirst().getCode(), is(WorkflowIssueCode.RULE_STATE_MISMATCH));
     }
@@ -440,8 +437,7 @@ class ShardingWorkflowPlanningServiceTest {
         request.setOperationType("drop");
         request.setStorageUnits("ds_0");
         request.setAlgorithmType("INLINE");
-        WorkflowContextSnapshot actual = planningService.planTableRule(new TestWorkflowSessionContext(),
-                createQueryFacade(List.of(Map.of("table", "t_order"))), request);
+        WorkflowContextSnapshot actual = planningService.planTableRule(new TestWorkflowSessionContext(), createQueryFacade(List.of(Map.of("table", "t_order"))), request);
         assertThat(actual.getStatus(), is(WorkflowLifecycle.STATUS_PLANNED));
         assertThat(actual.getRuleArtifacts().getFirst().getSql(), is("DROP SHARDING TABLE RULE `t_order`"));
     }
@@ -455,8 +451,7 @@ class ShardingWorkflowPlanningServiceTest {
         request.putAlgorithmProperties(Map.of("algorithm-expression", "t_order_${order_id % 2}"));
         request.setKeyGenerateColumn("order_id");
         request.setKeyGeneratorType("SNOWFLAKE");
-        WorkflowContextSnapshot actual = planningService.planTableRule(
-                new TestWorkflowSessionContext(), createQueryFacade(List.of()), request);
+        WorkflowContextSnapshot actual = planningService.planTableRule(new TestWorkflowSessionContext(), createQueryFacade(List.of()), request);
         assertThat(actual.getStatus(), is(WorkflowLifecycle.STATUS_PLANNED));
         assertThat(actual.getAlgorithmCandidates().size(), is(2));
     }
@@ -466,10 +461,9 @@ class ShardingWorkflowPlanningServiceTest {
         ShardingWorkflowRequest request = createTableRuleRequest();
         request.setKeyGenerateColumn("order_id");
         request.setKeyGeneratorName("snowflake_generator");
-        WorkflowContextSnapshot actual = planningService.planTableRule(
-                new TestWorkflowSessionContext(), createQueryFacade(List.of()), request);
+        WorkflowContextSnapshot actual = planningService.planTableRule(new TestWorkflowSessionContext(), createQueryFacade(List.of()), request);
         assertThat(actual.getStatus(), is(WorkflowLifecycle.STATUS_PLANNED));
-        assertThat(actual.getAlgorithmCandidates().size(), is(0));
+        assertTrue(actual.getAlgorithmCandidates().isEmpty());
     }
     
     @Test
@@ -504,8 +498,7 @@ class ShardingWorkflowPlanningServiceTest {
         request.setTable("t_order");
         request.setColumn("order_id");
         request.setKeyGeneratorName("snowflake_generator");
-        WorkflowContextSnapshot actual = planningService.planKeyGenerateStrategy(
-                new TestWorkflowSessionContext(), createQueryFacade(List.of(Map.of("name", "order_id_strategy"))), request);
+        WorkflowContextSnapshot actual = planningService.planKeyGenerateStrategy(new TestWorkflowSessionContext(), createQueryFacade(List.of(Map.of("name", "order_id_strategy"))), request);
         assertThat(actual.getStatus(), is(WorkflowLifecycle.STATUS_FAILED));
         assertThat(actual.getIssues().getFirst().getCode(), is(WorkflowIssueCode.RULE_STATE_MISMATCH));
     }
@@ -515,8 +508,7 @@ class ShardingWorkflowPlanningServiceTest {
         ShardingWorkflowRequest request = createDatabaseRequest();
         request.setOperationType("drop");
         request.setKeyGenerateStrategyName("order_id_strategy");
-        WorkflowContextSnapshot actual = planningService.planKeyGenerateStrategy(
-                new TestWorkflowSessionContext(), createQueryFacade(List.of(Map.of("name", "order_id_strategy"))), request);
+        WorkflowContextSnapshot actual = planningService.planKeyGenerateStrategy(new TestWorkflowSessionContext(), createQueryFacade(List.of(Map.of("name", "order_id_strategy"))), request);
         assertThat(actual.getStatus(), is(WorkflowLifecycle.STATUS_PLANNED));
         assertThat(actual.getRuleArtifacts().getFirst().getSql(), is("DROP SHARDING KEY GENERATE STRATEGY `order_id_strategy`"));
     }
@@ -534,8 +526,7 @@ class ShardingWorkflowPlanningServiceTest {
     
     @Test
     void assertPlanComponentCleanupClarifiesMissingComponentType() {
-        WorkflowContextSnapshot actual = planningService.planComponentCleanup(
-                new TestWorkflowSessionContext(), mock(MCPFeatureQueryFacade.class), createDatabaseRequest());
+        WorkflowContextSnapshot actual = planningService.planComponentCleanup(new TestWorkflowSessionContext(), mock(MCPFeatureQueryFacade.class), createDatabaseRequest());
         assertThat(actual.getStatus(), is(WorkflowLifecycle.STATUS_CLARIFYING));
         assertThat(actual.getIssues().getFirst().getCode(), is(WorkflowIssueCode.RULE_INPUT_REQUIRED));
         assertThat(WorkflowPlanPayloadBuilder.build(actual).get("missing_required_inputs"), is(List.of("component_type")));
@@ -543,8 +534,7 @@ class ShardingWorkflowPlanningServiceTest {
     
     @Test
     void assertPlanComponentCleanupClarifiesMissingDatabase() {
-        WorkflowContextSnapshot actual = planningService.planComponentCleanup(
-                new TestWorkflowSessionContext(), mock(MCPFeatureQueryFacade.class), new ShardingWorkflowRequest());
+        WorkflowContextSnapshot actual = planningService.planComponentCleanup(new TestWorkflowSessionContext(), mock(MCPFeatureQueryFacade.class), new ShardingWorkflowRequest());
         assertThat(actual.getStatus(), is(WorkflowLifecycle.STATUS_CLARIFYING));
         assertThat(actual.getIssues().getFirst().getCode(), is(WorkflowIssueCode.DATABASE_REQUIRED));
     }
@@ -626,8 +616,8 @@ class ShardingWorkflowPlanningServiceTest {
     
     @ParameterizedTest(name = "{0}")
     @MethodSource("assertPlanTableRuleRequiredStrategyInputsArguments")
-    void assertPlanTableRuleRequiredStrategyInputs(final String name, final String table, final String dataNodes, final String storageUnits, final String strategyType,
-                                                   final String column, final String shardingColumns, final String algorithmType, final String expectedField, final String expectedMessage) {
+    void assertPlanTableRuleRequiredStrategyInputs(final String name, final String table, final String dataNodes, final String storageUnits, final String strategyType, final String column,
+                                                   final String shardingColumns, final String algorithmType, final String expectedField, final String expectedMessage) {
         ShardingWorkflowRequest request = new ShardingWorkflowRequest();
         request.setDatabase("logic_db");
         request.setTable(table);
@@ -709,10 +699,5 @@ class ShardingWorkflowPlanningServiceTest {
                 Arguments.of("algorithm", "algorithm", "inline_algorithm", "DROP SHARDING ALGORITHM `inline_algorithm`"),
                 Arguments.of("key generator", "key-generator", "snowflake_generator", "DROP SHARDING KEY GENERATOR `snowflake_generator`"),
                 Arguments.of("auditor", "auditor", "dml_auditor", "DROP SHARDING AUDITOR `dml_auditor`"));
-    }
-    
-    private void assertRuleDistSQLOnlyPayloadDoesNotExpose(final WorkflowContextSnapshot snapshot, final String term) {
-        Map<String, Object> actualPayload = WorkflowPlanPayloadBuilder.buildWithArtifacts(snapshot, snapshot.getRequest());
-        assertFalse(String.valueOf(actualPayload).toLowerCase(Locale.ENGLISH).contains(term));
     }
 }

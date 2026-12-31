@@ -31,6 +31,6 @@ PARSE
     : P A R S E
     ;
 
-SQLString
+SQL_STRING
     : WS.*
     ;

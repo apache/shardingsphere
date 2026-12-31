@@ -78,6 +78,22 @@ public final class RouteSQLRewriteEngine {
         return new RouteSQLRewriteResult(translate(queryContext, createSQLRewriteUnits(sqlRewriteContext, routeContext, maxUnionSizePerDataSource)));
     }
     
+    private Map<RouteUnit, SQLRewriteUnit> translate(final QueryContext queryContext, final Map<RouteUnit, SQLRewriteUnit> sqlRewriteUnits) {
+        Map<RouteUnit, SQLRewriteUnit> result = new LinkedHashMap<>(sqlRewriteUnits.size(), 1F);
+        Map<String, StorageUnit> storageUnits = database.getResourceMetaData().getStorageUnits();
+        for (Entry<RouteUnit, SQLRewriteUnit> entry : sqlRewriteUnits.entrySet()) {
+            DatabaseType storageType = storageUnits.get(entry.getKey().getDataSourceMapper().getActualName()).getStorageType();
+            String sql = entry.getValue().getSql();
+            List<Object> params = entry.getValue().getParameters();
+            Optional<SQLTranslatorContext> sqlTranslatorContext = translatorRule.translate(sql, params, queryContext, storageType, database, globalRuleMetaData);
+            String translatedSQL = sqlTranslatorContext.isPresent() ? sqlTranslatorContext.get().getSql() : sql;
+            List<Object> translatedParams = sqlTranslatorContext.isPresent() ? sqlTranslatorContext.get().getParameters() : params;
+            SQLRewriteUnit sqlRewriteUnit = new SQLRewriteUnit(translatedSQL, translatedParams);
+            result.put(entry.getKey(), sqlRewriteUnit);
+        }
+        return result;
+    }
+    
     private Map<RouteUnit, SQLRewriteUnit> createSQLRewriteUnits(final SQLRewriteContext sqlRewriteContext, final RouteContext routeContext, final int maxUnionSizePerDataSource) {
         Map<RouteUnit, SQLRewriteUnit> result = new LinkedHashMap<>(routeContext.getRouteUnits().size(), 1F);
         for (Entry<String, List<RouteUnit>> entry : aggregateRouteUnitGroups(routeContext.getRouteUnits()).entrySet()) {
@@ -85,9 +101,7 @@ public final class RouteSQLRewriteEngine {
             if (isNeedAggregateRewrite(sqlRewriteContext.getSqlStatementContext(), routeUnits, maxUnionSizePerDataSource)) {
                 createAggregatedRewriteUnits(sqlRewriteContext, routeContext, routeUnits, maxUnionSizePerDataSource, result);
             } else {
-                for (RouteUnit each : routeUnits) {
-                    result.put(each, createSQLRewriteUnit(sqlRewriteContext, routeContext, each));
-                }
+                createIndividualRewriteUnits(sqlRewriteContext, routeContext, routeUnits, result);
             }
         }
         return result;
@@ -118,23 +132,22 @@ public final class RouteSQLRewriteEngine {
         return result;
     }
     
-    private void createAggregatedRewriteUnits(final SQLRewriteContext sqlRewriteContext, final RouteContext routeContext,
-                                              final List<RouteUnit> routeUnits, final int maxUnionSizePerDataSource, final Map<RouteUnit, SQLRewriteUnit> sqlRewriteUnits) {
+    private void createAggregatedRewriteUnits(final SQLRewriteContext sqlRewriteContext, final RouteContext routeContext, final List<RouteUnit> routeUnits, final int maxUnionSizePerDataSource,
+                                              final Map<RouteUnit, SQLRewriteUnit> sqlRewriteUnits) {
         if (routeUnits.size() <= maxUnionSizePerDataSource) {
             sqlRewriteUnits.put(routeUnits.get(ThreadLocalRandom.current().nextInt(routeUnits.size())), createSQLRewriteUnit(sqlRewriteContext, routeContext, routeUnits));
         } else {
-            for (List<RouteUnit> batch : partitionRouteUnits(routeUnits, maxUnionSizePerDataSource)) {
-                sqlRewriteUnits.put(batch.get(ThreadLocalRandom.current().nextInt(batch.size())), createSQLRewriteUnit(sqlRewriteContext, routeContext, batch));
+            for (List<RouteUnit> each : partitionRouteUnits(routeUnits, maxUnionSizePerDataSource)) {
+                sqlRewriteUnits.put(each.get(ThreadLocalRandom.current().nextInt(each.size())), createSQLRewriteUnit(sqlRewriteContext, routeContext, each));
             }
         }
     }
     
-    private List<List<RouteUnit>> partitionRouteUnits(final List<RouteUnit> routeUnits, final int batchSize) {
-        List<List<RouteUnit>> result = new ArrayList<>();
-        for (int i = 0; i < routeUnits.size(); i += batchSize) {
-            result.add(routeUnits.subList(i, Math.min(i + batchSize, routeUnits.size())));
+    private void createIndividualRewriteUnits(final SQLRewriteContext sqlRewriteContext, final RouteContext routeContext, final Collection<RouteUnit> routeUnits,
+                                              final Map<RouteUnit, SQLRewriteUnit> sqlRewriteUnits) {
+        for (RouteUnit each : routeUnits) {
+            sqlRewriteUnits.put(each, createSQLRewriteUnit(sqlRewriteContext, routeContext, each));
         }
-        return result;
     }
     
     private SQLRewriteUnit createSQLRewriteUnit(final SQLRewriteContext sqlRewriteContext, final RouteContext routeContext, final Collection<RouteUnit> routeUnits) {
@@ -198,18 +211,10 @@ public final class RouteSQLRewriteEngine {
         return false;
     }
     
-    private Map<RouteUnit, SQLRewriteUnit> translate(final QueryContext queryContext, final Map<RouteUnit, SQLRewriteUnit> sqlRewriteUnits) {
-        Map<RouteUnit, SQLRewriteUnit> result = new LinkedHashMap<>(sqlRewriteUnits.size(), 1F);
-        Map<String, StorageUnit> storageUnits = database.getResourceMetaData().getStorageUnits();
-        for (Entry<RouteUnit, SQLRewriteUnit> entry : sqlRewriteUnits.entrySet()) {
-            DatabaseType storageType = storageUnits.get(entry.getKey().getDataSourceMapper().getActualName()).getStorageType();
-            String sql = entry.getValue().getSql();
-            List<Object> parameters = entry.getValue().getParameters();
-            Optional<SQLTranslatorContext> sqlTranslatorContext = translatorRule.translate(sql, parameters, queryContext, storageType, database, globalRuleMetaData);
-            String translatedSQL = sqlTranslatorContext.isPresent() ? sqlTranslatorContext.get().getSql() : sql;
-            List<Object> translatedParameters = sqlTranslatorContext.isPresent() ? sqlTranslatorContext.get().getParameters() : parameters;
-            SQLRewriteUnit sqlRewriteUnit = new SQLRewriteUnit(translatedSQL, translatedParameters);
-            result.put(entry.getKey(), sqlRewriteUnit);
+    private List<List<RouteUnit>> partitionRouteUnits(final List<RouteUnit> routeUnits, final int batchSize) {
+        List<List<RouteUnit>> result = new ArrayList<>();
+        for (int i = 0; i < routeUnits.size(); i += batchSize) {
+            result.add(routeUnits.subList(i, Math.min(i + batchSize, routeUnits.size())));
         }
         return result;
     }

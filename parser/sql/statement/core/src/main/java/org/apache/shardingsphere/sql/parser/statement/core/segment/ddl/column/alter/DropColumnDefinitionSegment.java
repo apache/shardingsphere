@@ -44,6 +44,9 @@ public final class DropColumnDefinitionSegment implements AlterDefinitionSegment
     private final Collection<ColumnSegment> columns;
     
     @Setter
+    private boolean ifExists;
+    
+    @Setter
     private IndexSegment rollupIndex;
     
     @Setter

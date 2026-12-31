@@ -58,8 +58,8 @@ public final class SQLTokenGenerators {
      * @return SQL tokens
      */
     @SuppressWarnings({"rawtypes", "unchecked"})
-    public List<SQLToken> generateSQLTokens(final ShardingSphereDatabase database,
-                                            final SQLStatementContext sqlStatementContext, final List<Object> params, final ConnectionContext connectionContext) {
+    public List<SQLToken> generateSQLTokens(final ShardingSphereDatabase database, final SQLStatementContext sqlStatementContext, final List<Object> params,
+                                            final ConnectionContext connectionContext) {
         List<SQLToken> result = new LinkedList<>();
         for (SQLTokenGenerator each : generators) {
             setUpSQLTokenGenerator(each, params, database, result, connectionContext);
@@ -75,8 +75,8 @@ public final class SQLTokenGenerators {
         return result;
     }
     
-    private void setUpSQLTokenGenerator(final SQLTokenGenerator sqlTokenGenerator, final List<Object> params, final ShardingSphereDatabase database,
-                                        final List<SQLToken> previousSQLTokens, final ConnectionContext connectionContext) {
+    private void setUpSQLTokenGenerator(final SQLTokenGenerator sqlTokenGenerator, final List<Object> params, final ShardingSphereDatabase database, final List<SQLToken> previousSQLTokens,
+                                        final ConnectionContext connectionContext) {
         if (sqlTokenGenerator instanceof ParametersAware) {
             ((ParametersAware) sqlTokenGenerator).setParameters(params);
         }

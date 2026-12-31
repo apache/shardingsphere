@@ -38,18 +38,46 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 class MCPToolDescriptorValidationUtilsTest {
     
     private static final Collection<String> WORKFLOW_PLAN_OUTPUT_FIELDS = List.of(
-            "response_mode", MCPPayloadFieldNames.SUMMARY, WorkflowFieldNames.PLAN_ID, "workflow_kind", "status", "missing_required_inputs", "clarification_questions",
-            "elicitation_support", "fallback_reason", "issues", "global_steps", "current_step", "algorithm_recommendations", "property_requirements",
-            "validation_strategy", "delivery_mode", "execution_mode", "intent_inference", "argument_provenance", "review_focus", "proxy_topology_hint",
-            "distsql_artifacts", MCPPayloadFieldNames.RESOURCES_TO_READ, MCPPayloadFieldNames.NEXT_ACTIONS);
+            "response_mode",
+            MCPPayloadFieldNames.SUMMARY,
+            WorkflowFieldNames.PLAN_ID,
+            "workflow_kind",
+            "status",
+            "missing_required_inputs",
+            "clarification_questions",
+            "elicitation_support",
+            "fallback_reason",
+            "issues",
+            "global_steps",
+            "current_step",
+            "algorithm_recommendations",
+            "property_requirements",
+            "validation_strategy",
+            "delivery_mode",
+            "execution_mode",
+            "intent_inference",
+            "argument_provenance",
+            "review_focus",
+            "proxy_topology_hint",
+            "distsql_artifacts",
+            MCPPayloadFieldNames.RESOURCES_TO_READ,
+            MCPPayloadFieldNames.NEXT_ACTIONS);
     
     private static final Collection<String> REQUIRED_WORKFLOW_PLAN_SCHEMA_FIELDS = List.of(
-            "response_mode", WorkflowFieldNames.PLAN_ID, "workflow_kind", "status", "missing_required_inputs",
-            MCPPayloadFieldNames.RESOURCES_TO_READ, MCPPayloadFieldNames.NEXT_ACTIONS);
+            "response_mode",
+            WorkflowFieldNames.PLAN_ID,
+            "workflow_kind",
+            "status",
+            "missing_required_inputs",
+            MCPPayloadFieldNames.RESOURCES_TO_READ,
+            MCPPayloadFieldNames.NEXT_ACTIONS);
     
     private static final Collection<String> WORKFLOW_PLAN_META_FIELDS = List.of(
-            "org.apache.shardingsphere/workflow-kind", "org.apache.shardingsphere/artifact-categories", "org.apache.shardingsphere/side-effect-scope",
-            "org.apache.shardingsphere/related-resource-uris", "org.apache.shardingsphere/follow-up-tools");
+            "org.apache.shardingsphere/workflow-kind",
+            "org.apache.shardingsphere/artifact-categories",
+            "org.apache.shardingsphere/side-effect-scope",
+            "org.apache.shardingsphere/related-resource-uris",
+            "org.apache.shardingsphere/follow-up-tools");
     
     @Test
     void assertValidateRequiredWorkflowPlanOutputFields() {
@@ -69,24 +97,20 @@ class MCPToolDescriptorValidationUtilsTest {
     void assertValidateRequiredWorkflowPlanOutputFieldsRejectsOptionalContractField() {
         MCPToolDescriptor descriptor = createDescriptor(WORKFLOW_PLAN_OUTPUT_FIELDS, REQUIRED_WORKFLOW_PLAN_SCHEMA_FIELDS.stream()
                 .filter(each -> !MCPPayloadFieldNames.NEXT_ACTIONS.equals(each)).toList(), createWorkflowPlanMeta());
-        IllegalStateException actual = assertThrows(IllegalStateException.class,
-                () -> MCPToolDescriptorValidationUtils.validateRequiredWorkflowPlanOutputFields(descriptor));
+        IllegalStateException actual = assertThrows(IllegalStateException.class, () -> MCPToolDescriptorValidationUtils.validateRequiredWorkflowPlanOutputFields(descriptor));
         assertThat(actual.getMessage(), is("Tool `fixture_tool` outputSchema must require `next_actions`."));
     }
     
     @Test
     void assertValidateRequiredOutputFieldsRejectsNonObjectField() {
-        MCPToolDescriptor descriptor = new MCPToolDescriptor("fixture_tool", "Fixture Tool", "Fixture tool.", Map.of(),
-                Map.of("properties", Map.of("status", "ready")), createAnnotations(), Map.of());
-        IllegalStateException actual = assertThrows(IllegalStateException.class,
-                () -> MCPToolDescriptorValidationUtils.validateRequiredOutputFields(descriptor, List.of("status")));
+        MCPToolDescriptor descriptor = new MCPToolDescriptor("fixture_tool", "Fixture Tool", "Fixture tool.", Map.of(), Map.of("properties", Map.of("status", "ready")), createAnnotations(), Map.of());
+        IllegalStateException actual = assertThrows(IllegalStateException.class, () -> MCPToolDescriptorValidationUtils.validateRequiredOutputFields(descriptor, List.of("status")));
         assertThat(actual.getMessage(), is("Tool `fixture_tool` outputSchema property `status` must be an object."));
     }
     
     @Test
     void assertFindToolInputProperty() {
-        MCPToolDescriptor descriptor = createDescriptor(
-                Map.of("properties", Map.of("database", Map.of("type", "string"))), Map.of());
+        MCPToolDescriptor descriptor = createDescriptor(Map.of("properties", Map.of("database", Map.of("type", "string"))), Map.of());
         Optional<Map<?, ?>> actual = MCPToolDescriptorValidationUtils.findToolInputProperty(descriptor, "database");
         assertTrue(actual.isPresent());
         assertThat(actual.get().get("type"), is("string"));
@@ -94,8 +118,7 @@ class MCPToolDescriptorValidationUtilsTest {
     
     @Test
     void assertFindToolOutputProperty() {
-        MCPToolDescriptor descriptor = createDescriptor(
-                Map.of(), Map.of("properties", Map.of("response_mode", Map.of("enum", List.of("validation")))));
+        MCPToolDescriptor descriptor = createDescriptor(Map.of(), Map.of("properties", Map.of("response_mode", Map.of("enum", List.of("validation")))));
         Optional<Map<?, ?>> actual = MCPToolDescriptorValidationUtils.findToolOutputProperty(descriptor, "response_mode");
         assertTrue(actual.isPresent());
         assertThat(actual.get().get("enum"), is(List.of("validation")));
@@ -103,8 +126,7 @@ class MCPToolDescriptorValidationUtilsTest {
     
     @Test
     void assertIsRequiredToolInput() {
-        MCPToolDescriptor descriptor = createDescriptor(
-                Map.of("required", List.of("database"), "properties", Map.of("database", Map.of("type", "string"))), Map.of());
+        MCPToolDescriptor descriptor = createDescriptor(Map.of("required", List.of("database"), "properties", Map.of("database", Map.of("type", "string"))), Map.of());
         boolean actual = MCPToolDescriptorValidationUtils.isRequiredToolInput(descriptor, "database");
         assertTrue(actual);
     }
@@ -118,8 +140,7 @@ class MCPToolDescriptorValidationUtilsTest {
     @Test
     void assertValidateRequiredMetaFieldsRejectsMissingField() {
         MCPToolDescriptor descriptor = createDescriptor(WORKFLOW_PLAN_OUTPUT_FIELDS, Map.of("fixture/meta", "value"));
-        IllegalStateException actual = assertThrows(IllegalStateException.class,
-                () -> MCPToolDescriptorValidationUtils.validateRequiredMetaFields(descriptor, List.of("fixture/missing")));
+        IllegalStateException actual = assertThrows(IllegalStateException.class, () -> MCPToolDescriptorValidationUtils.validateRequiredMetaFields(descriptor, List.of("fixture/missing")));
         assertThat(actual.getMessage(), is("Tool `fixture_tool` metadata must declare `fixture/missing`."));
     }
     
@@ -142,16 +163,16 @@ class MCPToolDescriptorValidationUtilsTest {
         return new MCPToolDescriptor("fixture_tool", "Fixture Tool", "Fixture tool.", inputSchema, outputSchema, createAnnotations(), Map.of());
     }
     
-    private MCPToolAnnotations createAnnotations() {
-        return MCPToolAnnotations.builder().title("Fixture Tool").readOnlyHint(true).destructiveHint(false).idempotentHint(true).openWorldHint(false).build();
-    }
-    
     private Map<String, Object> createOutputProperties(final Collection<String> outputFields) {
         Map<String, Object> result = new LinkedHashMap<>();
         for (String each : outputFields) {
             result.put(each, Map.of("type", "string", "description", each + " field."));
         }
         return result;
+    }
+    
+    private MCPToolAnnotations createAnnotations() {
+        return MCPToolAnnotations.builder().title("Fixture Tool").readOnlyHint(true).destructiveHint(false).idempotentHint(true).openWorldHint(false).build();
     }
     
     private Map<String, Object> createWorkflowPlanMeta() {

@@ -24,6 +24,9 @@ import org.apache.shardingsphere.mode.spi.repository.PersistRepository;
 
 import static org.mockito.Mockito.mock;
 
+/**
+ * Mode persist service facade builder fixture.
+ */
 public final class ModePersistServiceFacadeBuilderFixture implements ModePersistServiceFacadeBuilder {
     
     @Override

@@ -42,21 +42,17 @@ public final class ShardingSphereSQLParserEngine implements SQLParserEngine {
         distSQLStatementParserEngine = new DistSQLStatementParserEngine();
     }
     
-    /*
-     * To make sure SkyWalking will be available at the next release of ShardingSphere, a new plugin should be provided to SkyWalking project if this API changed.
-     *
-     * @see <a href="https://github.com/apache/skywalking/blob/master/docs/en/guides/Java-Plugin-Development-Guide.md#user-content-plugin-development-guide">Plugin Development Guide</a>
-     */
+    // TODO Update the SkyWalking plugin if this method signature changes.
     @Override
     public SQLStatement parse(final String sql, final boolean useCache) {
         try {
             return sqlStatementParserEngine.parse(sql, useCache);
-        } catch (final SQLParsingException | ParseCancellationException originalEx) {
+        } catch (final SQLParsingException | ParseCancellationException ex) {
             try {
                 String trimSQL = SQLUtils.trimComment(sql);
                 return distSQLStatementParserEngine.parse(trimSQL);
             } catch (final SQLParsingException ignored) {
-                throw getException(originalEx);
+                throw getException(ex);
             }
         }
     }

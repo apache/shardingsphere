@@ -86,8 +86,8 @@ class ComplexInlineShardingAlgorithmTest {
     @Test
     void assertDoShardingWithRangeValue() {
         List<String> availableTargetNames = Arrays.asList("t_order_0_0", "t_order_0_1", "t_order_1_0", "t_order_1_1");
-        Collection<String> actual = shardingAlgorithm.doSharding(
-                availableTargetNames, new ComplexKeysShardingValue<>("t_order", Collections.emptyMap(), Collections.singletonMap("type", Range.all())));
+        Collection<String> actual = shardingAlgorithm.doSharding(availableTargetNames,
+                new ComplexKeysShardingValue<>("t_order", Collections.emptyMap(), Collections.singletonMap("type", Range.all())));
         assertTrue(actual.containsAll(availableTargetNames));
     }
     

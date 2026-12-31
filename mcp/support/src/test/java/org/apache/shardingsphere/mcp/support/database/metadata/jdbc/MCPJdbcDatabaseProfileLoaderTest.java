@@ -219,8 +219,7 @@ class MCPJdbcDatabaseProfileLoaderTest {
     @Test
     void assertLoadWithoutTransaction() throws SQLException {
         Connection connection = mock(Connection.class);
-        RuntimeDatabaseConfiguration runtimeDatabaseConfig = createRuntimeDatabaseConfiguration(
-                SupportDatabaseTypeFactoryMocker.createJdbcUrl("FixtureDB"), "1.0", false, true, connection);
+        RuntimeDatabaseConfiguration runtimeDatabaseConfig = createRuntimeDatabaseConfiguration(SupportDatabaseTypeFactoryMocker.createJdbcUrl("FixtureDB"), "1.0", false, true, connection);
         DatabaseMetaData databaseMetaData = connection.getMetaData();
         try (MockedStatic<DatabaseTypeFactory> ignored = SupportDatabaseTypeFactoryMocker.mockByConnectionMetadata()) {
             RuntimeDatabaseProfile actual = new MCPJdbcDatabaseProfileLoader().load("logic_db", runtimeDatabaseConfig);
@@ -242,10 +241,8 @@ class MCPJdbcDatabaseProfileLoaderTest {
     void assertLoadIdentifierCasePolicyPerDatabase() throws SQLException {
         Connection firstConnection = mock(Connection.class);
         Connection secondConnection = mock(Connection.class);
-        RuntimeDatabaseConfiguration firstRuntimeDatabase = createRuntimeDatabaseConfiguration(
-                SupportDatabaseTypeFactoryMocker.createJdbcUrl("FixtureDB"), "1.0", true, true, firstConnection);
-        RuntimeDatabaseConfiguration secondRuntimeDatabase = createRuntimeDatabaseConfiguration(
-                SupportDatabaseTypeFactoryMocker.createJdbcUrl("FixtureDB"), "1.0", true, true, secondConnection);
+        RuntimeDatabaseConfiguration firstRuntimeDatabase = createRuntimeDatabaseConfiguration(SupportDatabaseTypeFactoryMocker.createJdbcUrl("FixtureDB"), "1.0", true, true, firstConnection);
+        RuntimeDatabaseConfiguration secondRuntimeDatabase = createRuntimeDatabaseConfiguration(SupportDatabaseTypeFactoryMocker.createJdbcUrl("FixtureDB"), "1.0", true, true, secondConnection);
         Map<String, RuntimeDatabaseConfiguration> runtimeDatabases = new LinkedHashMap<>(2, 1F);
         runtimeDatabases.put("first_db", firstRuntimeDatabase);
         runtimeDatabases.put("second_db", secondRuntimeDatabase);
@@ -274,10 +271,8 @@ class MCPJdbcDatabaseProfileLoaderTest {
     void assertLoadWhenIdentifierCasePolicyConnectionFails() throws SQLException {
         SQLException connectionFailure = new SQLException("connection unavailable");
         Connection profileConnection = mock(Connection.class);
-        RuntimeDatabaseConfiguration runtimeDatabaseConfig = createRuntimeDatabaseConfiguration(
-                SupportDatabaseTypeFactoryMocker.createJdbcUrl("FixtureDB"), "1.0", true, true, profileConnection);
-        when(runtimeDatabaseConfig.openConnection("logic_db")).thenReturn(profileConnection)
-                .thenThrow(RuntimeDatabaseConnectionException.connectionFailed("logic_db", connectionFailure));
+        RuntimeDatabaseConfiguration runtimeDatabaseConfig = createRuntimeDatabaseConfiguration(SupportDatabaseTypeFactoryMocker.createJdbcUrl("FixtureDB"), "1.0", true, true, profileConnection);
+        when(runtimeDatabaseConfig.openConnection("logic_db")).thenReturn(profileConnection).thenThrow(RuntimeDatabaseConnectionException.connectionFailed("logic_db", connectionFailure));
         try (
                 MockedStatic<DatabaseTypeFactory> ignored = SupportDatabaseTypeFactoryMocker.mockByConnectionMetadata();
                 MockedStatic<DatabaseIdentifierContextFactory> ignoredFactory = mockStatic(DatabaseIdentifierContextFactory.class)) {
@@ -312,8 +307,7 @@ class MCPJdbcDatabaseProfileLoaderTest {
         return createRuntimeDatabaseConfiguration(jdbcUrl, databaseVersion, supportsTransaction, supportsSavepoint, mock(Connection.class));
     }
     
-    private RuntimeDatabaseConfiguration createRuntimeDatabaseConfiguration(final String jdbcUrl, final String databaseVersion,
-                                                                            final boolean supportsTransaction, final boolean supportsSavepoint,
+    private RuntimeDatabaseConfiguration createRuntimeDatabaseConfiguration(final String jdbcUrl, final String databaseVersion, final boolean supportsTransaction, final boolean supportsSavepoint,
                                                                             final Connection connection) throws SQLException {
         RuntimeDatabaseConfiguration result = mock(RuntimeDatabaseConfiguration.class);
         DatabaseMetaData databaseMetaData = mock(DatabaseMetaData.class);

@@ -94,18 +94,6 @@ public final class SQLHintUtils {
         return result;
     }
     
-    private static int getHintKeyValueBeginIndex(final String sql) {
-        int tokenBeginIndex = sql.contains(SQLHintTokenType.SQL_START_HINT_TOKEN.getKey())
-                ? sql.indexOf(SQLHintTokenType.SQL_START_HINT_TOKEN.getKey())
-                : sql.indexOf(SQLHintTokenType.SQL_START_HINT_TOKEN.getAlias());
-        return sql.indexOf(":", tokenBeginIndex) + 1;
-    }
-    
-    private static boolean containsSQLHint(final String sql) {
-        return (sql.contains(SQLHintTokenType.SQL_START_HINT_TOKEN.getKey()) || sql.contains(SQLHintTokenType.SQL_START_HINT_TOKEN.getAlias()))
-                && sql.contains(SQL_COMMENT_PREFIX) && sql.contains(SQL_COMMENT_SUFFIX);
-    }
-    
     private static Map<String, String> getSQLHintKeyValues(final String hintKeyValueText) {
         Collection<String> sqlHints = Splitter.on(SQL_HINT_SPLIT).trimResults().splitToList(hintKeyValueText.trim());
         Map<String, String> result = new CaseInsensitiveMap<>(sqlHints.size(), 1F);
@@ -118,25 +106,12 @@ public final class SQLHintUtils {
         return result;
     }
     
-    private static Comparable<?> convert(final String value) {
-        try {
-            return new BigInteger(value);
-        } catch (final NumberFormatException ignored) {
-            return value;
-        }
-    }
-    
     private static boolean containsHintKey(final Map<String, String> hintKeyValues, final SQLHintPropertiesKey sqlHintPropsKey) {
         return hintKeyValues.containsKey(sqlHintPropsKey.getKey()) || hintKeyValues.containsKey(sqlHintPropsKey.getAlias());
     }
     
     private static boolean containsHintKey(final String hintPropKey, final SQLHintPropertiesKey sqlHintPropsKey) {
         return hintPropKey.contains(sqlHintPropsKey.getKey()) || hintPropKey.contains(sqlHintPropsKey.getAlias());
-    }
-    
-    private static String getShardingValueKey(final String hintPropKey, final SQLHintPropertiesKey sqlHintPropsKey) {
-        int propertyNameIndex = hintPropKey.lastIndexOf('.') + 1;
-        return (hintPropKey.substring(0, propertyNameIndex) + hintPropKey.substring(propertyNameIndex).replace(sqlHintPropsKey.getAlias(), sqlHintPropsKey.getKey())).toUpperCase();
     }
     
     private static String getHintValue(final Map<String, String> hintKeyValues, final SQLHintPropertiesKey sqlHintPropsKey) {
@@ -146,6 +121,31 @@ public final class SQLHintUtils {
     
     private static Collection<String> getSplitterSQLHintValue(final String property) {
         return property.isEmpty() ? Collections.emptySet() : new LinkedHashSet<>(Splitter.on(SQL_HINT_VALUE_COLLECTION_SPLIT).omitEmptyStrings().trimResults().splitToList(property));
+    }
+    
+    private static Comparable<?> convert(final String value) {
+        try {
+            return new BigInteger(value);
+        } catch (final NumberFormatException ignored) {
+            return value;
+        }
+    }
+    
+    private static String getShardingValueKey(final String hintPropKey, final SQLHintPropertiesKey sqlHintPropsKey) {
+        int propertyNameIndex = hintPropKey.lastIndexOf('.') + 1;
+        return (hintPropKey.substring(0, propertyNameIndex) + hintPropKey.substring(propertyNameIndex).replace(sqlHintPropsKey.getAlias(), sqlHintPropsKey.getKey())).toUpperCase();
+    }
+    
+    private static int getHintKeyValueBeginIndex(final String sql) {
+        int tokenBeginIndex = sql.contains(SQLHintTokenType.SQL_START_HINT_TOKEN.getKey())
+                ? sql.indexOf(SQLHintTokenType.SQL_START_HINT_TOKEN.getKey())
+                : sql.indexOf(SQLHintTokenType.SQL_START_HINT_TOKEN.getAlias());
+        return sql.indexOf(":", tokenBeginIndex) + 1;
+    }
+    
+    private static boolean containsSQLHint(final String sql) {
+        return (sql.contains(SQLHintTokenType.SQL_START_HINT_TOKEN.getKey()) || sql.contains(SQLHintTokenType.SQL_START_HINT_TOKEN.getAlias()))
+                && sql.contains(SQL_COMMENT_PREFIX) && sql.contains(SQL_COMMENT_SUFFIX);
     }
     
     /**

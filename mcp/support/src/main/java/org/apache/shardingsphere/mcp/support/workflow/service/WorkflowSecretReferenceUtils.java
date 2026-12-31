@@ -60,9 +60,7 @@ public final class WorkflowSecretReferenceUtils {
             if (key.isEmpty()) {
                 continue;
             }
-            result.put(key, isSecretReferenceObject(entry.getValue())
-                    ? SecretReferenceValue.createPlaceholder(algorithmRole, key)
-                    : Objects.toString(entry.getValue(), "").trim());
+            result.put(key, isSecretReferenceObject(entry.getValue()) ? SecretReferenceValue.createPlaceholder(algorithmRole, key) : Objects.toString(entry.getValue(), "").trim());
         }
         return result;
     }
@@ -95,8 +93,7 @@ public final class WorkflowSecretReferenceUtils {
      */
     public static List<Map<String, Object>> createSafeSummaries(final WorkflowRequest request) {
         List<Map<String, Object>> result = new LinkedList<>();
-        request.getSecretReferences().forEach((algorithmRole, references) -> references.forEach(
-                (propertyKey, reference) -> result.add(reference.toSafeSummary(algorithmRole, propertyKey))));
+        request.getSecretReferences().forEach((algorithmRole, references) -> references.forEach((propertyKey, reference) -> result.add(reference.toSafeSummary(algorithmRole, propertyKey))));
         return result;
     }
     
@@ -112,10 +109,16 @@ public final class WorkflowSecretReferenceUtils {
         if (null == request) {
             return result;
         }
-        for (Entry<String, Map<String, SecretReferenceValue>> groupEntry : request.getSecretReferences().entrySet()) {
-            for (String each : groupEntry.getValue().keySet()) {
-                result = result.replace(SecretReferenceValue.createPlaceholder(groupEntry.getKey(), each), SecretReferenceValue.createManualPlaceholder(groupEntry.getKey(), each));
-            }
+        for (Entry<String, Map<String, SecretReferenceValue>> entry : request.getSecretReferences().entrySet()) {
+            result = replaceSecretPlaceholders(result, entry.getKey(), entry.getValue());
+        }
+        return result;
+    }
+    
+    private static String replaceSecretPlaceholders(final String sql, final String algorithmRole, final Map<String, SecretReferenceValue> references) {
+        String result = sql;
+        for (String each : references.keySet()) {
+            result = result.replace(SecretReferenceValue.createPlaceholder(algorithmRole, each), SecretReferenceValue.createManualPlaceholder(algorithmRole, each));
         }
         return result;
     }
@@ -152,8 +155,8 @@ public final class WorkflowSecretReferenceUtils {
      * @param algorithmRole algorithm role
      * @return whether property maps match
      */
-    public static boolean matchesManualPlaceholderProperties(final Map<String, String> expectedProperties, final Map<String, String> actualProperties,
-                                                             final WorkflowRequest request, final String algorithmRole) {
+    public static boolean matchesManualPlaceholderProperties(final Map<String, String> expectedProperties, final Map<String, String> actualProperties, final WorkflowRequest request,
+                                                             final String algorithmRole) {
         if (null == request) {
             return expectedProperties.equals(actualProperties);
         }
@@ -165,8 +168,7 @@ public final class WorkflowSecretReferenceUtils {
                 continue;
             }
             String actualValue = actualProperties.get(each);
-            if (null == actualValue || actualValue.isBlank() || expectedPlaceholder.equals(actualValue)
-                    || SecretReferenceValue.createManualPlaceholder(algorithmRole, each).equals(actualValue)) {
+            if (null == actualValue || actualValue.isBlank() || expectedPlaceholder.equals(actualValue) || SecretReferenceValue.createManualPlaceholder(algorithmRole, each).equals(actualValue)) {
                 return false;
             }
             comparableExpected.remove(each);

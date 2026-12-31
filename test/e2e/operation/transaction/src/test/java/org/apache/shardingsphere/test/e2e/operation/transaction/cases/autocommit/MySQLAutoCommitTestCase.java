@@ -53,6 +53,21 @@ public final class MySQLAutoCommitTestCase extends AutoCommitTestCase {
         assertExceptionForceCommit();
     }
     
+    private void assertAutoCommit() throws SQLException {
+        // TODO Currently XA transaction does not support two transactions in the same thread at the same time
+        try (Connection connection1 = getDataSource().getConnection(); Connection connection2 = getDataSource().getConnection()) {
+            executeWithLog(connection1, "SET session transaction isolation level read committed;");
+            executeWithLog(connection2, "SET session transaction isolation level read committed;");
+            connection1.setAutoCommit(false);
+            connection2.setAutoCommit(false);
+            executeWithLog(connection1, "INSERT INTO account(id, balance, transaction_id) VALUES(1, 100, 1);");
+            assertFalse(executeQueryWithLog(connection2, "SELECT * FROM account;").next());
+            connection1.commit();
+            Awaitility.await().atMost(1L, TimeUnit.SECONDS).pollDelay(200L, TimeUnit.MILLISECONDS).until(() -> executeQueryWithLog(connection2, "SELECT * FROM account;").next());
+            assertTrue(executeQueryWithLog(connection2, "SELECT * FROM account;").next());
+        }
+    }
+    
     private void assertExceptionForceCommit() throws SQLException {
         Connection connection = getDataSource().getConnection();
         try {
@@ -69,23 +84,6 @@ public final class MySQLAutoCommitTestCase extends AutoCommitTestCase {
         }
         try (Connection queryConnection = getDataSource().getConnection()) {
             assertAccountRowCount(queryConnection, 2);
-        }
-    }
-    
-    private void assertAutoCommit() throws SQLException {
-        // TODO Currently XA transaction does not support two transactions in the same thread at the same time
-        try (
-                Connection connection1 = getDataSource().getConnection();
-                Connection connection2 = getDataSource().getConnection()) {
-            executeWithLog(connection1, "SET session transaction isolation level read committed;");
-            executeWithLog(connection2, "SET session transaction isolation level read committed;");
-            connection1.setAutoCommit(false);
-            connection2.setAutoCommit(false);
-            executeWithLog(connection1, "INSERT INTO account(id, balance, transaction_id) VALUES(1, 100, 1);");
-            assertFalse(executeQueryWithLog(connection2, "SELECT * FROM account;").next());
-            connection1.commit();
-            Awaitility.await().atMost(1L, TimeUnit.SECONDS).pollDelay(200L, TimeUnit.MILLISECONDS).until(() -> executeQueryWithLog(connection2, "SELECT * FROM account;").next());
-            assertTrue(executeQueryWithLog(connection2, "SELECT * FROM account;").next());
         }
     }
 }

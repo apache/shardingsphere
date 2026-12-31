@@ -23,6 +23,9 @@ import org.apache.shardingsphere.transaction.xa.spi.XATransactionManagerProvider
 import javax.sql.XADataSource;
 import javax.transaction.TransactionManager;
 
+/**
+ * XA transaction manager provider fixture.
+ */
 public final class FixtureXATransactionManagerProvider implements XATransactionManagerProvider {
     
     @Override

@@ -139,6 +139,13 @@ class DeleteStatementConverterTest {
         assertThat(((SqlDynamicParam) sqlDelete.getCondition()).getIndex(), is(0));
     }
     
+    private JoinTableSegment createJoinTableSegment() {
+        JoinTableSegment result = new JoinTableSegment();
+        result.setLeft(createSimpleTableSegmentWithAlias("left_table", "l"));
+        result.setRight(createSimpleTableSegmentWithAlias("right_table", "r"));
+        return result;
+    }
+    
     @Test
     void assertConvertMultiTableWithoutAliasMapping() {
         DeleteMultiTableSegment multiTableSegment = new DeleteMultiTableSegment();
@@ -208,12 +215,5 @@ class DeleteStatementConverterTest {
         SelectStatement selectStatement = SelectStatement.builder().databaseType(databaseType).projections(projectionsSegment).build();
         CommonTableExpressionSegment cte = new CommonTableExpressionSegment(0, 0, new AliasSegment(0, 0, new IdentifierValue("cte")), new SubquerySegment(0, 0, selectStatement, "subquery"), null);
         return new WithSegment(0, 0, Collections.singleton(cte), false);
-    }
-    
-    private JoinTableSegment createJoinTableSegment() {
-        JoinTableSegment result = new JoinTableSegment();
-        result.setLeft(createSimpleTableSegmentWithAlias("left_table", "l"));
-        result.setRight(createSimpleTableSegmentWithAlias("right_table", "r"));
-        return result;
     }
 }

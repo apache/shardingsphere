@@ -23,6 +23,9 @@ import lombok.NoArgsConstructor;
 
 import java.io.Serializable;
 
+/**
+ * Address used in sharding tests.
+ */
 @AllArgsConstructor
 @NoArgsConstructor
 @Data

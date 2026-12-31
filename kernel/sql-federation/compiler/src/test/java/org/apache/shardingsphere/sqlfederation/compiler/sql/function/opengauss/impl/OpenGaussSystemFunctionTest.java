@@ -27,7 +27,7 @@ import static org.hamcrest.Matchers.is;
 class OpenGaussSystemFunctionTest {
     
     @Test
-    void assertVersionHandlesDirtyFlag() {
+    void assertVersion() {
         assertThat(OpenGaussSystemFunction.version(), containsString("ShardingSphere-Proxy "));
     }
     

@@ -49,8 +49,8 @@ class BoundaryBasedRangeShardingAlgorithmTest {
     
     private static final List<String> AVAILABLE_TARGET_NAMES = Arrays.asList("t_order_0", "t_order_1", "t_order_2", "t_order_3");
     
-    private final BoundaryBasedRangeShardingAlgorithm shardingAlgorithm = (BoundaryBasedRangeShardingAlgorithm) TypedSPILoader.getService(
-            ShardingAlgorithm.class, "BOUNDARY_RANGE", PropertiesBuilder.build(new Property("sharding-ranges", "1,5,10")));
+    private final BoundaryBasedRangeShardingAlgorithm shardingAlgorithm = (BoundaryBasedRangeShardingAlgorithm) TypedSPILoader.getService(ShardingAlgorithm.class, "BOUNDARY_RANGE",
+            PropertiesBuilder.build(new Property("sharding-ranges", "1,5,10")));
     
     @ParameterizedTest(name = "{0}")
     @MethodSource("preciseShardingValueArguments")

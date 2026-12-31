@@ -25,6 +25,9 @@ import java.util.Collection;
 import java.util.HashSet;
 import java.util.Properties;
 
+/**
+ * Mod hash sharding algorithm fixture.
+ */
 public final class ModHashShardingAlgorithmFixture implements StandardShardingAlgorithm<Comparable<?>> {
     
     private int shardingCount = 8;

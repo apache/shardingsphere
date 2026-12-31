@@ -24,6 +24,9 @@ import org.apache.shardingsphere.infra.util.yaml.YamlConfiguration;
 import java.util.Collection;
 import java.util.Map;
 
+/**
+ * YAML configuration fixture.
+ */
 @Getter
 @Setter
 public final class YamlConfigurationFixture implements YamlConfiguration {

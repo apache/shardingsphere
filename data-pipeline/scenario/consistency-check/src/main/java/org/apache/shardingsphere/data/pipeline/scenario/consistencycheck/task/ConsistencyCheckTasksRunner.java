@@ -101,7 +101,7 @@ public final class ConsistencyCheckTasksRunner implements PipelineTasksRunner {
         checkExecutor.stop();
     }
     
-    private class CheckPipelineLifecycleRunnable extends AbstractPipelineLifecycleRunnable {
+    private final class CheckPipelineLifecycleRunnable extends AbstractPipelineLifecycleRunnable {
         
         @SuppressWarnings("unchecked")
         @Override
@@ -112,8 +112,8 @@ public final class ConsistencyCheckTasksRunner implements PipelineTasksRunner {
             try {
                 PipelineProcessConfiguration processConfig = PipelineProcessConfigurationUtils.fillInDefaultValue(
                         processConfigPersistService.load(PipelineJobIdUtils.parseContextKey(parentJobConfig.getJobId()), jobType.getType()));
-                PipelineDataConsistencyChecker checker = jobType.buildDataConsistencyChecker(
-                        parentJobConfig, new TransmissionProcessContext(parentJobConfig.getJobId(), processConfig), jobItemContext.getProgressContext());
+                PipelineDataConsistencyChecker checker = jobType.buildDataConsistencyChecker(parentJobConfig, new TransmissionProcessContext(parentJobConfig.getJobId(), processConfig),
+                        jobItemContext.getProgressContext());
                 consistencyChecker.set(checker);
                 Map<String, TableDataConsistencyCheckResult> checkResultMap = checker.check(checkJobConfig.getAlgorithmTypeName(), checkJobConfig.getAlgorithmProps());
                 log.info("job {} with check algorithm '{}' data consistency checker result: {}, stopping: {}",
@@ -136,7 +136,7 @@ public final class ConsistencyCheckTasksRunner implements PipelineTasksRunner {
         }
     }
     
-    private class CheckExecuteCallback implements ExecuteCallback {
+    private final class CheckExecuteCallback implements ExecuteCallback {
         
         @Override
         public void onSuccess() {

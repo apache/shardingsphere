@@ -41,16 +41,16 @@ import static org.mockito.Mockito.when;
 class DefaultKeyGenerateStrategyChangedProcessorTest {
     
     @SuppressWarnings("unchecked")
-    private final RuleItemConfigurationChangedProcessor<ShardingRuleConfiguration, KeyGenerateStrategyConfiguration> processor = TypedSPILoader.getService(
-            RuleItemConfigurationChangedProcessor.class, new RuleChangedItemType("sharding", "default_key_generate_strategy"));
+    private final RuleItemConfigurationChangedProcessor<ShardingRuleConfiguration, KeyGenerateStrategyConfiguration> processor = TypedSPILoader.getService(RuleItemConfigurationChangedProcessor.class,
+            new RuleChangedItemType("sharding", "default_key_generate_strategy"));
     
     @Test
     void assertSwapRuleItemConfiguration() {
-        KeyGenerateStrategyConfiguration actual = processor.swapRuleItemConfiguration(null, createYAMLContent());
+        KeyGenerateStrategyConfiguration actual = processor.swapRuleItemConfiguration(null, createYamlContent());
         assertThat(actual, deepEqual(new KeyGenerateStrategyConfiguration("foo_col", "foo_algo")));
     }
     
-    private String createYAMLContent() {
+    private String createYamlContent() {
         YamlKeyGenerateStrategyConfiguration yamlConfig = new YamlKeyGenerateStrategyConfiguration();
         yamlConfig.setColumn("foo_col");
         yamlConfig.setKeyGeneratorName("foo_algo");

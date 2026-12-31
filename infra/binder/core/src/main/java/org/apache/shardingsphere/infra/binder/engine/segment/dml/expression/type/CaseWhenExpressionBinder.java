@@ -47,8 +47,8 @@ public final class CaseWhenExpressionBinder {
      * @param outerTableBinderContexts outer table binder contexts
      * @return bound case when expression
      */
-    public static CaseWhenExpression bind(final CaseWhenExpression segment, final SegmentType parentSegmentType,
-                                          final SQLStatementBinderContext binderContext, final Multimap<CaseInsensitiveString, TableSegmentBinderContext> tableBinderContexts,
+    public static CaseWhenExpression bind(final CaseWhenExpression segment, final SegmentType parentSegmentType, final SQLStatementBinderContext binderContext,
+                                          final Multimap<CaseInsensitiveString, TableSegmentBinderContext> tableBinderContexts,
                                           final Multimap<CaseInsensitiveString, TableSegmentBinderContext> outerTableBinderContexts) {
         ExpressionSegment boundCaseExpr = ExpressionSegmentBinder.bind(segment.getCaseExpr(), parentSegmentType, binderContext, tableBinderContexts, outerTableBinderContexts);
         Collection<ExpressionSegment> boundWhenExprs = new LinkedList<>();

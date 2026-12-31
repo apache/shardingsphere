@@ -43,8 +43,8 @@ class AllPermittedPrivilegeProviderTest {
     @ParameterizedTest(name = "{0}")
     @ArgumentsSource(TestCaseArgumentsProvider.class)
     void assertBuild(final String name, final PrivilegeProvider provider) {
-        AuthorityRuleConfiguration ruleConfig = new AuthorityRuleConfiguration(
-                Collections.singleton(new UserConfiguration("root", "", "%", null, false)), mock(AlgorithmConfiguration.class), Collections.emptyMap(), null);
+        AuthorityRuleConfiguration ruleConfig = new AuthorityRuleConfiguration(Collections.singleton(new UserConfiguration("root", "", "%", null, false)), mock(AlgorithmConfiguration.class),
+                Collections.emptyMap(), null);
         ShardingSpherePrivileges actual = provider.build(ruleConfig, new Grantee("root@%"));
         assertThat(actual, isA(AllPermittedPrivileges.class));
     }
@@ -52,8 +52,9 @@ class AllPermittedPrivilegeProviderTest {
     private static final class TestCaseArgumentsProvider implements ArgumentsProvider {
         
         @Override
-        public Stream<? extends Arguments> provideArguments(final ParameterDeclarations parameters, final ExtensionContext context) {
-            return Stream.of(Arguments.of("withType", TypedSPILoader.getService(PrivilegeProvider.class, "ALL_PERMITTED")),
+        public Stream<? extends Arguments> provideArguments(final ParameterDeclarations params, final ExtensionContext context) {
+            return Stream.of(
+                    Arguments.of("withType", TypedSPILoader.getService(PrivilegeProvider.class, "ALL_PERMITTED")),
                     Arguments.of("withAlias", TypedSPILoader.getService(PrivilegeProvider.class, "ALL_PRIVILEGES_PERMITTED")),
                     Arguments.of("withDefault", TypedSPILoader.getService(PrivilegeProvider.class, null)));
         }

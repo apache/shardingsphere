@@ -59,8 +59,8 @@ public final class PostgreSQLRepackStatement extends DDLStatement {
      * @param columns specified columns
      * @param options options, or null when no options are specified
      */
-    public PostgreSQLRepackStatement(final DatabaseType databaseType, final SimpleTableSegment table, final IndexSegment index, final boolean usingIndex,
-                                     final List<ColumnSegment> columns, final PropertiesSegment options) {
+    public PostgreSQLRepackStatement(final DatabaseType databaseType, final SimpleTableSegment table, final IndexSegment index, final boolean usingIndex, final List<ColumnSegment> columns,
+                                     final PropertiesSegment options) {
         super(databaseType);
         this.table = table;
         this.index = index;

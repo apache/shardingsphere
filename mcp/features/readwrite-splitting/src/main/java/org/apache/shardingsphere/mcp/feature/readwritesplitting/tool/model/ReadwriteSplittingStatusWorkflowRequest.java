@@ -87,18 +87,6 @@ public final class ReadwriteSplittingStatusWorkflowRequest extends WorkflowReque
         return result;
     }
     
-    private void overlayFeatureFieldsTo(final ReadwriteSplittingStatusWorkflowRequest target) {
-        if (!ruleName.isEmpty()) {
-            target.setRuleName(ruleName);
-        }
-        if (!storageUnit.isEmpty()) {
-            target.setStorageUnit(storageUnit);
-        }
-        if (!targetStatus.isEmpty()) {
-            target.setTargetStatus(targetStatus);
-        }
-    }
-    
     private static ReadwriteSplittingStatusWorkflowRequest copyPreviousRequest(final WorkflowRequest previousRequest) {
         if (null == previousRequest) {
             return new ReadwriteSplittingStatusWorkflowRequest();
@@ -109,5 +97,17 @@ public final class ReadwriteSplittingStatusWorkflowRequest extends WorkflowReque
         ReadwriteSplittingStatusWorkflowRequest result = new ReadwriteSplittingStatusWorkflowRequest();
         copyFieldsTo(previousRequest, result);
         return result;
+    }
+    
+    private void overlayFeatureFieldsTo(final ReadwriteSplittingStatusWorkflowRequest target) {
+        if (!ruleName.isEmpty()) {
+            target.setRuleName(ruleName);
+        }
+        if (!storageUnit.isEmpty()) {
+            target.setStorageUnit(storageUnit);
+        }
+        if (!targetStatus.isEmpty()) {
+            target.setTargetStatus(targetStatus);
+        }
     }
 }

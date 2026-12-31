@@ -48,7 +48,7 @@ public final class ColumnTypeOIDLoader {
         for (int columnIndex = 1; columnIndex <= columnCount; columnIndex++) {
             if (Types.STRUCT == metaData.getColumnType(columnIndex)) {
                 int currentColumnIndex = columnIndex;
-                typeOIDResolver.findTypeOID(connection, metaData.getColumnTypeName(columnIndex)).ifPresent(typeOID -> result.put(currentColumnIndex, typeOID));
+                typeOIDResolver.findTypeOID(connection, metaData.getColumnTypeName(columnIndex)).ifPresent(optional -> result.put(currentColumnIndex, optional));
             }
         }
         return result;

@@ -50,6 +50,11 @@ public final class FirebirdBlobReadCache {
     
     private final Map<Integer, Map<Integer, BlobReadCursor>> cursors = new ConcurrentHashMap<>(16);
     
+    /**
+     * Get the shared BLOB read cache.
+     *
+     * @return BLOB read cache
+     */
     public static FirebirdBlobReadCache getInstance() {
         return INSTANCE;
     }

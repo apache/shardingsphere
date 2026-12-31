@@ -233,8 +233,8 @@ license text is the Apache License 2.0 reproduced above.
     json-schema-validator 2.0.0: https://github.com/networknt/json-schema-validator
     reactor-core 3.7.0: https://github.com/reactor/reactor-core
     snakeyaml 2.2: https://bitbucket.org/snakeyaml/snakeyaml
-    tomcat-annotations-api 11.0.25: https://tomcat.apache.org/
-    tomcat-embed-core 11.0.25: https://tomcat.apache.org/
+    tomcat-annotations-api 11.0.30: https://tomcat.apache.org/
+    tomcat-embed-core 11.0.30: https://tomcat.apache.org/
     transmittable-thread-local 2.14.2: https://github.com/alibaba/transmittable-thread-local
 
 jackson-core contains shaded FastDoubleParser code and Schubfach number-writing code under the MIT license.

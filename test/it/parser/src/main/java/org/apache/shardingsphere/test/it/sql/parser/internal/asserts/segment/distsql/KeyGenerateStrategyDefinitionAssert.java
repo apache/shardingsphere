@@ -43,8 +43,7 @@ public final class KeyGenerateStrategyDefinitionAssert {
      * @param actual actual key generate strategy definition
      * @param expected expected key generate strategy definition
      */
-    public static void assertIs(final SQLCaseAssertContext assertContext, final AbstractKeyGenerateStrategyDefinitionSegment actual,
-                                final ExpectedKeyGenerateStrategyDefinition expected) {
+    public static void assertIs(final SQLCaseAssertContext assertContext, final AbstractKeyGenerateStrategyDefinitionSegment actual, final ExpectedKeyGenerateStrategyDefinition expected) {
         if ("COLUMN".equals(expected.getType())) {
             assertThat(assertContext.getText("Key generate strategy type assertion error: "), actual, isA(ColumnKeyGenerateStrategyDefinitionSegment.class));
             ColumnKeyGenerateStrategyDefinitionSegment actualColumn = (ColumnKeyGenerateStrategyDefinitionSegment) actual;

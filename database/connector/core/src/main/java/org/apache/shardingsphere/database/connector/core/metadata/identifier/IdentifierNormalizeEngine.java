@@ -43,7 +43,7 @@ public final class IdentifierNormalizeEngine {
      */
     public static IdentifierCasePolicy resolvePolicy(final DatabaseType databaseType, final DataSource dataSource, final IdentifierScope identifierScope) {
         return DatabaseTypedSPILoader.findService(IdentifierCasePolicyProvider.class, databaseType)
-                .map(each -> each.provide(new IdentifierCasePolicyProviderContext(databaseType, dataSource)))
+                .map(optional -> optional.provide(new IdentifierCasePolicyProviderContext(databaseType, dataSource)))
                 .orElseGet(IdentifierCasePolicyFactory::newInsensitivePolicySet)
                 .getPolicy(identifierScope);
     }

@@ -17,6 +17,8 @@
 
 package org.apache.shardingsphere.proxy.backend.config.yaml;
 
+import org.apache.shardingsphere.infra.util.props.PropertiesBuilder;
+import org.apache.shardingsphere.infra.util.props.PropertiesBuilder.Property;
 import org.apache.shardingsphere.infra.yaml.config.pojo.rule.YamlRuleConfiguration;
 import org.junit.jupiter.api.Test;
 
@@ -52,8 +54,7 @@ class YamlProxyServerConfigurationTest {
     @Test
     void assertSetPropsIgnoresNull() {
         YamlProxyServerConfiguration actual = new YamlProxyServerConfiguration();
-        Properties expectedProps = new Properties();
-        expectedProps.setProperty("key", "value");
+        Properties expectedProps = PropertiesBuilder.build(new Property("key", "value"));
         actual.setProps(expectedProps);
         actual.setProps(null);
         assertThat(actual.getProps(), sameInstance(expectedProps));
@@ -62,8 +63,7 @@ class YamlProxyServerConfigurationTest {
     @Test
     void assertSetPropsReplacesWhenNotNull() {
         YamlProxyServerConfiguration actual = new YamlProxyServerConfiguration();
-        Properties expectedProps = new Properties();
-        expectedProps.setProperty("proxy-port", "3307");
+        Properties expectedProps = PropertiesBuilder.build(new Property("proxy-port", "3307"));
         actual.setProps(expectedProps);
         assertTrue(actual.getProps().containsKey("proxy-port"));
         assertThat(actual.getProps(), is(expectedProps));

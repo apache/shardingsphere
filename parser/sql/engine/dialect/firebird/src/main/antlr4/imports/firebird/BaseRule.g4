@@ -477,6 +477,7 @@ blobSubTypeName
 
 blobSubTypeNumber
     : NUMBER_
+    | MINUS_ NUMBER_ {$NUMBER_.text.matches("[0-9]+")}?
     ;
 
 dataTypeLength
@@ -550,7 +551,6 @@ typeDescriptionArgument
     | (TYPE OF)? domainName
     | TYPE OF COLUMN (tableName | viewName) DOT_ columnName
     ;
-
 
 externalModule
     : EQ_ externalModuleName NOT_ functionName (NOT_ information)? EQ_

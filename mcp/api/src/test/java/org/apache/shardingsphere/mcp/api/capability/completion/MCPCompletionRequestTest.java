@@ -30,10 +30,10 @@ class MCPCompletionRequestTest {
     
     @Test
     void assertContextArgumentsSnapshot() {
-        Map<String, String> contextArguments = new HashMap<>();
-        contextArguments.put("database", "logic_db");
-        MCPCompletionRequest request = new MCPCompletionRequest(mock(MCPCompletionTargetDescriptor.class), "table", contextArguments);
-        contextArguments.put("database", "other_db");
+        Map<String, String> contextArgs = new HashMap<>();
+        contextArgs.put("database", "logic_db");
+        MCPCompletionRequest request = new MCPCompletionRequest(mock(MCPCompletionTargetDescriptor.class), "table", contextArgs);
+        contextArgs.put("database", "other_db");
         assertThat(request.getContextArguments(), is(Map.of("database", "logic_db")));
     }
 }

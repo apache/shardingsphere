@@ -35,8 +35,8 @@ import static org.hamcrest.Matchers.is;
 class ReadwriteSplittingRuleConfigurationToDistSQLConverterTest {
     
     @SuppressWarnings("unchecked")
-    private final RuleConfigurationToDistSQLConverter<ReadwriteSplittingRuleConfiguration> converter = TypedSPILoader.getService(
-            RuleConfigurationToDistSQLConverter.class, ReadwriteSplittingRuleConfiguration.class);
+    private final RuleConfigurationToDistSQLConverter<ReadwriteSplittingRuleConfiguration> converter = TypedSPILoader.getService(RuleConfigurationToDistSQLConverter.class,
+            ReadwriteSplittingRuleConfiguration.class);
     
     @Test
     void assertConvertWithEmptyDataSources() {
@@ -70,10 +70,10 @@ class ReadwriteSplittingRuleConfigurationToDistSQLConverterTest {
     }
     
     private ReadwriteSplittingRuleConfiguration createRuleConfiguration() {
-        ReadwriteSplittingDataSourceGroupRuleConfiguration dataSourceGroupConfig0 = new ReadwriteSplittingDataSourceGroupRuleConfiguration(
-                "foo_ds", "ds_primary", Arrays.asList("ds_slave_0", "ds_slave_1"), "test");
-        ReadwriteSplittingDataSourceGroupRuleConfiguration dataSourceGroupConfig1 = new ReadwriteSplittingDataSourceGroupRuleConfiguration(
-                "bar_ds", "ds_primary", Arrays.asList("ds_slave_0", "ds_slave_1"), "not_existed");
+        ReadwriteSplittingDataSourceGroupRuleConfiguration dataSourceGroupConfig0 = new ReadwriteSplittingDataSourceGroupRuleConfiguration("foo_ds", "ds_primary",
+                Arrays.asList("ds_slave_0", "ds_slave_1"), "test");
+        ReadwriteSplittingDataSourceGroupRuleConfiguration dataSourceGroupConfig1 = new ReadwriteSplittingDataSourceGroupRuleConfiguration("bar_ds", "ds_primary",
+                Arrays.asList("ds_slave_0", "ds_slave_1"), "not_existed");
         return new ReadwriteSplittingRuleConfiguration(Arrays.asList(dataSourceGroupConfig0, dataSourceGroupConfig1),
                 Collections.singletonMap("test", new AlgorithmConfiguration("random", PropertiesBuilder.build(new Property("read_weight", "2:1")))));
     }

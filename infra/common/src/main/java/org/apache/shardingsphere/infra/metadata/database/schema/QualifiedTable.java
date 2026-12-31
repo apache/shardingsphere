@@ -17,8 +17,9 @@
 
 package org.apache.shardingsphere.infra.metadata.database.schema;
 
-import org.apache.shardingsphere.infra.metadata.identifier.ShardingSphereIdentifier;
+import com.cedarsoftware.util.CaseInsensitiveMap.CaseInsensitiveString;
 
+import javax.annotation.Nullable;
 import java.util.Objects;
 
 /**
@@ -26,13 +27,13 @@ import java.util.Objects;
  */
 public final class QualifiedTable {
     
-    private final ShardingSphereIdentifier schemaName;
+    private final CaseInsensitiveString schemaName;
     
-    private final ShardingSphereIdentifier tableName;
+    private final CaseInsensitiveString tableName;
     
-    public QualifiedTable(final String schemaName, final String tableName) {
-        this.schemaName = new ShardingSphereIdentifier(schemaName);
-        this.tableName = new ShardingSphereIdentifier(tableName);
+    public QualifiedTable(@Nullable final String schemaName, @Nullable final String tableName) {
+        this.schemaName = null == schemaName ? null : CaseInsensitiveString.of(schemaName);
+        this.tableName = null == tableName ? null : CaseInsensitiveString.of(tableName);
     }
     
     /**
@@ -40,8 +41,9 @@ public final class QualifiedTable {
      *
      * @return schema name
      */
+    @Nullable
     public String getSchemaName() {
-        return schemaName.getValue();
+        return Objects.toString(schemaName, null);
     }
     
     /**
@@ -49,8 +51,9 @@ public final class QualifiedTable {
      *
      * @return table name
      */
+    @Nullable
     public String getTableName() {
-        return tableName.getValue();
+        return Objects.toString(tableName, null);
     }
     
     /**
@@ -68,8 +71,7 @@ public final class QualifiedTable {
             return false;
         }
         QualifiedTable that = (QualifiedTable) o;
-        return Objects.equals(null == schemaName.getValue() ? null : schemaName, null == that.schemaName.getValue() ? null : that.schemaName)
-                && Objects.equals(null == tableName.getValue() ? null : tableName, null == that.tableName.getValue() ? null : that.tableName);
+        return Objects.equals(schemaName, that.schemaName) && Objects.equals(tableName, that.tableName);
     }
     
     @Override

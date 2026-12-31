@@ -42,12 +42,12 @@ public final class AlterDefaultShardingStrategyStatementAssert {
      */
     public static void assertIs(final SQLCaseAssertContext assertContext, final AlterDefaultShardingStrategyStatement actual, final AlterDefaultShardingStrategyStatementTestCase expected) {
         if (ExistingAssert.assertIs(assertContext, actual, expected)) {
-            assertThat(assertContext.getText(String.format("`%s`'s default sharding strategy segment assertion error: ", actual.getClass().getSimpleName())),
-                    actual.getDefaultType(), is(expected.getStrategy().getDefaultType()));
-            assertThat(assertContext.getText(String.format("`%s`'s default sharding strategy segment assertion error: ", actual.getClass().getSimpleName())),
-                    actual.getShardingColumn(), is(expected.getStrategy().getShardingColumn()));
-            assertThat(assertContext.getText(String.format("`%s`'s default sharding strategy segment assertion error: ", actual.getClass().getSimpleName())),
-                    actual.getStrategyType(), is(expected.getStrategy().getStrategyType()));
+            assertThat(assertContext.getText(String.format("`%s`'s default sharding strategy segment assertion error: ", actual.getClass().getSimpleName())), actual.getDefaultType(),
+                    is(expected.getStrategy().getDefaultType()));
+            assertThat(assertContext.getText(String.format("`%s`'s default sharding strategy segment assertion error: ", actual.getClass().getSimpleName())), actual.getShardingColumn(),
+                    is(expected.getStrategy().getShardingColumn()));
+            assertThat(assertContext.getText(String.format("`%s`'s default sharding strategy segment assertion error: ", actual.getClass().getSimpleName())), actual.getStrategyType(),
+                    is(expected.getStrategy().getStrategyType()));
             if (!"none".equalsIgnoreCase(actual.getStrategyType())) {
                 assertThat(assertContext.getText(String.format("`%s`'s default sharding strategy segment assertion error: ", actual.getClass().getSimpleName())),
                         actual.getAlgorithmSegment().getName(), is(expected.getStrategy().getAlgorithmSegment().getName()));

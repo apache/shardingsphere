@@ -39,6 +39,9 @@ import static org.hamcrest.MatcherAssert.assertThat;
 import static org.hamcrest.Matchers.is;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 
+/**
+ * YAML rule configuration integration test.
+ */
 public abstract class YamlRuleConfigurationIT {
     
     private final String yamlFile;
@@ -59,8 +62,8 @@ public abstract class YamlRuleConfigurationIT {
         URL url = Thread.currentThread().getContextClassLoader().getResource(yamlFile);
         assertNotNull(url);
         YamlRootConfiguration yamlRootConfigFromFile = YamlEngine.unmarshal(new File(url.getFile()), YamlRootConfiguration.class);
-        YamlRootConfiguration yamlRootConfigFromBytes = YamlEngine.unmarshal(
-                Files.readAllLines(Paths.get(url.toURI())).stream().collect(Collectors.joining(System.lineSeparator())).getBytes(), YamlRootConfiguration.class);
+        YamlRootConfiguration yamlRootConfigFromBytes = YamlEngine.unmarshal(Files.readAllLines(Paths.get(url.toURI())).stream().collect(Collectors.joining(System.lineSeparator())).getBytes(),
+                YamlRootConfiguration.class);
         assertThat(yamlRootConfigFromFile, deepEqual(yamlRootConfigFromBytes));
     }
     

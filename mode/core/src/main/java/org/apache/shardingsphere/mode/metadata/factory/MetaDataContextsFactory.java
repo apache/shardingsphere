@@ -91,16 +91,14 @@ public final class MetaDataContextsFactory {
      * @param originalMetaDataContexts original meta data contexts
      * @return meta data contexts
      */
-    public MetaDataContexts createBySwitchResource(final String databaseName, final SwitchingResource switchingResource,
-                                                   final MetaDataContexts originalMetaDataContexts) {
+    public MetaDataContexts createBySwitchResource(final String databaseName, final SwitchingResource switchingResource, final MetaDataContexts originalMetaDataContexts) {
         ShardingSphereDatabase changedDatabase = createChangedDatabase(databaseName, switchingResource, null, originalMetaDataContexts);
         ConfigurationProperties props = originalMetaDataContexts.getMetaData().getProps();
         ShardingSphereMetaData clonedMetaData = cloneMetaData(originalMetaDataContexts.getMetaData(), changedDatabase);
         RuleMetaData changedGlobalMetaData = new RuleMetaData(
                 GlobalRulesBuilder.buildRules(originalMetaDataContexts.getMetaData().getGlobalRuleMetaData().getConfigurations(), clonedMetaData.getAllDatabases(), props));
-        ShardingSphereMetaData metaData = new ShardingSphereMetaData(
-                clonedMetaData.getAllDatabases(), originalMetaDataContexts.getMetaData().getGlobalResourceMetaData(),
-                changedGlobalMetaData, props, originalMetaDataContexts.getMetaData().getProtocolType());
+        ShardingSphereMetaData metaData = new ShardingSphereMetaData(clonedMetaData.getAllDatabases(), originalMetaDataContexts.getMetaData().getGlobalResourceMetaData(), changedGlobalMetaData, props,
+                originalMetaDataContexts.getMetaData().getProtocolType());
         return new MetaDataContexts(metaData, ShardingSphereStatisticsFactory.create(metaData, persistFacade.getStatisticsService().load(metaData)));
     }
     
@@ -112,23 +110,20 @@ public final class MetaDataContextsFactory {
      * @param originalMetaDataContexts original meta data contexts
      * @return meta data contexts
      */
-    public MetaDataContexts createByAlterRule(final String databaseName, final Collection<RuleConfiguration> ruleConfigs,
-                                              final MetaDataContexts originalMetaDataContexts) {
+    public MetaDataContexts createByAlterRule(final String databaseName, final Collection<RuleConfiguration> ruleConfigs, final MetaDataContexts originalMetaDataContexts) {
         ShardingSphereDatabase changedDatabase = createChangedDatabase(databaseName, null, ruleConfigs, originalMetaDataContexts);
         ShardingSphereMetaData clonedMetaData = cloneMetaData(originalMetaDataContexts.getMetaData(), changedDatabase);
         ConfigurationProperties props = originalMetaDataContexts.getMetaData().getProps();
         RuleMetaData changedGlobalMetaData = new RuleMetaData(
                 GlobalRulesBuilder.buildRules(originalMetaDataContexts.getMetaData().getGlobalRuleMetaData().getConfigurations(), clonedMetaData.getAllDatabases(), props));
-        ShardingSphereMetaData metaData = new ShardingSphereMetaData(
-                clonedMetaData.getAllDatabases(), originalMetaDataContexts.getMetaData().getGlobalResourceMetaData(),
-                changedGlobalMetaData, props, originalMetaDataContexts.getMetaData().getProtocolType());
+        ShardingSphereMetaData metaData = new ShardingSphereMetaData(clonedMetaData.getAllDatabases(), originalMetaDataContexts.getMetaData().getGlobalResourceMetaData(), changedGlobalMetaData, props,
+                originalMetaDataContexts.getMetaData().getProtocolType());
         return new MetaDataContexts(metaData, ShardingSphereStatisticsFactory.create(metaData, persistFacade.getStatisticsService().load(metaData)));
     }
     
     private ShardingSphereMetaData cloneMetaData(final ShardingSphereMetaData originalMetaData, final ShardingSphereDatabase changedDatabase) {
-        ShardingSphereMetaData result = new ShardingSphereMetaData(
-                originalMetaData.getAllDatabases(), originalMetaData.getGlobalResourceMetaData(),
-                originalMetaData.getGlobalRuleMetaData(), originalMetaData.getProps(), originalMetaData.getProtocolType());
+        ShardingSphereMetaData result = new ShardingSphereMetaData(originalMetaData.getAllDatabases(), originalMetaData.getGlobalResourceMetaData(), originalMetaData.getGlobalRuleMetaData(),
+                originalMetaData.getProps(), originalMetaData.getProtocolType());
         result.putDatabase(changedDatabase);
         return result;
     }
@@ -183,21 +178,20 @@ public final class MetaDataContextsFactory {
     }
     
     private Map<StorageNode, DataSource> getStorageNodes(final Map<StorageNode, DataSource> currentStorageNodes, final SwitchingResource switchingResource) {
-        return currentStorageNodes.entrySet().stream()
-                .filter(entry -> null == switchingResource || !switchingResource.getStaleDataSources().containsKey(entry.getKey()))
+        return currentStorageNodes.entrySet().stream().filter(entry -> null == switchingResource || !switchingResource.getStaleDataSources().containsKey(entry.getKey()))
                 .collect(Collectors.toMap(Entry::getKey, Entry::getValue, (oldValue, currentValue) -> currentValue, () -> new LinkedHashMap<>(currentStorageNodes.size(), 1F)));
     }
     
     private Map<String, StorageUnit> getStorageUnits(final Map<String, StorageUnit> currentStorageUnits, final SwitchingResource switchingResource) {
-        return currentStorageUnits.entrySet().stream()
-                .filter(entry -> null == switchingResource || !switchingResource.getStaleStorageUnitNames().contains(entry.getKey()))
+        return currentStorageUnits.entrySet().stream().filter(entry -> null == switchingResource || !switchingResource.getStaleStorageUnitNames().contains(entry.getKey()))
                 .collect(Collectors.toMap(Entry::getKey, Entry::getValue, (oldValue, currentValue) -> currentValue, () -> new LinkedHashMap<>(currentStorageUnits.size(), 1F)));
     }
     
     private DatabaseConfiguration getDatabaseConfiguration(final ResourceMetaData currentResourceMetaData, final SwitchingResource switchingResource,
                                                            final Collection<RuleConfiguration> toBeCreatedRuleConfigs, final MetaDataContexts metaDataContexts) {
-        Map<String, DataSourcePoolProperties> propsMap = null == switchingResource ? currentResourceMetaData.getStorageUnits().entrySet().stream()
-                .collect(Collectors.toMap(Entry::getKey, entry -> entry.getValue().getDataSourcePoolProperties(), (oldValue, currentValue) -> oldValue, LinkedHashMap::new))
+        Map<String, DataSourcePoolProperties> propsMap = null == switchingResource
+                ? currentResourceMetaData.getStorageUnits().entrySet().stream()
+                        .collect(Collectors.toMap(Entry::getKey, entry -> entry.getValue().getDataSourcePoolProperties(), (oldValue, currentValue) -> oldValue, LinkedHashMap::new))
                 : switchingResource.getMergedDataSourcePoolPropertiesMap();
         boolean isInstanceConnectionEnabled = metaDataContexts.getMetaData().getTemporaryProps().<Boolean>getValue(TemporaryConfigurationPropertyKey.INSTANCE_CONNECTION_ENABLED);
         Map<StorageNode, DataSource> storageNodeDataSources = getMergedStorageNodeDataSources(currentResourceMetaData, switchingResource);

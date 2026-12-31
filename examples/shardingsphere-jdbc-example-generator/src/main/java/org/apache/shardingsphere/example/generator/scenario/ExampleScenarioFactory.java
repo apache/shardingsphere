@@ -67,7 +67,7 @@ public final class ExampleScenarioFactory {
      * @return java class template map
      */
     public Map<String, String> getJavaClassTemplateMap() {
-        Map<String, String> result = new HashMap<>();
+        Map<String, String> result = new HashMap<>(16);
         result.put("java/service/ExampleService.ftl", "service/ExampleService.java");
         result.put("java/entity/Order.ftl", "entity/Order.java");
         result.put("java/entity/OrderItem.ftl", "entity/OrderItem.java");

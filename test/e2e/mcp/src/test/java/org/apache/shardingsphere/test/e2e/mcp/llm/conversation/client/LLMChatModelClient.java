@@ -87,8 +87,7 @@ public final class LLMChatModelClient {
      */
     public LLMChatCompletion complete(final List<LLMChatMessage> messages, final List<Map<String, Object>> tools,
                                       final String toolChoice, final Map<String, Object> responseFormat) throws IOException, InterruptedException {
-        HttpResponse<String> response = sendCompletionRequest(
-                createCompletionRequestPayload(messages, tools, toolChoice, responseFormat, COMPLETION_MAX_TOKENS), config.getRequestTimeoutSeconds());
+        HttpResponse<String> response = sendCompletionRequest(createCompletionRequestPayload(messages, tools, toolChoice, responseFormat, COMPLETION_MAX_TOKENS), config.getRequestTimeoutSeconds());
         if (200 != response.statusCode()) {
             throw new IllegalStateException(String.format("Model completion request failed with status %d%s.", response.statusCode(), createErrorCodeSuffix(response.body())));
         }
@@ -100,26 +99,47 @@ public final class LLMChatModelClient {
         return new LLMChatCompletion(Objects.toString(message.get("content"), "").trim(), createToolCalls(message.get("tool_calls")), response.body());
     }
     
-    private Map<String, Object> createCompletionRequestPayload(final List<LLMChatMessage> messages, final List<Map<String, Object>> tools,
-                                                               final String toolChoice, final Map<String, Object> responseFormat, final int maxTokens) {
-        Map<String, Object> requestPayload = new LinkedHashMap<>(16, 1F);
-        requestPayload.put("model", config.getModelName());
-        requestPayload.put("messages", createMessages(messages));
-        requestPayload.put("stream", false);
-        requestPayload.put("temperature", 0);
-        requestPayload.put("seed", 1);
-        requestPayload.put("reasoning_effort", "none");
-        requestPayload.put("max_tokens", maxTokens);
+    private Map<String, Object> createCompletionRequestPayload(final List<LLMChatMessage> messages, final List<Map<String, Object>> tools, final String toolChoice,
+                                                               final Map<String, Object> responseFormat, final int maxTokens) {
+        Map<String, Object> result = new LinkedHashMap<>(16, 1F);
+        result.put("model", config.getModelName());
+        result.put("messages", createMessages(messages));
+        result.put("stream", false);
+        result.put("temperature", 0);
+        result.put("seed", 1);
+        result.put("reasoning_effort", "none");
+        result.put("max_tokens", maxTokens);
         if (!tools.isEmpty()) {
-            requestPayload.put("tools", tools);
+            result.put("tools", tools);
         }
         if (!toolChoice.isEmpty()) {
-            requestPayload.put("tool_choice", toolChoice);
+            result.put("tool_choice", toolChoice);
         }
         if (!responseFormat.isEmpty()) {
-            requestPayload.put("response_format", responseFormat);
+            result.put("response_format", responseFormat);
         }
-        return requestPayload;
+        return result;
+    }
+    
+    private List<Map<String, Object>> createMessages(final List<LLMChatMessage> messages) {
+        List<Map<String, Object>> result = new LinkedList<>();
+        for (LLMChatMessage each : messages) {
+            Map<String, Object> message = new LinkedHashMap<>(8, 1F);
+            message.put("role", each.getRole());
+            if (!each.getToolCallId().isEmpty()) {
+                message.put("tool_call_id", each.getToolCallId());
+            }
+            if (!each.getContent().isEmpty()) {
+                message.put("content", each.getContent());
+            } else if (each.getToolCalls().isEmpty()) {
+                message.put("content", "");
+            }
+            if (!each.getToolCalls().isEmpty()) {
+                message.put("tool_calls", createToolCalls(each.getToolCalls()));
+            }
+            result.add(message);
+        }
+        return result;
     }
     
     private HttpResponse<String> sendCompletionRequest(final Map<String, Object> requestPayload, final int timeoutSeconds) throws IOException, InterruptedException {
@@ -173,27 +193,6 @@ public final class LLMChatModelClient {
                                 "required", List.of("uri")))));
     }
     
-    private List<Map<String, Object>> createMessages(final List<LLMChatMessage> messages) {
-        List<Map<String, Object>> result = new LinkedList<>();
-        for (LLMChatMessage each : messages) {
-            Map<String, Object> message = new LinkedHashMap<>(8, 1F);
-            message.put("role", each.getRole());
-            if (!each.getToolCallId().isEmpty()) {
-                message.put("tool_call_id", each.getToolCallId());
-            }
-            if (!each.getContent().isEmpty()) {
-                message.put("content", each.getContent());
-            } else if (each.getToolCalls().isEmpty()) {
-                message.put("content", "");
-            }
-            if (!each.getToolCalls().isEmpty()) {
-                message.put("tool_calls", createToolCalls(each.getToolCalls()));
-            }
-            result.add(message);
-        }
-        return result;
-    }
-    
     private List<Map<String, Object>> createToolCalls(final List<LLMToolCall> toolCalls) {
         return toolCalls.stream().map(each -> Map.of("id", each.getId(), "type", "function", "function", Map.of("name", each.getName(), "arguments", each.getArgumentsJson()))).toList();
     }
@@ -202,8 +201,7 @@ public final class LLMChatModelClient {
         List<LLMToolCall> result = new LinkedList<>();
         for (Map<String, Object> each : castToList(rawValue)) {
             Map<String, Object> function = castToMap(each.get("function"));
-            result.add(new LLMToolCall(
-                    Objects.toString(each.get("id"), "").trim(), Objects.toString(function.get("name"), "").trim(), Objects.toString(function.get("arguments"), "").trim()));
+            result.add(new LLMToolCall(Objects.toString(each.get("id"), "").trim(), Objects.toString(function.get("name"), "").trim(), Objects.toString(function.get("arguments"), "").trim()));
         }
         return result;
     }

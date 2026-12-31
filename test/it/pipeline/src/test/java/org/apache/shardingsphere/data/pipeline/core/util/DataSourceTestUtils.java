@@ -21,6 +21,9 @@ import com.zaxxer.hikari.HikariDataSource;
 import lombok.AccessLevel;
 import lombok.NoArgsConstructor;
 
+/**
+ * Data source test utilities.
+ */
 @NoArgsConstructor(access = AccessLevel.NONE)
 public final class DataSourceTestUtils {
     

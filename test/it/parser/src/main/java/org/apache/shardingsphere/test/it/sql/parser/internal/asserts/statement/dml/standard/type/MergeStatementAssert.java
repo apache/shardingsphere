@@ -71,9 +71,57 @@ public final class MergeStatementAssert {
         assertWithTableHintClause(assertContext, actual, expected);
         assertOutputClause(assertContext, actual, expected);
         assertReturningClause(assertContext, actual, expected);
-        ErrorLoggingClauseAssert.assertIs(assertContext, actual.getErrorLogging(), expected.getErrorLoggingClause());
+        ErrorLoggingClauseAssert.assertIs(assertContext, actual.getErrorLogging().orElse(null), expected.getErrorLoggingClause());
         assertWhenAndThenSegments(assertContext, actual, expected);
         assertIndexes(assertContext, actual, expected);
+    }
+    
+    private static void assertTable(final SQLCaseAssertContext assertContext, final MergeStatement actual, final MergeStatementTestCase expected) {
+        if (null == expected.getSource()) {
+            assertNull(actual.getSource(), assertContext.getText("Actual source should not exist."));
+        } else {
+            TableAssert.assertIs(assertContext, actual.getSource(), expected.getSource());
+        }
+        if (null == expected.getTarget()) {
+            assertNull(actual.getTarget(), assertContext.getText("Actual target should not exist."));
+        } else {
+            TableAssert.assertIs(assertContext, actual.getTarget(), expected.getTarget());
+        }
+    }
+    
+    private static void assertExpression(final SQLCaseAssertContext assertContext, final MergeStatement actual, final MergeStatementTestCase expected) {
+        if (null == expected.getExpr()) {
+            assertNull(actual.getExpression(), assertContext.getText("Actual expression should not exist."));
+        } else {
+            ExpressionAssert.assertExpression(assertContext, actual.getExpression().getExpr(), expected.getExpr());
+        }
+    }
+    
+    private static void assertSetClause(final SQLCaseAssertContext assertContext, final MergeStatement actual, final MergeStatementTestCase expected) {
+        if (null != expected.getUpdateClause()) {
+            assertTrue(actual.getUpdate().isPresent(), assertContext.getText("Actual merge update statement should exist."));
+            if (null == expected.getUpdateClause().getSetClause()) {
+                assertNull(actual.getUpdate().get().getSetAssignment(), assertContext.getText("Actual assignment should not exist."));
+            } else {
+                SetClauseAssert.assertIs(assertContext, actual.getUpdate().get().getSetAssignment(), expected.getUpdateClause().getSetClause());
+            }
+        }
+    }
+    
+    private static void assertWhereClause(final SQLCaseAssertContext assertContext, final MergeStatement actual, final MergeStatementTestCase expected) {
+        if (null != expected.getUpdateClause()) {
+            assertTrue(actual.getUpdate().isPresent(), assertContext.getText("Actual merge update statement should exist."));
+            if (null == expected.getUpdateClause().getWhereClause()) {
+                assertFalse(actual.getUpdate().get().getWhere().isPresent(), assertContext.getText("Actual update where segment should not exist."));
+            } else {
+                assertTrue(actual.getUpdate().get().getWhere().isPresent(), assertContext.getText("Actual update where segment should exist."));
+                WhereClauseAssert.assertIs(assertContext, actual.getUpdate().get().getWhere().get(), expected.getUpdateClause().getWhereClause());
+            }
+        }
+        if (null != expected.getInsertClause() && null != expected.getInsertClause().getWhereClause() && actual.getInsert().isPresent()) {
+            assertTrue(actual.getInsert().get().getWhere().isPresent(), assertContext.getText("Actual insert where segment should exist."));
+            WhereClauseAssert.assertIs(assertContext, actual.getInsert().get().getWhere().get(), expected.getInsertClause().getWhereClause());
+        }
     }
     
     private static void assertWithClause(final SQLCaseAssertContext assertContext, final MergeStatement actual, final MergeStatementTestCase expected) {
@@ -156,54 +204,6 @@ public final class MergeStatementAssert {
         for (IndexSegment each : indexes) {
             IndexAssert.assertIs(assertContext, each, expected.getIndexes().get(count));
             count++;
-        }
-    }
-    
-    private static void assertTable(final SQLCaseAssertContext assertContext, final MergeStatement actual, final MergeStatementTestCase expected) {
-        if (null == expected.getSource()) {
-            assertNull(actual.getSource(), assertContext.getText("Actual source should not exist."));
-        } else {
-            TableAssert.assertIs(assertContext, actual.getSource(), expected.getSource());
-        }
-        if (null == expected.getTarget()) {
-            assertNull(actual.getTarget(), assertContext.getText("Actual target should not exist."));
-        } else {
-            TableAssert.assertIs(assertContext, actual.getTarget(), expected.getTarget());
-        }
-    }
-    
-    private static void assertExpression(final SQLCaseAssertContext assertContext, final MergeStatement actual, final MergeStatementTestCase expected) {
-        if (null == expected.getExpr()) {
-            assertNull(actual.getExpression(), assertContext.getText("Actual expression should not exist."));
-        } else {
-            ExpressionAssert.assertExpression(assertContext, actual.getExpression().getExpr(), expected.getExpr());
-        }
-    }
-    
-    private static void assertSetClause(final SQLCaseAssertContext assertContext, final MergeStatement actual, final MergeStatementTestCase expected) {
-        if (null != expected.getUpdateClause()) {
-            assertTrue(actual.getUpdate().isPresent(), assertContext.getText("Actual merge update statement should exist."));
-            if (null == expected.getUpdateClause().getSetClause()) {
-                assertNull(actual.getUpdate().get().getSetAssignment(), assertContext.getText("Actual assignment should not exist."));
-            } else {
-                SetClauseAssert.assertIs(assertContext, actual.getUpdate().get().getSetAssignment(), expected.getUpdateClause().getSetClause());
-            }
-        }
-    }
-    
-    private static void assertWhereClause(final SQLCaseAssertContext assertContext, final MergeStatement actual, final MergeStatementTestCase expected) {
-        if (null != expected.getUpdateClause()) {
-            assertTrue(actual.getUpdate().isPresent(), assertContext.getText("Actual merge update statement should exist."));
-            if (null == expected.getUpdateClause().getWhereClause()) {
-                assertFalse(actual.getUpdate().get().getWhere().isPresent(), assertContext.getText("Actual update where segment should not exist."));
-            } else {
-                assertTrue(actual.getUpdate().get().getWhere().isPresent(), assertContext.getText("Actual update where segment should exist."));
-                WhereClauseAssert.assertIs(assertContext, actual.getUpdate().get().getWhere().get(), expected.getUpdateClause().getWhereClause());
-            }
-        }
-        if (null != expected.getInsertClause() && null != expected.getInsertClause().getWhereClause() && actual.getInsert().isPresent()) {
-            assertTrue(actual.getInsert().get().getWhere().isPresent(), assertContext.getText("Actual insert where segment should exist."));
-            WhereClauseAssert.assertIs(assertContext, actual.getInsert().get().getWhere().get(), expected.getInsertClause().getWhereClause());
         }
     }
 }

@@ -34,6 +34,11 @@ public final class FirebirdBlobIdGenerator {
     
     private final Map<Integer, AtomicLong> connectionRegistry = new ConcurrentHashMap<>();
     
+    /**
+     * Get the shared BLOB ID generator.
+     *
+     * @return BLOB ID generator
+     */
     public static FirebirdBlobIdGenerator getInstance() {
         return INSTANCE;
     }

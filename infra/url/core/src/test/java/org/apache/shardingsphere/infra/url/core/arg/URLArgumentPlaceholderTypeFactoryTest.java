@@ -17,6 +17,8 @@
 
 package org.apache.shardingsphere.infra.url.core.arg;
 
+import org.apache.shardingsphere.infra.util.props.PropertiesBuilder;
+import org.apache.shardingsphere.infra.util.props.PropertiesBuilder.Property;
 import org.junit.jupiter.api.Test;
 
 import java.util.Properties;
@@ -28,15 +30,13 @@ class URLArgumentPlaceholderTypeFactoryTest {
     
     @Test
     void assertValueOfWithValidQueryProperties() {
-        Properties props = new Properties();
-        props.setProperty("placeholder-type", "environment");
+        Properties props = PropertiesBuilder.build(new Property("placeholder-type", "environment"));
         assertThat(URLArgumentPlaceholderTypeFactory.valueOf(props), is(URLArgumentPlaceholderType.ENVIRONMENT));
     }
     
     @Test
     void assertValueOfWithInvalidQueryProperties() {
-        Properties props = new Properties();
-        props.setProperty("placeholder-type", "invalid");
+        Properties props = PropertiesBuilder.build(new Property("placeholder-type", "invalid"));
         assertThat(URLArgumentPlaceholderTypeFactory.valueOf(props), is(URLArgumentPlaceholderType.NONE));
     }
     

@@ -41,6 +41,7 @@ import java.sql.SQLException;
 import java.sql.Time;
 import java.sql.Timestamp;
 import java.util.Arrays;
+import java.util.Collection;
 import java.util.LinkedList;
 import java.util.List;
 import java.util.stream.IntStream;
@@ -241,8 +242,7 @@ class MppdbDecodingPluginTest {
         tableData.setColumnsName(new String[]{"data"});
         tableData.setColumnsType(new String[]{"raw"});
         tableData.setColumnsVal(new String[]{"'7D'"});
-        List<String> dataList = Arrays.asList("BEGIN 1", JsonEngine.marshal(tableData), JsonEngine.marshal(tableData),
-                "COMMIT 1 (at 2022-10-27 04:19:39.476261+00) CSN 3468");
+        Collection<String> dataList = Arrays.asList("BEGIN 1", JsonEngine.marshal(tableData), JsonEngine.marshal(tableData), "COMMIT 1 (at 2022-10-27 04:19:39.476261+00) CSN 3468");
         MppdbDecodingPlugin mppdbDecodingPlugin = new MppdbDecodingPlugin(null, true, false);
         List<AbstractWALEvent> expectedEvent = new LinkedList<>();
         for (String each : dataList) {
@@ -265,7 +265,7 @@ class MppdbDecodingPluginTest {
         tableData.setColumnsName(new String[]{"data"});
         tableData.setColumnsType(new String[]{"raw"});
         tableData.setColumnsVal(new String[]{"'7D'"});
-        List<String> dataList = Arrays.asList("BEGIN CSN: 951909 first_lsn: 5/59825858", JsonEngine.marshal(tableData), JsonEngine.marshal(tableData), "commit xid: 1006076");
+        Collection<String> dataList = Arrays.asList("BEGIN CSN: 951909 first_lsn: 5/59825858", JsonEngine.marshal(tableData), JsonEngine.marshal(tableData), "commit xid: 1006076");
         MppdbDecodingPlugin mppdbDecodingPlugin = new MppdbDecodingPlugin(null, true, true);
         List<AbstractWALEvent> actual = new LinkedList<>();
         for (String each : dataList) {
@@ -372,11 +372,11 @@ class MppdbDecodingPluginTest {
     @Test
     void assertDecodeParallelBeginWithoutFirstLsn() {
         MppdbDecodingPlugin mppdbDecodingPlugin = new MppdbDecodingPlugin(null, true, true);
-        AbstractWALEvent beginEvent = mppdbDecodingPlugin.decode(ByteBuffer.wrap("BEGIN CSN: 10".getBytes()), logSequenceNumber);
-        assertThat(beginEvent, isA(BeginTXEvent.class));
-        assertThat(((BeginTXEvent) beginEvent).getCsn(), is(0L));
-        AbstractWALEvent placeholderEvent = mppdbDecodingPlugin.decode(ByteBuffer.wrap("OTHER".getBytes()), logSequenceNumber);
-        assertThat(placeholderEvent, isA(PlaceholderEvent.class));
+        AbstractWALEvent actualBeginEvent = mppdbDecodingPlugin.decode(ByteBuffer.wrap("BEGIN CSN: 10".getBytes()), logSequenceNumber);
+        assertThat(actualBeginEvent, isA(BeginTXEvent.class));
+        assertThat(((BeginTXEvent) actualBeginEvent).getCsn(), is(0L));
+        AbstractWALEvent actualPlaceholderEvent = mppdbDecodingPlugin.decode(ByteBuffer.wrap("OTHER".getBytes()), logSequenceNumber);
+        assertThat(actualPlaceholderEvent, isA(PlaceholderEvent.class));
     }
     
     @Test

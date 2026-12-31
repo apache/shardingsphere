@@ -19,6 +19,8 @@ package org.apache.shardingsphere.infra.datasource.pool.hikari.detector;
 
 import com.zaxxer.hikari.HikariConfig;
 import com.zaxxer.hikari.HikariDataSource;
+import org.apache.shardingsphere.infra.datasource.pool.destroyer.DataSourcePoolActiveDetector;
+import org.apache.shardingsphere.infra.spi.type.typed.TypedSPILoader;
 import org.apache.shardingsphere.test.infra.fixture.jdbc.MockedDriver;
 import org.junit.jupiter.api.Test;
 
@@ -31,21 +33,23 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class HikariDataSourcePoolActiveDetectorTest {
     
+    private final DataSourcePoolActiveDetector detector = TypedSPILoader.getService(DataSourcePoolActiveDetector.class, "com.zaxxer.hikari.HikariDataSource");
+    
     @Test
-    void assertNotContainsActiveConnectionWhenEmptyPool() {
-        assertFalse(new HikariDataSourcePoolActiveDetector().containsActiveConnection(new HikariDataSource()));
+    void assertNotContainsActiveConnectionWhenEmptyPool() throws SQLException {
+        assertFalse(detector.containsActiveConnection(new HikariDataSource()));
     }
     
     @Test
-    void assertNotContainsActiveConnection() {
-        assertFalse(new HikariDataSourcePoolActiveDetector().containsActiveConnection(createHikariDataSource()));
+    void assertNotContainsActiveConnection() throws SQLException {
+        assertFalse(detector.containsActiveConnection(createHikariDataSource()));
     }
     
     @Test
     void assertContainsActiveConnection() throws SQLException {
         DataSource dataSource = createHikariDataSource();
         try (Connection ignored = dataSource.getConnection()) {
-            assertTrue(new HikariDataSourcePoolActiveDetector().containsActiveConnection(dataSource));
+            assertTrue(detector.containsActiveConnection(dataSource));
         }
     }
     

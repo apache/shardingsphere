@@ -17,6 +17,7 @@
 
 package org.apache.shardingsphere.distsql.handler.executor.resource;
 
+import org.apache.shardingsphere.distsql.handler.executor.spi.update.DistSQLUpdateExecutor;
 import org.apache.shardingsphere.distsql.handler.validate.DistSQLDataSourcePoolPropertiesValidator;
 import org.apache.shardingsphere.distsql.segment.HostnameAndPortBasedDataSourceSegment;
 import org.apache.shardingsphere.distsql.segment.URLBasedDataSourceSegment;
@@ -25,6 +26,7 @@ import org.apache.shardingsphere.infra.exception.kernel.metadata.resource.storag
 import org.apache.shardingsphere.infra.metadata.database.ShardingSphereDatabase;
 import org.apache.shardingsphere.infra.metadata.database.rule.RuleMetaData;
 import org.apache.shardingsphere.infra.rule.attribute.datasource.DataSourceMapperRuleAttribute;
+import org.apache.shardingsphere.infra.spi.type.typed.TypedSPILoader;
 import org.apache.shardingsphere.mode.manager.ContextManager;
 import org.apache.shardingsphere.mode.metadata.MetaDataContexts;
 import org.apache.shardingsphere.test.infra.framework.extension.mock.AutoMockExtension;
@@ -50,7 +52,7 @@ import static org.mockito.Mockito.when;
 @MockitoSettings(strictness = Strictness.LENIENT)
 class RegisterStorageUnitExecutorTest {
     
-    private final RegisterStorageUnitExecutor executor = new RegisterStorageUnitExecutor();
+    private final RegisterStorageUnitExecutor executor = (RegisterStorageUnitExecutor) TypedSPILoader.getService(DistSQLUpdateExecutor.class, RegisterStorageUnitStatement.class);
     
     @Mock
     private ShardingSphereDatabase database;
@@ -71,6 +73,12 @@ class RegisterStorageUnitExecutorTest {
     @Test
     void assertExecuteUpdateWithDuplicateStorageUnitNamesInStatement() {
         assertThrows(DuplicateStorageUnitException.class, () -> executor.executeUpdate(createRegisterStorageUnitStatementWithDuplicateStorageUnitNames(), mock(ContextManager.class)));
+    }
+    
+    private RegisterStorageUnitStatement createRegisterStorageUnitStatementWithDuplicateStorageUnitNames() {
+        return new RegisterStorageUnitStatement(false, Arrays.asList(
+                new HostnameAndPortBasedDataSourceSegment("ds_0", "127.0.0.1", "3306", "ds_0", "root", "", new Properties()),
+                new URLBasedDataSourceSegment("ds_0", "jdbc:mock://127.0.0.1:3306/ds_1", "root", "", new Properties())), Collections.emptySet());
     }
     
     @SuppressWarnings("resource")
@@ -95,11 +103,5 @@ class RegisterStorageUnitExecutorTest {
     private RegisterStorageUnitStatement createRegisterStorageUnitStatement() {
         return new RegisterStorageUnitStatement(false, Collections.singleton(new URLBasedDataSourceSegment("ds_0", "jdbc:mock://127.0.0.1:3306/test0", "root", "", new Properties())),
                 Collections.emptySet());
-    }
-    
-    private RegisterStorageUnitStatement createRegisterStorageUnitStatementWithDuplicateStorageUnitNames() {
-        return new RegisterStorageUnitStatement(false, Arrays.asList(
-                new HostnameAndPortBasedDataSourceSegment("ds_0", "127.0.0.1", "3306", "ds_0", "root", "", new Properties()),
-                new URLBasedDataSourceSegment("ds_0", "jdbc:mock://127.0.0.1:3306/ds_1", "root", "", new Properties())), Collections.emptySet());
     }
 }

@@ -51,9 +51,8 @@ public final class WorkflowApplyResponseBuilder {
      * @param manualArtifactPackage manual artifact package
      * @return workflow apply response payload
      */
-    public Map<String, Object> build(final WorkflowContextSnapshot snapshot, final String status, final String executionMode,
-                                     final Collection<Map<String, Object>> issues, final Collection<Map<String, Object>> stepResults,
-                                     final Map<String, Object> manualArtifactPackage) {
+    public Map<String, Object> build(final WorkflowContextSnapshot snapshot, final String status, final String executionMode, final Collection<Map<String, Object>> issues,
+                                     final Collection<Map<String, Object>> stepResults, final Map<String, Object> manualArtifactPackage) {
         String planId = snapshot.getPlanId();
         Map<String, Object> result = new LinkedHashMap<>(16, 1F);
         result.put("response_mode", resolveResponseMode(status, executionMode));
@@ -73,6 +72,16 @@ public final class WorkflowApplyResponseBuilder {
         return result;
     }
     
+    private String resolveResponseMode(final String status, final String executionMode) {
+        if (WorkflowLifecycle.EXECUTION_MODE_PREVIEW.equals(executionMode)) {
+            return MCPResponseMode.PREVIEW;
+        }
+        if (WorkflowLifecycle.EXECUTION_MODE_MANUAL_ONLY.equals(executionMode)) {
+            return MCPResponseMode.MANUAL_ONLY;
+        }
+        return WorkflowLifecycle.STATUS_COMPLETED.equals(status) ? MCPResponseMode.EXECUTED : MCPResponseMode.TERMINAL;
+    }
+    
     /**
      * Build failed workflow apply response payload.
      *
@@ -81,8 +90,7 @@ public final class WorkflowApplyResponseBuilder {
      * @param issues workflow issues
      * @return failed workflow apply response payload
      */
-    Map<String, Object> buildFailureResponse(final WorkflowContextSnapshot snapshot, final String executionMode,
-                                             final Collection<Map<String, Object>> issues) {
+    Map<String, Object> buildFailureResponse(final WorkflowContextSnapshot snapshot, final String executionMode, final Collection<Map<String, Object>> issues) {
         return build(snapshot, WorkflowLifecycle.STATUS_FAILED, executionMode, issues, List.of(), Map.of());
     }
     
@@ -97,8 +105,7 @@ public final class WorkflowApplyResponseBuilder {
     public Map<String, Object> buildPreviewResponse(final WorkflowContextSnapshot snapshot, final Collection<WorkflowArtifactBundle.ExecutableWorkflowArtifact> executableArtifacts,
                                                     final String applyExecutionMode) {
         List<Map<String, Object>> previewArtifacts = createPreviewArtifacts(executableArtifacts);
-        Map<String, Object> result = build(snapshot, STATUS_PREVIEW, WorkflowLifecycle.EXECUTION_MODE_PREVIEW,
-                List.of(), List.of(), Map.of());
+        Map<String, Object> result = build(snapshot, STATUS_PREVIEW, WorkflowLifecycle.EXECUTION_MODE_PREVIEW, List.of(), List.of(), Map.of());
         result.put("would_apply", false);
         result.put("preview_artifacts", previewArtifacts);
         result.put("review_focus", createPreviewReviewFocus(applyExecutionMode, previewArtifacts));
@@ -108,14 +115,17 @@ public final class WorkflowApplyResponseBuilder {
         return result;
     }
     
-    private String resolveResponseMode(final String status, final String executionMode) {
-        if (WorkflowLifecycle.EXECUTION_MODE_PREVIEW.equals(executionMode)) {
-            return MCPResponseMode.PREVIEW;
-        }
-        if (WorkflowLifecycle.EXECUTION_MODE_MANUAL_ONLY.equals(executionMode)) {
-            return MCPResponseMode.MANUAL_ONLY;
-        }
-        return WorkflowLifecycle.STATUS_COMPLETED.equals(status) ? MCPResponseMode.EXECUTED : MCPResponseMode.TERMINAL;
+    private List<Map<String, Object>> createPreviewArtifacts(final Collection<WorkflowArtifactBundle.ExecutableWorkflowArtifact> executableArtifacts) {
+        return executableArtifacts.stream().map(this::createPreviewArtifact).toList();
+    }
+    
+    private Map<String, Object> createPreviewArtifact(final WorkflowArtifactBundle.ExecutableWorkflowArtifact artifact) {
+        Map<String, Object> result = new LinkedHashMap<>(5, 1F);
+        result.put("approval_step", WorkflowArtifactPayloadUtils.STEP_RULE_DISTSQL);
+        result.put("artifact_type", WorkflowArtifactPayloadUtils.ARTIFACT_TYPE_RULE_DISTSQL);
+        result.put("sql", artifact.displaySql());
+        result.put("side_effect_scope", "rule-metadata");
+        return result;
     }
     
     private String createSummary(final String planId, final String status, final String executionMode, final Collection<Map<String, Object>> issues,
@@ -136,19 +146,6 @@ public final class WorkflowApplyResponseBuilder {
         return String.format("Workflow apply returned status `%s` for plan `%s`.", status, planId);
     }
     
-    private List<Map<String, Object>> createPreviewArtifacts(final Collection<WorkflowArtifactBundle.ExecutableWorkflowArtifact> executableArtifacts) {
-        return executableArtifacts.stream().map(this::createPreviewArtifact).toList();
-    }
-    
-    private Map<String, Object> createPreviewArtifact(final WorkflowArtifactBundle.ExecutableWorkflowArtifact artifact) {
-        Map<String, Object> result = new LinkedHashMap<>(5, 1F);
-        result.put("approval_step", WorkflowArtifactPayloadUtils.STEP_RULE_DISTSQL);
-        result.put("artifact_type", WorkflowArtifactPayloadUtils.ARTIFACT_TYPE_RULE_DISTSQL);
-        result.put("sql", artifact.displaySql());
-        result.put("side_effect_scope", "rule-metadata");
-        return result;
-    }
-    
     private Map<String, Object> createPreviewReviewFocus(final String applyExecutionMode, final List<Map<String, Object>> previewArtifacts) {
         Map<String, Object> result = new LinkedHashMap<>(5, 1F);
         result.put("artifact_categories", previewArtifacts.stream().map(each -> (String) each.get("artifact_type")).distinct().toList());
@@ -167,10 +164,7 @@ public final class WorkflowApplyResponseBuilder {
             return "Previewed 0 workflow artifacts. Nothing has been applied.";
         }
         String artifactLabel = 1 == previewArtifacts.size() ? "artifact" : "artifacts";
-        String sideEffectScopes = String.join(", ", previewArtifacts.stream()
-                .map(each -> (String) each.get("side_effect_scope"))
-                .distinct()
-                .toList());
+        String sideEffectScopes = String.join(", ", previewArtifacts.stream().map(each -> (String) each.get("side_effect_scope")).distinct().toList());
         return String.format("Previewed %d workflow %s with side-effect scope %s. Nothing has been applied.", previewArtifacts.size(), artifactLabel, sideEffectScopes);
     }
     
@@ -178,20 +172,18 @@ public final class WorkflowApplyResponseBuilder {
         return Map.of(WorkflowFieldNames.PLAN_ID, "server_generated", WorkflowFieldNames.EXECUTION_MODE, "server_defaulted");
     }
     
-    private List<Map<String, Object>> createPreviewNextActions(final WorkflowContextSnapshot snapshot, final String applyExecutionMode,
-                                                               final List<Map<String, Object>> previewArtifacts) {
+    private List<Map<String, Object>> createPreviewNextActions(final WorkflowContextSnapshot snapshot, final String applyExecutionMode, final List<Map<String, Object>> previewArtifacts) {
         if (previewArtifacts.isEmpty()) {
             return MCPNextActionUtils.ordered(MCPNextActionUtils.stop("Preview has no artifacts to approve."));
         }
         if (WorkflowLifecycle.EXECUTION_MODE_MANUAL_ONLY.equals(applyExecutionMode)) {
-            return MCPNextActionUtils.ordered(MCPNextActionUtils.callTool(WorkflowToolDescriptors.APPLY_TOOL_NAME,
-                    createPreviewNextActionReason(applyExecutionMode), createExecutionArguments(snapshot, applyExecutionMode)));
+            return MCPNextActionUtils.ordered(MCPNextActionUtils.callTool(WorkflowToolDescriptors.APPLY_TOOL_NAME, createPreviewNextActionReason(applyExecutionMode),
+                    createExecutionArguments(snapshot, applyExecutionMode)));
         }
         return MCPNextActionUtils.ordered(
                 MCPNextActionUtils.askUser(createPreviewNextActionReason(applyExecutionMode), List.of(WorkflowFieldNames.APPROVED_STEPS)),
                 MCPNextActionUtils.dependsOn(MCPNextActionUtils.callTool(WorkflowToolDescriptors.APPLY_TOOL_NAME,
-                        "Apply reviewed workflow artifacts after merging approved_steps from action 1 into the arguments.",
-                        createExecutionArguments(snapshot, applyExecutionMode)), 1));
+                        "Apply reviewed workflow artifacts after merging approved_steps from action 1 into the arguments.", createExecutionArguments(snapshot, applyExecutionMode)), 1));
     }
     
     private String createPreviewNextActionReason(final String applyExecutionMode) {
@@ -213,8 +205,7 @@ public final class WorkflowApplyResponseBuilder {
         result.put("validation_blocked_until", "manual_artifacts_executed");
         result.put("validation_tool_after_manual_execution", WorkflowToolDescriptors.VALIDATE_TOOL_NAME);
         result.put("validation_arguments_after_manual_execution", Map.of(WorkflowFieldNames.PLAN_ID, planId));
-        result.put("safe_independent_read_only_checks",
-                "database_gateway_execute_query may run before manual execution confirmation when the user asked for read-only verification.");
+        result.put("safe_independent_read_only_checks", "database_gateway_execute_query may run before manual execution confirmation when the user asked for read-only verification.");
         return result;
     }
     

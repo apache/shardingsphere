@@ -20,53 +20,25 @@ package org.apache.shardingsphere.mask.algorithm.hash;
 import org.apache.shardingsphere.infra.util.props.PropertiesBuilder;
 import org.apache.shardingsphere.infra.util.props.PropertiesBuilder.Property;
 import org.apache.shardingsphere.mask.algorithm.parameterized.MaskAlgorithmAssertions;
-import org.apache.shardingsphere.mask.algorithm.parameterized.execute.MaskAlgorithmExecuteArgumentsProvider;
-import org.apache.shardingsphere.mask.algorithm.parameterized.execute.MaskAlgorithmExecuteCaseAssert;
 import org.junit.jupiter.params.ParameterizedTest;
-import org.junit.jupiter.params.provider.ArgumentsSource;
+import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.MethodSource;
 
-import java.util.Arrays;
-import java.util.Collection;
-import java.util.Collections;
 import java.util.Properties;
+import java.util.stream.Stream;
 
 class MD5MaskAlgorithmTest {
     
-    @ParameterizedTest(name = "{0}: {1}")
-    @ArgumentsSource(AlgorithmMaskExecuteArgumentsProvider.class)
-    void assertMask(final String type, @SuppressWarnings("unused") final String name, final Properties props, final Object plainValue, final Object maskedValue) {
-        MaskAlgorithmAssertions.assertMask(type, props, plainValue, maskedValue);
+    @ParameterizedTest(name = "{0}")
+    @MethodSource("assertMaskArguments")
+    void assertMask(@SuppressWarnings("unused") final String name, final Properties props, final Object plainValue, final Object maskedValue) {
+        MaskAlgorithmAssertions.assertMask("MD5", props, plainValue, maskedValue);
     }
     
-    @ParameterizedTest(name = "{0}: {1}")
-    @ArgumentsSource(AlgorithmMaskExecuteWithSaltArgumentsProvider.class)
-    void assertMaskWithSalt(final String type, @SuppressWarnings("unused") final String name, final Properties props, final Object plainValue, final Object maskedValue) {
-        MaskAlgorithmAssertions.assertMask(type, props, plainValue, maskedValue);
-    }
-    
-    private static final class AlgorithmMaskExecuteArgumentsProvider extends MaskAlgorithmExecuteArgumentsProvider {
-        
-        AlgorithmMaskExecuteArgumentsProvider() {
-            super("MD5", new Properties());
-        }
-        
-        @Override
-        protected Collection<MaskAlgorithmExecuteCaseAssert> getCaseAsserts() {
-            return Arrays.asList(
-                    new MaskAlgorithmExecuteCaseAssert("null_value", null, null),
-                    new MaskAlgorithmExecuteCaseAssert("without_salt", "abc123456", "0659c7992e268962384eb17fafe88364"));
-        }
-    }
-    
-    private static final class AlgorithmMaskExecuteWithSaltArgumentsProvider extends MaskAlgorithmExecuteArgumentsProvider {
-        
-        AlgorithmMaskExecuteWithSaltArgumentsProvider() {
-            super("MD5", PropertiesBuilder.build(new Property("salt", "202cb962ac5907")));
-        }
-        
-        @Override
-        protected Collection<MaskAlgorithmExecuteCaseAssert> getCaseAsserts() {
-            return Collections.singleton(new MaskAlgorithmExecuteCaseAssert("with_salt", "abc123456", "02d44390e9354b72dd2aa78d55016f7f"));
-        }
+    private static Stream<Arguments> assertMaskArguments() {
+        return Stream.of(
+                Arguments.of("null_value", new Properties(), null, null),
+                Arguments.of("without_salt", new Properties(), "abc123456", "0659c7992e268962384eb17fafe88364"),
+                Arguments.of("with_salt", PropertiesBuilder.build(new Property("salt", "202cb962ac5907")), "abc123456", "02d44390e9354b72dd2aa78d55016f7f"));
     }
 }

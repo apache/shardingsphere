@@ -88,17 +88,17 @@ public final class EnumerableScan extends TableScan implements EnumerableRel {
                 Expressions.constant(sqlString.getSql().replace("u&'\\", "'\\u")), Expressions.constant(paramIndexes))));
     }
     
-    private SqlString createSQLString(final RelNode scanContext, final String databaseType) {
-        SqlDialect sqlDialect = SQLDialectFactory.getSQLDialect(databaseType);
-        return new RelToSqlConverter(sqlDialect).visitRoot(scanContext).asStatement().toSqlString(sqlDialect);
-    }
-    
-    private int[] getParamIndexes(final Collection<Integer> dynamicParameters) {
-        int[] result = new int[dynamicParameters.size()];
+    private int[] getParamIndexes(final Collection<Integer> dynamicParams) {
+        int[] result = new int[dynamicParams.size()];
         int index = 0;
-        for (Integer each : dynamicParameters) {
+        for (Integer each : dynamicParams) {
             result[index++] = each;
         }
         return result;
+    }
+    
+    private SqlString createSQLString(final RelNode scanContext, final String databaseType) {
+        SqlDialect sqlDialect = SQLDialectFactory.getSQLDialect(databaseType);
+        return new RelToSqlConverter(sqlDialect).visitRoot(scanContext).asStatement().toSqlString(sqlDialect);
     }
 }

@@ -41,6 +41,7 @@ import java.sql.Connection;
 import java.sql.SQLException;
 import java.sql.Statement;
 import java.sql.Types;
+import java.util.Collection;
 import java.util.Collections;
 import java.util.List;
 
@@ -94,6 +95,14 @@ class InventoryTaskSplitterTest {
         assertNull(((UniqueKeyIngestPosition<?>) task.getTaskProgress().getPosition()).getUpperBound());
     }
     
+    private void initEmptyTablePrimaryEnvironment(final DumperCommonContext dumperContext) throws SQLException {
+        DataSource dataSource = dataSourceManager.getDataSource(dumperContext.getDataSourceConfig());
+        try (Connection connection = dataSource.getConnection(); Statement statement = connection.createStatement()) {
+            statement.execute("DROP TABLE IF EXISTS t_order");
+            statement.execute("CREATE TABLE t_order (order_id INT PRIMARY KEY, user_id VARCHAR(12))");
+        }
+    }
+    
     @Test
     void assertSplitWithIntPrimary() throws SQLException {
         initIntPrimaryEnvironment(dumperContext.getCommonContext());
@@ -102,6 +111,17 @@ class InventoryTaskSplitterTest {
         InventoryTask task = actual.get(9);
         assertThat(((UniqueKeyIngestPosition<?>) task.getTaskProgress().getPosition()).getLowerBound(), is(BigInteger.valueOf(91L)));
         assertThat(((UniqueKeyIngestPosition<?>) task.getTaskProgress().getPosition()).getUpperBound(), is(BigInteger.valueOf(100L)));
+    }
+    
+    private void initIntPrimaryEnvironment(final DumperCommonContext dumperContext) throws SQLException {
+        DataSource dataSource = dataSourceManager.getDataSource(dumperContext.getDataSourceConfig());
+        try (Connection connection = dataSource.getConnection(); Statement statement = connection.createStatement()) {
+            statement.execute("DROP TABLE IF EXISTS t_order");
+            statement.execute("CREATE TABLE t_order (order_id INT PRIMARY KEY, user_id VARCHAR(12))");
+            for (int i = 1; i <= 100; i++) {
+                statement.execute(String.format("INSERT INTO t_order (order_id, user_id) VALUES (%d, 'x')", i));
+            }
+        }
     }
     
     @Test
@@ -113,6 +133,15 @@ class InventoryTaskSplitterTest {
         UniqueKeyIngestPosition<?> keyPosition = (UniqueKeyIngestPosition<?>) actual.get(0).getTaskProgress().getPosition();
         assertThat(keyPosition.getLowerBound(), is(BigInteger.ONE));
         assertThat(keyPosition.getUpperBound(), is(BigInteger.valueOf(999L)));
+    }
+    
+    private void initCharPrimaryEnvironment(final DumperCommonContext dumperContext) throws SQLException {
+        DataSource dataSource = dataSourceManager.getDataSource(dumperContext.getDataSourceConfig());
+        try (Connection connection = dataSource.getConnection(); Statement statement = connection.createStatement()) {
+            statement.execute("DROP TABLE IF EXISTS t_order");
+            statement.execute("CREATE TABLE t_order (order_id CHAR(3) PRIMARY KEY, user_id VARCHAR(12))");
+            statement.execute("INSERT INTO t_order (order_id, user_id) VALUES ('1', 'xxx'), ('999', 'yyy')");
+        }
     }
     
     @Test
@@ -128,9 +157,7 @@ class InventoryTaskSplitterTest {
     
     private void initEmptyStringPrimaryEnvironment(final DumperCommonContext dumperContext) throws SQLException {
         DataSource dataSource = dataSourceManager.getDataSource(dumperContext.getDataSourceConfig());
-        try (
-                Connection connection = dataSource.getConnection();
-                Statement statement = connection.createStatement()) {
+        try (Connection connection = dataSource.getConnection(); Statement statement = connection.createStatement()) {
             statement.execute("DROP TABLE IF EXISTS t_order");
             statement.execute("CREATE TABLE t_order (order_id VARCHAR(36) PRIMARY KEY, user_id VARCHAR(12))");
             statement.execute("INSERT INTO t_order (order_id, user_id) VALUES ('', 'foo_user'), ('foo_uuid', 'bar_user')");
@@ -140,8 +167,18 @@ class InventoryTaskSplitterTest {
     @Test
     void assertSplitWithoutPrimaryButWithUniqueIndex() throws SQLException {
         initUniqueIndexOnNotNullColumnEnvironment(dumperContext.getCommonContext());
-        List<InventoryTask> actual = inventoryTaskSplitter.split(jobItemContext);
+        Collection<InventoryTask> actual = inventoryTaskSplitter.split(jobItemContext);
         assertThat(actual.size(), is(1));
+    }
+    
+    private void initUniqueIndexOnNotNullColumnEnvironment(final DumperCommonContext dumperContext) throws SQLException {
+        DataSource dataSource = dataSourceManager.getDataSource(dumperContext.getDataSourceConfig());
+        try (Connection connection = dataSource.getConnection(); Statement statement = connection.createStatement()) {
+            statement.execute("DROP TABLE IF EXISTS t_order");
+            statement.execute("CREATE TABLE t_order (order_id INT NOT NULL, user_id VARCHAR(12))");
+            statement.execute("INSERT INTO t_order (order_id, user_id) VALUES (1, 'xxx'), (999, 'yyy')");
+            statement.execute("CREATE UNIQUE INDEX unique_order_id ON t_order (order_id)");
+        }
     }
     
     @Test
@@ -150,8 +187,17 @@ class InventoryTaskSplitterTest {
         try (PipelineDataSource dataSource = dataSourceManager.getDataSource(dumperContext.getCommonContext().getDataSourceConfig())) {
             List<PipelineColumnMetaData> uniqueKeyColumns = PipelineTableMetaDataUtils.getUniqueKeyColumns(null, "t_order", new StandardPipelineTableMetaDataLoader(dataSource));
             dumperContext.setUniqueKeyColumns(uniqueKeyColumns);
-            List<InventoryTask> actual = inventoryTaskSplitter.split(jobItemContext);
+            Collection<InventoryTask> actual = inventoryTaskSplitter.split(jobItemContext);
             assertThat(actual.size(), is(1));
+        }
+    }
+    
+    private void initUnionPrimaryEnvironment(final DumperCommonContext dumperContext) throws SQLException {
+        DataSource dataSource = dataSourceManager.getDataSource(dumperContext.getDataSourceConfig());
+        try (Connection connection = dataSource.getConnection(); Statement statement = connection.createStatement()) {
+            statement.execute("DROP TABLE IF EXISTS t_order");
+            statement.execute("CREATE TABLE t_order (order_id INT, user_id VARCHAR(12), PRIMARY KEY (order_id, user_id))");
+            statement.execute("INSERT INTO t_order (order_id, user_id) VALUES (1, 'xxx'), (999, 'yyy')");
         }
     }
     
@@ -159,78 +205,19 @@ class InventoryTaskSplitterTest {
     void assertSplitWithoutPrimaryAndUniqueIndex() throws SQLException {
         initNoPrimaryEnvironment(dumperContext.getCommonContext());
         try (PipelineDataSource dataSource = dataSourceManager.getDataSource(dumperContext.getCommonContext().getDataSourceConfig())) {
-            List<PipelineColumnMetaData> uniqueKeyColumns = PipelineTableMetaDataUtils.getUniqueKeyColumns(null, "t_order", new StandardPipelineTableMetaDataLoader(dataSource));
+            Collection<PipelineColumnMetaData> uniqueKeyColumns = PipelineTableMetaDataUtils.getUniqueKeyColumns(null, "t_order", new StandardPipelineTableMetaDataLoader(dataSource));
             assertTrue(uniqueKeyColumns.isEmpty());
-            List<InventoryTask> inventoryTasks = inventoryTaskSplitter.split(jobItemContext);
+            Collection<InventoryTask> inventoryTasks = inventoryTaskSplitter.split(jobItemContext);
             assertThat(inventoryTasks.size(), is(1));
-        }
-    }
-    
-    private void initEmptyTablePrimaryEnvironment(final DumperCommonContext dumperContext) throws SQLException {
-        DataSource dataSource = dataSourceManager.getDataSource(dumperContext.getDataSourceConfig());
-        try (
-                Connection connection = dataSource.getConnection();
-                Statement statement = connection.createStatement()) {
-            statement.execute("DROP TABLE IF EXISTS t_order");
-            statement.execute("CREATE TABLE t_order (order_id INT PRIMARY KEY, user_id VARCHAR(12))");
-        }
-    }
-    
-    private void initIntPrimaryEnvironment(final DumperCommonContext dumperContext) throws SQLException {
-        DataSource dataSource = dataSourceManager.getDataSource(dumperContext.getDataSourceConfig());
-        try (
-                Connection connection = dataSource.getConnection();
-                Statement statement = connection.createStatement()) {
-            statement.execute("DROP TABLE IF EXISTS t_order");
-            statement.execute("CREATE TABLE t_order (order_id INT PRIMARY KEY, user_id VARCHAR(12))");
-            for (int i = 1; i <= 100; i++) {
-                statement.execute(String.format("INSERT INTO t_order (order_id, user_id) VALUES (%d, 'x')", i));
-            }
-        }
-    }
-    
-    private void initCharPrimaryEnvironment(final DumperCommonContext dumperContext) throws SQLException {
-        DataSource dataSource = dataSourceManager.getDataSource(dumperContext.getDataSourceConfig());
-        try (
-                Connection connection = dataSource.getConnection();
-                Statement statement = connection.createStatement()) {
-            statement.execute("DROP TABLE IF EXISTS t_order");
-            statement.execute("CREATE TABLE t_order (order_id CHAR(3) PRIMARY KEY, user_id VARCHAR(12))");
-            statement.execute("INSERT INTO t_order (order_id, user_id) VALUES ('1', 'xxx'), ('999', 'yyy')");
-        }
-    }
-    
-    private void initUnionPrimaryEnvironment(final DumperCommonContext dumperContext) throws SQLException {
-        DataSource dataSource = dataSourceManager.getDataSource(dumperContext.getDataSourceConfig());
-        try (
-                Connection connection = dataSource.getConnection();
-                Statement statement = connection.createStatement()) {
-            statement.execute("DROP TABLE IF EXISTS t_order");
-            statement.execute("CREATE TABLE t_order (order_id INT, user_id VARCHAR(12), PRIMARY KEY (order_id, user_id))");
-            statement.execute("INSERT INTO t_order (order_id, user_id) VALUES (1, 'xxx'), (999, 'yyy')");
         }
     }
     
     private void initNoPrimaryEnvironment(final DumperCommonContext dumperContext) throws SQLException {
         DataSource dataSource = dataSourceManager.getDataSource(dumperContext.getDataSourceConfig());
-        try (
-                Connection connection = dataSource.getConnection();
-                Statement statement = connection.createStatement()) {
+        try (Connection connection = dataSource.getConnection(); Statement statement = connection.createStatement()) {
             statement.execute("DROP TABLE IF EXISTS t_order");
             statement.execute("CREATE TABLE t_order (order_id INT, user_id VARCHAR(12))");
             statement.execute("INSERT INTO t_order (order_id, user_id) VALUES (1, 'xxx'), (999, 'yyy')");
-        }
-    }
-    
-    private void initUniqueIndexOnNotNullColumnEnvironment(final DumperCommonContext dumperContext) throws SQLException {
-        DataSource dataSource = dataSourceManager.getDataSource(dumperContext.getDataSourceConfig());
-        try (
-                Connection connection = dataSource.getConnection();
-                Statement statement = connection.createStatement()) {
-            statement.execute("DROP TABLE IF EXISTS t_order");
-            statement.execute("CREATE TABLE t_order (order_id INT NOT NULL, user_id VARCHAR(12))");
-            statement.execute("INSERT INTO t_order (order_id, user_id) VALUES (1, 'xxx'), (999, 'yyy')");
-            statement.execute("CREATE UNIQUE INDEX unique_order_id ON t_order (order_id)");
         }
     }
 }

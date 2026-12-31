@@ -22,6 +22,7 @@ import lombok.NoArgsConstructor;
 import org.apache.shardingsphere.agent.core.advisor.config.yaml.loader.YamlAdvisorsConfigurationLoader;
 import org.apache.shardingsphere.agent.core.advisor.config.yaml.swapper.YamlAdvisorsConfigurationSwapper;
 
+import javax.annotation.Nullable;
 import java.io.IOException;
 import java.io.InputStream;
 import java.util.Collection;
@@ -57,6 +58,12 @@ public final class AdvisorConfigurationLoader {
         return result;
     }
     
+    private static void mergeConfigurations(final Map<String, AdvisorConfiguration> advisorConfigMap, final Collection<AdvisorConfiguration> toBeMergedAdvisorConfigs) {
+        for (AdvisorConfiguration each : toBeMergedAdvisorConfigs) {
+            advisorConfigMap.computeIfAbsent(each.getTargetClassName(), key -> new AdvisorConfiguration(each.getTargetClassName())).getAdvisors().addAll(each.getAdvisors());
+        }
+    }
+    
     private static Collection<AdvisorConfiguration> loadAdvisorConfigurations(final Collection<JarFile> pluginJars, final String pluginType) {
         try (InputStream advisorsResourceStream = getResourceStream(pluginJars, pluginType)) {
             if (null == advisorsResourceStream) {
@@ -69,6 +76,7 @@ public final class AdvisorConfigurationLoader {
         }
     }
     
+    @Nullable
     private static InputStream getResourceStream(final Collection<JarFile> pluginJars, final String pluginType) {
         String entryName = String.join("/", "META-INF", "conf", getFileName(pluginType));
         for (JarFile each : pluginJars) {
@@ -85,11 +93,5 @@ public final class AdvisorConfigurationLoader {
     
     private static String getFileName(final String pluginType) {
         return String.join("-", pluginType.toLowerCase(), "advisors.yaml");
-    }
-    
-    private static void mergeConfigurations(final Map<String, AdvisorConfiguration> advisorConfigMap, final Collection<AdvisorConfiguration> toBeMergedAdvisorConfigs) {
-        for (AdvisorConfiguration each : toBeMergedAdvisorConfigs) {
-            advisorConfigMap.computeIfAbsent(each.getTargetClassName(), key -> new AdvisorConfiguration(each.getTargetClassName())).getAdvisors().addAll(each.getAdvisors());
-        }
     }
 }

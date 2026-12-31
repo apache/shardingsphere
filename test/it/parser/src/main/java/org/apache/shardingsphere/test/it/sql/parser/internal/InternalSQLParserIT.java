@@ -44,6 +44,9 @@ import java.util.LinkedList;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
+/**
+ * Internal SQL parser integration test.
+ */
 public abstract class InternalSQLParserIT {
     
     private static final SQLCases SQL_CASES = SQLCasesRegistry.getInstance().getCases();
@@ -68,7 +71,7 @@ public abstract class InternalSQLParserIT {
     private static final class TestCaseArgumentsProvider implements ArgumentsProvider {
         
         @Override
-        public Stream<? extends Arguments> provideArguments(final ParameterDeclarations parameters, final ExtensionContext context) {
+        public Stream<? extends Arguments> provideArguments(final ParameterDeclarations params, final ExtensionContext context) {
             InternalSQLParserITSettings settings = context.getRequiredTestClass().getAnnotation(InternalSQLParserITSettings.class);
             Preconditions.checkNotNull(settings, "Annotation InternalSQLParserITSettings is required.");
             return getTestParameters(settings.value()).stream();

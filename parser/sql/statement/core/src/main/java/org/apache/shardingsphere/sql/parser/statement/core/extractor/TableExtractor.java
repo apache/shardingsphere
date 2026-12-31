@@ -41,6 +41,7 @@ import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.expr.InEx
 import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.expr.ListExpression;
 import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.expr.NotExpression;
 import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.expr.QuantifySubqueryExpression;
+import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.expr.RowExpression;
 import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.expr.TypeCastExpression;
 import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.expr.UnaryOperationExpression;
 import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.expr.complex.CommonExpressionSegment;
@@ -225,6 +226,7 @@ public final class TableExtractor {
         }
     }
     
+    @Nullable
     private TableScope createNestedTableScope(final TableScope tableScope, final boolean scopeRequired) {
         if (!scopeRequired) {
             return null;
@@ -299,6 +301,9 @@ public final class TableExtractor {
         if (expressionSegment instanceof ListExpression) {
             extractTablesFromExpressions(((ListExpression) expressionSegment).getItems(), tableScope);
         }
+        if (expressionSegment instanceof RowExpression) {
+            extractTablesFromExpressions(((RowExpression) expressionSegment).getItems(), tableScope);
+        }
         if (expressionSegment instanceof CommonExpressionSegment) {
             extractTablesFromExpressions(((CommonExpressionSegment) expressionSegment).getChildren(), tableScope);
         }
@@ -333,7 +338,7 @@ public final class TableExtractor {
         }
         if (expressionSegment instanceof FunctionSegment) {
             extractTablesFromExpressions(((FunctionSegment) expressionSegment).getParameters(), tableScope);
-            ((FunctionSegment) expressionSegment).getFilter().ifPresent(filter -> extractTablesFromExpression(filter, tableScope));
+            ((FunctionSegment) expressionSegment).getFilter().ifPresent(optional -> extractTablesFromExpression(optional, tableScope));
         }
         if (expressionSegment instanceof AggregationProjectionSegment) {
             extractTablesFromExpressions(((AggregationProjectionSegment) expressionSegment).getParameters(), tableScope);
@@ -342,6 +347,7 @@ public final class TableExtractor {
             extractTablesFromCaseWhenExpression((CaseWhenExpression) expressionSegment, tableScope);
         }
         if (expressionSegment instanceof CollateExpression) {
+            ((CollateExpression) expressionSegment).getExpr().ifPresent(optional -> extractTablesFromExpression(optional, tableScope));
             extractTablesFromExpression(((CollateExpression) expressionSegment).getCollateName(), tableScope);
         }
         if (expressionSegment instanceof DatetimeExpression) {
@@ -433,7 +439,7 @@ public final class TableExtractor {
         if (deleteStatement.getWhere().isPresent()) {
             extractTablesFromExpression(deleteStatement.getWhere().get().getExpr(), tableScope);
         }
-        deleteStatement.getWith().ifPresent(with -> extractTablesFromCTEs(with.getCommonTableExpressions(), tableScope));
+        deleteStatement.getWith().ifPresent(optional -> extractTablesFromCTEs(optional.getCommonTableExpressions(), tableScope));
     }
     
     /**
@@ -461,7 +467,7 @@ public final class TableExtractor {
             SelectStatement selectStatement = insertStatement.getInsertSelect().get().getSelect();
             extractTablesFromSelect(selectStatement, selectStatement.getFrom().orElse(null), tableScope);
         }
-        insertStatement.getWith().ifPresent(with -> extractTablesFromCTEs(with.getCommonTableExpressions(), tableScope));
+        insertStatement.getWith().ifPresent(optional -> extractTablesFromCTEs(optional.getCommonTableExpressions(), tableScope));
     }
     
     private void extractTablesFromAssignmentItems(final Collection<ColumnAssignmentSegment> assignmentItems, final TableScope tableScope) {
@@ -503,7 +509,7 @@ public final class TableExtractor {
         if (updateStatement.getWhere().isPresent()) {
             extractTablesFromExpression(updateStatement.getWhere().get().getExpr(), tableScope);
         }
-        updateStatement.getWith().ifPresent(with -> extractTablesFromCTEs(with.getCommonTableExpressions(), tableScope));
+        updateStatement.getWith().ifPresent(optional -> extractTablesFromCTEs(optional.getCommonTableExpressions(), tableScope));
     }
     
     /**
@@ -624,7 +630,8 @@ public final class TableExtractor {
     }
     
     private boolean matchesIdentifier(final IdentifierValue owner, final IdentifierValue declared, @Nullable final IdentifierCasePolicy identifierCasePolicy) {
-        return null == identifierCasePolicy ? owner.getValue().equalsIgnoreCase(declared.getValue())
+        return null == identifierCasePolicy
+                ? owner.getValue().equalsIgnoreCase(declared.getValue())
                 : identifierCasePolicy.matches(identifierCasePolicy.normalizeForDefinition(declared.getValue(), declared.getQuoteCharacter()), owner.getValue(), owner.getQuoteCharacter());
     }
     

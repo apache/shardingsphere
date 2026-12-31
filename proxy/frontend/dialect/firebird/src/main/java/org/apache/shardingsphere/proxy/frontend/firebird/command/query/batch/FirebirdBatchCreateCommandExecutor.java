@@ -87,9 +87,9 @@ public final class FirebirdBatchCreateCommandExecutor implements CommandExecutor
         FirebirdParseBatchBlr messageFormat = FirebirdParseBatchBlr.parse(batchBlr, batchBlr.readableBytes());
         ShardingSpherePreconditions.checkNotEmpty(messageFormat.getFields(), () -> new BatchParametersRequiredException(statementId));
         validateMessageLength(messageFormat.getMessageLength());
-        BatchParameters batchParameters = BatchParameters.parse(packet.getBatchParametersBuffer());
-        FirebirdBatchStatementManager.getInstance().registerBatchStatement(
-                connectionId, statementId, messageFormat.getFields(), batchParameters.getBufferSize(), batchParameters.isRecordCounts(), batchParameters.isMultiError());
+        BatchParameters batchParams = BatchParameters.parse(packet.getBatchParametersBuffer());
+        FirebirdBatchStatementManager.getInstance().registerBatchStatement(connectionId, statementId, messageFormat.getFields(), batchParams.getBufferSize(), batchParams.isRecordCounts(),
+                batchParams.isMultiError());
         return Collections.singleton(new FirebirdGenericResponsePacket().setHandle(statementId));
     }
     
@@ -110,12 +110,12 @@ public final class FirebirdBatchCreateCommandExecutor implements CommandExecutor
         
         private final boolean multiError;
         
-        static BatchParameters parse(final ByteBuf batchParametersBuffer) {
-            int version = validateVersion(batchParametersBuffer);
-            if (!batchParametersBuffer.isReadable()) {
+        static BatchParameters parse(final ByteBuf batchParamsBuffer) {
+            int version = validateVersion(batchParamsBuffer);
+            if (!batchParamsBuffer.isReadable()) {
                 return new BatchParameters(version, DEFAULT_BUFFER_SIZE, false, false);
             }
-            ByteBuf reader = batchParametersBuffer.duplicate();
+            ByteBuf reader = batchParamsBuffer.duplicate();
             reader.skipBytes(1);
             long bufferSize = DEFAULT_BUFFER_SIZE;
             boolean recordCounts = false;
@@ -141,15 +141,20 @@ public final class FirebirdBatchCreateCommandExecutor implements CommandExecutor
             return new BatchParameters(version, bufferSize, recordCounts, multiError);
         }
         
-        private static int validateVersion(final ByteBuf batchParamsBuffer) {
-            int result = batchParamsBuffer.isReadable() ? batchParamsBuffer.getUnsignedByte(batchParamsBuffer.readerIndex()) : BATCH_VERSION_1;
-            ShardingSpherePreconditions.checkState(BATCH_VERSION_1 == result, () -> new InvalidBatchParameterVersionException(result, BATCH_VERSION_1));
-            return result;
+        private static int readIntegerValue(final ByteBuf reader, final int tag, final int valueLength) {
+            ShardingSpherePreconditions.checkState(INTEGER_VALUE_LENGTH == valueLength, () -> new DatabaseProtocolException("Invalid batch parameter integer length for tag %d: %d", tag, valueLength));
+            return reader.readIntLE();
         }
         
         private static long getBufferSize(final int requestedBufferSize) {
             long result = Integer.toUnsignedLong(requestedBufferSize);
             return 0L == result ? MAX_BUFFER_SIZE : Math.min(result, MAX_BUFFER_SIZE);
+        }
+        
+        private static int validateVersion(final ByteBuf batchParamsBuffer) {
+            int result = batchParamsBuffer.isReadable() ? batchParamsBuffer.getUnsignedByte(batchParamsBuffer.readerIndex()) : BATCH_VERSION_1;
+            ShardingSpherePreconditions.checkState(BATCH_VERSION_1 == result, () -> new InvalidBatchParameterVersionException(result, BATCH_VERSION_1));
+            return result;
         }
         
         private static void ensureClumpletHeaderReadable(final ByteBuf reader) {
@@ -159,11 +164,6 @@ public final class FirebirdBatchCreateCommandExecutor implements CommandExecutor
         private static void ensureClumpletValueReadable(final ByteBuf reader, final int tag, final int valueLength) {
             ShardingSpherePreconditions.checkState(valueLength >= 0 && valueLength <= reader.readableBytes(), () -> new DatabaseProtocolException("Invalid batch parameter length for tag %d: %d", tag,
                     valueLength));
-        }
-        
-        private static int readIntegerValue(final ByteBuf reader, final int tag, final int valueLength) {
-            ShardingSpherePreconditions.checkState(INTEGER_VALUE_LENGTH == valueLength, () -> new DatabaseProtocolException("Invalid batch parameter integer length for tag %d: %d", tag, valueLength));
-            return reader.readIntLE();
         }
         
         private static void validateWireParameters(final ByteBuf batchParamsBuffer) {

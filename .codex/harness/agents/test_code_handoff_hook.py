@@ -926,10 +926,330 @@ class CodeHandoffHookTest(unittest.TestCase):
                     self.assertEqual("block", actual["decision"])
                     self.assertEqual(1, len(list(state_directory.glob("*.pending"))))
 
+    def test_restricted_javadoc_patch_denied_before_writing(self) -> None:
+        for patch in (
+            "*** Update File: Foo.java\n@@\n-// Original.\n+/** Original. */\n public Foo() {}",
+            "*** Add File: Foo.java\n+class Foo { /** Create. */ private <T> Foo(T value) {} }",
+            "*** Add File: Foo.java\n+class Foo { /** Create. */ public <T extends Comparable<List<T>>> Foo(T value) {} }",
+            "*** Add File: Foo.java\n+class Foo { /** Create. */ public<T> Foo(T value) {} }",
+            '*** Add File: Foo.java\n+class Foo { /** Create. */ @SuppressWarnings(value = (("unchecked"))) public Foo() {} }',
+            "*** Add File: Foo.java\n+record Foo(int x) { /** Create. */ public Foo {} public Foo() { this(0); } }",
+            "*** Add File: Foo.java\n+class Foo { /** Read. */ @Override protected int read() { return 1; } }",
+            "*** Update File: Foo.java\n@@\n-// Test.\n+/** Test. */\n @Test void assertRead() {}",
+            "*** Add File: Foo.java\n+enum Foo { A(1), /** B. */ @Deprecated B(2) { }, C(3) }",
+            "*** Add File: Foo.java\n+enum Foo { /** A. */ A(new int[]{1, 2}); Foo(int[] values) {} }",
+            "*** Add File: Foo.java\n+enum Foo { A(new int[]{1}) { /** Read. */ void read() {} }; Foo(int[] values) {} }",
+            "*** Add File: Foo.java\n+enum Foo { A, /** B. */ B }",
+            "*** Add File: Foo.java\n+enum Foo { A(new Object() { /** Read. */ void read() {} }) { void read() {} }; Foo(Object o) {} }",
+            "*** Add File: Foo.java\n+class Foo { Foo(int[] a) {} Foo make() { return new Foo(new int[]{1}) { /** Read. */ private void read() {} }; } }",
+            "*** Add File: Foo.java\n+class Foo { void a() { class Worker { /** Read. */ void read() {} } } void b() { class Worker { void read() {} } } }",
+            "*** Update File: Foo.java\n@@\n-/** Run. */ @Override public void run() {}\n+@Override public void run() { execute(); }\n+/** Run. */ private void execute() {}",
+            "*** Update File: Foo.java\n@@\n-/** Run. */ public void run() {}\n+/** Run. */ public void run(int n) {}\n+/** Run. */ private void execute() {}",
+            "*** Update File: Foo.java\n@@\n-/** Run. */ public void run() {}\n-// Run.\n-private void execute() {}\n"
+            "+/** Run with a count. */ public void run(int n) {}\n+/** Run. */ private void execute(int n) {}",
+            "*** Add File: Foo.java\n+interface Foo { /** Read. */ private void read() {} }",
+            "*** Update File: Foo.java\n@@\n-// original\n+/** original */\n private static final String KEY = value;",
+            "*** Add File: Foo.java\n+/**\n+ * Read.\n+ */\n+@SuppressWarnings(\"unchecked\")\n+private <T> T read(T item) { return item; }",
+            "*** Update File: Foo.java\n@@\n+/// Read.\n private int read() { return value; }",
+            "*** Update File: Foo.java\n@@\n-/** Read. */\n private void read() {}\n+/** Read. */\n private void read(int n) {}",
+            "*** Update File: Foo.java\n@@\n+/** Bounds. */\n private int low, high;",
+            "*** Update File: Foo.java\n@@\n+/** Id. */\n @Important(v = @A(v = @B(c = 1))) private int id;",
+            "*** Update File: Foo.java\n@@\n enum Foo { FIRST {\n-/* Value. */\n+/** Value. */\n private int value; }, SECOND { private int value; } }",
+            "*** Update File: Foo.java\n@@\n-/** Id. */private int id;\n+/** Id. */private int id() { return 1; }",
+        ):
+            with self.subTest(patch=patch), tempfile.TemporaryDirectory() as directory:
+                root = self._initialize_repository(Path(directory) / "repo", "Foo.java")
+                state = Path(directory) / "state"
+                event = self._post_tool_event(patch)
+                event.update(hook_event_name="PreToolUse", cwd=str(root))
+                actual = code_handoff_hook.process_event(event, state)
+                self.assertEqual("block", actual["decision"])
+                self.assertIn("Foo.java#", actual["reason"])
+                self.assertFalse(state.exists())
+
+    def test_failed_private_javadoc_inspection_blocks_without_claiming_an_addition(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            root = self._initialize_repository(Path(directory) / "repo", "README.md")
+            state = Path(directory) / "state"
+            event = self._post_tool_event("*** Add File: Foo.java\n+/** Value. */ private int value;")
+            event.update(hook_event_name="PreToolUse", cwd=str(root))
+            with patch.object(code_handoff_hook, "_path_git_root", side_effect=RuntimeError("Git inspection failed")):
+                self.assertEqual("block", code_handoff_hook.process_event(event, state)["decision"])
+            code_handoff_hook.process_event(self._shell_event("PreToolUse", root), state)
+            (root / "Foo.java").write_text("/** Value. */ private int value;", encoding="utf-8")
+            run_git = code_handoff_hook._run_git
+
+            def fail_cat_file(path: Path, *args: str, **kwargs):
+                return None if args[0] == "cat-file" else run_git(path, *args, **kwargs)
+
+            with patch.object(code_handoff_hook, "_run_git", side_effect=fail_cat_file):
+                actual = code_handoff_hook.process_event(self._shell_event("PostToolUse", root), state)
+            self.assertEqual("block", actual["decision"])
+            self.assertIn("Could not compare", actual["reason"])
+            stop = self._stop_event(self._mergeable_handoff())
+            self.assertIn("Foo.java#value", code_handoff_hook.process_event(stop, state)["reason"])
+            (root / "Foo.java").write_text("private int value;", encoding="utf-8")
+            self.assertEqual({}, code_handoff_hook.process_event(stop, state))
+
+    def test_private_javadoc_ignores_generated_and_external_files(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            parent = Path(directory)
+            root = self._initialize_repository(parent / "repo", ".gitignore")
+            (root / ".gitignore").write_text("target/\n", encoding="utf-8")
+            for path in ("target/Foo.java", "../Foo.java"):
+                event = self._post_tool_event(f"*** Add File: {path}\n+/** Value. */ private int value;")
+                event.update(hook_event_name="PreToolUse", cwd=str(root))
+                self.assertEqual({}, code_handoff_hook.process_event(event, parent / "state"))
+
+    def test_private_javadoc_permission_is_user_turn_and_member_specific(self) -> None:
+        with tempfile.TemporaryDirectory() as repository, tempfile.TemporaryDirectory() as directory:
+            root = self._initialize_repository(Path(repository), "Foo.java")
+            state = Path(directory)
+            event = self._post_tool_event("*** Update File: Foo.java\n@@\n+/** Value. */\n private int value;")
+            event.update(hook_event_name="PreToolUse", cwd=str(root), turn_id="one")
+            prompt = dict(event, hook_event_name="UserPromptSubmit", prompt="Allow private Javadoc: Foo.java#value")
+            code_handoff_hook.process_event(dict(prompt, prompt="Do not " + prompt["prompt"]), state)
+            self.assertEqual("block", code_handoff_hook.process_event(event, state)["decision"])
+            code_handoff_hook.process_event(prompt, state)
+            self.assertEqual("block", code_handoff_hook.process_event(dict(event, turn_id="two"), state)["decision"])
+            for original, replacement in (("value", "other"), ("Foo.java", "Bar.java")):
+                command = event["tool_input"]["command"].replace(original, replacement)
+                actual = code_handoff_hook.process_event(dict(event, tool_input={"command": command}), state)
+                self.assertEqual("block", actual["decision"])
+            self.assertEqual({}, code_handoff_hook.process_event(event, state))
+            (root / "Foo.java").write_text("/** Value. */ private int value;", encoding="utf-8")
+            self.assertEqual({}, code_handoff_hook.process_event(dict(event, hook_event_name="PostToolUse"), state))
+            self.assertEqual({}, code_handoff_hook.process_event(self._stop_event(self._mergeable_handoff()), state))
+            prompt["prompt"] = "Allow private Javadoc: Foo.java#value(int)"
+            code_handoff_hook.process_event(prompt, state)
+            self.assertEqual("block", code_handoff_hook.process_event(event, state)["decision"])
+            for parameter in ("String", "int"):
+                command = event["tool_input"]["command"].replace("value;", f"value(final {parameter} n) {{ return 0; }}")
+                actual = code_handoff_hook.process_event(dict(event, tool_input={"command": command}), state)
+                self.assertEqual("block", actual["decision"])
+
+    def test_enum_constant_conversion_cannot_use_private_field_permission(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            root = self._initialize_repository(Path(directory) / "repo", "Foo.java")
+            state = Path(directory) / "state"
+            path = root / "Foo.java"
+            original = "enum Foo { A, // Value.\n B; }"
+            path.write_text(original, encoding="utf-8")
+            before = dict(self._shell_event("PreToolUse", root), turn_id="one")
+            code_handoff_hook.process_event(dict(before, hook_event_name="UserPromptSubmit", prompt="Allow private Javadoc: Foo.java#B"), state)
+            code_handoff_hook.process_event(before, state)
+            path.write_text(original.replace("// Value.", "/** Value. */"), encoding="utf-8")
+            actual = code_handoff_hook.process_event(dict(before, hook_event_name="PostToolUse"), state)
+            self.assertEqual("block", actual["decision"])
+            self.assertEqual("block", code_handoff_hook.process_event(self._stop_event(self._mergeable_handoff()), state)["decision"])
+            path.write_text(original, encoding="utf-8")
+            self.assertEqual({}, code_handoff_hook.process_event(self._stop_event(self._mergeable_handoff()), state))
+
+    def test_script_conversion_blocks_handoff_until_removed(self) -> None:
+        with tempfile.TemporaryDirectory() as repository, tempfile.TemporaryDirectory() as directory:
+            root = self._initialize_repository(Path(repository), "Foo.java")
+            state = Path(directory)
+            path = root / "Foo.java"
+            original = "/** Existing. */ private int a;\n// B.\nprivate void run() {}"
+            path.write_text(original, encoding="utf-8")
+            before = self._shell_event("PreToolUse", root)
+            after = self._shell_event("PostToolUse", root)
+            code_handoff_hook.process_event(before, state)
+            path.write_text(original.replace("// B.", "/** B. */"), encoding="utf-8")
+            self.assertIn("Foo.java#run()", code_handoff_hook.process_event(after, state)["reason"])
+            stop = self._stop_event(self._mergeable_handoff())
+            self.assertEqual("block", code_handoff_hook.process_event(stop, state)["decision"])
+            self.assertEqual({}, code_handoff_hook.process_event(self._stop_event(self._incomplete_handoff(True)), state))
+            self.assertEqual("block", code_handoff_hook.process_event(stop, state)["decision"])
+            code_handoff_hook.process_event(before, state)
+            path.write_text(original, encoding="utf-8")
+            self.assertEqual({}, code_handoff_hook.process_event(after, state))
+            self.assertEqual({}, code_handoff_hook.process_event(stop, state))
+
+    def test_private_javadoc_move_between_same_name_fields_requires_specific_permission(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            root = self._initialize_repository(Path(directory) / "repo", "Foo.java")
+            state = Path(directory) / "state"
+            original = "class Foo { /** Id. */ private int id; class Child { private int id; } }"
+            moved = "class Foo { private int id; class Child { /** Id. */ private int id; } }"
+            path = root / "Foo.java"
+            path.write_text(original, encoding="utf-8")
+            event = self._post_tool_event(f"*** Update File: Foo.java\n@@\n-{original}\n+{moved}")
+            event.update(hook_event_name="PreToolUse", cwd=str(root), turn_id="one")
+            prompt = dict(event, hook_event_name="UserPromptSubmit", prompt="Allow private Javadoc: Foo.java#id")
+            code_handoff_hook.process_event(prompt, state)
+            self.assertIn("#Child.id", code_handoff_hook.process_event(event, state)["reason"])
+            code_handoff_hook.process_event(self._shell_event("PreToolUse", root), state)
+            path.write_text(moved, encoding="utf-8")
+            actual = code_handoff_hook.process_event(self._shell_event("PostToolUse", root), state)
+            self.assertIn("#Child.id", actual["reason"])
+            stop = dict(self._stop_event(self._mergeable_handoff()), turn_id="two")
+            self.assertEqual("block", code_handoff_hook.process_event(stop, state)["decision"])
+            code_handoff_hook.process_event(dict(prompt, prompt="Allow private Javadoc: Foo.java#Child.id", turn_id="two"), state)
+            self.assertEqual({}, code_handoff_hook.process_event(stop, state))
+            outer = self._post_tool_event(f"*** Update File: Foo.java\n@@\n-{moved}\n+{original}")
+            outer.update(hook_event_name="PreToolUse", cwd=str(root), turn_id="two")
+            self.assertIn("Foo.java#id", code_handoff_hook.process_event(outer, state)["reason"])
+            patch = "*** Update File: Foo.java\n@@\n class Foo {\n- class Child {\n+ static class Child {\n@@\n+/** Id. */\n private int id;"
+            self.assertEqual({}, code_handoff_hook.process_event(dict(outer, tool_input={"command": patch}), state))
+
+    def test_private_javadoc_compares_named_owners_and_shared_declarations(self) -> None:
+        original = "class Foo { /** Id. */ private int id; }"
+        retained = "class Foo { class Child { private int id; } /** Id. */ private int id; }"
+        moved = "class Foo { class Child { /** Id. */ private int id; } private int id; }"
+        anonymous = "class Foo { /** Id. */ private int id; Object o = new Object() { private int id; }; }"
+        separate = "/** Bounds. */ private int low; private int high;"
+        reordered = "/** Bounds. */ private int high, low;"
+        cases = [(original, retained, None), (original, moved, "Child.id"), (anonymous.replace("/** Id. */", ""), anonymous, "id")]
+        status = "class Foo { enum Status { /** Ready. */ READY } }"
+        cases.append((status, status.replace("Status", "State"), None))
+        local = "void b() { class Worker { /** Read. */ void read() {} } }"
+        cases.append((local, "void a() { class Other {} } " + local, None))
+        cases.append((local, local.replace("b()", "a()") + local.replace("/** Read. */", ""), "a$.Worker.read()"))
+        field = "Object a = new Object() { /** Read. */ void read() {} };"
+        cases.append((field, field.replace("a =", "b ="), None))
+        cases.append((local, local.replace("b()", "a()"), None))
+        cases.append((field, "Object b = new Object() {}; " + field, None))
+        cases.append((field, field.replace("a =", "b =") + field.replace("/** Read. */", ""), "$b.read()"))
+        for fields in ("int low, high", "int low = 1, high = 2", "int[] low = {0}, high = {1}"):
+            bounds = f"/** Bounds. */ private {fields};"
+            cases.extend(((separate, bounds, "low,high"), (bounds, separate, None), (bounds, reordered, None)))
+        with tempfile.TemporaryDirectory() as directory:
+            root = self._initialize_repository(Path(directory) / "repo", "Foo.java")
+            for before, after, blocked in cases:
+                with self.subTest(before=before, after=after):
+                    event = self._post_tool_event(f"*** Update File: Foo.java\n@@\n-{before}\n+{after}")
+                    event.update(hook_event_name="PreToolUse", cwd=str(root))
+                    actual = code_handoff_hook.process_event(event, Path(directory) / "state")
+                    if blocked:
+                        self.assertEqual("block", actual["decision"])
+                        self.assertIn(f"Foo.java#{blocked}.", actual["reason"])
+                    else:
+                        self.assertEqual({}, actual)
+
+    def test_move_documented_private_method_between_patch_hunks(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            root = self._initialize_repository(Path(directory) / "repo", "Foo.java")
+            event = self._post_tool_event("*** Update File: Foo.java\n@@\n-/** Clear. */ private void clear() {}\n private int size() { return 0; }\n"
+                                          "@@\n void reset() { clear(); }\n+/** Clear. */ private void clear() {}")
+            event.update(hook_event_name="PreToolUse", cwd=str(root))
+            self.assertEqual({}, code_handoff_hook.process_event(event, Path(directory) / "state"))
+
+    def test_unrelated_patch_hunks_do_not_attach_public_javadoc_to_a_field(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            root = self._initialize_repository(Path(directory) / "repo", "Foo.java")
+            event = self._post_tool_event("*** Update File: Foo.java\n@@\n class Foo {\n+/** Get value. */\n"
+                                          "@@\n-private int age;\n+private int age = 1;\n }")
+            event.update(hook_event_name="PreToolUse", cwd=str(root))
+            self.assertEqual({}, code_handoff_hook.process_event(event, Path(directory) / "state"))
+            event = self._post_tool_event("*** Update File: Foo.java\n@@\n public class Foo {\n- int n;\n+ int m;\n@@\n+/** Read. */\n int read();")
+            event.update(hook_event_name="PreToolUse", cwd=str(root))
+            self.assertEqual({}, code_handoff_hook.process_event(event, Path(directory) / "state"))
+
+    def test_restored_private_javadoc_does_not_invalidate_later_grants_after_pause(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            root = self._initialize_repository(Path(directory) / "repo", "Foo.java")
+            state = Path(directory) / "state"
+            before = self._shell_event("PreToolUse", root)
+            first = "/** X. */ private int x;"
+            for turn, content, grant in (("one", first, ""), ("one", "private int x;", ""), ("two", first, "x"),
+                                         ("three", first + "\n/** Y. */ private int y;", "y")):
+                before["turn_id"] = turn
+                if grant:
+                    prompt = dict(before, hook_event_name="UserPromptSubmit", prompt=f"Allow private Javadoc: Foo.java#{grant}")
+                    code_handoff_hook.process_event(prompt, state)
+                code_handoff_hook.process_event(before, state)
+                (root / "Foo.java").write_text(content, encoding="utf-8")
+                actual = code_handoff_hook.process_event(dict(before, hook_event_name="PostToolUse"), state)
+                if not grant and content == first:
+                    self.assertEqual("block", actual["decision"])
+                else:
+                    self.assertEqual({}, actual)
+                if grant == "x":
+                    pause = dict(self._stop_event(self._incomplete_handoff(True)), turn_id=turn)
+                    self.assertEqual({}, code_handoff_hook.process_event(pause, state))
+            stop = dict(self._stop_event(self._mergeable_handoff()), turn_id="three")
+            self.assertEqual({}, code_handoff_hook.process_event(stop, state))
+
+    def test_private_javadoc_mixed_grants_and_unchanged_move(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            root = self._initialize_repository(Path(directory) / "repo", "Foo.java")
+            state = Path(directory) / "state"
+            path = root / "Foo.java"
+            before = dict(self._shell_event("PreToolUse", root), turn_id="one")
+            after = dict(before, hook_event_name="PostToolUse")
+            prompt = dict(before, hook_event_name="UserPromptSubmit", prompt="Allow private Javadoc: Foo.java#x")
+            code_handoff_hook.process_event(prompt, state)
+            code_handoff_hook.process_event(before, state)
+            path.write_text("/** X. */ private int x; /** Y. */ private int y;", encoding="utf-8")
+            self.assertIn("#y", code_handoff_hook.process_event(after, state)["reason"])
+            code_handoff_hook.process_event(dict(prompt, prompt="Allow private Javadoc: Foo.java#y", turn_id="two"), state)
+            stop = dict(self._stop_event(self._mergeable_handoff()), turn_id="two")
+            self.assertEqual({}, code_handoff_hook.process_event(stop, state))
+            code_handoff_hook.process_event(before, state)
+            path.rename(root / "Bar.java")
+            self.assertEqual({}, code_handoff_hook.process_event(after, state))
+            self.assertEqual({}, code_handoff_hook.process_event(stop, state))
+            code_handoff_hook.process_event(before, state)
+            path.write_text("/** New. */ private int z;", encoding="utf-8")
+            self.assertIn("Foo.java#z", code_handoff_hook.process_event(after, state)["reason"])
+            code_handoff_hook.process_event(before, state)
+            path.rename(root / "Other.java")
+            self.assertIn("Other.java#z", code_handoff_hook.process_event(after, state)["reason"])
+            self.assertIn("Other.java#z", code_handoff_hook.process_event(stop, state)["reason"])
+
+    def test_visibility_change_preserves_existing_javadoc_only(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            root = self._initialize_repository(Path(directory) / "repo", "Foo.java")
+            for comment, params, expected in (("/** Read. */", "", None), ("/** Read. */", "int n", None), ("// Read.", "", "block"), ("// Read.", "int n", "block")):
+                with self.subTest(comment=comment, params=params):
+                    event = self._post_tool_event(f"*** Update File: Foo.java\n@@\n class Foo {{\n-{comment}\n-public void read({params}) {{}}\n"
+                                                  "+/** Read. */\n+protected void read() {}\n }")
+                    event.update(hook_event_name="PreToolUse", cwd=str(root))
+                    actual = code_handoff_hook.process_event(event, Path(directory) / "state")
+                    self.assertEqual(expected, actual.get("decision"))
+
+    def test_retained_private_javadoc_on_rename_or_signature_change_is_allowed(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            root = self._initialize_repository(Path(directory) / "repo", "Foo.java")
+            state = Path(directory) / "state"
+            original = "public void run() {}\n/** Value. */ private int count;\n/** Set. */ private void set(int n) {}"
+            updated = "Foo() {}\n/** Run. */ " + original.replace("count", "size").replace("int n", "long n")
+            path = root / "Foo.java"
+            path.write_text(original, encoding="utf-8")
+            event = self._post_tool_event("*** Update File: Foo.java\n@@\n /** Value. */\n-private int count;\n+private int size;")
+            event.update(hook_event_name="PreToolUse", cwd=str(root))
+            self.assertEqual({}, code_handoff_hook.process_event(event, state))
+            path.write_text(updated, encoding="utf-8")
+            self.assertEqual({}, code_handoff_hook.process_event(dict(event, hook_event_name="PostToolUse"), state))
+            self.assertEqual({}, code_handoff_hook.process_event(self._stop_event(self._mergeable_handoff()), state))
+
+    def test_existing_private_javadoc_and_non_member_content_are_allowed(self) -> None:
+        with tempfile.TemporaryDirectory() as repository, tempfile.TemporaryDirectory() as directory:
+            root = self._initialize_repository(Path(repository), "Foo.java")
+            path = root / "Foo.java"
+            existing = "enum State { /** Ready. */ READY; }\n/** Create. */ private Foo() {}\n/** Read. */ protected void read() {}\n"
+            path.write_text(existing + "/** Existing. */ private int count;\n"
+                            "/** Sizes. */ private final List<Integer> sizes = Arrays.asList(1, 2, 3);\n", encoding="utf-8")
+            subprocess.run(["git", "-C", repository, "add", "Foo.java"], check=True)
+            subprocess.run(["git", "-C", repository, "-c", "user.name=Test", "-c", "user.email=test@example.org", "-c", "commit.gpgSign=false",
+                            "commit", "--quiet", "-m", "Fixture"], check=True)
+            state = Path(directory)
+            code_handoff_hook.process_event(self._shell_event("PreToolUse", root), state)
+            path.write_text(existing + '/** Revised. */ private int count = 1;\n/** Type. */ private class Nested {}\n'
+                            '/** Sizes. */ private final List<Integer> sizes = Arrays.asList(1, 2, Math.max(3, 4));\n'
+                            '/** Public. */ public void run() {}\n'
+                            'interface Reader { /** Read. */ int read(); }\n'
+                            '@interface Label { /** Value. */ String value(); }\n'
+                            'String example = "/** Literal. */ private int field;";\n', encoding="utf-8")
+            self.assertEqual({}, code_handoff_hook.process_event(self._shell_event("PostToolUse", root), state))
+            self.assertEqual({}, code_handoff_hook.process_event(self._stop_event(self._mergeable_handoff()), state))
+
     def test_project_config_registers_code_handoff_hooks(self) -> None:
         config_path = Path(__file__).parents[2] / "config.toml"
         with config_path.open("rb") as config_file:
             hooks = tomllib.load(config_file)["hooks"]
+        self.assertIn("code_handoff_hook.py", hooks["UserPromptSubmit"][0]["hooks"][0]["command"])
         self.assertEqual("^(Bash|apply_patch|exec_command|write_stdin)$", hooks["PreToolUse"][0]["matcher"])
         self.assertIn("code_handoff_hook.py", hooks["PreToolUse"][0]["hooks"][0]["command"])
         self.assertEqual("^(Bash|apply_patch|exec_command|write_stdin)$", hooks["PostToolUse"][0]["matcher"])

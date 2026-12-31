@@ -54,11 +54,20 @@ class MCPProtocolDescriptorCatalogTest {
         assertThat(actual.getToolDescriptors(), is(toolDescriptors));
     }
     
+    private MCPToolDescriptor createToolDescriptor() {
+        return new MCPToolDescriptor("database_gateway_test_tool", "Test Tool", "Run a test tool.", Map.of(), Map.of(),
+                MCPToolAnnotations.builder().title("Test Tool").readOnlyHint(true).destructiveHint(false).idempotentHint(true).openWorldHint(true).build(), Map.of());
+    }
+    
     @Test
     void assertGetPromptDescriptors() {
         Collection<MCPPromptDescriptor> promptDescriptors = List.of(createPromptDescriptor());
         MCPProtocolDescriptorCatalog actual = new MCPProtocolDescriptorCatalog(List.of(), List.of(), List.of(), promptDescriptors);
         assertThat(actual.getPromptDescriptors(), is(promptDescriptors));
+    }
+    
+    private MCPPromptDescriptor createPromptDescriptor() {
+        return new MCPPromptDescriptor("test_prompt", "Test Prompt", "Render a test prompt.", List.of(), Map.of());
     }
     
     @Test
@@ -71,14 +80,5 @@ class MCPProtocolDescriptorCatalogTest {
     
     private MCPResourceDescriptor createResourceDescriptor(final String uriTemplate) {
         return new MCPResourceDescriptor(uriTemplate, "test-resource", "Test Resource", "Read a test resource.", "application/json", MCPResourceAnnotations.EMPTY, Map.of());
-    }
-    
-    private MCPToolDescriptor createToolDescriptor() {
-        return new MCPToolDescriptor("database_gateway_test_tool", "Test Tool", "Run a test tool.", Map.of(), Map.of(),
-                MCPToolAnnotations.builder().title("Test Tool").readOnlyHint(true).destructiveHint(false).idempotentHint(true).openWorldHint(true).build(), Map.of());
-    }
-    
-    private MCPPromptDescriptor createPromptDescriptor() {
-        return new MCPPromptDescriptor("test_prompt", "Test Prompt", "Render a test prompt.", List.of(), Map.of());
     }
 }

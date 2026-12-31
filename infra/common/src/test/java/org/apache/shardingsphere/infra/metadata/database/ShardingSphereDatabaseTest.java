@@ -70,6 +70,7 @@ import java.util.logging.Logger;
 import java.util.stream.Stream;
 
 import static org.hamcrest.MatcherAssert.assertThat;
+import static org.hamcrest.Matchers.contains;
 import static org.hamcrest.Matchers.is;
 import static org.hamcrest.Matchers.not;
 import static org.hamcrest.Matchers.sameInstance;
@@ -90,17 +91,16 @@ class ShardingSphereDatabaseTest {
     
     private final DatabaseType databaseType = TypedSPILoader.getService(DatabaseType.class, "FIXTURE");
     
-    private final DatabaseType postgreSQLDatabaseType = TypedSPILoader.getService(DatabaseType.class, "PostgreSQL");
+    private final DatabaseType postgresqlDatabaseType = TypedSPILoader.getService(DatabaseType.class, "PostgreSQL");
     
     private final DatabaseType oracleDatabaseType = TypedSPILoader.getService(DatabaseType.class, "Oracle");
     
-    private final DatabaseType mySQLDatabaseType = TypedSPILoader.getService(DatabaseType.class, "MySQL");
+    private final DatabaseType mysqlDatabaseType = TypedSPILoader.getService(DatabaseType.class, "MySQL");
     
     @Test
     void assertGetAllSchemas() {
-        ShardingSphereDatabase database = new ShardingSphereDatabase(
-                "foo_db", databaseType, mock(ResourceMetaData.class), new RuleMetaData(Collections.emptyList()), Collections.singleton(new ShardingSphereSchema("foo_schema", databaseType)),
-                new ConfigurationProperties(new Properties()));
+        ShardingSphereDatabase database = new ShardingSphereDatabase("foo_db", databaseType, mock(ResourceMetaData.class), new RuleMetaData(Collections.emptyList()),
+                Collections.singleton(new ShardingSphereSchema("foo_schema", databaseType)), new ConfigurationProperties(new Properties()));
         List<ShardingSphereSchema> actualSchemas = new LinkedList<>(database.getAllSchemas());
         assertThat(actualSchemas.size(), is(1));
         assertThat(actualSchemas.get(0).getName(), is("foo_schema"));
@@ -109,24 +109,24 @@ class ShardingSphereDatabaseTest {
     @ParameterizedTest(name = "{0}")
     @MethodSource("containsSchemaArguments")
     void assertContainsSchema(final String name, final String schemaName, final boolean expectedContainsSchema) {
-        ShardingSphereDatabase database = new ShardingSphereDatabase(
-                "foo_db", databaseType, mock(ResourceMetaData.class), new RuleMetaData(Collections.emptyList()), Collections.singleton(new ShardingSphereSchema("foo_schema", databaseType)),
-                new ConfigurationProperties(new Properties()));
-        assertThat(database.containsSchema(schemaName), is(expectedContainsSchema));
+        ShardingSphereDatabase database = new ShardingSphereDatabase("foo_db", databaseType, mock(ResourceMetaData.class), new RuleMetaData(Collections.emptyList()),
+                Collections.singleton(new ShardingSphereSchema("foo_schema", databaseType)), new ConfigurationProperties(new Properties()));
+        assertTrue(database.containsSchema(schemaName) == expectedContainsSchema);
     }
     
-    @ParameterizedTest(name = "{0}")
-    @MethodSource("getSchemaArguments")
-    void assertGetSchema(final String name, final String schemaName, final String expectedSchemaName) {
-        ShardingSphereDatabase database = new ShardingSphereDatabase(
-                "foo_db", databaseType, mock(ResourceMetaData.class), new RuleMetaData(Collections.emptyList()), Collections.singleton(new ShardingSphereSchema("foo_schema", databaseType)),
-                new ConfigurationProperties(new Properties()));
-        ShardingSphereSchema actualSchema = database.getSchema(schemaName);
-        if (null == expectedSchemaName) {
-            assertNull(actualSchema);
-        } else {
-            assertThat(actualSchema.getName(), is(expectedSchemaName));
-        }
+    @Test
+    void assertGetSchemaWithExactName() {
+        assertThat(createDatabase(databaseType, "foo_schema").getSchema("foo_schema").getName(), is("foo_schema"));
+    }
+    
+    @Test
+    void assertGetSchemaWithMissingName() {
+        assertNull(createDatabase(databaseType, "foo_schema").getSchema("missing_schema"));
+    }
+    
+    @Test
+    void assertGetSchemaWithMixedCaseName() {
+        assertThat(createDatabase(databaseType, "foo_schema").getSchema("Foo_Schema").getName(), is("foo_schema"));
     }
     
     @Test
@@ -142,11 +142,20 @@ class ShardingSphereDatabaseTest {
     @ParameterizedTest(name = "{0}")
     @MethodSource("dropSchemaArguments")
     void assertDropSchema(final String name, final String schemaName, final boolean expectedSchemaRetained) {
-        ShardingSphereDatabase database = new ShardingSphereDatabase(
-                "foo_db", databaseType, mock(ResourceMetaData.class), new RuleMetaData(Collections.emptyList()), Collections.singleton(new ShardingSphereSchema("foo_schema", databaseType)),
-                new ConfigurationProperties(new Properties()));
+        ShardingSphereDatabase database = new ShardingSphereDatabase("foo_db", databaseType, mock(ResourceMetaData.class), new RuleMetaData(Collections.emptyList()),
+                Collections.singleton(new ShardingSphereSchema("foo_schema", databaseType)), new ConfigurationProperties(new Properties()));
         database.dropSchema(schemaName);
-        assertThat(database.containsSchema("foo_schema"), is(expectedSchemaRetained));
+        assertTrue(database.containsSchema("foo_schema") == expectedSchemaRetained);
+    }
+    
+    @Test
+    void assertDropSchemaByActualName() {
+        ShardingSphereSchema expectedRemainingSchema = createSchema("foo_schema", postgresqlDatabaseType);
+        ShardingSphereSchema expectedRemovedSchema = createSchema("FOO_SCHEMA", postgresqlDatabaseType);
+        ShardingSphereDatabase database = createDatabase(postgresqlDatabaseType, expectedRemainingSchema);
+        database.addSchema(expectedRemovedSchema);
+        assertThat(database.dropSchemaByActualName("FOO_SCHEMA"), is(Optional.of(expectedRemovedSchema)));
+        assertThat(database.getAllSchemas(), contains(sameInstance(expectedRemainingSchema)));
     }
     
     @ParameterizedTest(name = "{0}")
@@ -159,9 +168,8 @@ class ShardingSphereDatabaseTest {
     @ParameterizedTest(name = "{0}")
     @MethodSource("containsDataSourceArguments")
     void assertContainsDataSource(final String name, final ResourceMetaData resourceMetaData, final boolean expectedContainsDataSource) {
-        ShardingSphereDatabase database = new ShardingSphereDatabase(
-                "foo_db", databaseType, resourceMetaData, new RuleMetaData(Collections.singleton(mock(ShardingSphereRule.class))), Collections.emptyList(),
-                new ConfigurationProperties(new Properties()));
+        ShardingSphereDatabase database = new ShardingSphereDatabase("foo_db", databaseType, resourceMetaData, new RuleMetaData(Collections.singleton(mock(ShardingSphereRule.class))),
+                Collections.emptyList(), new ConfigurationProperties(new Properties()));
         assertThat(database.containsDataSource(), is(expectedContainsDataSource));
     }
     
@@ -174,9 +182,8 @@ class ShardingSphereDatabaseTest {
         ShardingSphereRule immutableRule = createRule(mock(RuleConfiguration.class), new RuleAttributes());
         when(ruleAttribute.reloadRule(eq(ruleConfig), eq("foo_db"), anyMap(), anyCollection())).thenReturn(reloadedRule);
         RuleMetaData ruleMetaData = new RuleMetaData(Arrays.asList(mutableRule, immutableRule));
-        ShardingSphereDatabase database = new ShardingSphereDatabase(
-                "foo_db", databaseType, new ResourceMetaData(Collections.singletonMap("ds", new MockedDataSource())), ruleMetaData, Collections.emptyList(),
-                new ConfigurationProperties(new Properties()));
+        ShardingSphereDatabase database = new ShardingSphereDatabase("foo_db", databaseType, new ResourceMetaData(Collections.singletonMap("ds", new MockedDataSource())), ruleMetaData,
+                Collections.emptyList(), new ConfigurationProperties(new Properties()));
         database.reloadRules();
         assertThat(database.getRuleMetaData(), not(sameInstance(ruleMetaData)));
         assertTrue(ruleMetaData.getRules().contains(mutableRule));
@@ -234,9 +241,8 @@ class ShardingSphereDatabaseTest {
         ShardingSphereRule rule = createRule(mock(RuleConfiguration.class), new RuleAttributes());
         ShardingSphereRule otherRule = createRule(mock(RuleConfiguration.class), new RuleAttributes());
         RuleMetaData ruleMetaData = new RuleMetaData(Arrays.asList(rule, otherRule));
-        ShardingSphereDatabase database = new ShardingSphereDatabase(
-                "foo_db", databaseType, new ResourceMetaData(Collections.singletonMap("ds", new MockedDataSource())), ruleMetaData, Collections.emptyList(),
-                new ConfigurationProperties(new Properties()));
+        ShardingSphereDatabase database = new ShardingSphereDatabase("foo_db", databaseType, new ResourceMetaData(Collections.singletonMap("ds", new MockedDataSource())), ruleMetaData,
+                Collections.emptyList(), new ConfigurationProperties(new Properties()));
         database.reloadRules();
         Collection<ShardingSphereRule> actualRules = database.getRuleMetaData().getRules();
         assertThat(actualRules.size(), is(2));
@@ -248,9 +254,8 @@ class ShardingSphereDatabaseTest {
     void assertCheckStorageUnitsExisted() {
         DataSourceMapperRuleAttribute ruleAttribute = mock(DataSourceMapperRuleAttribute.class);
         when(ruleAttribute.getDataSourceMapper()).thenReturn(Collections.singletonMap("logic_ds", Collections.singleton("actual_ds")));
-        ShardingSphereDatabase database = new ShardingSphereDatabase(
-                "foo_db", databaseType, new ResourceMetaData(Collections.emptyMap(), Collections.emptyMap()), createRuleMetaData(ruleAttribute), Collections.emptyList(),
-                new ConfigurationProperties(new Properties()));
+        ShardingSphereDatabase database = new ShardingSphereDatabase("foo_db", databaseType, new ResourceMetaData(Collections.emptyMap(), Collections.emptyMap()), createRuleMetaData(ruleAttribute),
+                Collections.emptyList(), new ConfigurationProperties(new Properties()));
         assertDoesNotThrow(() -> database.checkStorageUnitsExisted(Collections.singleton("logic_ds")));
     }
     
@@ -258,9 +263,8 @@ class ShardingSphereDatabaseTest {
     void assertCheckStorageUnitsExistedWithMissingStorageUnits() {
         DataSourceMapperRuleAttribute ruleAttribute = mock(DataSourceMapperRuleAttribute.class);
         when(ruleAttribute.getDataSourceMapper()).thenReturn(Collections.singletonMap("logic_ds", Collections.singleton("actual_ds")));
-        ShardingSphereDatabase database = new ShardingSphereDatabase(
-                "foo_db", databaseType, new ResourceMetaData(Collections.emptyMap(), Collections.emptyMap()), createRuleMetaData(ruleAttribute), Collections.emptyList(),
-                new ConfigurationProperties(new Properties()));
+        ShardingSphereDatabase database = new ShardingSphereDatabase("foo_db", databaseType, new ResourceMetaData(Collections.emptyMap(), Collections.emptyMap()), createRuleMetaData(ruleAttribute),
+                Collections.emptyList(), new ConfigurationProperties(new Properties()));
         MissingRequiredStorageUnitsException ex = assertThrows(MissingRequiredStorageUnitsException.class, () -> database.checkStorageUnitsExisted(Collections.singleton("missing_ds")));
         assertThat(ex.getMessage(), is("Storage units 'missing_ds' do not exist in database 'foo_db'."));
     }
@@ -268,9 +272,8 @@ class ShardingSphereDatabaseTest {
     @Test
     void assertRefreshIdentifierContext() {
         ShardingSphereSchema schema = new ShardingSphereSchema("foo_schema", databaseType);
-        ShardingSphereDatabase database = new ShardingSphereDatabase(
-                "foo_db", databaseType, new ResourceMetaData(Collections.emptyMap(), Collections.emptyMap()), new RuleMetaData(Collections.emptyList()), Collections.singleton(schema),
-                new ConfigurationProperties(new Properties()));
+        ShardingSphereDatabase database = new ShardingSphereDatabase("foo_db", databaseType, new ResourceMetaData(Collections.emptyMap(), Collections.emptyMap()),
+                new RuleMetaData(Collections.emptyList()), Collections.singleton(schema), new ConfigurationProperties(new Properties()));
         database.refreshIdentifierContext(new ConfigurationProperties(
                 PropertiesBuilder.build(new Property(TemporaryConfigurationPropertyKey.METADATA_IDENTIFIER_CASE_SENSITIVITY.getKey(), MetadataIdentifierCaseSensitivity.INSENSITIVE.name()))));
         DatabaseIdentifierContext actualIdentifierContext = getIdentifierContext(database);
@@ -291,9 +294,8 @@ class ShardingSphereDatabaseTest {
     @Test
     void assertDecorateRuleConfiguration() {
         RuleConfiguration ruleConfig = mock(RuleConfiguration.class);
-        ShardingSphereDatabase database = new ShardingSphereDatabase(
-                "foo_db", databaseType, new ResourceMetaData(Collections.emptyMap(), Collections.emptyMap()), new RuleMetaData(Collections.singleton(mock())), Collections.emptyList(),
-                new ConfigurationProperties(new Properties()));
+        ShardingSphereDatabase database = new ShardingSphereDatabase("foo_db", databaseType, new ResourceMetaData(Collections.emptyMap(), Collections.emptyMap()),
+                new RuleMetaData(Collections.singleton(mock())), Collections.emptyList(), new ConfigurationProperties(new Properties()));
         try (MockedStatic<TypedSPILoader> mockedTypedSPILoader = mockStatic(TypedSPILoader.class)) {
             mockedTypedSPILoader.when(() -> TypedSPILoader.findService(RuleConfigurationDecorator.class, ruleConfig.getClass())).thenReturn(Optional.empty());
             RuleConfiguration actualRuleConfig = database.decorateRuleConfiguration(ruleConfig);
@@ -308,9 +310,8 @@ class ShardingSphereDatabaseTest {
         RuleConfigurationDecorator<RuleConfiguration> decorator = mock(RuleConfigurationDecorator.class);
         RuleConfiguration decoratedRuleConfig = mock(RuleConfiguration.class);
         RuleMetaData ruleMetaData = new RuleMetaData(Collections.singleton(mock(ShardingSphereRule.class)));
-        ShardingSphereDatabase database = new ShardingSphereDatabase(
-                "foo_db", databaseType, new ResourceMetaData(Collections.singletonMap("ds", new MockedDataSource())), ruleMetaData, Collections.emptyList(),
-                new ConfigurationProperties(new Properties()));
+        ShardingSphereDatabase database = new ShardingSphereDatabase("foo_db", databaseType, new ResourceMetaData(Collections.singletonMap("ds", new MockedDataSource())), ruleMetaData,
+                Collections.emptyList(), new ConfigurationProperties(new Properties()));
         try (MockedStatic<TypedSPILoader> mockedTypedSPILoader = mockStatic(TypedSPILoader.class)) {
             mockedTypedSPILoader.when(() -> TypedSPILoader.findService(RuleConfigurationDecorator.class, ruleConfig.getClass())).thenReturn(Optional.of(decorator));
             when(decorator.decorate(eq("foo_db"), anyMap(), eq(ruleMetaData.getRules()), eq(ruleConfig))).thenReturn(decoratedRuleConfig);
@@ -321,62 +322,53 @@ class ShardingSphereDatabaseTest {
     
     @Test
     void assertGetDefaultSchemaNameWithFixedDefaultSchema() {
-        ShardingSphereDatabase database = new ShardingSphereDatabase(
-                "foo_db", postgreSQLDatabaseType, new ResourceMetaData(Collections.emptyMap(), Collections.emptyMap()), new RuleMetaData(Collections.emptyList()), Collections.emptyList(),
-                new ConfigurationProperties(new Properties()));
+        ShardingSphereDatabase database = new ShardingSphereDatabase("foo_db", postgresqlDatabaseType, new ResourceMetaData(Collections.emptyMap(), Collections.emptyMap()),
+                new RuleMetaData(Collections.emptyList()), Collections.emptyList(), new ConfigurationProperties(new Properties()));
         assertThat(database.getDefaultSchemaName(), is("public"));
     }
     
     @Test
     void assertGetDefaultSchemaNameWithNormalizedDatabaseName() {
-        ShardingSphereDatabase database = new ShardingSphereDatabase(
-                "foo_db", oracleDatabaseType, new ResourceMetaData(Collections.emptyMap(), Collections.emptyMap()), new RuleMetaData(Collections.emptyList()), Collections.emptyList(),
-                new ConfigurationProperties(new Properties()));
+        ShardingSphereDatabase database = new ShardingSphereDatabase("foo_db", oracleDatabaseType, new ResourceMetaData(Collections.emptyMap(), Collections.emptyMap()),
+                new RuleMetaData(Collections.emptyList()), Collections.emptyList(), new ConfigurationProperties(new Properties()));
         assertThat(database.getDefaultSchemaName(), is("FOO_DB"));
     }
     
     @Test
     void assertGetDefaultSchemaNameWithMatchedSchema() {
-        ShardingSphereSchema schema = new ShardingSphereSchema("FOO_DB", mySQLDatabaseType);
-        ShardingSphereDatabase database = new ShardingSphereDatabase(
-                "foo_db", mySQLDatabaseType, new ResourceMetaData(Collections.emptyMap(), Collections.emptyMap()), new RuleMetaData(Collections.emptyList()), Collections.singleton(schema),
-                new ConfigurationProperties(new Properties()));
+        ShardingSphereSchema schema = new ShardingSphereSchema("FOO_DB", mysqlDatabaseType);
+        ShardingSphereDatabase database = new ShardingSphereDatabase("foo_db", mysqlDatabaseType, new ResourceMetaData(Collections.emptyMap(), Collections.emptyMap()),
+                new RuleMetaData(Collections.emptyList()), Collections.singleton(schema), new ConfigurationProperties(new Properties()));
         assertThat(database.getDefaultSchemaName(), is("FOO_DB"));
     }
     
     @Test
     void assertFindDefaultSchema() {
         ShardingSphereSchema schema = new ShardingSphereSchema("FOO_DB", oracleDatabaseType);
-        ShardingSphereDatabase database = new ShardingSphereDatabase(
-                "foo_db", oracleDatabaseType, new ResourceMetaData(Collections.emptyMap(), Collections.emptyMap()), new RuleMetaData(Collections.emptyList()), Collections.singleton(schema),
-                new ConfigurationProperties(new Properties()));
+        ShardingSphereDatabase database = new ShardingSphereDatabase("foo_db", oracleDatabaseType, new ResourceMetaData(Collections.emptyMap(), Collections.emptyMap()),
+                new RuleMetaData(Collections.emptyList()), Collections.singleton(schema), new ConfigurationProperties(new Properties()));
         assertThat(database.findDefaultSchema(), is(Optional.of(schema)));
     }
     
     @Test
     void assertFindDefaultSchemaWhenMissing() {
-        ShardingSphereDatabase database = new ShardingSphereDatabase(
-                "foo_db", oracleDatabaseType, new ResourceMetaData(Collections.emptyMap(), Collections.emptyMap()), new RuleMetaData(Collections.emptyList()), Collections.emptyList(),
-                new ConfigurationProperties(new Properties()));
+        ShardingSphereDatabase database = new ShardingSphereDatabase("foo_db", oracleDatabaseType, new ResourceMetaData(Collections.emptyMap(), Collections.emptyMap()),
+                new RuleMetaData(Collections.emptyList()), Collections.emptyList(), new ConfigurationProperties(new Properties()));
         assertThat(database.findDefaultSchema(), is(Optional.empty()));
     }
     
     private static Stream<Arguments> containsSchemaArguments() {
         return Stream.of(
                 Arguments.of("existing schema returns true", "foo_schema", true),
-                Arguments.of("missing schema returns false", "missing_schema", false));
-    }
-    
-    private static Stream<Arguments> getSchemaArguments() {
-        return Stream.of(
-                Arguments.of("existing schema returns schema", "foo_schema", "foo_schema"),
-                Arguments.of("missing schema returns null", "missing_schema", null));
+                Arguments.of("missing schema returns false", "missing_schema", false),
+                Arguments.of("mixed case resolves existing schema", "Foo_Schema", true));
     }
     
     private static Stream<Arguments> dropSchemaArguments() {
         return Stream.of(
                 Arguments.of("missing schema keeps schema", "missing_schema", true),
-                Arguments.of("existing schema removes schema", "foo_schema", false));
+                Arguments.of("existing schema removes schema", "foo_schema", false),
+                Arguments.of("mixed case removes existing schema", "Foo_Schema", false));
     }
     
     private static Stream<Arguments> isCompleteArguments() {
@@ -421,26 +413,26 @@ class ShardingSphereDatabaseTest {
     
     @Test
     void assertContainsSchemaByString() {
-        assertTrue(createDatabase(postgreSQLDatabaseType, "foo_schema").containsSchema("FOO_SCHEMA"));
+        assertTrue(createDatabase(postgresqlDatabaseType, "foo_schema").containsSchema("FOO_SCHEMA"));
     }
     
     @Test
     void assertGetSchemaByString() {
-        ShardingSphereSchema schema = createSchema("foo_schema", postgreSQLDatabaseType);
-        assertThat(createDatabase(postgreSQLDatabaseType, schema).getSchema("FOO_SCHEMA"), is(schema));
+        ShardingSphereSchema schema = createSchema("foo_schema", postgresqlDatabaseType);
+        assertThat(createDatabase(postgresqlDatabaseType, schema).getSchema("FOO_SCHEMA"), is(schema));
     }
     
     @Test
     void assertAddUpperCaseSchema() {
-        ShardingSphereSchema schema = createSchema("foo_schema", postgreSQLDatabaseType);
-        ShardingSphereDatabase database = createDatabase(postgreSQLDatabaseType);
+        ShardingSphereSchema schema = createSchema("foo_schema", postgresqlDatabaseType);
+        ShardingSphereDatabase database = createDatabase(postgresqlDatabaseType);
         database.addSchema(schema);
         assertThat(database.getSchema("FOO_SCHEMA"), is(schema));
     }
     
     @Test
     void assertDropUpperCaseSchema() {
-        ShardingSphereDatabase database = createDatabase(postgreSQLDatabaseType, "foo_schema");
+        ShardingSphereDatabase database = createDatabase(postgresqlDatabaseType, "foo_schema");
         database.dropSchema("FOO_SCHEMA");
         assertFalse(database.containsSchema("foo_schema"));
     }
@@ -452,26 +444,35 @@ class ShardingSphereDatabaseTest {
     
     @Test
     void assertContainsProtocolDefaultSchemaWithOracleStorageRule() {
-        ShardingSphereSchema schema = new ShardingSphereSchema("test_db", mySQLDatabaseType,
+        ShardingSphereSchema schema = new ShardingSphereSchema("test_db", mysqlDatabaseType,
                 Collections.singleton(new ShardingSphereTable("T_ORDER", Collections.emptyList(), Collections.emptyList(), Collections.emptyList())), Collections.emptyList());
-        ShardingSphereDatabase database = new ShardingSphereDatabase("test_db", mySQLDatabaseType, createOracleResourceMetaData(),
-                new RuleMetaData(Collections.emptyList()), Collections.singleton(schema), new ConfigurationProperties(new Properties()));
+        ShardingSphereDatabase database = new ShardingSphereDatabase("test_db", mysqlDatabaseType, createOracleResourceMetaData(), new RuleMetaData(Collections.emptyList()),
+                Collections.singleton(schema), new ConfigurationProperties(new Properties()));
         assertTrue(database.containsSchema("TEST_DB"));
         assertTrue(database.getSchema("test_db").containsTable("t_order"));
     }
     
+    private ResourceMetaData createOracleResourceMetaData() {
+        Map<String, Object> props = new LinkedHashMap<>(2, 1F);
+        props.put("url", "jdbc:oracle:thin:@localhost:1521:xe");
+        props.put("username", "root");
+        Map<String, StorageUnit> storageUnits = new LinkedHashMap<>(1, 1F);
+        storageUnits.put("ds_0", new StorageUnit(new StorageNode("ds_0"), new DataSourcePoolProperties("com.zaxxer.hikari.HikariDataSource", props), new FixtureDataSource()));
+        return new ResourceMetaData(Collections.emptyMap(), storageUnits);
+    }
+    
     @Test
     void assertAttachIdentifierContextToSchema() {
-        ShardingSphereSchema schema = new ShardingSphereSchema("foo_schema", postgreSQLDatabaseType,
+        ShardingSphereSchema schema = new ShardingSphereSchema("foo_schema", postgresqlDatabaseType,
                 Collections.singleton(new ShardingSphereTable("Foo_Tbl", Collections.emptyList(), Collections.emptyList(), Collections.emptyList())), Collections.emptyList());
-        ShardingSphereDatabase database = createDatabase(postgreSQLDatabaseType, schema);
+        ShardingSphereDatabase database = createDatabase(postgresqlDatabaseType, schema);
         assertFalse(database.getSchema("foo_schema").containsTable("FOO_TBL"));
     }
     
     @Test
     void assertDefaultPropsUsePostgreSQLSchemaLookup() {
-        ShardingSphereDatabase database = new ShardingSphereDatabase("foo_db", postgreSQLDatabaseType, createResourceMetaData(),
-                new RuleMetaData(Collections.emptyList()), Collections.singleton(createSchema("FOO_SCHEMA", postgreSQLDatabaseType)), new ConfigurationProperties(new Properties()));
+        ShardingSphereDatabase database = new ShardingSphereDatabase("foo_db", postgresqlDatabaseType, createResourceMetaData(), new RuleMetaData(Collections.emptyList()),
+                Collections.singleton(createSchema("FOO_SCHEMA", postgresqlDatabaseType)), new ConfigurationProperties(new Properties()));
         assertFalse(database.containsSchema("foo_schema"));
     }
     
@@ -479,8 +480,8 @@ class ShardingSphereDatabaseTest {
     void assertRefreshIdentifierContextWithUpperCaseSchema() {
         ShardingSphereColumn column = new ShardingSphereColumn("foo_col", Types.INTEGER, false, true, false, true, false, false);
         ShardingSphereTable table = new ShardingSphereTable("foo_tbl", Collections.singleton(column), Collections.emptyList(), Collections.emptyList());
-        ShardingSphereSchema schema = new ShardingSphereSchema("foo_schema", postgreSQLDatabaseType, Collections.singleton(table), Collections.emptyList());
-        ShardingSphereDatabase database = createDatabase(postgreSQLDatabaseType, schema);
+        ShardingSphereSchema schema = new ShardingSphereSchema("foo_schema", postgresqlDatabaseType, Collections.singleton(table), Collections.emptyList());
+        ShardingSphereDatabase database = createDatabase(postgresqlDatabaseType, schema);
         Properties props = new Properties();
         props.setProperty(TemporaryConfigurationPropertyKey.METADATA_IDENTIFIER_CASE_SENSITIVITY.getKey(), MetadataIdentifierCaseSensitivity.INSENSITIVE.name());
         database.refreshIdentifierContext(new ConfigurationProperties(props));
@@ -502,21 +503,12 @@ class ShardingSphereDatabaseTest {
     }
     
     private ShardingSphereDatabase createDatabase(final DatabaseType databaseType) {
-        return new ShardingSphereDatabase("foo_db", databaseType, createResourceMetaData(),
-                new RuleMetaData(Collections.emptyList()), Collections.emptyList(), new ConfigurationProperties(new Properties()));
+        return new ShardingSphereDatabase("foo_db", databaseType, createResourceMetaData(), new RuleMetaData(Collections.emptyList()), Collections.emptyList(),
+                new ConfigurationProperties(new Properties()));
     }
     
     private ShardingSphereSchema createSchema(final String schemaName, final DatabaseType databaseType) {
         return new ShardingSphereSchema(schemaName, databaseType);
-    }
-    
-    private ResourceMetaData createOracleResourceMetaData() {
-        Map<String, Object> props = new LinkedHashMap<>(2, 1F);
-        props.put("url", "jdbc:oracle:thin:@localhost:1521:xe");
-        props.put("username", "root");
-        Map<String, StorageUnit> storageUnits = new LinkedHashMap<>(1, 1F);
-        storageUnits.put("ds_0", new StorageUnit(new StorageNode("ds_0"), new DataSourcePoolProperties("com.zaxxer.hikari.HikariDataSource", props), new FixtureDataSource()));
-        return new ResourceMetaData(Collections.emptyMap(), storageUnits);
     }
     
     private static final class FixtureDataSource implements DataSource {

@@ -35,8 +35,8 @@ public final class NoneSQLFederationExecutor implements SQLFederationExecutor {
     
     @HighFrequencyInvocation
     @Override
-    public ResultSet executeQuery(final DriverExecutionPrepareEngine<JDBCExecutionUnit, Connection> prepareEngine,
-                                  final JDBCExecutorCallback<? extends ExecuteResult> callback, final SQLFederationContext federationContext) {
+    public ResultSet executeQuery(final DriverExecutionPrepareEngine<JDBCExecutionUnit, Connection> prepareEngine, final JDBCExecutorCallback<? extends ExecuteResult> callback,
+                                  final SQLFederationContext federationContext) {
         throw new SQLFederationProviderUnsupportedException();
     }
     

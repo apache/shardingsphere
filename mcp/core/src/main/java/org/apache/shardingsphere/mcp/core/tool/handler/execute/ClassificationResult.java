@@ -38,7 +38,7 @@ public final class ClassificationResult {
     
     private final String targetObjectName;
     
-    @Getter(AccessLevel.NONE)
+    @Getter(AccessLevel.PACKAGE)
     private final Collection<SQLStatementObjectName> referencedObjects;
     
     private final String savepointName;
@@ -54,10 +54,6 @@ public final class ClassificationResult {
         this.referencedObjects = referencedObjects;
         this.savepointName = savepointName;
         this.ruleDistSQL = ruleDistSQL;
-    }
-    
-    Collection<SQLStatementObjectName> getReferencedObjects() {
-        return referencedObjects;
     }
     
     /**

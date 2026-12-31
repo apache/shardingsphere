@@ -27,6 +27,7 @@ import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.item.Colu
 import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.item.ProjectionSegment;
 import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.order.item.IndexOrderByItemSegment;
 
+import java.util.Iterator;
 import java.util.Optional;
 
 /**
@@ -43,22 +44,32 @@ public final class IndexOrderByItemSegmentBinder {
      * @return bound index order by item segment
      */
     public static IndexOrderByItemSegment bind(final IndexOrderByItemSegment segment, final Multimap<CaseInsensitiveString, TableSegmentBinderContext> tableBinderContexts) {
-        IndexOrderByItemSegment result = new IndexOrderByItemSegment(segment.getStartIndex(),
-                segment.getStopIndex(), segment.getColumnIndex(), segment.getOrderDirection(), segment.getNullsOrderType().orElse(null));
+        IndexOrderByItemSegment result = new IndexOrderByItemSegment(segment.getStartIndex(), segment.getStopIndex(), segment.getColumnIndex(), segment.getOrderDirection(),
+                segment.getNullsOrderType().orElse(null));
         findBoundColumn(segment.getColumnIndex(), tableBinderContexts).ifPresent(result::setBoundColumn);
         return result;
     }
     
     private static Optional<ColumnSegment> findBoundColumn(final int columnIndex, final Multimap<CaseInsensitiveString, TableSegmentBinderContext> tableBinderContexts) {
         for (TableSegmentBinderContext each : tableBinderContexts.values()) {
-            int index = 1;
-            for (ProjectionSegment projectionSegment : each.getProjectionSegments()) {
-                if (index == columnIndex) {
-                    return projectionSegment instanceof ColumnProjectionSegment ? Optional.of(((ColumnProjectionSegment) projectionSegment).getColumn()) : Optional.empty();
-                }
-                index++;
+            Iterator<ProjectionSegment> projections = each.getProjectionSegments().iterator();
+            if (advanceToProjection(projections, columnIndex)) {
+                ProjectionSegment projection = projections.next();
+                return projection instanceof ColumnProjectionSegment ? Optional.of(((ColumnProjectionSegment) projection).getColumn()) : Optional.empty();
             }
         }
         return Optional.empty();
+    }
+    
+    private static boolean advanceToProjection(final Iterator<ProjectionSegment> projections, final int columnIndex) {
+        int index = 1;
+        while (projections.hasNext()) {
+            if (index == columnIndex) {
+                return true;
+            }
+            projections.next();
+            index++;
+        }
+        return false;
     }
 }

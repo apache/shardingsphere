@@ -43,6 +43,11 @@ public final class CollateExpression implements ExpressionSegment {
         return collateName.getText();
     }
     
+    /**
+     * Get the expression to collate.
+     *
+     * @return expression to collate
+     */
     public Optional<ExpressionSegment> getExpr() {
         return Optional.ofNullable(expr);
     }

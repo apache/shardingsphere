@@ -102,13 +102,13 @@ public final class CalciteSQLFederationExecutor implements SQLFederationExecutor
     
     private ResultSet resultSet;
     
-    public CalciteSQLFederationExecutor(final String currentDatabaseName, final String currentSchemaName, final ShardingSphereStatistics statistics,
-                                        final JDBCExecutor jdbcExecutor, final ProcessEngine processEngine, final CalciteSQLFederationProvider provider) {
+    public CalciteSQLFederationExecutor(final String currentDatabaseName, final String currentSchemaName, final ShardingSphereStatistics statistics, final JDBCExecutor jdbcExecutor,
+                                        final ProcessEngine processEngine, final CalciteSQLFederationProvider provider) {
         this(currentDatabaseName, currentSchemaName, processEngine, provider, new SQLFederationProcessor(statistics, jdbcExecutor));
     }
     
-    public CalciteSQLFederationExecutor(final String currentDatabaseName, final String currentSchemaName, final ShardingSphereStatistics statistics,
-                                        final ProcessEngine processEngine, final CalciteSQLFederationProvider provider) {
+    public CalciteSQLFederationExecutor(final String currentDatabaseName, final String currentSchemaName, final ShardingSphereStatistics statistics, final ProcessEngine processEngine,
+                                        final CalciteSQLFederationProvider provider) {
         this(currentDatabaseName, currentSchemaName, processEngine, provider, new SQLFederationProcessor(statistics));
     }
     
@@ -120,13 +120,13 @@ public final class CalciteSQLFederationExecutor implements SQLFederationExecutor
      * @param federationContext federation context
      * @return result set
      */
-    public ResultSet executeQuery(final DriverExecutionPrepareEngine<JDBCExecutionUnit, Connection> prepareEngine,
-                                  final JDBCExecutorCallback<? extends ExecuteResult> callback, final SQLFederationContext federationContext) {
+    public ResultSet executeQuery(final DriverExecutionPrepareEngine<JDBCExecutionUnit, Connection> prepareEngine, final JDBCExecutorCallback<? extends ExecuteResult> callback,
+                                  final SQLFederationContext federationContext) {
         return execute0(prepareEngine, callback, federationContext);
     }
     
-    private ResultSet execute0(final DriverExecutionPrepareEngine<JDBCExecutionUnit, Connection> prepareEngine,
-                               final JDBCExecutorCallback<? extends ExecuteResult> queryCallback, final SQLFederationContext federationContext) {
+    private ResultSet execute0(final DriverExecutionPrepareEngine<JDBCExecutionUnit, Connection> prepareEngine, final JDBCExecutorCallback<? extends ExecuteResult> queryCallback,
+                               final SQLFederationContext federationContext) {
         queryContext = federationContext.getQueryContext();
         logSQL(queryContext, federationContext.getMetaData().getProps());
         try {
@@ -136,12 +136,12 @@ public final class CalciteSQLFederationExecutor implements SQLFederationExecutor
                     ? ((ExplainStatementContext) queryContext.getSqlStatementContext()).getExplainableSQLStatementContext()
                     : queryContext.getSqlStatementContext();
             CompilerContext compilerContext = provider.getCompilerContext();
-            SQLFederationRelConverter converter = new SQLFederationRelConverter(compilerContext, getSchemaPath(sqlStatementContext),
-                    sqlStatementContext.getSqlStatement().getDatabaseType(), processor.getConvention());
+            SQLFederationRelConverter converter = new SQLFederationRelConverter(compilerContext, getSchemaPath(sqlStatementContext), sqlStatementContext.getSqlStatement().getDatabaseType(),
+                    processor.getConvention());
             schemaPlus = converter.getSchemaPlus();
             processor.prepare(prepareEngine, queryCallback, currentDatabaseName, currentSchemaName, federationContext, compilerContext, schemaPlus);
-            SQLFederationExecutionPlan executionPlan = compileQuery(converter, currentDatabaseName,
-                    currentSchemaName, federationContext, sqlStatementContext, queryContext.getSql(), processor.getConvention());
+            SQLFederationExecutionPlan executionPlan = compileQuery(converter, currentDatabaseName, currentSchemaName, federationContext, sqlStatementContext, queryContext.getSql(),
+                    processor.getConvention());
             logExecutionPlan(executionPlan, federationContext.getMetaData().getProps());
             resultSet = processor.executePlan(executionPlan, converter, federationContext, schemaPlus);
             return resultSet;
@@ -158,21 +158,6 @@ public final class CalciteSQLFederationExecutor implements SQLFederationExecutor
         }
     }
     
-    private String splitErrorMessage(final Exception ex) {
-        return null == ex.getMessage() ? "" : ex.getMessage().substring(0, Math.min(ex.getMessage().length(), MAX_ERROR_MESSAGE_LENGTH));
-    }
-    
-    private void closeResources(final SQLFederationContext federationContext) {
-        try {
-            processEngine.completeSQLExecution(federationContext.getProcessId());
-            close();
-            // CHECKSTYLE:OFF
-        } catch (final Exception ex) {
-            // CHECKSTYLE:ON
-            log.warn("Failed to close SQL federation engine resources: {}", ex.getMessage());
-        }
-    }
-    
     private void logSQL(final QueryContext queryContext, final ConfigurationProperties props) {
         if (!props.<Boolean>getValue(ConfigurationPropertyKey.SQL_SHOW)) {
             return;
@@ -181,12 +166,6 @@ public final class CalciteSQLFederationExecutor implements SQLFederationExecutor
             log.info("SQL Federation Logic SQL: {} ::: {} ::: {}", queryContext.getSql(), currentDatabaseName, currentSchemaName);
         } else {
             log.info("SQL Federation Logic SQL: {} ::: {} ::: {} ::: {}", queryContext.getSql(), queryContext.getParameters(), currentDatabaseName, currentSchemaName);
-        }
-    }
-    
-    private void logExecutionPlan(final SQLFederationExecutionPlan executionPlan, final ConfigurationProperties props) {
-        if (props.<Boolean>getValue(ConfigurationPropertyKey.SQL_SHOW)) {
-            log.info("SQL Federation Execution Plan: {}", EXECUTION_PLAN_ID_PATTERN.matcher(RelOptUtil.toString(executionPlan.getPhysicalPlan(), SqlExplainLevel.ALL_ATTRIBUTES)).replaceAll(""));
         }
     }
     
@@ -208,8 +187,8 @@ public final class CalciteSQLFederationExecutor implements SQLFederationExecutor
         return compilerEngine.compile(buildCacheKey(federationContext, sqlStatementContext, sql, sqlStatementCompiler), false);
     }
     
-    private ExecutionPlanCacheKey buildCacheKey(final SQLFederationContext federationContext, final SQLStatementContext sqlStatementContext,
-                                                final String sql, final SQLStatementCompiler sqlStatementCompiler) {
+    private ExecutionPlanCacheKey buildCacheKey(final SQLFederationContext federationContext, final SQLStatementContext sqlStatementContext, final String sql,
+                                                final SQLStatementCompiler sqlStatementCompiler) {
         ExecutionPlanCacheKey result = new ExecutionPlanCacheKey(sql, sqlStatementContext.getSqlStatement(), sqlStatementCompiler);
         Collection<SimpleTableSegment> tableSegments = sqlStatementContext.getTablesContext().getSimpleTables();
         for (SimpleTableSegment each : tableSegments) {
@@ -221,6 +200,27 @@ public final class CalciteSQLFederationExecutor implements SQLFederationExecutor
             result.getTableMetaDataVersions().put(Joiner.on(".").join(Arrays.asList(originalDatabase.getValue(), originalSchema.getValue(), table.getName())), 0);
         }
         return result;
+    }
+    
+    private void logExecutionPlan(final SQLFederationExecutionPlan executionPlan, final ConfigurationProperties props) {
+        if (props.<Boolean>getValue(ConfigurationPropertyKey.SQL_SHOW)) {
+            log.info("SQL Federation Execution Plan: {}", EXECUTION_PLAN_ID_PATTERN.matcher(RelOptUtil.toString(executionPlan.getPhysicalPlan(), SqlExplainLevel.ALL_ATTRIBUTES)).replaceAll(""));
+        }
+    }
+    
+    private String splitErrorMessage(final Exception ex) {
+        return null == ex.getMessage() ? "" : ex.getMessage().substring(0, Math.min(ex.getMessage().length(), MAX_ERROR_MESSAGE_LENGTH));
+    }
+    
+    private void closeResources(final SQLFederationContext federationContext) {
+        try {
+            processEngine.completeSQLExecution(federationContext.getProcessId());
+            close();
+            // CHECKSTYLE:OFF
+        } catch (final Exception ex) {
+            // CHECKSTYLE:ON
+            log.warn("Failed to close SQL federation engine resources: {}", ex.getMessage());
+        }
     }
     
     @Override
