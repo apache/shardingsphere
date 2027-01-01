@@ -44,17 +44,16 @@ public final class VersionPersistService {
      * @return version of persisted content
      */
     public int persist(final VersionNodePath versionNodePath, final String content) {
-        int nextVersion = getNextVersion(versionNodePath.getVersionsPath());
-        repository.persist(versionNodePath.getVersionPath(nextVersion), content);
-        switchActiveVersion(versionNodePath, nextVersion);
-        return nextVersion;
+        int result = getNextVersion(versionNodePath.getVersionsPath());
+        repository.persist(versionNodePath.getVersionPath(result), content);
+        switchActiveVersion(versionNodePath, result);
+        return result;
     }
     
     private void switchActiveVersion(final VersionNodePath versionNodePath, final int currentVersion) {
         repository.persist(versionNodePath.getActiveVersionPath(), String.valueOf(currentVersion));
         if (MetaDataVersion.INIT_VERSION != currentVersion) {
-            getVersions(versionNodePath.getVersionsPath()).stream().filter(version -> version < currentVersion)
-                    .forEach(version -> repository.delete(versionNodePath.getVersionPath(version)));
+            getVersions(versionNodePath.getVersionsPath()).stream().filter(version -> version < currentVersion).forEach(version -> repository.delete(versionNodePath.getVersionPath(version)));
         }
     }
     

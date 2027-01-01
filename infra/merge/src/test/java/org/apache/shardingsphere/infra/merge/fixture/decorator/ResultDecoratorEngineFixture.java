@@ -27,11 +27,14 @@ import org.apache.shardingsphere.infra.metadata.database.ShardingSphereDatabase;
 
 import java.util.Optional;
 
+/**
+ * Result decorator engine fixture.
+ */
 public final class ResultDecoratorEngineFixture implements ResultDecoratorEngine<DecoratorRuleFixture> {
     
     @Override
-    public Optional<ResultDecorator> newInstance(final ShardingSphereMetaData metaData,
-                                                 final ShardingSphereDatabase database, final ConfigurationProperties props, final SQLStatementContext sqlStatementContext) {
+    public Optional<ResultDecorator> newInstance(final ShardingSphereMetaData metaData, final ShardingSphereDatabase database, final ConfigurationProperties props,
+                                                 final SQLStatementContext sqlStatementContext) {
         return Optional.of(new ResultDecoratorFixture());
     }
     

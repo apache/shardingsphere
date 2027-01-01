@@ -75,8 +75,7 @@ public final class SelectStatementConverter implements SQLStatementConverter<Sel
         if (!"openGauss".equals(selectStatement.getDatabaseType().getType())) {
             return;
         }
-        ShardingSpherePreconditions.checkState(!containsCube(selectStatement),
-                () -> new UnsupportedSQLOperationException("openGauss CUBE query in SQL Federation"));
+        ShardingSpherePreconditions.checkState(!containsCube(selectStatement), () -> new UnsupportedSQLOperationException("openGauss CUBE query in SQL Federation"));
         ShardingSpherePreconditions.checkState(!containsAggregationWithNamedWindow(selectStatement),
                 () -> new UnsupportedSQLOperationException("openGauss aggregate query with a named window in SQL Federation"));
     }
@@ -99,20 +98,6 @@ public final class SelectStatementConverter implements SQLStatementConverter<Sel
         return leftParenthesisIndex > 0 && "CUBE".equalsIgnoreCase(expression.substring(0, leftParenthesisIndex).trim());
     }
     
-    private boolean containsAggregationWithNamedWindow(final SelectStatement selectStatement) {
-        for (ProjectionSegment each : selectStatement.getProjections().getProjections()) {
-            if (each instanceof AggregationProjectionSegment && ((AggregationProjectionSegment) each).getWindow().isPresent()
-                    && null != ((AggregationProjectionSegment) each).getWindow().get().getWindowName()) {
-                return true;
-            }
-        }
-        return false;
-    }
-    
-    private SqlNode convertWith(final SqlNode sqlSelect, final SelectStatement selectStatement) {
-        return selectStatement.getWith().flatMap(segment -> WithConverter.convert(segment, sqlSelect)).orElse(null);
-    }
-    
     private SqlSelect convertSelect(final SelectStatement selectStatement) {
         SqlNodeList distinct = DistinctConverter.convert(selectStatement.getProjections()).orElse(null);
         SqlNodeList projection = ProjectionsConverter.convert(selectStatement.getProjections()).orElseThrow(IllegalStateException::new);
@@ -122,6 +107,20 @@ public final class SelectStatementConverter implements SQLStatementConverter<Sel
         SqlNode having = selectStatement.getHaving().flatMap(HavingConverter::convert).orElse(null);
         SqlNodeList window = selectStatement.getWindow().flatMap(WindowConverter::convert).orElse(SqlNodeList.EMPTY);
         return new SqlSelect(SqlParserPos.ZERO, distinct, projection, from, where, groupBy, having, window, null, null, null, null, SqlNodeList.EMPTY);
+    }
+    
+    private SqlNode convertWith(final SqlNode sqlSelect, final SelectStatement selectStatement) {
+        return selectStatement.getWith().flatMap(segment -> WithConverter.convert(segment, sqlSelect)).orElse(null);
+    }
+    
+    private boolean containsAggregationWithNamedWindow(final SelectStatement selectStatement) {
+        for (ProjectionSegment each : selectStatement.getProjections().getProjections()) {
+            if (each instanceof AggregationProjectionSegment && ((AggregationProjectionSegment) each).getWindow().isPresent()
+                    && null != ((AggregationProjectionSegment) each).getWindow().get().getWindowName()) {
+                return true;
+            }
+        }
+        return false;
     }
     
     private SqlNode convertCombine(final SqlNode sqlNode, final SelectStatement selectStatement) {

@@ -65,8 +65,8 @@ public final class DropMaskRuleExecutor implements DatabaseRuleDropExecutor<Drop
     
     @Override
     public boolean hasAnyOneToBeDropped(final DropMaskRuleStatement sqlStatement) {
-        return !Collections.disjoint(
-                rule.getConfiguration().getTables().stream().map(MaskTableRuleConfiguration::getName).collect(Collectors.toCollection(CaseInsensitiveSet::new)), sqlStatement.getTables());
+        return !Collections.disjoint(rule.getConfiguration().getTables().stream().map(MaskTableRuleConfiguration::getName).collect(Collectors.toCollection(CaseInsensitiveSet::new)),
+                sqlStatement.getTables());
     }
     
     @Override

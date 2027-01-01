@@ -46,8 +46,18 @@ public final class ShowEncryptRuleExecutor implements DistSQLQueryExecutor<ShowE
     
     @Override
     public Collection<String> getColumnNames(final ShowEncryptRulesStatement sqlStatement) {
-        return Arrays.asList("table", "logic_column", "cipher_column",
-                "assisted_query_column", "like_query_column", "encryptor_type", "encryptor_props", "assisted_query_type", "assisted_query_props", "like_query_type", "like_query_props");
+        return Arrays.asList(
+                "table",
+                "logic_column",
+                "cipher_column",
+                "assisted_query_column",
+                "like_query_column",
+                "encryptor_type",
+                "encryptor_props",
+                "assisted_query_type",
+                "assisted_query_props",
+                "like_query_type",
+                "like_query_props");
     }
     
     @Override
@@ -62,18 +72,10 @@ public final class ShowEncryptRuleExecutor implements DistSQLQueryExecutor<ShowE
             AlgorithmConfiguration encryptorAlgorithmConfig = encryptors.get(each.getCipher().getEncryptorName());
             Optional<AlgorithmConfiguration> assistedQueryEncryptorAlgorithmConfig = each.getAssistedQuery().map(optional -> encryptors.get(optional.getEncryptorName()));
             Optional<AlgorithmConfiguration> likeQueryEncryptorAlgorithmConfig = each.getLikeQuery().map(optional -> encryptors.get(optional.getEncryptorName()));
-            result.add(new LocalDataQueryResultRow(
-                    tableRuleConfig.getName(),
-                    each.getName(),
-                    each.getCipher().getName(),
-                    each.getAssistedQuery().map(EncryptColumnItemRuleConfiguration::getName),
-                    each.getLikeQuery().map(EncryptColumnItemRuleConfiguration::getName),
-                    encryptorAlgorithmConfig.getType(),
-                    encryptorAlgorithmConfig.getProps(),
-                    assistedQueryEncryptorAlgorithmConfig.map(AlgorithmConfiguration::getType),
-                    assistedQueryEncryptorAlgorithmConfig.map(AlgorithmConfiguration::getProps),
-                    likeQueryEncryptorAlgorithmConfig.map(AlgorithmConfiguration::getType),
-                    likeQueryEncryptorAlgorithmConfig.map(AlgorithmConfiguration::getProps)));
+            result.add(new LocalDataQueryResultRow(tableRuleConfig.getName(), each.getName(), each.getCipher().getName(), each.getAssistedQuery().map(EncryptColumnItemRuleConfiguration::getName),
+                    each.getLikeQuery().map(EncryptColumnItemRuleConfiguration::getName), encryptorAlgorithmConfig.getType(), encryptorAlgorithmConfig.getProps(),
+                    assistedQueryEncryptorAlgorithmConfig.map(AlgorithmConfiguration::getType), assistedQueryEncryptorAlgorithmConfig.map(AlgorithmConfiguration::getProps),
+                    likeQueryEncryptorAlgorithmConfig.map(AlgorithmConfiguration::getType), likeQueryEncryptorAlgorithmConfig.map(AlgorithmConfiguration::getProps)));
         }
         return result;
     }

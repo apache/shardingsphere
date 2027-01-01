@@ -50,6 +50,13 @@ class YamlDataSourceConfigurationSwapperTest {
         assertThat(actual.get("ds_1").getAllLocalProperties().get("password"), is("root"));
     }
     
+    private Map<String, Map<String, Object>> createYamlConfig() {
+        Map<String, Map<String, Object>> result = new LinkedHashMap<>(2, 1F);
+        result.put("ds_0", createPropertyMap("ds_0"));
+        result.put("ds_1", createPropertyMap("ds_1"));
+        return result;
+    }
+    
     @Test
     void assertGetDataSourcePoolPropertiesMapWithUnloadedPoolClass() {
         Map<String, Map<String, Object>> yamlConfig = Collections.singletonMap("ds_0", Collections.singletonMap("dataSourceClassName", "foo.UnloadedDataSource"));
@@ -82,13 +89,6 @@ class YamlDataSourceConfigurationSwapperTest {
         Map<String, Object> result = new LinkedHashMap<>(2, 1F);
         result.put("url", "xx:xxx");
         result.put("username", "root");
-        return result;
-    }
-    
-    private Map<String, Map<String, Object>> createYamlConfig() {
-        Map<String, Map<String, Object>> result = new LinkedHashMap<>(2, 1F);
-        result.put("ds_0", createPropertyMap("ds_0"));
-        result.put("ds_1", createPropertyMap("ds_1"));
         return result;
     }
     

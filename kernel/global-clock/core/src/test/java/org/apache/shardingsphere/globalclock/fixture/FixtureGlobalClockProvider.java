@@ -19,6 +19,9 @@ package org.apache.shardingsphere.globalclock.fixture;
 
 import org.apache.shardingsphere.globalclock.provider.GlobalClockProvider;
 
+/**
+ * Global clock provider fixture.
+ */
 public final class FixtureGlobalClockProvider implements GlobalClockProvider {
     
     @Override

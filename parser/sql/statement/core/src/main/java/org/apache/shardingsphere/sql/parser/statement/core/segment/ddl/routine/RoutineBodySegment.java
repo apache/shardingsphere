@@ -29,7 +29,7 @@ import java.util.LinkedList;
  */
 @RequiredArgsConstructor
 @Getter
-public class RoutineBodySegment implements SQLSegment {
+public final class RoutineBodySegment implements SQLSegment {
     
     private final int startIndex;
     

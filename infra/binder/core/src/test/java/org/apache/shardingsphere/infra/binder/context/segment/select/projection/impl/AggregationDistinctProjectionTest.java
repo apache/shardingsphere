@@ -29,8 +29,8 @@ import static org.mockito.Mockito.mock;
 
 class AggregationDistinctProjectionTest {
     
-    private final AggregationDistinctProjection aggregationDistinctProjection = new AggregationDistinctProjection(
-            0, 0, AggregationType.COUNT, new AggregationProjectionSegment(0, 0, AggregationType.COUNT, "(DISTINCT order_id)"), new IdentifierValue("c"), "order_id", mock(DatabaseType.class));
+    private final AggregationDistinctProjection aggregationDistinctProjection = new AggregationDistinctProjection(0, 0, AggregationType.COUNT,
+            new AggregationProjectionSegment(0, 0, AggregationType.COUNT, "(DISTINCT order_id)"), new IdentifierValue("c"), "order_id", mock(DatabaseType.class));
     
     @Test
     void assertGetDistinctColumnName() {

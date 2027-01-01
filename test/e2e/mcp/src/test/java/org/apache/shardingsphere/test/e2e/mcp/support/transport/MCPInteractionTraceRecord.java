@@ -60,8 +60,8 @@ public final class MCPInteractionTraceRecord {
      * @param failureType failure type
      * @return interaction trace record
      */
-    public static MCPInteractionTraceRecord createInvalidAction(final int sequence, final int modelTurn, final String actionKind, final String targetName,
-                                                                final Map<String, Object> arguments, final String failureType) {
+    public static MCPInteractionTraceRecord createInvalidAction(final int sequence, final int modelTurn, final String actionKind, final String targetName, final Map<String, Object> arguments,
+                                                                final String failureType) {
         return new MCPInteractionTraceRecord(sequence, modelTurn, actionKind, MODEL_TOOL_CALL_ORIGIN, targetName, arguments, Map.of("error_code", failureType), false, 0L);
     }
 }

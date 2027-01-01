@@ -50,8 +50,8 @@ public final class MCPPromptSpecificationFactory {
     }
     
     private McpSchema.Prompt createPrompt(final MCPPromptDescriptor descriptor) {
-        return new McpSchema.Prompt(
-                descriptor.getName(), descriptor.getTitle(), descriptor.getDescription(), descriptor.getArguments().stream().map(this::createPromptArgument).toList(), descriptor.getMeta());
+        return new McpSchema.Prompt(descriptor.getName(), descriptor.getTitle(), descriptor.getDescription(), descriptor.getArguments().stream().map(this::createPromptArgument).toList(),
+                descriptor.getMeta());
     }
     
     private McpSchema.PromptArgument createPromptArgument(final MCPPromptArgumentDescriptor descriptor) {
@@ -59,16 +59,16 @@ public final class MCPPromptSpecificationFactory {
     }
     
     private McpSchema.GetPromptResult handle(final McpSchema.GetPromptRequest request, final MCPPromptDescriptor descriptor) {
-        Map<String, Object> arguments = Optional.ofNullable(request.arguments()).orElse(Map.of());
-        validateRequiredArguments(descriptor, arguments);
+        Map<String, Object> args = Optional.ofNullable(request.arguments()).orElse(Map.of());
+        validateRequiredArguments(descriptor, args);
         MCPPromptTemplateBinding binding = MCPDescriptorCatalogIndex.getRequiredPromptTemplateBinding(descriptor.getName());
-        String text = MCPPromptTemplateLoader.render(MCPPromptTemplateLoader.load(binding.getTemplateResource()), arguments);
+        String text = MCPPromptTemplateLoader.render(MCPPromptTemplateLoader.load(binding.getTemplateResource()), args);
         return new McpSchema.GetPromptResult(descriptor.getDescription(), List.of(new McpSchema.PromptMessage(McpSchema.Role.USER, new McpSchema.TextContent(text))), descriptor.getMeta());
     }
     
-    private void validateRequiredArguments(final MCPPromptDescriptor descriptor, final Map<String, Object> arguments) {
+    private void validateRequiredArguments(final MCPPromptDescriptor descriptor, final Map<String, Object> args) {
         for (MCPPromptArgumentDescriptor each : descriptor.getArguments()) {
-            if (each.isRequired() && Objects.toString(arguments.get(each.getName()), "").trim().isEmpty()) {
+            if (each.isRequired() && Objects.toString(args.get(each.getName()), "").trim().isEmpty()) {
                 throw MCPTransportErrorFactory.createError(new MCPInvalidRequestException(String.format("Required prompt argument `%s` is missing.", each.getName())));
             }
         }

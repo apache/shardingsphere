@@ -30,6 +30,9 @@ import java.sql.SQLException;
 import java.sql.Statement;
 import java.util.Optional;
 
+/**
+ * JDBC executor callback fixture.
+ */
 @Getter
 @Setter
 public final class JDBCExecutorCallbackFixture extends JDBCExecutorCallback<Object> implements TargetAdviceObject {

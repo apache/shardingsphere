@@ -355,7 +355,6 @@ class ShardingSphereConnectionTest {
         try (ShardingSphereConnection connection = new ShardingSphereConnection("foo_db", mockContextManager())) {
             assertThat(connection.getTransactionIsolation(), is(Connection.TRANSACTION_READ_UNCOMMITTED));
         }
-        
     }
     
     @Test

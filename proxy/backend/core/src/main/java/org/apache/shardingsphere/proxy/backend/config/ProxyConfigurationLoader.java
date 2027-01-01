@@ -91,32 +91,6 @@ public final class ProxyConfigurationLoader {
         return result;
     }
     
-    private static File getGlobalConfigFile(final String path) {
-        File globalFile = new File(path, GLOBAL_CONFIG_FILE);
-        if (globalFile.exists()) {
-            return globalFile;
-        }
-        File compatibleFile = new File(path, COMPATIBLE_GLOBAL_CONFIG_FILE);
-        if (compatibleFile.exists()) {
-            return compatibleFile;
-        }
-        File classpathGlobal = getResourceFile(String.join("/", path, GLOBAL_CONFIG_FILE));
-        if (classpathGlobal.exists()) {
-            return classpathGlobal;
-        }
-        return getResourceFile(String.join("/", path, COMPATIBLE_GLOBAL_CONFIG_FILE));
-    }
-    
-    @SneakyThrows(URISyntaxException.class)
-    private static File getResourceFile(final String path) {
-        File result = new File(path);
-        if (result.exists()) {
-            return result;
-        }
-        URL url = ProxyConfigurationLoader.class.getResource(path);
-        return null == url ? result : new File(url.toURI());
-    }
-    
     private static YamlProxyServerConfiguration loadServerConfiguration(final File yamlFile) throws IOException {
         YamlProxyServerConfiguration result = YamlEngine.unmarshal(yamlFile, YamlProxyServerConfiguration.class);
         return rebuildGlobalRuleConfiguration(result);
@@ -145,18 +119,48 @@ public final class ProxyConfigurationLoader {
         return serverConfig;
     }
     
+    private static File getGlobalConfigFile(final String path) {
+        File result = new File(path, GLOBAL_CONFIG_FILE);
+        if (result.exists()) {
+            return result;
+        }
+        result = new File(path, COMPATIBLE_GLOBAL_CONFIG_FILE);
+        if (result.exists()) {
+            return result;
+        }
+        result = getResourceFile(String.join("/", path, GLOBAL_CONFIG_FILE));
+        if (result.exists()) {
+            return result;
+        }
+        return getResourceFile(String.join("/", path, COMPATIBLE_GLOBAL_CONFIG_FILE));
+    }
+    
+    @SneakyThrows(URISyntaxException.class)
+    private static File getResourceFile(final String path) {
+        File result = new File(path);
+        if (result.exists()) {
+            return result;
+        }
+        URL url = ProxyConfigurationLoader.class.getResource(path);
+        return null == url ? result : new File(url.toURI());
+    }
+    
     private static Collection<ProxyDatabaseConfiguration> loadDatabaseConfigurations(final File configPath) throws IOException {
         File[] ruleConfigFiles = findRuleConfigurationFiles(configPath);
         Collection<String> loadedDatabaseNames = new HashSet<>(ruleConfigFiles.length);
         Collection<ProxyDatabaseConfiguration> result = new LinkedList<>();
         for (File each : ruleConfigFiles) {
-            loadDatabaseConfiguration(each).ifPresent(databaseConfig -> {
-                ShardingSpherePreconditions.checkState(loadedDatabaseNames.add(databaseConfig.getDatabaseName()),
-                        () -> new IllegalStateException(String.format("Database name `%s` must unique at all database configurations.", databaseConfig.getDatabaseName())));
-                result.add(databaseConfig);
+            loadDatabaseConfiguration(each).ifPresent(optional -> {
+                ShardingSpherePreconditions.checkState(loadedDatabaseNames.add(optional.getDatabaseName()),
+                        () -> new IllegalStateException(String.format("Database name `%s` must unique at all database configurations.", optional.getDatabaseName())));
+                result.add(optional);
             });
         }
         return result;
+    }
+    
+    private static File[] findRuleConfigurationFiles(final File path) {
+        return path.listFiles(each -> DATABASE_CONFIG_FILE_PATTERN.matcher(each.getName()).matches() || COMPATIBLE_DATABASE_CONFIG_FILE_PATTERN.matcher(each.getName()).matches());
     }
     
     private static Optional<ProxyDatabaseConfiguration> loadDatabaseConfiguration(final File yamlFile) throws IOException {
@@ -186,9 +190,5 @@ public final class ProxyConfigurationLoader {
         Optional<YamlRuleConfigurationSwapper> result = ShardingSphereServiceLoader.getServiceInstances(YamlRuleConfigurationSwapper.class)
                 .stream().filter(each -> ruleConfigClass.equals(each.getTypeClass())).findFirst();
         return result.orElseThrow(() -> new IllegalStateException("Not find rule tag name of class " + ruleConfigClass));
-    }
-    
-    private static File[] findRuleConfigurationFiles(final File path) {
-        return path.listFiles(each -> DATABASE_CONFIG_FILE_PATTERN.matcher(each.getName()).matches() || COMPATIBLE_DATABASE_CONFIG_FILE_PATTERN.matcher(each.getName()).matches());
     }
 }

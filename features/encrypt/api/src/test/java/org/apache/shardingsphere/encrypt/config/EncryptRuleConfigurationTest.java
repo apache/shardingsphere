@@ -64,8 +64,8 @@ class EncryptRuleConfigurationTest {
     private static Stream<Arguments> validRuleConfigurationArguments() {
         return Stream.of(
                 Arguments.of("Empty configuration", new EncryptRuleConfiguration(Collections.emptyList(), Collections.emptyMap())),
-                Arguments.of("Table without columns", new EncryptRuleConfiguration(
-                        Collections.singleton(new EncryptTableRuleConfiguration("foo_tbl", Collections.emptyList())), Collections.emptyMap())),
+                Arguments.of("Table without columns", new EncryptRuleConfiguration(Collections.singleton(new EncryptTableRuleConfiguration("foo_tbl", Collections.emptyList())),
+                        Collections.emptyMap())),
                 Arguments.of("Table names remain case sensitive", new EncryptRuleConfiguration(Arrays.asList(
                         new EncryptTableRuleConfiguration("foo_tbl", Collections.emptyList()), new EncryptTableRuleConfiguration("FOO_TBL", Collections.emptyList())), Collections.emptyMap())),
                 Arguments.of("Complete configuration", createValidRuleConfiguration()),
@@ -73,13 +73,11 @@ class EncryptRuleConfigurationTest {
     }
     
     private static EncryptRuleConfiguration createValidRuleConfiguration() {
-        EncryptColumnRuleConfiguration columnConfig = new EncryptColumnRuleConfiguration(
-                "foo_col", new EncryptColumnItemRuleConfiguration("foo_cipher", "foo_encryptor"));
+        EncryptColumnRuleConfiguration columnConfig = new EncryptColumnRuleConfiguration("foo_col", new EncryptColumnItemRuleConfiguration("foo_cipher", "foo_encryptor"));
         columnConfig.setAssistedQuery(new EncryptColumnItemRuleConfiguration("foo_assisted", "foo_encryptor"));
         columnConfig.setLikeQuery(new EncryptColumnItemRuleConfiguration("foo_like", "foo_encryptor"));
         EncryptTableRuleConfiguration tableConfig = new EncryptTableRuleConfiguration("foo_tbl", Collections.singleton(columnConfig));
-        return new EncryptRuleConfiguration(Collections.singleton(tableConfig),
-                Collections.singletonMap("foo_encryptor", new AlgorithmConfiguration("FIXTURE", new Properties())));
+        return new EncryptRuleConfiguration(Collections.singleton(tableConfig), Collections.singletonMap("foo_encryptor", new AlgorithmConfiguration("FIXTURE", new Properties())));
     }
     
     private static EncryptRuleConfiguration createValidMultipleColumnRuleConfiguration() {
@@ -113,8 +111,7 @@ class EncryptRuleConfigurationTest {
     
     @Test
     void assertUnconfiguredEncryptorViolation() {
-        EncryptRuleConfiguration ruleConfig = createRuleConfiguration(new EncryptColumnRuleConfiguration(
-                "foo_col", new EncryptColumnItemRuleConfiguration("foo_cipher", "bar_encryptor")));
+        EncryptRuleConfiguration ruleConfig = createRuleConfiguration(new EncryptColumnRuleConfiguration("foo_col", new EncryptColumnItemRuleConfiguration("foo_cipher", "bar_encryptor")));
         InvalidRuleConfigurationException actual = assertThrows(InvalidRuleConfigurationException.class, () -> RuleConfigurationValidator.validate(ruleConfig));
         assertThat(actual.getMessage(), is("Invalid 'EncryptRuleConfiguration' rule, error message is: Property `tables` references unconfigured encryptors."));
     }
@@ -165,12 +162,9 @@ class EncryptRuleConfigurationTest {
                 Arguments.of("Null encryptor", new EncryptRuleConfiguration(Collections.emptyList(), Collections.singletonMap("foo_encryptor", null))),
                 Arguments.of("Missing encryptor type", new EncryptRuleConfiguration(Collections.emptyList(),
                         Collections.singletonMap("foo_encryptor", new AlgorithmConfiguration("MISSING", new Properties())))),
-                Arguments.of("Blank table name", new EncryptRuleConfiguration(
-                        Collections.singleton(new EncryptTableRuleConfiguration("", Collections.emptyList())), Collections.emptyMap())),
-                Arguments.of("Null columns", new EncryptRuleConfiguration(
-                        Collections.singleton(new EncryptTableRuleConfiguration("foo_tbl", null)), Collections.emptyMap())),
-                Arguments.of("Null column", new EncryptRuleConfiguration(
-                        Collections.singleton(new EncryptTableRuleConfiguration("foo_tbl", Collections.singleton(null))), Collections.emptyMap())),
+                Arguments.of("Blank table name", new EncryptRuleConfiguration(Collections.singleton(new EncryptTableRuleConfiguration("", Collections.emptyList())), Collections.emptyMap())),
+                Arguments.of("Null columns", new EncryptRuleConfiguration(Collections.singleton(new EncryptTableRuleConfiguration("foo_tbl", null)), Collections.emptyMap())),
+                Arguments.of("Null column", new EncryptRuleConfiguration(Collections.singleton(new EncryptTableRuleConfiguration("foo_tbl", Collections.singleton(null))), Collections.emptyMap())),
                 Arguments.of("Blank column name", createRuleConfiguration(
                         new EncryptColumnRuleConfiguration("", new EncryptColumnItemRuleConfiguration("foo_cipher", "foo_encryptor")))),
                 Arguments.of("Null cipher", createRuleConfiguration(new EncryptColumnRuleConfiguration("foo_col", null))),
@@ -183,10 +177,8 @@ class EncryptRuleConfigurationTest {
                 Arguments.of("Blank like query name", createRuleConfiguration(invalidLikeQueryName)),
                 Arguments.of("Blank like query encryptor", createRuleConfiguration(invalidLikeQueryEncryptor)),
                 Arguments.of("Unconfigured cipher encryptor", createRuleConfiguration(createValidColumnConfiguration())),
-                Arguments.of("Unconfigured assisted query encryptor", createRuleConfiguration(missingAssistedQueryEncryptor,
-                        Collections.singletonMap("foo_encryptor", algorithmConfig))),
-                Arguments.of("Unconfigured like query encryptor", createRuleConfiguration(missingLikeQueryEncryptor,
-                        Collections.singletonMap("foo_encryptor", algorithmConfig))),
+                Arguments.of("Unconfigured assisted query encryptor", createRuleConfiguration(missingAssistedQueryEncryptor, Collections.singletonMap("foo_encryptor", algorithmConfig))),
+                Arguments.of("Unconfigured like query encryptor", createRuleConfiguration(missingLikeQueryEncryptor, Collections.singletonMap("foo_encryptor", algorithmConfig))),
                 Arguments.of("Assisted query column conflicts with its logic column", createRuleConfiguration(assistedQueryColumnNameConflict, encryptors)),
                 Arguments.of("Like query column conflicts with its logic column", createRuleConfiguration(likeQueryColumnNameConflict, encryptors)),
                 Arguments.of("Derived column conflicts with its logic column case insensitively", createRuleConfiguration(caseInsensitiveColumnNameConflict, encryptors)),

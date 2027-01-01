@@ -32,6 +32,9 @@ import java.util.Map;
 import java.util.Objects;
 
 // TODO merge in to sql-e2e
+/**
+ * Shared JDBC driver test setup.
+ */
 public abstract class AbstractDriverTest {
     
     private static final List<String> ACTUAL_DATA_SOURCE_NAMES = Arrays.asList("jdbc_0", "jdbc_1", "single_jdbc", "shadow_jdbc_0", "shadow_jdbc_1", "encrypt", "test_primary_ds", "test_replica_ds");
@@ -46,6 +49,17 @@ public abstract class AbstractDriverTest {
         }
     }
     
+    private static DataSource buildDataSource(final String dataSourceName) {
+        HikariDataSource result = new HikariDataSource();
+        result.setDriverClassName("org.h2.Driver");
+        result.setJdbcUrl(String.format("jdbc:h2:mem:%s;DATABASE_TO_UPPER=false;MODE=MySQL", dataSourceName));
+        result.setUsername("sa");
+        result.setPassword("");
+        result.setMinimumIdle(0);
+        result.setMaximumPoolSize(50);
+        return result;
+    }
+    
     private static void initializeSchema(final String dataSourceName) throws SQLException {
         try (Connection connection = ACTUAL_DATA_SOURCES.get(dataSourceName).getConnection()) {
             if ("encrypt".equals(dataSourceName)) {
@@ -58,17 +72,6 @@ public abstract class AbstractDriverTest {
                 RunScript.execute(connection, new InputStreamReader(Objects.requireNonNull(Thread.currentThread().getContextClassLoader().getResourceAsStream("sql/jdbc_init.sql"))));
             }
         }
-    }
-    
-    private static DataSource buildDataSource(final String dataSourceName) {
-        HikariDataSource result = new HikariDataSource();
-        result.setDriverClassName("org.h2.Driver");
-        result.setJdbcUrl(String.format("jdbc:h2:mem:%s;DATABASE_TO_UPPER=false;MODE=MySQL", dataSourceName));
-        result.setUsername("sa");
-        result.setPassword("");
-        result.setMinimumIdle(0);
-        result.setMaximumPoolSize(50);
-        return result;
     }
     
     protected static Map<String, DataSource> getActualDataSources() {

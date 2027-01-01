@@ -39,11 +39,9 @@ public final class ShardingAlgorithmCompletionHandler implements MCPCompletionHa
     
     private static final String KEY_GENERATOR_TYPE_FIELD = "key_generator_type";
     
-    private static final Set<String> SHARDING_ALGORITHM_PROMPTS = Set.of(
-            ShardingFeatureDefinition.PLAN_TABLE_RULE_PROMPT_NAME, ShardingFeatureDefinition.PLAN_DEFAULT_STRATEGY_PROMPT_NAME);
+    private static final Set<String> SHARDING_ALGORITHM_PROMPTS = Set.of(ShardingFeatureDefinition.PLAN_TABLE_RULE_PROMPT_NAME, ShardingFeatureDefinition.PLAN_DEFAULT_STRATEGY_PROMPT_NAME);
     
-    private static final Set<String> KEY_GENERATOR_PROMPTS = Set.of(
-            ShardingFeatureDefinition.PLAN_KEY_GENERATOR_PROMPT_NAME, ShardingFeatureDefinition.PLAN_KEY_GENERATE_STRATEGY_PROMPT_NAME);
+    private static final Set<String> KEY_GENERATOR_PROMPTS = Set.of(ShardingFeatureDefinition.PLAN_KEY_GENERATOR_PROMPT_NAME, ShardingFeatureDefinition.PLAN_KEY_GENERATE_STRATEGY_PROMPT_NAME);
     
     private final ShardingInspectionService inspectionService = new ShardingInspectionService();
     
@@ -59,8 +57,7 @@ public final class ShardingAlgorithmCompletionHandler implements MCPCompletionHa
     
     private boolean isShardingAlgorithmCompletion(final MCPCompletionRequest request) {
         String reference = request.getDescriptor().getReference();
-        return ALGORITHM_TYPE_FIELD.equals(request.getArgumentName())
-                && (SHARDING_ALGORITHM_PROMPTS.contains(reference) || ShardingFeatureDefinition.ALGORITHM_PLUGINS_RESOURCE_URI.equals(reference));
+        return ALGORITHM_TYPE_FIELD.equals(request.getArgumentName()) && (SHARDING_ALGORITHM_PROMPTS.contains(reference) || ShardingFeatureDefinition.ALGORITHM_PLUGINS_RESOURCE_URI.equals(reference));
     }
     
     private boolean isKeyGeneratorCompletion(final MCPCompletionRequest request) {

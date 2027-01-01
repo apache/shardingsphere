@@ -52,7 +52,7 @@ public abstract class AbstractStreamingTableInventoryCalculator<S> extends Abstr
      * It's not thread-safe, it should be executed in only one thread at the same time.
      */
     @RequiredArgsConstructor
-    private class ResultIterable implements Iterable<S> {
+    private final class ResultIterable implements Iterable<S> {
         
         private final TableInventoryCalculateParameter param;
         
@@ -63,7 +63,7 @@ public abstract class AbstractStreamingTableInventoryCalculator<S> extends Abstr
     }
     
     @RequiredArgsConstructor
-    private class ResultIterator implements Iterator<S> {
+    private final class ResultIterator implements Iterator<S> {
         
         private final AtomicBoolean currentChunkCalculated = new AtomicBoolean();
         

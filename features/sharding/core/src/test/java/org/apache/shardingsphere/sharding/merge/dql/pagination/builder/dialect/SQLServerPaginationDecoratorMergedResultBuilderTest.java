@@ -17,11 +17,15 @@
 
 package org.apache.shardingsphere.sharding.merge.dql.pagination.builder.dialect;
 
+import org.apache.shardingsphere.database.connector.core.spi.DatabaseTypedSPILoader;
+import org.apache.shardingsphere.database.connector.core.type.DatabaseType;
 import org.apache.shardingsphere.infra.binder.context.segment.select.pagination.PaginationContext;
 import org.apache.shardingsphere.infra.merge.result.MergedResult;
 import org.apache.shardingsphere.infra.merge.result.impl.decorator.DecoratorMergedResult;
+import org.apache.shardingsphere.infra.spi.type.typed.TypedSPILoader;
 import org.apache.shardingsphere.sharding.merge.dql.pagination.LimitDecoratorMergedResult;
 import org.apache.shardingsphere.sharding.merge.dql.pagination.TopAndRowNumberDecoratorMergedResult;
+import org.apache.shardingsphere.sharding.merge.dql.pagination.builder.PaginationDecoratorMergedResultBuilder;
 import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.pagination.limit.NumberLiteralLimitValueSegment;
 import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.pagination.rownum.NumberLiteralRowNumberValueSegment;
 import org.junit.jupiter.api.Test;
@@ -37,29 +41,27 @@ import static org.hamcrest.Matchers.isA;
 
 class SQLServerPaginationDecoratorMergedResultBuilderTest {
     
+    private final PaginationDecoratorMergedResultBuilder builder =
+            DatabaseTypedSPILoader.getService(PaginationDecoratorMergedResultBuilder.class, TypedSPILoader.getService(DatabaseType.class, "SQLServer"));
+    
     @Test
     void assertBuildWithLimitValueSegment() throws SQLException {
-        SQLServerPaginationDecoratorMergedResultBuilder builder = new SQLServerPaginationDecoratorMergedResultBuilder();
-        PaginationContext paginationContext = new PaginationContext(
-                new NumberLiteralLimitValueSegment(0, 0, 10L), new NumberLiteralLimitValueSegment(0, 0, 10L), Collections.emptyList());
+        PaginationContext paginationContext = new PaginationContext(new NumberLiteralLimitValueSegment(0, 0, 10L), new NumberLiteralLimitValueSegment(0, 0, 10L), Collections.emptyList());
         DecoratorMergedResult actual = builder.build(new StubMergedResult(), paginationContext);
         assertThat(actual, isA(LimitDecoratorMergedResult.class));
     }
     
     @Test
     void assertBuildWithRowNumberValueSegment() throws SQLException {
-        SQLServerPaginationDecoratorMergedResultBuilder builder = new SQLServerPaginationDecoratorMergedResultBuilder();
-        PaginationContext paginationContext = new PaginationContext(
-                new NumberLiteralRowNumberValueSegment(0, 0, 10L, true), new NumberLiteralRowNumberValueSegment(0, 0, 10L, true), Collections.emptyList());
+        PaginationContext paginationContext = new PaginationContext(new NumberLiteralRowNumberValueSegment(0, 0, 10L, true), new NumberLiteralRowNumberValueSegment(0, 0, 10L, true),
+                Collections.emptyList());
         DecoratorMergedResult actual = builder.build(new StubMergedResult(), paginationContext);
         assertThat(actual, isA(TopAndRowNumberDecoratorMergedResult.class));
     }
     
     @Test
     void assertBuildWithRowNumberOffsetAndLimitRowCount() throws SQLException {
-        SQLServerPaginationDecoratorMergedResultBuilder builder = new SQLServerPaginationDecoratorMergedResultBuilder();
-        PaginationContext paginationContext = new PaginationContext(
-                new NumberLiteralRowNumberValueSegment(0, 0, 10L, true), new NumberLiteralLimitValueSegment(0, 0, 10L), Collections.emptyList());
+        PaginationContext paginationContext = new PaginationContext(new NumberLiteralRowNumberValueSegment(0, 0, 10L, true), new NumberLiteralLimitValueSegment(0, 0, 10L), Collections.emptyList());
         DecoratorMergedResult actual = builder.build(new StubMergedResult(), paginationContext);
         assertThat(actual, isA(TopAndRowNumberDecoratorMergedResult.class));
     }

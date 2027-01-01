@@ -34,8 +34,6 @@ public final class StandaloneExclusiveOperatorContext implements ExclusiveOperat
     
     @Override
     public Optional<ExclusiveLockHandle> start(final String operationKey, final long timeoutMillis) {
-        return new RetryExecutor(timeoutMillis, 50L).execute(arg -> exclusiveOperationKeys.add(operationKey), null)
-                ? Optional.of(() -> exclusiveOperationKeys.remove(operationKey))
-                : Optional.empty();
+        return new RetryExecutor(timeoutMillis, 50L).execute(arg -> exclusiveOperationKeys.add(operationKey), null) ? Optional.of(() -> exclusiveOperationKeys.remove(operationKey)) : Optional.empty();
     }
 }

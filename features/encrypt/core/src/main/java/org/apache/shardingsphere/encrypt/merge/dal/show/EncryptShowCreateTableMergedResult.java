@@ -54,8 +54,7 @@ public final class EncryptShowCreateTableMergedResult extends DecoratorMergedRes
     
     public EncryptShowCreateTableMergedResult(final RuleMetaData globalRuleMetaData, final MergedResult mergedResult, final SQLStatementContext sqlStatementContext, final EncryptRule rule) {
         super(mergedResult);
-        ShardingSpherePreconditions.checkState(1 == sqlStatementContext.getTablesContext().getSimpleTables().size(),
-                () -> new UnsupportedEncryptSQLException("SHOW CREATE TABLE FOR MULTI TABLES"));
+        ShardingSpherePreconditions.checkState(1 == sqlStatementContext.getTablesContext().getSimpleTables().size(), () -> new UnsupportedEncryptSQLException("SHOW CREATE TABLE FOR MULTI TABLES"));
         this.rule = rule;
         tableName = sqlStatementContext.getTablesContext().getSimpleTables().iterator().next().getTableName().getIdentifier().getValue();
         TableInResultSetSQLStatementAttribute attribute = sqlStatementContext.getSqlStatement().getAttributes().getAttribute(TableInResultSetSQLStatementAttribute.class);
@@ -68,20 +67,20 @@ public final class EncryptShowCreateTableMergedResult extends DecoratorMergedRes
         if (tableNameResultSetIndex != columnIndex) {
             return getMergedResult().getValue(columnIndex, type);
         }
-        String createTableSQL = getMergedResult().getValue(tableNameResultSetIndex, type).toString();
+        String result = getMergedResult().getValue(tableNameResultSetIndex, type).toString();
         Optional<EncryptTable> encryptTable = rule.findEncryptTable(tableName);
-        if (!encryptTable.isPresent() || !createTableSQL.contains("(")) {
-            return createTableSQL;
+        if (!encryptTable.isPresent() || !result.contains("(")) {
+            return result;
         }
-        CreateTableStatement createTableStatement = (CreateTableStatement) sqlParserEngine.parse(createTableSQL, false);
+        CreateTableStatement createTableStatement = (CreateTableStatement) sqlParserEngine.parse(result, false);
         List<ColumnDefinitionSegment> columnDefinitions = new ArrayList<>(createTableStatement.getColumnDefinitions());
-        StringBuilder result = new StringBuilder(createTableSQL.substring(0, columnDefinitions.get(0).getStartIndex()));
+        StringBuilder builder = new StringBuilder(result.substring(0, columnDefinitions.get(0).getStartIndex()));
         for (ColumnDefinitionSegment each : columnDefinitions) {
-            findLogicColumnDefinition(each, encryptTable.get(), createTableSQL).ifPresent(optional -> result.append(optional).append(COMMA));
+            findLogicColumnDefinition(each, encryptTable.get(), result).ifPresent(optional -> builder.append(optional).append(COMMA));
         }
         // TODO decorate encrypt column index when we support index rewrite
-        result.delete(result.length() - COMMA.length(), result.length()).append(createTableSQL.substring(columnDefinitions.get(columnDefinitions.size() - 1).getStopIndex() + 1));
-        return result.toString();
+        builder.delete(builder.length() - COMMA.length(), builder.length()).append(result.substring(columnDefinitions.get(columnDefinitions.size() - 1).getStopIndex() + 1));
+        return builder.toString();
     }
     
     private Optional<String> findLogicColumnDefinition(final ColumnDefinitionSegment columnDefinition, final EncryptTable encryptTable, final String createTableSQL) {

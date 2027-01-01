@@ -50,9 +50,8 @@ public final class DistSQLQueryProxyBackendHandler implements DistSQLProxyBacken
     private MergedResult mergedResult;
     
     public DistSQLQueryProxyBackendHandler(final DistSQLStatement sqlStatement, final QueryContext queryContext, final ConnectionSession connectionSession, final ContextManager contextManager) {
-        DistSQLConnectionContext distsqlConnectionContext = new DistSQLConnectionContext(queryContext,
-                connectionSession.getDatabaseConnectionManager().getConnectionSize(), connectionSession.getProtocolType(),
-                connectionSession.getDatabaseConnectionManager(), connectionSession.getStatementManager());
+        DistSQLConnectionContext distsqlConnectionContext = new DistSQLConnectionContext(queryContext, connectionSession.getDatabaseConnectionManager().getConnectionSize(),
+                connectionSession.getProtocolType(), connectionSession.getDatabaseConnectionManager(), connectionSession.getStatementManager());
         distsqlConnectionContext.setProcessId(connectionSession.getProcessId());
         engine = new DistSQLQueryExecuteEngine(sqlStatement, connectionSession.getUsedDatabaseName(), contextManager, distsqlConnectionContext);
     }

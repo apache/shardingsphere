@@ -73,8 +73,8 @@ class YamlProxyConfigurationSwapperTest {
     
     @Test
     void assertSwapDatabaseConfiguration() throws IOException {
-        YamlProxyDatabaseConfiguration yamlConfig = YamlEngine.unmarshal(
-                new File(getClass().getResource("/conf/swap/database-readwrite-splitting.yaml").getFile()), YamlProxyDatabaseConfiguration.class);
+        YamlProxyDatabaseConfiguration yamlConfig = YamlEngine.unmarshal(new File(getClass().getResource("/conf/swap/database-readwrite-splitting.yaml").getFile()),
+                YamlProxyDatabaseConfiguration.class);
         try (
                 MockedStatic<DataSourcePoolCreator> mockedPoolCreator = mockStatic(DataSourcePoolCreator.class);
                 MockedConstruction<DataSourceGeneratedDatabaseConfiguration> mockedDatabaseConfigs = mockConstruction(DataSourceGeneratedDatabaseConfiguration.class)) {

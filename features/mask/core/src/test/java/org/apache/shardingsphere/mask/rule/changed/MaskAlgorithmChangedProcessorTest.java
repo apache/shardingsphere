@@ -42,8 +42,8 @@ import static org.mockito.Mockito.when;
 class MaskAlgorithmChangedProcessorTest {
     
     @SuppressWarnings("unchecked")
-    private final RuleItemConfigurationChangedProcessor<MaskRuleConfiguration, AlgorithmConfiguration> processor = TypedSPILoader.getService(
-            RuleItemConfigurationChangedProcessor.class, new RuleChangedItemType("mask", "mask_algorithms"));
+    private final RuleItemConfigurationChangedProcessor<MaskRuleConfiguration, AlgorithmConfiguration> processor = TypedSPILoader.getService(RuleItemConfigurationChangedProcessor.class,
+            new RuleChangedItemType("mask", "mask_algorithms"));
     
     @SuppressWarnings("CollectionWithoutInitialCapacity")
     @Test

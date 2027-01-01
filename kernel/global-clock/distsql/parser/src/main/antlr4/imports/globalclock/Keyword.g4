@@ -48,11 +48,11 @@ TYPE
     ;
 
 PROVIDER
-    :  P R O V I D E R
+    : P R O V I D E R
     ;
 
 ENABLED
-    :  E N A B L E D
+    : E N A B L E D
     ;
 
 PROPERTIES

@@ -66,6 +66,7 @@ public final class DropIndexStatementAssert {
     }
     
     private static void assertIndex(final SQLCaseAssertContext assertContext, final DropIndexStatement actual, final DropIndexStatementTestCase expected) {
+        assertThat(assertContext.getText("Index segment count assertion error: "), actual.getIndexes().size(), is(expected.getIndexes().size()));
         int count = 0;
         for (IndexSegment each : actual.getIndexes()) {
             IndexAssert.assertIs(assertContext, each, expected.getIndexes().get(count));
@@ -78,8 +79,8 @@ public final class DropIndexStatementAssert {
             assertFalse(actual.getLockTable().isPresent(), assertContext.getText("Actual lock table segments should not exist."));
         } else {
             assertTrue(actual.getLockTable().isPresent(), assertContext.getText("Actual lock table segments should exist."));
-            assertThat(assertContext.getText(String.format("`%s`'s lock table assertion error: ", actual.getClass().getSimpleName())),
-                    actual.getLockTable().get().getLockTableOption().name(), is(expected.getLockOption().getType()));
+            assertThat(assertContext.getText(String.format("`%s`'s lock table assertion error: ", actual.getClass().getSimpleName())), actual.getLockTable().get().getLockTableOption().name(),
+                    is(expected.getLockOption().getType()));
         }
     }
     
@@ -88,8 +89,8 @@ public final class DropIndexStatementAssert {
             assertFalse(actual.getAlgorithmType().isPresent(), assertContext.getText("Actual algorithm segments should not exist."));
         } else {
             assertTrue(actual.getAlgorithmType().isPresent(), assertContext.getText("Actual algorithm segments should exist."));
-            assertThat(assertContext.getText(String.format("`%s`'s algorithm assertion error: ", actual.getClass().getSimpleName())),
-                    actual.getAlgorithmType().get().getAlgorithmOption().name(), is(expected.getAlgorithmOption().getType()));
+            assertThat(assertContext.getText(String.format("`%s`'s algorithm assertion error: ", actual.getClass().getSimpleName())), actual.getAlgorithmType().get().getAlgorithmOption().name(),
+                    is(expected.getAlgorithmOption().getType()));
         }
     }
     

@@ -43,8 +43,8 @@ public final class MCPToolArgumentContractViolationException extends MCPInvalidR
     
     private final Map<String, Object> suggestedArguments;
     
-    public MCPToolArgumentContractViolationException(final String toolName, final String argumentPath, final String category, final String expectedType,
-                                                     final List<String> allowedValues, final Map<String, Object> suggestedArguments) {
+    public MCPToolArgumentContractViolationException(final String toolName, final String argumentPath, final String category, final String expectedType, final List<String> allowedValues,
+                                                     final Map<String, Object> suggestedArguments) {
         super(createMessage(toolName, argumentPath, category, expectedType, allowedValues));
         this.toolName = toolName;
         this.argumentPath = argumentPath;

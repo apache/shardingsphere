@@ -92,14 +92,14 @@ class DistSQLQueryProxyBackendHandlerTest {
     
     @Test
     void assertExecuteWithNoDatabase() {
-        assertThrows(NoDatabaseSelectedException.class, () -> new DistSQLQueryProxyBackendHandler(
-                mock(ExportDatabaseConfigurationStatement.class, RETURNS_DEEP_STUBS), mock(), mock(ConnectionSession.class, RETURNS_DEEP_STUBS), mock()).execute());
+        assertThrows(NoDatabaseSelectedException.class, () -> new DistSQLQueryProxyBackendHandler(mock(ExportDatabaseConfigurationStatement.class, RETURNS_DEEP_STUBS), mock(),
+                mock(ConnectionSession.class, RETURNS_DEEP_STUBS), mock()).execute());
     }
     
     @Test
     void assertExecuteWithUnknownDatabase() {
-        ShardingSphereMetaData metaData = new ShardingSphereMetaData(Collections.emptyList(), new ResourceMetaData(Collections.emptyMap()),
-                new RuleMetaData(Collections.emptyList()), new ConfigurationProperties(new Properties()));
+        ShardingSphereMetaData metaData = new ShardingSphereMetaData(Collections.emptyList(), new ResourceMetaData(Collections.emptyMap()), new RuleMetaData(Collections.emptyList()),
+                new ConfigurationProperties(new Properties()));
         MetaDataContexts metaDataContexts = new MetaDataContexts(metaData, new ShardingSphereStatistics());
         ConnectionSession connectionSession = mock(ConnectionSession.class, RETURNS_DEEP_STUBS);
         when(connectionSession.getUsedDatabaseName()).thenReturn("unknown");
@@ -118,12 +118,17 @@ class DistSQLQueryProxyBackendHandlerTest {
     
     @Test
     void assertExecute() {
-        ShardingSphereDatabase database = new ShardingSphereDatabase(
-                "foo_db", databaseType, mock(), mock(), Collections.singleton(new ShardingSphereSchema("foo_db", databaseType, createTables(), Collections.emptyList())),
-                new ConfigurationProperties(new Properties()));
+        ShardingSphereDatabase database = new ShardingSphereDatabase("foo_db", databaseType, mock(), mock(),
+                Collections.singleton(new ShardingSphereSchema("foo_db", databaseType, createTables(), Collections.emptyList())), new ConfigurationProperties(new Properties()));
         ContextManager contextManager = mock(ContextManager.class);
         when(contextManager.getDatabase("foo_db")).thenReturn(database);
         assertDoesNotThrow(() -> new DistSQLQueryProxyBackendHandler(createSqlStatement(), mock(), mock(ConnectionSession.class, RETURNS_DEEP_STUBS), contextManager).execute());
+    }
+    
+    private Collection<ShardingSphereTable> createTables() {
+        Collection<ShardingSphereColumn> columns = Collections.singletonList(new ShardingSphereColumn("order_id", 0, false, false, false, true, false, false));
+        Collection<ShardingSphereIndex> indexes = Collections.singletonList(new ShardingSphereIndex("primary", Collections.emptyList(), false));
+        return Collections.singleton(new ShardingSphereTable("t_order", columns, indexes, Collections.emptyList()));
     }
     
     @Test
@@ -143,8 +148,8 @@ class DistSQLQueryProxyBackendHandlerTest {
         ConnectionSession connectionSession = mock(ConnectionSession.class, RETURNS_DEEP_STUBS);
         when(connectionSession.getProtocolType()).thenReturn(mysqlDatabaseType);
         PreviewStatement sqlStatement = new PreviewStatement("SELECT 1 FROM foo_db.foo_table FOR UPDATE");
-        QueryContext queryContext = new QueryContext(new DistSQLStatementContext(sqlStatement), "PREVIEW " + sqlStatement.getSql(), Collections.emptyList(),
-                new HintValueContext(), connectionContext, metaData);
+        QueryContext queryContext = new QueryContext(new DistSQLStatementContext(sqlStatement), "PREVIEW " + sqlStatement.getSql(), Collections.emptyList(), new HintValueContext(), connectionContext,
+                metaData);
         ExecutionUnit executionUnit = new ExecutionUnit("foo_ds", new SQLUnit("SELECT 1 FROM foo_table FOR UPDATE", Collections.emptyList()));
         ExecutionContext executionContext = new ExecutionContext(mock(QueryContext.class), Collections.singletonList(executionUnit), mock(RouteContext.class));
         try (
@@ -161,12 +166,6 @@ class DistSQLQueryProxyBackendHandlerTest {
             assertFalse(connectionContext.getCurrentDatabaseName().isPresent());
             assertFalse(handler.next());
         }
-    }
-    
-    private Collection<ShardingSphereTable> createTables() {
-        Collection<ShardingSphereColumn> columns = Collections.singletonList(new ShardingSphereColumn("order_id", 0, false, false, false, true, false, false));
-        Collection<ShardingSphereIndex> indexes = Collections.singletonList(new ShardingSphereIndex("primary", Collections.emptyList(), false));
-        return Collections.singleton(new ShardingSphereTable("t_order", columns, indexes, Collections.emptyList()));
     }
     
     private ShowTableMetaDataStatement createSqlStatement() {

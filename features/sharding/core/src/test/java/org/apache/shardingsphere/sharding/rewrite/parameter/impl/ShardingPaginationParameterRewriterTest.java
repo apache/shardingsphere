@@ -26,6 +26,7 @@ import org.junit.jupiter.api.Test;
 import org.mockito.invocation.InvocationOnMock;
 import org.mockito.stubbing.Answer;
 
+import javax.annotation.Nullable;
 import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -47,7 +48,7 @@ class ShardingPaginationParameterRewriterTest {
     
     private static final long TEST_REVISED_ROW_COUNT = 6L;
     
-    private static boolean addOffsetParametersFlag = Boolean.FALSE;
+    private static boolean addOffsetParamsFlag = Boolean.FALSE;
     
     private static boolean addRowCountParameterFlag = Boolean.FALSE;
     
@@ -69,7 +70,7 @@ class ShardingPaginationParameterRewriterTest {
     
     @Test
     void assertRewrite() {
-        addOffsetParametersFlag = false;
+        addOffsetParamsFlag = false;
         addRowCountParameterFlag = false;
         StandardParameterBuilder standardParamBuilder = mock(StandardParameterBuilder.class);
         doAnswer((Answer<Void>) this::mockAddReplacedParameters).when(standardParamBuilder).addReplacedParameters(anyInt(), anyLong());
@@ -81,17 +82,18 @@ class ShardingPaginationParameterRewriterTest {
         when(pagination.getRevisedRowCount(selectStatementContext)).thenReturn(TEST_REVISED_ROW_COUNT);
         when(selectStatementContext.getPaginationContext()).thenReturn(pagination);
         new ShardingPaginationParameterRewriter(null).rewrite(standardParamBuilder, selectStatementContext, null);
-        assertTrue(addOffsetParametersFlag);
+        assertTrue(addOffsetParamsFlag);
         assertTrue(addRowCountParameterFlag);
     }
     
+    @Nullable
     private Void mockAddReplacedParameters(final InvocationOnMock invocation) {
         int index = invocation.getArgument(0);
         long param = invocation.getArgument(1);
-        if (index == TEST_OFFSET_PARAMETER_INDEX && param == TEST_REVISED_OFFSET) {
-            addOffsetParametersFlag = true;
+        if (TEST_OFFSET_PARAMETER_INDEX == index && TEST_REVISED_OFFSET == param) {
+            addOffsetParamsFlag = true;
         }
-        if (index == TEST_ROW_COUNT_PARAMETER_INDEX && param == TEST_REVISED_ROW_COUNT) {
+        if (TEST_ROW_COUNT_PARAMETER_INDEX == index && TEST_REVISED_ROW_COUNT == param) {
             addRowCountParameterFlag = true;
         }
         return null;

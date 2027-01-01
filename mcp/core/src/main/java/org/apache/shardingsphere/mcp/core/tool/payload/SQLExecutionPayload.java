@@ -152,11 +152,11 @@ public final class SQLExecutionPayload implements MCPSuccessPayload {
     }
     
     private String getRowObjectStatus() {
-        String unavailableStatus = getUnavailableRowObjectStatus();
-        if (!unavailableStatus.isEmpty()) {
-            return unavailableStatus;
+        String result = getUnavailableRowObjectStatus();
+        if (!result.isEmpty()) {
+            return result;
         }
-        return ROW_OBJECT_LIMIT < executionResult.getRows().size() ? "omitted_large_result" : "available";
+        return executionResult.getRows().size() > ROW_OBJECT_LIMIT ? "omitted_large_result" : "available";
     }
     
     private String getUnavailableRowObjectStatus() {
@@ -191,8 +191,8 @@ public final class SQLExecutionPayload implements MCPSuccessPayload {
         if (SQLExecutionResultKind.RESULT_SET == executionResult.getResultKind() && executionResult.isTruncated()) {
             return isExecuted()
                     ? List.of(MCPNextActionUtils.stop(EXECUTED_TRUNCATION_ACTION))
-                    : List.of(MCPNextActionUtils.askUser(
-                            "The result was truncated by max_rows. Ask for a narrower SELECT, stronger WHERE clause, or smaller projection before retrying.", List.of("sql")));
+                    : List.of(MCPNextActionUtils.askUser("The result was truncated by max_rows. Ask for a narrower SELECT, stronger WHERE clause, or smaller projection before retrying.",
+                            List.of("sql")));
         }
         return List.of(MCPNextActionUtils.stop(SQLExecutionResultKind.RESULT_SET == executionResult.getResultKind()
                 ? "Return the result rows to the user or ask a follow-up question if the user requested more analysis."

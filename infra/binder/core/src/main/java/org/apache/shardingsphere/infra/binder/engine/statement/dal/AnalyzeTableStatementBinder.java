@@ -39,9 +39,7 @@ public final class AnalyzeTableStatementBinder implements SQLStatementBinder<Ana
     @Override
     public AnalyzeTableStatement bind(final AnalyzeTableStatement sqlStatement, final SQLStatementBinderContext binderContext) {
         Multimap<CaseInsensitiveString, TableSegmentBinderContext> tableBinderContexts = LinkedHashMultimap.create();
-        Collection<SimpleTableSegment> boundTables = sqlStatement.getTables()
-                .stream()
-                .map(each -> SimpleTableSegmentBinder.bind(each, binderContext, tableBinderContexts))
+        Collection<SimpleTableSegment> boundTables = sqlStatement.getTables().stream().map(each -> SimpleTableSegmentBinder.bind(each, binderContext, tableBinderContexts))
                 .collect(Collectors.toList());
         return copy(sqlStatement, boundTables);
     }

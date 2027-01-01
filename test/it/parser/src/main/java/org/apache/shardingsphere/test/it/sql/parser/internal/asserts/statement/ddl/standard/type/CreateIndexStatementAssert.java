@@ -60,39 +60,6 @@ public final class CreateIndexStatementAssert {
         assertProperties(assertContext, actual, expected);
     }
     
-    private static void assertIfNotExists(final SQLCaseAssertContext assertContext, final CreateIndexStatement actual, final CreateIndexStatementTestCase expected) {
-        if (null != expected.getIfNotExists()) {
-            assertThat(assertContext.getText(String.format("`%s`'s if not exists assertion error: ", actual.getClass().getSimpleName())),
-                    actual.isIfNotExists(), is(expected.getIfNotExists()));
-        }
-    }
-    
-    private static void assertIndexType(final SQLCaseAssertContext assertContext, final CreateIndexStatement actual, final CreateIndexStatementTestCase expected) {
-        if (null != expected.getIndexType()) {
-            assertNotNull(actual.getIndexType(), assertContext.getText("Index type should not be null"));
-            assertThat(assertContext.getText("Index type assertion error: "),
-                    actual.getIndexType(), is(expected.getIndexType()));
-        }
-    }
-    
-    private static void assertProperties(final SQLCaseAssertContext assertContext, final CreateIndexStatement actual, final CreateIndexStatementTestCase expected) {
-        if (null != expected.getProperties()) {
-            assertNotNull(actual.getProperties(), assertContext.getText("Properties should not be null"));
-            SQLSegmentAssert.assertIs(assertContext, actual.getProperties(), expected.getProperties());
-            assertThat(assertContext.getText("Properties size assertion error: "),
-                    actual.getProperties().getProperties().size(), is(expected.getProperties().getProperties().size()));
-            for (int i = 0; i < expected.getProperties().getProperties().size(); i++) {
-                assertProperty(assertContext, actual.getProperties().getProperties().get(i), expected.getProperties().getProperties().get(i));
-            }
-        }
-    }
-    
-    private static void assertProperty(final SQLCaseAssertContext assertContext, final PropertySegment actual, final ExpectedProperty expected) {
-        assertThat(assertContext.getText(String.format("Property key '%s' assertion error: ", expected.getKey())), actual.getKey(), is(expected.getKey()));
-        assertThat(assertContext.getText(String.format("Property value for key '%s' assertion error: ", expected.getKey())), actual.getValue(), is(expected.getValue()));
-        SQLSegmentAssert.assertIs(assertContext, actual, expected);
-    }
-    
     private static void assertTable(final SQLCaseAssertContext assertContext, final CreateIndexStatement actual, final CreateIndexStatementTestCase expected) {
         if (null == expected.getTable()) {
             assertNull(actual.getTable(), assertContext.getText("Actual table segment should not exist."));
@@ -119,8 +86,8 @@ public final class CreateIndexStatementAssert {
             assertFalse(actual.getLockTable().isPresent(), assertContext.getText("Actual lock table segments should not exist."));
         } else {
             assertTrue(actual.getLockTable().isPresent(), assertContext.getText("Actual lock table segments should exist."));
-            assertThat(assertContext.getText(String.format("`%s`'s lock table assertion error: ", actual.getClass().getSimpleName())),
-                    actual.getLockTable().get().getLockTableOption().name(), is(expected.getLockOption().getType()));
+            assertThat(assertContext.getText(String.format("`%s`'s lock table assertion error: ", actual.getClass().getSimpleName())), actual.getLockTable().get().getLockTableOption().name(),
+                    is(expected.getLockOption().getType()));
         }
     }
     
@@ -129,8 +96,38 @@ public final class CreateIndexStatementAssert {
             assertFalse(actual.getAlgorithmType().isPresent(), assertContext.getText("Actual algorithm segments should not exist."));
         } else {
             assertTrue(actual.getAlgorithmType().isPresent(), assertContext.getText("Actual algorithm segments should exist."));
-            assertThat(assertContext.getText(String.format("`%s`'s algorithm assertion error: ", actual.getClass().getSimpleName())),
-                    actual.getAlgorithmType().get().getAlgorithmOption().name(), is(expected.getAlgorithmOption().getType()));
+            assertThat(assertContext.getText(String.format("`%s`'s algorithm assertion error: ", actual.getClass().getSimpleName())), actual.getAlgorithmType().get().getAlgorithmOption().name(),
+                    is(expected.getAlgorithmOption().getType()));
         }
+    }
+    
+    private static void assertIfNotExists(final SQLCaseAssertContext assertContext, final CreateIndexStatement actual, final CreateIndexStatementTestCase expected) {
+        if (null != expected.getIfNotExists()) {
+            assertThat(assertContext.getText(String.format("`%s`'s if not exists assertion error: ", actual.getClass().getSimpleName())), actual.isIfNotExists(), is(expected.getIfNotExists()));
+        }
+    }
+    
+    private static void assertIndexType(final SQLCaseAssertContext assertContext, final CreateIndexStatement actual, final CreateIndexStatementTestCase expected) {
+        if (null != expected.getIndexType()) {
+            assertNotNull(actual.getIndexType(), assertContext.getText("Index type should not be null"));
+            assertThat(assertContext.getText("Index type assertion error: "), actual.getIndexType(), is(expected.getIndexType()));
+        }
+    }
+    
+    private static void assertProperties(final SQLCaseAssertContext assertContext, final CreateIndexStatement actual, final CreateIndexStatementTestCase expected) {
+        if (null != expected.getProperties()) {
+            assertNotNull(actual.getProperties(), assertContext.getText("Properties should not be null"));
+            SQLSegmentAssert.assertIs(assertContext, actual.getProperties(), expected.getProperties());
+            assertThat(assertContext.getText("Properties size assertion error: "), actual.getProperties().getProperties().size(), is(expected.getProperties().getProperties().size()));
+            for (int i = 0; i < expected.getProperties().getProperties().size(); i++) {
+                assertProperty(assertContext, actual.getProperties().getProperties().get(i), expected.getProperties().getProperties().get(i));
+            }
+        }
+    }
+    
+    private static void assertProperty(final SQLCaseAssertContext assertContext, final PropertySegment actual, final ExpectedProperty expected) {
+        assertThat(assertContext.getText(String.format("Property key '%s' assertion error: ", expected.getKey())), actual.getKey(), is(expected.getKey()));
+        assertThat(assertContext.getText(String.format("Property value for key '%s' assertion error: ", expected.getKey())), actual.getValue(), is(expected.getValue()));
+        SQLSegmentAssert.assertIs(assertContext, actual, expected);
     }
 }

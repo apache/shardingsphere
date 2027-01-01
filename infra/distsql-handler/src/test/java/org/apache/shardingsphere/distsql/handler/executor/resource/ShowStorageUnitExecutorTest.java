@@ -18,10 +18,12 @@
 package org.apache.shardingsphere.distsql.handler.executor.resource;
 
 import com.google.common.collect.ImmutableMap;
+import org.apache.shardingsphere.distsql.handler.executor.spi.query.DistSQLQueryExecutor;
 import org.apache.shardingsphere.distsql.statement.type.rql.resource.ShowStorageUnitsStatement;
 import org.apache.shardingsphere.infra.merge.result.impl.local.LocalDataQueryResultRow;
 import org.apache.shardingsphere.infra.metadata.database.ShardingSphereDatabase;
 import org.apache.shardingsphere.infra.metadata.database.resource.ResourceMetaData;
+import org.apache.shardingsphere.infra.spi.type.typed.TypedSPILoader;
 import org.apache.shardingsphere.mode.manager.ContextManager;
 import org.apache.shardingsphere.sql.parser.statement.core.segment.dal.FromDatabaseSegment;
 import org.apache.shardingsphere.test.infra.fixture.jdbc.MockedDataSource;
@@ -45,7 +47,7 @@ import static org.mockito.Mockito.when;
 @ExtendWith(MockitoExtension.class)
 class ShowStorageUnitExecutorTest {
     
-    private final ShowStorageUnitExecutor executor = new ShowStorageUnitExecutor();
+    private final ShowStorageUnitExecutor executor = (ShowStorageUnitExecutor) TypedSPILoader.getService(DistSQLQueryExecutor.class, ShowStorageUnitsStatement.class);
     
     @Mock
     private ShardingSphereDatabase database;

@@ -31,6 +31,7 @@ import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.paginatio
 import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.pagination.limit.LimitValueSegment;
 import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.pagination.rownum.ExpressionRowNumberValueSegment;
 
+import javax.annotation.Nullable;
 import java.nio.charset.StandardCharsets;
 import java.util.Iterator;
 import java.util.List;
@@ -60,6 +61,7 @@ public final class PaginationContext {
         actualRowCount = null == rowCountSegment ? null : getValue(rowCountSegment, params);
     }
     
+    @Nullable
     private Long getValue(final PaginationValueSegment paginationValueSegment, final List<Object> params) {
         if (paginationValueSegment instanceof ParameterMarkerPaginationValueSegment) {
             Object obj = null == params || params.isEmpty() ? 0L : params.get(((ParameterMarkerPaginationValueSegment) paginationValueSegment).getParameterIndex());
@@ -87,6 +89,7 @@ public final class PaginationContext {
         return Long.parseLong(value.toString());
     }
     
+    @Nullable
     private Long getValueFromExpression(final ExpressionSegment expressionSegment, final List<Object> params) {
         if (expressionSegment instanceof BinaryOperationExpression) {
             return getValueFromBinaryOperationExpression((BinaryOperationExpression) expressionSegment, params);
@@ -97,6 +100,7 @@ public final class PaginationContext {
         return null;
     }
     
+    @Nullable
     private Long getValueFromBinaryOperationExpression(final BinaryOperationExpression binaryOperationExpression, final List<Object> params) {
         Long left = getValueFromExpression(binaryOperationExpression.getLeft(), params);
         Long right = getValueFromExpression(binaryOperationExpression.getRight(), params);
@@ -117,6 +121,7 @@ public final class PaginationContext {
         }
     }
     
+    @Nullable
     private Long getValueFromCaseWhenExpression(final CaseWhenExpression caseWhenExpression, final List<Object> params) {
         if (null != caseWhenExpression.getCaseExpr()) {
             return null;
@@ -133,6 +138,7 @@ public final class PaginationContext {
         return null == caseWhenExpression.getElseExpr() ? null : getValueFromExpression(caseWhenExpression.getElseExpr(), params);
     }
     
+    @Nullable
     private Boolean getBooleanValueFromExpression(final ExpressionSegment expressionSegment, final List<Object> params) {
         if (expressionSegment instanceof LiteralExpressionSegment) {
             Object literals = ((LiteralExpressionSegment) expressionSegment).getLiterals();
@@ -207,9 +213,7 @@ public final class PaginationContext {
      */
     public Optional<Integer> getRowCountParameterIndex() {
         // TODO handle offsetSegment instance of ExpressionRowNumberValueSegment
-        return rowCountSegment instanceof ParameterMarkerPaginationValueSegment
-                ? Optional.of(((ParameterMarkerPaginationValueSegment) rowCountSegment).getParameterIndex())
-                : Optional.empty();
+        return rowCountSegment instanceof ParameterMarkerPaginationValueSegment ? Optional.of(((ParameterMarkerPaginationValueSegment) rowCountSegment).getParameterIndex()) : Optional.empty();
     }
     
     /**

@@ -72,7 +72,9 @@ class MetadataResourceHandlerTest {
     @Test
     void assertHandleListResourceWithUnknownDatabase() {
         MetadataResourceHandler handler = new MetadataResourceHandler("shardingsphere://databases/{database}/schemas", (requestContext, uriVariables) -> List.of());
-        MCPSuccessPayload actual = handler.handle(createDatabaseContext(Optional.empty()), new MCPResourceURIVariables(Map.of("database", "missing_db")));
+        MCPFeatureRequestContext context = mock(MCPFeatureRequestContext.class);
+        when(context.getCapabilityFacade()).thenReturn(mock(MCPFeatureCapabilityFacade.class));
+        MCPSuccessPayload actual = handler.handle(context, new MCPResourceURIVariables(Map.of("database", "missing_db")));
         Map<?, ?> actualEmptyState = (Map<?, ?>) actual.toPayload().get("empty_state");
         assertThat(actualEmptyState.get("category"), is("unknown_database"));
         assertThat(actualEmptyState.get("reason"), is("The requested logical database is not visible to MCP. Check runtimeDatabases and ShardingSphere-Proxy connectivity."));
@@ -84,10 +86,7 @@ class MetadataResourceHandlerTest {
     @Test
     void assertHandleListResourceWithEmptyScope() {
         MetadataResourceHandler handler = new MetadataResourceHandler("shardingsphere://databases/{database}/schemas", (requestContext, uriVariables) -> List.of());
-        MCPSuccessPayload actual = handler.handle(createDatabaseContext(Optional.of(
-                new RuntimeDatabaseProfile("logic_db", "FixtureDB", "1.0", TransactionCapability.LOCAL_WITH_SAVEPOINT,
-                        new DatabaseIdentifierContext(IdentifierCasePolicyFactory.newInsensitivePolicySet())))),
-                new MCPResourceURIVariables(Map.of("database", "logic_db")));
+        MCPSuccessPayload actual = handler.handle(createDatabaseContext(), new MCPResourceURIVariables(Map.of("database", "logic_db")));
         Map<?, ?> actualEmptyState = (Map<?, ?>) actual.toPayload().get("empty_state");
         assertThat(actualEmptyState.get("category"), is("empty_scope"));
         assertThat(actualEmptyState.get("reason"), is("No metadata items are visible in this scope. Check metadata permissions if objects are expected."));
@@ -99,10 +98,7 @@ class MetadataResourceHandlerTest {
     @Test
     void assertHandleSchemaDetailResourceNotVisible() {
         MetadataResourceHandler handler = new MetadataResourceHandler("shardingsphere://databases/{database}/schemas/{schema}", (requestContext, uriVariables) -> List.of());
-        MCPSuccessPayload actual = handler.handle(createDatabaseContext(Optional.of(
-                new RuntimeDatabaseProfile("logic_db", "FixtureDB", "1.0", TransactionCapability.LOCAL_WITH_SAVEPOINT,
-                        new DatabaseIdentifierContext(IdentifierCasePolicyFactory.newInsensitivePolicySet())))),
-                new MCPResourceURIVariables(Map.of("database", "logic_db", "schema", "missing_schema")));
+        MCPSuccessPayload actual = handler.handle(createDatabaseContext(), new MCPResourceURIVariables(Map.of("database", "logic_db", "schema", "missing_schema")));
         Map<?, ?> actualEmptyState = (Map<?, ?>) actual.toPayload().get("empty_state");
         assertThat(actualEmptyState.get("category"), is("schema_not_visible"));
         assertThat(actualEmptyState.get("reason"), is("The requested schema is not visible in the current metadata scope."));
@@ -113,20 +109,18 @@ class MetadataResourceHandlerTest {
     @Test
     void assertHandleObjectDetailResourceNotVisible() {
         MetadataResourceHandler handler = new MetadataResourceHandler("shardingsphere://databases/{database}/schemas/{schema}/tables/{table}", (requestContext, uriVariables) -> List.of());
-        MCPSuccessPayload actual = handler.handle(createDatabaseContext(Optional.of(
-                new RuntimeDatabaseProfile("logic_db", "FixtureDB", "1.0", TransactionCapability.LOCAL_WITH_SAVEPOINT,
-                        new DatabaseIdentifierContext(IdentifierCasePolicyFactory.newInsensitivePolicySet())))),
-                new MCPResourceURIVariables(Map.of("database", "logic_db", "schema", "public", "table", "missing_table")));
+        MCPSuccessPayload actual = handler.handle(createDatabaseContext(), new MCPResourceURIVariables(Map.of("database", "logic_db", "schema", "public", "table", "missing_table")));
         Map<?, ?> actualEmptyState = (Map<?, ?>) actual.toPayload().get("empty_state");
         assertThat(actualEmptyState.get("category"), is("object_not_visible"));
         assertThat(actualEmptyState.get("reason"), is("The requested metadata object is not visible in the current metadata scope."));
         assertThat(((Map<?, ?>) actual.toPayload().get("recovery")).get("requested_token"), is("missing_table"));
     }
     
-    private MCPFeatureRequestContext createDatabaseContext(final Optional<RuntimeDatabaseProfile> databaseProfile) {
+    private MCPFeatureRequestContext createDatabaseContext() {
         MCPFeatureCapabilityFacade capabilityFacade = mock(MCPFeatureCapabilityFacade.class);
-        when(capabilityFacade.findDatabaseProfile("logic_db")).thenReturn(databaseProfile);
-        when(capabilityFacade.findDatabaseProfile("missing_db")).thenReturn(Optional.empty());
+        RuntimeDatabaseProfile databaseProfile = new RuntimeDatabaseProfile("logic_db", "FixtureDB", "1.0", TransactionCapability.LOCAL_WITH_SAVEPOINT,
+                new DatabaseIdentifierContext(IdentifierCasePolicyFactory.newInsensitivePolicySet()));
+        when(capabilityFacade.findDatabaseProfile("logic_db")).thenReturn(Optional.of(databaseProfile));
         MCPFeatureRequestContext result = mock(MCPFeatureRequestContext.class);
         when(result.getCapabilityFacade()).thenReturn(capabilityFacade);
         return result;

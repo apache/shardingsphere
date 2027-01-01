@@ -22,6 +22,7 @@ import org.apache.shardingsphere.data.pipeline.core.context.PipelineContextManag
 import org.apache.shardingsphere.data.pipeline.core.datasource.PipelineDataSource;
 import org.apache.shardingsphere.data.pipeline.core.exception.param.PipelineInvalidParameterException;
 import org.apache.shardingsphere.data.pipeline.core.job.api.PipelineAPIFactory;
+import org.apache.shardingsphere.data.pipeline.core.job.api.TransmissionJobAPI;
 import org.apache.shardingsphere.data.pipeline.core.job.id.PipelineJobIdUtils;
 import org.apache.shardingsphere.data.pipeline.core.job.service.PipelineJobConfigurationManager;
 import org.apache.shardingsphere.data.pipeline.core.job.service.PipelineJobManager;
@@ -39,6 +40,7 @@ import org.apache.shardingsphere.infra.instance.metadata.InstanceType;
 import org.apache.shardingsphere.infra.metadata.database.ShardingSphereDatabase;
 import org.apache.shardingsphere.infra.metadata.database.resource.unit.StorageUnit;
 import org.apache.shardingsphere.infra.metadata.identifier.DatabaseIdentifierContext;
+import org.apache.shardingsphere.infra.spi.type.typed.TypedSPILoader;
 import org.apache.shardingsphere.infra.util.yaml.YamlEngine;
 import org.apache.shardingsphere.infra.yaml.config.pojo.YamlRootConfiguration;
 import org.apache.shardingsphere.mode.manager.ContextManager;
@@ -82,6 +84,7 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockConstruction;
 import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.spy;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -103,7 +106,7 @@ class MigrationJobAPITest {
     
     @BeforeEach
     void setUp() throws ReflectiveOperationException {
-        jobAPI = new MigrationJobAPI();
+        jobAPI = spy((MigrationJobAPI) TypedSPILoader.getService(TransmissionJobAPI.class, "MIGRATION"));
         Plugins.getMemberAccessor().set(MigrationJobAPI.class.getDeclaredField("jobManager"), jobAPI, jobManager);
         Plugins.getMemberAccessor().set(MigrationJobAPI.class.getDeclaredField("jobConfigManager"), jobAPI, jobConfigManager);
         Plugins.getMemberAccessor().set(MigrationJobAPI.class.getDeclaredField("dataSourcePersistService"), jobAPI, dataSourcePersistService);
@@ -125,8 +128,7 @@ class MigrationJobAPITest {
         MigrationSourceTargetEntry entry = new MigrationSourceTargetEntry(new DataNode("foo_ds", "foo_schema", "foo_tbl"), "foo_target");
         IllegalStateException expected = new IllegalStateException("reached configuration");
         when(dataSourcePersistService.load(contextKey, "MIGRATION")).thenThrow(expected);
-        IllegalStateException actual = assertThrows(IllegalStateException.class,
-                () -> jobAPI.schedule(contextKey, Arrays.asList(entry, entry), "foo_db"));
+        IllegalStateException actual = assertThrows(IllegalStateException.class, () -> jobAPI.schedule(contextKey, Arrays.asList(entry, entry), "foo_db"));
         assertThat(actual, is(expected));
         verify(dataSourcePersistService).load(contextKey, "MIGRATION");
         verify(jobManager, never()).start(any());
@@ -159,9 +161,11 @@ class MigrationJobAPITest {
         when(database.getResourceMetaData().getStorageUnits()).thenReturn(Collections.singletonMap("target_ds", storageUnit));
         when(database.getRuleMetaData().getConfigurations()).thenReturn(Collections.singleton(new SingleRuleConfiguration(Collections.singletonList("target_ds.foo_target"), "target_ds")));
         MigrationSourceTargetEntry entry = new MigrationSourceTargetEntry(new DataNode("bar_ds", "bar_schema", "bar_tbl"), "foo_target");
-        Collection<MigrationSourceTargetEntry> entries = Arrays.asList(entry,
+        Collection<MigrationSourceTargetEntry> entries = Arrays.asList(
+                entry,
                 new MigrationSourceTargetEntry(new DataNode("foo_ds", (String) null, "foo_tbl_item"), "foo_item_target"),
-                new MigrationSourceTargetEntry(new DataNode("foo_ds", "foo_schema", "foo_tbl"), "bar_target"), entry);
+                new MigrationSourceTargetEntry(new DataNode("foo_ds", "foo_schema", "foo_tbl"), "bar_target"),
+                entry);
         try (MockedStatic<PipelineContextManager> ignored = mockStatic(PipelineContextManager.class)) {
             when(PipelineContextManager.getProxyContext()).thenReturn(contextManager);
             String actualJobId = jobAPI.schedule(contextKey, entries, "foo_db");
@@ -286,6 +290,8 @@ class MigrationJobAPITest {
     void assertRollbackNormalizesSchemaAndPreservesActualTable(final String name, final String schemaName, final String expectedSchemaName) throws SQLException {
         String jobId = PipelineJobIdUtils.marshal(new MigrationJobId(contextKey, Collections.emptyList()));
         MigrationJobConfiguration jobConfig = mock(MigrationJobConfiguration.class);
+        when(jobConfig.getTargetDatabaseName()).thenReturn("foo_db");
+        ContextManager contextManager = mock(ContextManager.class, Answers.RETURNS_DEEP_STUBS);
         when(jobConfig.getTargetTableNames()).thenReturn(Collections.singletonList("T_Order"));
         when(jobConfig.getTargetTableSchemaMap()).thenReturn(Collections.singletonMap("T_Order", schemaName));
         Connection connection = mock(Connection.class);
@@ -293,6 +299,7 @@ class MigrationJobAPITest {
         when(connection.createStatement()).thenReturn(statement);
         try (
                 MockedStatic<PipelineAPIFactory> ignoredFactory = mockStatic(PipelineAPIFactory.class, Answers.RETURNS_DEEP_STUBS);
+                MockedStatic<PipelineContextManager> ignoredContext = mockStatic(PipelineContextManager.class);
                 MockedConstruction<PipelineJobConfigurationManager> ignoredManager = mockConstruction(PipelineJobConfigurationManager.class,
                         (mock, context) -> when(mock.getJobConfiguration(jobId)).thenReturn(jobConfig));
                 MockedConstruction<PipelineDataSource> ignoredDataSource = mockConstruction(PipelineDataSource.class, (mock, context) -> {
@@ -301,6 +308,7 @@ class MigrationJobAPITest {
                 });
                 MockedConstruction<PipelinePrepareSQLBuilder> builders = mockConstruction(PipelinePrepareSQLBuilder.class,
                         (mock, context) -> when(mock.buildDropSQL(expectedSchemaName, "T_Order")).thenReturn("DROP TABLE IF EXISTS target_table"))) {
+            when(PipelineContextManager.getContext(contextKey)).thenReturn(contextManager);
             jobAPI.rollback(jobId);
             verify(builders.constructed().get(0)).buildDropSQL(expectedSchemaName, "T_Order");
             verify(statement).execute("DROP TABLE IF EXISTS target_table");
@@ -309,9 +317,6 @@ class MigrationJobAPITest {
     }
     
     private static Stream<Arguments> provideRollbackSchemas() {
-        return Stream.of(
-                Arguments.of("uppercase schema reference", "UPPER_SCHEMA", "upper_schema"),
-                Arguments.of("absent schema", null, null),
-                Arguments.of("empty schema", "", ""));
+        return Stream.of(Arguments.of("uppercase schema reference", "UPPER_SCHEMA", "upper_schema"), Arguments.of("absent schema", null, null), Arguments.of("empty schema", "", ""));
     }
 }

@@ -26,11 +26,13 @@ import org.apache.shardingsphere.infra.metadata.database.schema.model.ShardingSp
 import org.apache.shardingsphere.infra.metadata.database.schema.model.ShardingSphereSchema;
 import org.apache.shardingsphere.infra.metadata.database.schema.model.ShardingSphereTable;
 import org.apache.shardingsphere.infra.spi.type.typed.TypedSPILoader;
+import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.expr.simple.LiteralExpressionSegment;
 import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.item.ProjectionsSegment;
 import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.item.ShorthandProjectionSegment;
 import org.apache.shardingsphere.sql.parser.statement.core.segment.generic.OwnerSegment;
 import org.apache.shardingsphere.sql.parser.statement.core.segment.generic.table.SimpleTableSegment;
 import org.apache.shardingsphere.sql.parser.statement.core.segment.generic.table.TableNameSegment;
+import org.apache.shardingsphere.sql.parser.statement.core.statement.type.ddl.ExecuteStatement;
 import org.apache.shardingsphere.sql.parser.statement.core.statement.type.ddl.table.CreateTableStatement;
 import org.apache.shardingsphere.sql.parser.statement.core.statement.type.dml.SelectStatement;
 import org.apache.shardingsphere.sql.parser.statement.core.value.identifier.IdentifierValue;
@@ -51,10 +53,26 @@ class CreateTableStatementBinderTest {
     private final DatabaseType hiveDatabaseType = TypedSPILoader.getService(DatabaseType.class, "Hive");
     
     @Test
+    void assertBindCreateTableAsExecute() {
+        DatabaseType databaseType = TypedSPILoader.getService(DatabaseType.class, "PostgreSQL");
+        ExecuteStatement executeStatement = new ExecuteStatement(databaseType);
+        executeStatement.setStatementName(new IdentifierValue("p"));
+        executeStatement.getArguments().add(new LiteralExpressionSegment(43, 43, 1));
+        CreateTableStatement createTableStatement = CreateTableStatement.builder().databaseType(databaseType)
+                .table(new SimpleTableSegment(new TableNameSegment(13, 18, new IdentifierValue("t_ctas")))).executeStatement(executeStatement).build();
+        CreateTableStatement actual = new CreateTableStatementBinder().bind(createTableStatement, new SQLStatementBinderContext(createHiveMetaData(), "sharding_db", new HintValueContext(),
+                createTableStatement, Collections.emptyList()));
+        assertTrue(actual.getExecuteStatement().isPresent());
+        assertThat(actual.getExecuteStatement().get().getStatementName().get().getValue(), is("p"));
+        assertThat(actual.getExecuteStatement().get().getArguments().size(), is(1));
+        assertThat(((LiteralExpressionSegment) actual.getExecuteStatement().get().getArguments().get(0)).getLiterals(), is(1));
+    }
+    
+    @Test
     void assertBindCreateTableAsSelectWithSelectSchema() {
         CreateTableStatement createTableStatement = createCreateTableAsSelectStatement();
-        CreateTableStatement actual = new CreateTableStatementBinder().bind(createTableStatement, new SQLStatementBinderContext(
-                createHiveMetaData(), "sharding_db", new HintValueContext(), createTableStatement, Collections.emptyList()));
+        CreateTableStatement actual = new CreateTableStatementBinder().bind(createTableStatement, new SQLStatementBinderContext(createHiveMetaData(), "sharding_db", new HintValueContext(),
+                createTableStatement, Collections.emptyList()));
         assertTrue(actual.getTable().getTableName().getTableBoundInfo().isPresent());
         assertThat(actual.getTable().getTableName().getTableBoundInfo().get().getOriginalSchema().getValue(), is("ds_sharding_db"));
     }
@@ -62,8 +80,8 @@ class CreateTableStatementBinderTest {
     @Test
     void assertBindCreateTableAsSelectWithNullCurrentSchema() {
         CreateTableStatement createTableStatement = createCreateTableAsSelectStatement();
-        CreateTableStatement actual = new CreateTableStatementBinder().bind(createTableStatement, new SQLStatementBinderContext(
-                createHiveMetaData(), "sharding_db", new HintValueContext(), createTableStatement, null));
+        CreateTableStatement actual = new CreateTableStatementBinder().bind(createTableStatement, new SQLStatementBinderContext(createHiveMetaData(), "sharding_db", new HintValueContext(),
+                createTableStatement, null));
         assertTrue(actual.getTable().getTableName().getTableBoundInfo().isPresent());
         assertThat(actual.getTable().getTableName().getTableBoundInfo().get().getOriginalSchema().getValue(), is("ds_sharding_db"));
     }
@@ -71,30 +89,11 @@ class CreateTableStatementBinderTest {
     @Test
     void assertBindCrossDatabaseCreateTableAsSelectWithCurrentSchema() {
         CreateTableStatement createTableStatement = createCrossDatabaseCreateTableAsSelectStatement();
-        CreateTableStatement actual = new CreateTableStatementBinder().bind(createTableStatement, new SQLStatementBinderContext(
-                createCrossDatabaseHiveMetaData(), "sharding_db", new HintValueContext(), createTableStatement, Collections.emptyList()));
+        CreateTableStatement actual = new CreateTableStatementBinder().bind(createTableStatement, new SQLStatementBinderContext(createCrossDatabaseHiveMetaData(), "sharding_db",
+                new HintValueContext(), createTableStatement, Collections.emptyList()));
         assertTrue(actual.getTable().getTableName().getTableBoundInfo().isPresent());
         assertThat(actual.getTable().getTableName().getTableBoundInfo().get().getOriginalDatabase().getValue(), is("sharding_db"));
         assertThat(actual.getTable().getTableName().getTableBoundInfo().get().getOriginalSchema().getValue(), is("ds_sharding_db"));
-    }
-    
-    @Test
-    void assertBindSchemaQualifiedCreateTableAsSelectWithCurrentSchema() {
-        CreateTableStatement createTableStatement = createSchemaQualifiedCreateTableAsSelectStatement();
-        CreateTableStatement actual = new CreateTableStatementBinder().bind(createTableStatement, new SQLStatementBinderContext(
-                createSchemaQualifiedHiveMetaData(), "sharding_db", new HintValueContext(), createTableStatement, Collections.emptyList()));
-        assertTrue(actual.getTable().getTableName().getTableBoundInfo().isPresent());
-        assertThat(actual.getTable().getTableName().getTableBoundInfo().get().getOriginalDatabase().getValue(), is("sharding_db"));
-        assertThat(actual.getTable().getTableName().getTableBoundInfo().get().getOriginalSchema().getValue(), is("ds_sharding_db"));
-    }
-    
-    private CreateTableStatement createCreateTableAsSelectStatement() {
-        SimpleTableSegment targetTable = new SimpleTableSegment(new TableNameSegment(0, 6, new IdentifierValue("t_ctas")));
-        SimpleTableSegment sourceTable = new SimpleTableSegment(new TableNameSegment(24, 30, new IdentifierValue("t_order")));
-        ProjectionsSegment projections = new ProjectionsSegment(20, 20);
-        projections.getProjections().add(new ShorthandProjectionSegment(20, 20));
-        SelectStatement selectStatement = SelectStatement.builder().databaseType(hiveDatabaseType).from(sourceTable).projections(projections).build();
-        return CreateTableStatement.builder().databaseType(hiveDatabaseType).table(targetTable).selectStatement(selectStatement).build();
     }
     
     private CreateTableStatement createCrossDatabaseCreateTableAsSelectStatement() {
@@ -107,10 +106,29 @@ class CreateTableStatementBinderTest {
         return CreateTableStatement.builder().databaseType(hiveDatabaseType).table(targetTable).selectStatement(selectStatement).build();
     }
     
+    @Test
+    void assertBindSchemaQualifiedCreateTableAsSelectWithCurrentSchema() {
+        CreateTableStatement createTableStatement = createSchemaQualifiedCreateTableAsSelectStatement();
+        CreateTableStatement actual = new CreateTableStatementBinder().bind(createTableStatement, new SQLStatementBinderContext(createSchemaQualifiedHiveMetaData(), "sharding_db",
+                new HintValueContext(), createTableStatement, Collections.emptyList()));
+        assertTrue(actual.getTable().getTableName().getTableBoundInfo().isPresent());
+        assertThat(actual.getTable().getTableName().getTableBoundInfo().get().getOriginalDatabase().getValue(), is("sharding_db"));
+        assertThat(actual.getTable().getTableName().getTableBoundInfo().get().getOriginalSchema().getValue(), is("ds_sharding_db"));
+    }
+    
     private CreateTableStatement createSchemaQualifiedCreateTableAsSelectStatement() {
         SimpleTableSegment targetTable = new SimpleTableSegment(new TableNameSegment(0, 6, new IdentifierValue("t_ctas")));
         SimpleTableSegment sourceTable = new SimpleTableSegment(new TableNameSegment(35, 41, new IdentifierValue("t_order")));
         sourceTable.setOwner(new OwnerSegment(25, 34, new IdentifierValue("ds_product")));
+        ProjectionsSegment projections = new ProjectionsSegment(20, 20);
+        projections.getProjections().add(new ShorthandProjectionSegment(20, 20));
+        SelectStatement selectStatement = SelectStatement.builder().databaseType(hiveDatabaseType).from(sourceTable).projections(projections).build();
+        return CreateTableStatement.builder().databaseType(hiveDatabaseType).table(targetTable).selectStatement(selectStatement).build();
+    }
+    
+    private CreateTableStatement createCreateTableAsSelectStatement() {
+        SimpleTableSegment targetTable = new SimpleTableSegment(new TableNameSegment(0, 6, new IdentifierValue("t_ctas")));
+        SimpleTableSegment sourceTable = new SimpleTableSegment(new TableNameSegment(24, 30, new IdentifierValue("t_order")));
         ProjectionsSegment projections = new ProjectionsSegment(20, 20);
         projections.getProjections().add(new ShorthandProjectionSegment(20, 20));
         SelectStatement selectStatement = SelectStatement.builder().databaseType(hiveDatabaseType).from(sourceTable).projections(projections).build();
@@ -128,11 +146,9 @@ class CreateTableStatementBinderTest {
         when(sourceSchema.containsTable(sourceTableName)).thenReturn(true);
         when(sourceSchema.containsTable(targetTableName)).thenReturn(false);
         when(sourceSchema.getTable(sourceTableName)).thenReturn(sourceTable);
-        when(sourceTable.getAllColumns()).thenReturn(Collections.singletonList(
-                new ShardingSphereColumn("order_id", Types.INTEGER, true, false, false, true, false, false)));
+        when(sourceTable.getAllColumns()).thenReturn(Collections.singletonList(new ShardingSphereColumn("order_id", Types.INTEGER, true, false, false, true, false, false)));
         ShardingSphereSchema anotherSchema = mock(ShardingSphereSchema.class);
         when(anotherSchema.getName()).thenReturn("analytics");
-        when(anotherSchema.containsTable(sourceTableName)).thenReturn(false);
         ShardingSphereDatabase database = mock(ShardingSphereDatabase.class);
         when(database.containsSchema(sourceSchemaName)).thenReturn(true);
         when(database.getSchema(sourceSchemaName)).thenReturn(sourceSchema);
@@ -150,18 +166,15 @@ class CreateTableStatementBinderTest {
         IdentifierValue sourceDatabaseName = new IdentifierValue("sharding_product");
         IdentifierValue currentSchemaName = new IdentifierValue("ds_sharding_db");
         IdentifierValue sourceSchemaName = new IdentifierValue("ds_product");
-        IdentifierValue targetTableName = new IdentifierValue("t_ctas");
         IdentifierValue sourceTableName = new IdentifierValue("t_order");
         ShardingSphereSchema currentSchema = mock(ShardingSphereSchema.class);
         when(currentSchema.getName()).thenReturn(currentSchemaName.getValue());
-        when(currentSchema.containsTable(targetTableName)).thenReturn(false);
         ShardingSphereSchema sourceSchema = mock(ShardingSphereSchema.class);
         ShardingSphereTable sourceTable = mock(ShardingSphereTable.class);
         when(sourceSchema.getName()).thenReturn(sourceSchemaName.getValue());
         when(sourceSchema.containsTable(sourceTableName)).thenReturn(true);
         when(sourceSchema.getTable(sourceTableName)).thenReturn(sourceTable);
-        when(sourceTable.getAllColumns()).thenReturn(Collections.singletonList(
-                new ShardingSphereColumn("order_id", Types.INTEGER, true, false, false, true, false, false)));
+        when(sourceTable.getAllColumns()).thenReturn(Collections.singletonList(new ShardingSphereColumn("order_id", Types.INTEGER, true, false, false, true, false, false)));
         ShardingSphereDatabase currentDatabase = mock(ShardingSphereDatabase.class);
         when(currentDatabase.containsSchema(currentSchemaName)).thenReturn(true);
         when(currentDatabase.containsSchema(sourceDatabaseName)).thenReturn(false);
@@ -187,18 +200,15 @@ class CreateTableStatementBinderTest {
         IdentifierValue databaseName = new IdentifierValue("sharding_db");
         IdentifierValue currentSchemaName = new IdentifierValue("ds_sharding_db");
         IdentifierValue sourceSchemaName = new IdentifierValue("ds_product");
-        IdentifierValue targetTableName = new IdentifierValue("t_ctas");
         IdentifierValue sourceTableName = new IdentifierValue("t_order");
         ShardingSphereSchema currentSchema = mock(ShardingSphereSchema.class);
         when(currentSchema.getName()).thenReturn(currentSchemaName.getValue());
-        when(currentSchema.containsTable(targetTableName)).thenReturn(false);
         ShardingSphereSchema sourceSchema = mock(ShardingSphereSchema.class);
         ShardingSphereTable sourceTable = mock(ShardingSphereTable.class);
         when(sourceSchema.getName()).thenReturn(sourceSchemaName.getValue());
         when(sourceSchema.containsTable(sourceTableName)).thenReturn(true);
         when(sourceSchema.getTable(sourceTableName)).thenReturn(sourceTable);
-        when(sourceTable.getAllColumns()).thenReturn(Collections.singletonList(
-                new ShardingSphereColumn("order_id", Types.INTEGER, true, false, false, true, false, false)));
+        when(sourceTable.getAllColumns()).thenReturn(Collections.singletonList(new ShardingSphereColumn("order_id", Types.INTEGER, true, false, false, true, false, false)));
         ShardingSphereDatabase database = mock(ShardingSphereDatabase.class);
         when(database.containsSchema(currentSchemaName)).thenReturn(true);
         when(database.containsSchema(sourceSchemaName)).thenReturn(true);

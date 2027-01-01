@@ -32,6 +32,7 @@ import org.junit.jupiter.api.Test;
 import org.mockito.internal.configuration.plugins.Plugins;
 
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.List;
 import java.util.stream.Collectors;
 
@@ -63,15 +64,13 @@ class SQLFederationPlannerBuilderTest {
     }
     
     @Test
-    void assertBuildHepPlannerAddsGroupAndGlobalMatchLimits() throws ReflectiveOperationException {
-        HepPlanner planner = (HepPlanner) SQLFederationPlannerBuilder.buildHepPlanner();
-        HepProgram program = (HepProgram) Plugins.getMemberAccessor().get(planner.getClass().getDeclaredField("mainProgram"), planner);
+    void assertBuildHepPlanner() throws ReflectiveOperationException {
+        HepPlanner actual = (HepPlanner) SQLFederationPlannerBuilder.buildHepPlanner();
+        HepProgram program = (HepProgram) Plugins.getMemberAccessor().get(actual.getClass().getDeclaredField("mainProgram"), actual);
         List<?> instructions = new ArrayList<>((List<?>) Plugins.getMemberAccessor().get(program.getClass().getDeclaredField("instructions"), program));
-        List<Integer> matchLimits = instructions.stream()
-                .filter(each -> "org.apache.calcite.plan.hep.HepInstruction$MatchLimit".equals(each.getClass().getName()))
-                .map(this::getLimit)
+        Collection<Integer> matchLimits = instructions.stream().filter(each -> "org.apache.calcite.plan.hep.HepInstruction$MatchLimit".equals(each.getClass().getName())).map(this::getLimit)
                 .collect(Collectors.toList());
-        assertThat(planner, isA(HepPlanner.class));
+        assertThat(actual, isA(HepPlanner.class));
         assertThat(matchLimits.size(), is(9));
         assertTrue(matchLimits.contains(1024));
         assertThat(matchLimits.stream().filter(limit -> 500 == limit).count(), is(8L));

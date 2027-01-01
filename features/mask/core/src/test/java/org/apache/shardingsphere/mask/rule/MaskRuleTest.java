@@ -40,12 +40,12 @@ class MaskRuleTest {
     
     private MaskRule maskRule;
     
-    private MaskRuleConfiguration maskRuleConfiguration;
+    private MaskRuleConfiguration maskRuleConfig;
     
     @BeforeEach
     void setUp() {
-        maskRuleConfiguration = createMaskRuleConfiguration();
-        maskRule = new MaskRule(maskRuleConfiguration);
+        maskRuleConfig = createMaskRuleConfiguration();
+        maskRule = new MaskRule(maskRuleConfig);
     }
     
     private MaskRuleConfiguration createMaskRuleConfiguration() {
@@ -80,7 +80,7 @@ class MaskRuleTest {
     
     @Test
     void assertGetConfiguration() {
-        assertThat(maskRule.getConfiguration(), is(maskRuleConfiguration));
+        assertThat(maskRule.getConfiguration(), is(maskRuleConfig));
     }
     
     @Test

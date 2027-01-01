@@ -18,7 +18,7 @@
 parser grammar BaseRule;
 
 options {
-    tokenVocab = ModeLexer;
+    tokenVocab = DollarQuotedStringLexer;
 }
 
 parameterMarker
@@ -107,15 +107,15 @@ reservedKeyword
     ;
 
 numberLiterals
-   : MINUS_? NUMBER_ literalsType?
-   ;
+    : MINUS_? NUMBER_ literalsType?
+    ;
 
 literalsType
     : TYPE_CAST_ IDENTIFIER_
     ;
 
 identifier
-    : UNICODE_ESCAPE? IDENTIFIER_ uescape? | unreservedWord | jsonFunctionKeyword
+    : UNICODE_ESCAPE_? IDENTIFIER_ uescape? | unreservedWord | jsonFunctionKeyword
     ;
 
 uescape
@@ -134,6 +134,7 @@ unreservedWord
     | ALSO
     | ALTER
     | ALWAYS
+    | ASENSITIVE
     | ASSERTION
     | ASSIGNMENT
     | AT
@@ -183,6 +184,7 @@ unreservedWord
     | COMMENTS
     | COMMIT
     | COMMITTED
+    | COMPRESSION
     | CONFIGURATION
     | CONFLICT
     | CONNECT
@@ -237,6 +239,7 @@ unreservedWord
     | EXTERNAL
     | FAMILY
     | FILTER
+    | FINALIZE
     | FIRST
     | FOLLOWING
     | FORCE
@@ -374,6 +377,7 @@ unreservedWord
     | RELATIVE
     | RELEASE
     | RENAME
+    | REPACK
     | REPEATABLE
     | REPLACE
     | REPLICA
@@ -560,7 +564,7 @@ owner
     ;
 
 name
-    : identifier
+    : identifier | colNameKeyword
     ;
 
 tableNames
@@ -809,79 +813,79 @@ allOp
 
 op
     : (AND_
-    | OR_
-    | NOT_
-    | TILDE_
-    | VERTICAL_BAR_
-    | AMPERSAND_
-    | SIGNED_LEFT_SHIFT_
-    | SIGNED_RIGHT_SHIFT_
-    | CARET_
-    | MOD_
-    | COLON_
-    | PLUS_
-    | MINUS_
-    | ASTERISK_
-    | SLASH_
-    | BACKSLASH_
-    | DOT_
-    | DOT_ASTERISK_
-    | SAFE_EQ_
-    | DEQ_
-    | EQ_
-    | CQ_
-    | NEQ_
-    | GT_
-    | GTE_
-    | LT_
-    | LTE_
-    | POUND_
-    | LP_
-    | RP_
-    | LBE_
-    | RBE_
-    | LBT_
-    | RBT_
-    | COMMA_
-    | DQ_
-    | SQ_
-    | BQ_
-    | QUESTION_
-    | DOLLAR_
-    | AT_
-    | SEMI_
-    | TILDE_TILDE_
-    | NOT_TILDE_TILDE_
-    | TYPE_CAST_
-    | ILIKE_
-    | NOT_ILIKE_
-    | REGEX_NOT_MATCH_
-    | REGEX_MATCH_CASE_INSENSITIVE_
-    | REGEX_NOT_MATCH_CASE_INSENSITIVE_
-    | UNICODE_ESCAPE
-    | JSON_EXTRACT_
-    | JSON_EXTRACT_TEXT_
-    | JSON_PATH_EXTRACT_
-    | JSON_PATH_EXTRACT_TEXT_
-    | JSONB_CONTAIN_RIGHT_
-    | JSONB_CONTAIN_LEFT_
-    | JSONB_CONTAIN_ALL_TOP_KEY_
-    | JSONB_PATH_DELETE_
-    | JSONB_PATH_CONTAIN_ANY_VALUE_
-    | JSONB_PATH_PREDICATE_CHECK_
-    | GEOMETRIC_LENGTH_
-    | GEOMETRIC_DISTANCE_
-    | GEOMETRIC_EXTEND_RIGHT_
-    | GEOMETRIC_EXTEND_LEFT_
-    | GEOMETRIC_STRICT_BELOW_
-    | GEOMETRIC_STRICT_ABOVE_
-    | GEOMETRIC_EXTEND_ABOVE_
-    | GEOMETRIC_EXTEND_BELOW_
-    | GEOMETRIC_BELOW_
-    | GEOMETRIC_ABOVE_
-    | GEOMETRIC_INTERSECT_
-    | GEOMETRIC_PERPENDICULAR_
-    | GEOMETRIC_SAME_AS_ )+
+      | OR_
+      | NOT_
+      | TILDE_
+      | VERTICAL_BAR_
+      | AMPERSAND_
+      | SIGNED_LEFT_SHIFT_
+      | SIGNED_RIGHT_SHIFT_
+      | CARET_
+      | MOD_
+      | COLON_
+      | PLUS_
+      | MINUS_
+      | ASTERISK_
+      | SLASH_
+      | BACKSLASH_
+      | DOT_
+      | DOT_ASTERISK_
+      | SAFE_EQ_
+      | DEQ_
+      | EQ_
+      | CQ_
+      | NEQ_
+      | GT_
+      | GTE_
+      | LT_
+      | LTE_
+      | POUND_
+      | LP_
+      | RP_
+      | LBE_
+      | RBE_
+      | LBT_
+      | RBT_
+      | COMMA_
+      | DQ_
+      | SQ_
+      | BQ_
+      | QUESTION_
+      | DOLLAR_
+      | AT_
+      | SEMI_
+      | TILDE_TILDE_
+      | NOT_TILDE_TILDE_
+      | TYPE_CAST_
+      | ILIKE_
+      | NOT_ILIKE_
+      | REGEX_NOT_MATCH_
+      | REGEX_MATCH_CASE_INSENSITIVE_
+      | REGEX_NOT_MATCH_CASE_INSENSITIVE_
+      | UNICODE_ESCAPE_
+      | JSON_EXTRACT_
+      | JSON_EXTRACT_TEXT_
+      | JSON_PATH_EXTRACT_
+      | JSON_PATH_EXTRACT_TEXT_
+      | JSONB_CONTAIN_RIGHT_
+      | JSONB_CONTAIN_LEFT_
+      | JSONB_CONTAIN_ALL_TOP_KEY_
+      | JSONB_PATH_DELETE_
+      | JSONB_PATH_CONTAIN_ANY_VALUE_
+      | JSONB_PATH_PREDICATE_CHECK_
+      | GEOMETRIC_LENGTH_
+      | GEOMETRIC_DISTANCE_
+      | GEOMETRIC_EXTEND_RIGHT_
+      | GEOMETRIC_EXTEND_LEFT_
+      | GEOMETRIC_STRICT_BELOW_
+      | GEOMETRIC_STRICT_ABOVE_
+      | GEOMETRIC_EXTEND_ABOVE_
+      | GEOMETRIC_EXTEND_BELOW_
+      | GEOMETRIC_BELOW_
+      | GEOMETRIC_ABOVE_
+      | GEOMETRIC_INTERSECT_
+      | GEOMETRIC_PERPENDICULAR_
+      | GEOMETRIC_SAME_AS_ )+
     | CUSTOM_OPERATOR_
     ;
 
@@ -1040,7 +1044,7 @@ funcName
 aexprConst
     : numberConst
     | STRING_
-    | UNICODE_ESCAPE STRING_ uescape?
+    | UNICODE_ESCAPE_ STRING_ uescape?
     | BIT_NUM_
     | HEX_DIGIT_
     | BEGIN_DOLLAR_STRING_CONSTANT DOLLAR_TEXT* END_DOLLAR_STRING_CONSTANT
@@ -1071,7 +1075,7 @@ channelName
     ;
 
 typeFunctionName
-    : UNICODE_ESCAPE? IDENTIFIER_ uescape?
+    : UNICODE_ESCAPE_? IDENTIFIER_ uescape?
     | unreservedWord
     | typeFuncNameKeyword
     | rangeTypeName
@@ -1129,7 +1133,8 @@ xmlNamespaceEl
 
 funcExpr
     : jsonAggregateFunction filterClause? overClause?
-    | funcApplication withinGroupClause? filterClause? nullTreatment? overClause?
+    | funcApplication ({null == $funcApplication.ctx.DISTINCT() && null == $funcApplication.ctx.VARIADIC() && null == $funcApplication.ctx.sortClause()}? withinGroupClause)?
+      filterClause? nullTreatment? overClause?
     | functionExprCommonSubexpr
     ;
 
@@ -1328,7 +1333,7 @@ jsonTableColumn
 
 jsonTablePath
     : STRING_
-    | UNICODE_ESCAPE STRING_ uescape?
+    | UNICODE_ESCAPE_ STRING_ uescape?
     | BEGIN_DOLLAR_STRING_CONSTANT DOLLAR_TEXT* END_DOLLAR_STRING_CONSTANT
     ;
 
@@ -1847,6 +1852,7 @@ colNameKeyword
     | NATIONAL
     | NCHAR
     | NONE
+    | NORMALIZE
     | NULLIF
     | NUMERIC
     | OUT

@@ -133,7 +133,9 @@ Mark `R4=N/A (triggered by R12)` and retain the coverage command and report path
 
 ### R14: Boolean assertions
 
-Apply the Boolean assertion standard in `CODE_OF_CONDUCT.md` to literal, constant, and variable expectations.
+Select the assertion by the expected value as required by `CODE_OF_CONDUCT.md`.
+Use `assertTrue` or `assertFalse` for boolean literals and constants.
+Use `assertThat(actual, is(expected))` for boolean variables, including `final` parameters in parameterized tests.
 
 ### R15: Delivery gates
 

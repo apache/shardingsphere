@@ -21,6 +21,8 @@ import org.apache.shardingsphere.elasticjob.reg.base.CoordinatorRegistryCenter;
 import org.apache.shardingsphere.elasticjob.reg.zookeeper.ZookeeperConfiguration;
 import org.apache.shardingsphere.elasticjob.reg.zookeeper.ZookeeperRegistryCenter;
 import org.apache.shardingsphere.infra.spi.type.typed.TypedSPILoader;
+import org.apache.shardingsphere.infra.util.props.PropertiesBuilder;
+import org.apache.shardingsphere.infra.util.props.PropertiesBuilder.Property;
 import org.apache.shardingsphere.mode.repository.cluster.ClusterPersistRepositoryConfiguration;
 import org.apache.shardingsphere.schedule.spi.CoordinatorRegistryCenterProvider;
 import org.junit.jupiter.api.Test;
@@ -52,28 +54,24 @@ class ZookeeperCoordinatorRegistryCenterProviderTest {
     
     @Test
     void assertCreate() {
-        Properties props = new Properties();
-        props.setProperty("retryIntervalMilliseconds", "200");
-        props.setProperty("maxRetries", "4");
-        props.setProperty("timeToLiveSeconds", "5");
-        props.setProperty("operationTimeoutMilliseconds", "800");
-        props.setProperty("digest", "digest");
+        Properties props = PropertiesBuilder.build(new Property("retryIntervalMilliseconds", "200"), new Property("maxRetries", "4"), new Property("timeToLiveSeconds", "5"),
+                new Property("operationTimeoutMilliseconds", "800"), new Property("digest", "digest"));
         ClusterPersistRepositoryConfiguration repositoryConfig = new ClusterPersistRepositoryConfiguration("ZooKeeper", "namespace", "127.0.0.1:2181", props);
-        AtomicReference<ZookeeperConfiguration> configuration = new AtomicReference<>();
+        AtomicReference<ZookeeperConfiguration> config = new AtomicReference<>();
         try (
                 MockedConstruction<ZookeeperRegistryCenter> construction = mockConstruction(ZookeeperRegistryCenter.class,
-                        (mock, context) -> configuration.set((ZookeeperConfiguration) context.arguments().get(0)))) {
+                        (mock, context) -> config.set((ZookeeperConfiguration) context.arguments().get(0)))) {
             CoordinatorRegistryCenter actual = TypedSPILoader.getService(CoordinatorRegistryCenterProvider.class, repositoryConfig.getType()).create(repositoryConfig, "/jobs");
             assertThat(actual, sameInstance(construction.constructed().get(0)));
             verify(actual).init();
-            assertThat(configuration.get().getServerLists(), is("127.0.0.1:2181"));
-            assertThat(configuration.get().getNamespace(), is("namespace/jobs"));
-            assertThat(configuration.get().getBaseSleepTimeMilliseconds(), is(200));
-            assertThat(configuration.get().getMaxRetries(), is(4));
-            assertThat(configuration.get().getMaxSleepTimeMilliseconds(), is(800));
-            assertThat(configuration.get().getSessionTimeoutMilliseconds(), is(5000));
-            assertThat(configuration.get().getConnectionTimeoutMilliseconds(), is(800));
-            assertThat(configuration.get().getDigest(), is("digest"));
+            assertThat(config.get().getServerLists(), is("127.0.0.1:2181"));
+            assertThat(config.get().getNamespace(), is("namespace/jobs"));
+            assertThat(config.get().getBaseSleepTimeMilliseconds(), is(200));
+            assertThat(config.get().getMaxRetries(), is(4));
+            assertThat(config.get().getMaxSleepTimeMilliseconds(), is(800));
+            assertThat(config.get().getSessionTimeoutMilliseconds(), is(5000));
+            assertThat(config.get().getConnectionTimeoutMilliseconds(), is(800));
+            assertThat(config.get().getDigest(), is("digest"));
             actual.close();
             verify(actual).close();
         }
@@ -81,22 +79,20 @@ class ZookeeperCoordinatorRegistryCenterProviderTest {
     
     @Test
     void assertCreateWithZeroTimeoutsAndNullNamespaceRelativePath() {
-        Properties props = new Properties();
-        props.setProperty("timeToLiveSeconds", "0");
-        props.setProperty("operationTimeoutMilliseconds", "0");
+        Properties props = PropertiesBuilder.build(new Property("timeToLiveSeconds", "0"), new Property("operationTimeoutMilliseconds", "0"));
         ClusterPersistRepositoryConfiguration repositoryConfig = new ClusterPersistRepositoryConfiguration("ZooKeeper", "namespace", "127.0.0.1:2181", props);
-        AtomicReference<ZookeeperConfiguration> configuration = new AtomicReference<>();
+        AtomicReference<ZookeeperConfiguration> config = new AtomicReference<>();
         try (
                 MockedConstruction<ZookeeperRegistryCenter> ignored = mockConstruction(ZookeeperRegistryCenter.class,
-                        (mock, context) -> configuration.set((ZookeeperConfiguration) context.arguments().get(0)))) {
+                        (mock, context) -> config.set((ZookeeperConfiguration) context.arguments().get(0)))) {
             TypedSPILoader.getService(CoordinatorRegistryCenterProvider.class, repositoryConfig.getType()).create(repositoryConfig, null);
-            assertThat(configuration.get().getNamespace(), is("namespace"));
-            assertThat(configuration.get().getBaseSleepTimeMilliseconds(), is(500));
-            assertThat(configuration.get().getMaxRetries(), is(3));
-            assertThat(configuration.get().getMaxSleepTimeMilliseconds(), is(1500));
-            assertThat(configuration.get().getSessionTimeoutMilliseconds(), is(0));
-            assertThat(configuration.get().getConnectionTimeoutMilliseconds(), is(0));
-            assertThat(configuration.get().getDigest(), is(""));
+            assertThat(config.get().getNamespace(), is("namespace"));
+            assertThat(config.get().getBaseSleepTimeMilliseconds(), is(500));
+            assertThat(config.get().getMaxRetries(), is(3));
+            assertThat(config.get().getMaxSleepTimeMilliseconds(), is(1500));
+            assertThat(config.get().getSessionTimeoutMilliseconds(), is(0));
+            assertThat(config.get().getConnectionTimeoutMilliseconds(), is(0));
+            assertThat(config.get().getDigest(), is(""));
         }
     }
     
@@ -104,9 +100,7 @@ class ZookeeperCoordinatorRegistryCenterProviderTest {
     void assertCloseRegistryCenterWhenInitializationFailed() {
         ClusterPersistRepositoryConfiguration repositoryConfig = new ClusterPersistRepositoryConfiguration("ZooKeeper", "namespace", "127.0.0.1:2181", new Properties());
         RuntimeException expected = new RuntimeException("expected");
-        try (
-                MockedConstruction<ZookeeperRegistryCenter> construction = mockConstruction(ZookeeperRegistryCenter.class,
-                        (mock, context) -> doThrow(expected).when(mock).init())) {
+        try (MockedConstruction<ZookeeperRegistryCenter> construction = mockConstruction(ZookeeperRegistryCenter.class, (mock, context) -> doThrow(expected).when(mock).init())) {
             assertThat(assertThrows(RuntimeException.class,
                     () -> TypedSPILoader.getService(CoordinatorRegistryCenterProvider.class, repositoryConfig.getType()).create(repositoryConfig, null)), sameInstance(expected));
             verify(construction.constructed().get(0)).close();

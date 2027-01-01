@@ -63,8 +63,8 @@ public final class WindowFunctionConverter {
             ExpressionConverter.convert(each).ifPresent(result::add);
         }
         if (1 == result.size()) {
-            result.add(new SqlWindow(
-                    SqlParserPos.ZERO, null, null, new SqlNodeList(SqlParserPos.ZERO), new SqlNodeList(SqlParserPos.ZERO), SqlLiteral.createBoolean(false, SqlParserPos.ZERO), null, null, null));
+            result.add(new SqlWindow(SqlParserPos.ZERO, null, null, new SqlNodeList(SqlParserPos.ZERO), new SqlNodeList(SqlParserPos.ZERO), SqlLiteral.createBoolean(false, SqlParserPos.ZERO), null,
+                    null, null));
         }
         return result;
     }

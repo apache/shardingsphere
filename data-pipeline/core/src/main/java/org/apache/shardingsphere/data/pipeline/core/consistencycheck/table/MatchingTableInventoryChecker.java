@@ -72,8 +72,8 @@ public abstract class MatchingTableInventoryChecker implements TableInventoryChe
     }
     
     private TableDataConsistencyCheckResult checkSingleTableInventoryData(final TableInventoryCheckParameter param, final ThreadPoolExecutor executor) {
-        TableInventoryCalculateParameter sourceParam = new TableInventoryCalculateParameter(param.getSourceDataSource(), param.getSourceTable(),
-                param.getColumnNames(), param.getUniqueKeys(), QueryType.RANGE_QUERY, param.getQueryCondition());
+        TableInventoryCalculateParameter sourceParam = new TableInventoryCalculateParameter(param.getSourceDataSource(), param.getSourceTable(), param.getColumnNames(), param.getUniqueKeys(),
+                QueryType.RANGE_QUERY, param.getQueryCondition());
         TableCheckRangePosition checkRangePosition = param.getProgressContext().getTableCheckRangePositions().get(param.getSplittingItem());
         sourceParam.setRange(Range.closed(null == checkRangePosition.getSourcePosition() ? checkRangePosition.getSourceRange().getLowerBound() : checkRangePosition.getSourcePosition(),
                 checkRangePosition.getSourceRange().getUpperBound()));
@@ -95,8 +95,8 @@ public abstract class MatchingTableInventoryChecker implements TableInventoryChe
     }
     
     private TableDataConsistencyCheckResult checkSingleTableInventoryData(final Iterator<TableInventoryCheckCalculatedResult> sourceCalculatedResults,
-                                                                          final Iterator<TableInventoryCheckCalculatedResult> targetCalculatedResults,
-                                                                          final TableInventoryCheckParameter param, final ThreadPoolExecutor executor) {
+                                                                          final Iterator<TableInventoryCheckCalculatedResult> targetCalculatedResults, final TableInventoryCheckParameter param,
+                                                                          final ThreadPoolExecutor executor) {
         boolean matched = true;
         while (sourceCalculatedResults.hasNext() && targetCalculatedResults.hasNext()) {
             if (null != param.getReadRateLimitAlgorithm()) {
@@ -128,8 +128,8 @@ public abstract class MatchingTableInventoryChecker implements TableInventoryChe
     }
     
     private TableInventoryCalculateParameter getTableInventoryCalculateParameter(final TableInventoryCheckParameter param, final TableCheckRangePosition checkRangePosition) {
-        TableInventoryCalculateParameter result = new TableInventoryCalculateParameter(param.getTargetDataSource(), param.getTargetTable(),
-                param.getTargetColumnNames(), param.getTargetUniqueKeys(), QueryType.RANGE_QUERY, param.getQueryCondition());
+        TableInventoryCalculateParameter result = new TableInventoryCalculateParameter(param.getTargetDataSource(), param.getTargetTable(), param.getTargetColumnNames(), param.getTargetUniqueKeys(),
+                QueryType.RANGE_QUERY, param.getQueryCondition());
         result.setRange(Range.closed(null == checkRangePosition.getTargetPosition() ? checkRangePosition.getTargetRange().getLowerBound() : checkRangePosition.getTargetPosition(),
                 checkRangePosition.getTargetRange().getUpperBound()));
         return result;

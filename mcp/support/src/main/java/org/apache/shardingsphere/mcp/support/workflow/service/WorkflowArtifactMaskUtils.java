@@ -49,13 +49,43 @@ public final class WorkflowArtifactMaskUtils {
      * @param propertyRequirements property requirements
      * @return masked rule artifact map
      */
-    public static Map<String, Object> createMaskedRuleArtifactMap(final RuleArtifact ruleArtifact, final WorkflowRequest request,
-                                                                  final List<AlgorithmPropertyRequirement> propertyRequirements) {
+    public static Map<String, Object> createMaskedRuleArtifactMap(final RuleArtifact ruleArtifact, final WorkflowRequest request, final List<AlgorithmPropertyRequirement> propertyRequirements) {
         Map<String, Object> result = new LinkedHashMap<>(4, 1F);
         result.put(WorkflowFieldNames.OPERATION_TYPE, ruleArtifact.getOperationType());
         result.put("sql", maskSensitiveSql(ruleArtifact.getSql(), request, propertyRequirements));
         result.put("redaction", createRedactionPayload(request, propertyRequirements));
         return result;
+    }
+    
+    private static Map<String, Object> createRedactionPayload(final WorkflowRequest request, final List<AlgorithmPropertyRequirement> propertyRequirements) {
+        List<String> redactedProps = collectSecretPropertyNames(request, propertyRequirements).stream().toList();
+        Map<String, Object> result = new LinkedHashMap<>(5, 1F);
+        result.put("applied", !redactedProps.isEmpty());
+        result.put("marker", MASKED_VALUE);
+        result.put("redacted_properties", redactedProps);
+        result.put("redacted_count", redactedProps.size());
+        result.put("categories", redactedProps.stream().map(WorkflowArtifactMaskUtils::createRedactedCategory).distinct().toList());
+        return result;
+    }
+    
+    private static Set<String> collectSecretPropertyNames(final WorkflowRequest request, final List<AlgorithmPropertyRequirement> propertyRequirements) {
+        Set<String> result = new LinkedHashSet<>();
+        for (AlgorithmPropertyRequirement each : propertyRequirements) {
+            if (!each.isSecret()) {
+                continue;
+            }
+            String value = getPropertyValue(request, each);
+            if (null != value && !value.isBlank()) {
+                result.add(each.getAlgorithmRole() + "." + each.getPropertyKey());
+            }
+        }
+        request.getSecretReferences().forEach((algorithmRole, references) -> references.keySet().forEach(propertyKey -> result.add(algorithmRole + "." + propertyKey)));
+        return result;
+    }
+    
+    private static String createRedactedCategory(final String redactedProperty) {
+        int separatorIndex = redactedProperty.indexOf('.');
+        return separatorIndex < 0 ? redactedProperty : redactedProperty.substring(separatorIndex + 1);
     }
     
     /**
@@ -75,6 +105,22 @@ public final class WorkflowArtifactMaskUtils {
             result = result.replace(each, MASKED_VALUE);
             result = result.replace(WorkflowSQLUtils.escapeLiteral(each), MASKED_VALUE);
         }
+        return result;
+    }
+    
+    private static Set<String> collectSecretValues(final WorkflowRequest request, final List<AlgorithmPropertyRequirement> propertyRequirements) {
+        Set<String> result = new LinkedHashSet<>();
+        for (AlgorithmPropertyRequirement each : propertyRequirements) {
+            if (!each.isSecret()) {
+                continue;
+            }
+            String value = getPropertyValue(request, each);
+            if (null != value && !value.isBlank()) {
+                result.add(value.trim());
+            }
+        }
+        request.getSecretReferences().forEach((algorithmRole, references) -> references.keySet().forEach(
+                propertyKey -> result.add(SecretReferenceValue.createPlaceholder(algorithmRole, propertyKey))));
         return result;
     }
     
@@ -98,17 +144,28 @@ public final class WorkflowArtifactMaskUtils {
      * @param algorithmRole algorithm role
      * @return masked property values
      */
-    public static Map<String, String> maskPropertyMap(final Map<String, String> properties, final List<AlgorithmPropertyRequirement> propertyRequirements,
-                                                      final WorkflowRequest request, final String algorithmRole) {
+    public static Map<String, String> maskPropertyMap(final Map<String, String> properties, final List<AlgorithmPropertyRequirement> propertyRequirements, final WorkflowRequest request,
+                                                      final String algorithmRole) {
         return maskPropertyMap(properties, propertyRequirements, null == request ? Set.of() : request.getSecretReferences(algorithmRole).keySet());
     }
     
-    private static Map<String, String> maskPropertyMap(final Map<String, String> properties, final List<AlgorithmPropertyRequirement> propertyRequirements,
-                                                       final Set<String> secretReferencePropertyKeys) {
-        Map<String, String> result = new LinkedHashMap<>(properties.size(), 1F);
-        properties.forEach((key, value) -> result.put(key, isSecretProperty(propertyRequirements, key) || secretReferencePropertyKeys.contains(key)
+    private static Map<String, String> maskPropertyMap(final Map<String, String> props, final List<AlgorithmPropertyRequirement> propertyRequirements, final Set<String> secretReferencePropertyKeys) {
+        Map<String, String> result = new LinkedHashMap<>(props.size(), 1F);
+        props.forEach((key, value) -> result.put(key, isSecretProperty(propertyRequirements, key) || secretReferencePropertyKeys.contains(key)
                 || SecretReferenceValue.isPlaceholder(Objects.toString(value, "")) ? MASKED_VALUE : value));
         return result;
+    }
+    
+    private static boolean isSecretProperty(final List<AlgorithmPropertyRequirement> propertyRequirements, final String propertyKey) {
+        for (AlgorithmPropertyRequirement each : propertyRequirements) {
+            if (each.isSecret() && propertyKey.equals(each.getPropertyKey())) {
+                return true;
+            }
+        }
+        String actualPropertyKey = propertyKey.toLowerCase(Locale.ENGLISH);
+        return actualPropertyKey.contains("password") || actualPropertyKey.contains("secret") || actualPropertyKey.contains("token")
+                || "key".equals(actualPropertyKey) || actualPropertyKey.contains("-key") || actualPropertyKey.contains("key-")
+                || actualPropertyKey.contains("_key") || actualPropertyKey.contains("key_");
     }
     
     /**
@@ -127,68 +184,8 @@ public final class WorkflowArtifactMaskUtils {
         return result;
     }
     
-    private static Map<String, Object> createRedactionPayload(final WorkflowRequest request, final List<AlgorithmPropertyRequirement> propertyRequirements) {
-        List<String> redactedProperties = collectSecretPropertyNames(request, propertyRequirements).stream().toList();
-        Map<String, Object> result = new LinkedHashMap<>(5, 1F);
-        result.put("applied", !redactedProperties.isEmpty());
-        result.put("marker", MASKED_VALUE);
-        result.put("redacted_properties", redactedProperties);
-        result.put("redacted_count", redactedProperties.size());
-        result.put("categories", redactedProperties.stream().map(WorkflowArtifactMaskUtils::createRedactedCategory).distinct().toList());
-        return result;
-    }
-    
-    private static String createRedactedCategory(final String redactedProperty) {
-        int separatorIndex = redactedProperty.indexOf('.');
-        return 0 > separatorIndex ? redactedProperty : redactedProperty.substring(separatorIndex + 1);
-    }
-    
-    private static Set<String> collectSecretValues(final WorkflowRequest request, final List<AlgorithmPropertyRequirement> propertyRequirements) {
-        Set<String> result = new LinkedHashSet<>();
-        for (AlgorithmPropertyRequirement each : propertyRequirements) {
-            if (!each.isSecret()) {
-                continue;
-            }
-            String value = getPropertyValue(request, each);
-            if (null != value && !value.isBlank()) {
-                result.add(value.trim());
-            }
-        }
-        request.getSecretReferences().forEach((algorithmRole, references) -> references.keySet().forEach(
-                propertyKey -> result.add(SecretReferenceValue.createPlaceholder(algorithmRole, propertyKey))));
-        return result;
-    }
-    
-    private static Set<String> collectSecretPropertyNames(final WorkflowRequest request, final List<AlgorithmPropertyRequirement> propertyRequirements) {
-        Set<String> result = new LinkedHashSet<>();
-        for (AlgorithmPropertyRequirement each : propertyRequirements) {
-            if (!each.isSecret()) {
-                continue;
-            }
-            String value = getPropertyValue(request, each);
-            if (null != value && !value.isBlank()) {
-                result.add(each.getAlgorithmRole() + "." + each.getPropertyKey());
-            }
-        }
-        request.getSecretReferences().forEach((algorithmRole, references) -> references.keySet().forEach(
-                propertyKey -> result.add(algorithmRole + "." + propertyKey)));
-        return result;
-    }
-    
     private static String getPropertyValue(final WorkflowRequest request, final AlgorithmPropertyRequirement propertyRequirement) {
         return request.getAlgorithmProperties(propertyRequirement.getAlgorithmRole()).get(propertyRequirement.getPropertyKey());
-    }
-    
-    private static boolean isSecretProperty(final List<AlgorithmPropertyRequirement> propertyRequirements, final String propertyKey) {
-        for (AlgorithmPropertyRequirement each : propertyRequirements) {
-            if (each.isSecret() && propertyKey.equals(each.getPropertyKey())) {
-                return true;
-            }
-        }
-        String actualPropertyKey = propertyKey.toLowerCase(Locale.ENGLISH);
-        return actualPropertyKey.contains("password") || actualPropertyKey.contains("secret") || actualPropertyKey.contains("token")
-                || "key".equals(actualPropertyKey) || actualPropertyKey.contains("-key") || actualPropertyKey.contains("key-")
-                || actualPropertyKey.contains("_key") || actualPropertyKey.contains("key_");
     }
     
 }

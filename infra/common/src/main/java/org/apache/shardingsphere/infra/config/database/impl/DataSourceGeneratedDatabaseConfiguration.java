@@ -51,19 +51,19 @@ public final class DataSourceGeneratedDatabaseConfiguration implements DatabaseC
     public DataSourceGeneratedDatabaseConfiguration(final Map<String, DataSourceConfiguration> dataSourceConfigs, final Collection<RuleConfiguration> ruleConfigs,
                                                     final boolean isInstanceConnectionEnabled) {
         ruleConfigurations = ruleConfigs;
-        Map<String, DataSourcePoolProperties> dataSourcePoolPropertiesMap = dataSourceConfigs.entrySet().stream()
+        Map<String, DataSourcePoolProperties> dataSourcePoolPropsMap = dataSourceConfigs.entrySet().stream()
                 .collect(Collectors.toMap(Entry::getKey, entry -> DataSourcePoolPropertiesCreator.create(entry.getValue()), (oldValue, currentValue) -> oldValue, LinkedHashMap::new));
-        Map<String, StorageNode> storageUnitNodeMap = StorageUnitNodeMapCreator.create(dataSourcePoolPropertiesMap, isInstanceConnectionEnabled);
-        Map<StorageNode, DataSource> storageNodeDataSources = createStorageNodeDataSourceMap(dataSourcePoolPropertiesMap, storageUnitNodeMap);
-        storageUnits = createStorageUnits(dataSourcePoolPropertiesMap, storageUnitNodeMap, storageNodeDataSources);
+        Map<String, StorageNode> storageUnitNodeMap = StorageUnitNodeMapCreator.create(dataSourcePoolPropsMap, isInstanceConnectionEnabled);
+        Map<StorageNode, DataSource> storageNodeDataSources = createStorageNodeDataSourceMap(dataSourcePoolPropsMap, storageUnitNodeMap);
+        storageUnits = createStorageUnits(dataSourcePoolPropsMap, storageUnitNodeMap, storageNodeDataSources);
         dataSources = storageNodeDataSources;
     }
     
-    private Map<StorageNode, DataSource> createStorageNodeDataSourceMap(final Map<String, DataSourcePoolProperties> dataSourcePoolPropertiesMap, final Map<String, StorageNode> storageUnitNodeMap) {
+    private Map<StorageNode, DataSource> createStorageNodeDataSourceMap(final Map<String, DataSourcePoolProperties> dataSourcePoolPropsMap, final Map<String, StorageNode> storageUnitNodeMap) {
         Map<StorageNode, DataSource> result = new LinkedHashMap<>(storageUnitNodeMap.size(), 1F);
         try {
             for (Entry<String, StorageNode> entry : storageUnitNodeMap.entrySet()) {
-                result.computeIfAbsent(entry.getValue(), key -> DataSourcePoolCreator.create(entry.getKey(), dataSourcePoolPropertiesMap.get(entry.getKey()), true, result.values()));
+                result.computeIfAbsent(entry.getValue(), key -> DataSourcePoolCreator.create(entry.getKey(), dataSourcePoolPropsMap.get(entry.getKey()), true, result.values()));
             }
             // CHECKSTYLE:OFF
         } catch (final Exception ex) {
@@ -74,11 +74,11 @@ public final class DataSourceGeneratedDatabaseConfiguration implements DatabaseC
         return result;
     }
     
-    private Map<String, StorageUnit> createStorageUnits(final Map<String, DataSourcePoolProperties> dataSourcePoolPropertiesMap, final Map<String, StorageNode> storageUnitNodeMap,
+    private Map<String, StorageUnit> createStorageUnits(final Map<String, DataSourcePoolProperties> dataSourcePoolPropsMap, final Map<String, StorageNode> storageUnitNodeMap,
                                                         final Map<StorageNode, DataSource> storageNodeDataSources) {
-        Map<String, StorageUnit> result = new LinkedHashMap<>(dataSourcePoolPropertiesMap.size(), 1F);
+        Map<String, StorageUnit> result = new LinkedHashMap<>(dataSourcePoolPropsMap.size(), 1F);
         try {
-            for (Entry<String, DataSourcePoolProperties> entry : dataSourcePoolPropertiesMap.entrySet()) {
+            for (Entry<String, DataSourcePoolProperties> entry : dataSourcePoolPropsMap.entrySet()) {
                 String storageUnitName = entry.getKey();
                 StorageNode storageNode = storageUnitNodeMap.get(storageUnitName);
                 result.put(storageUnitName, new StorageUnit(storageNode, entry.getValue(), storageNodeDataSources.get(storageNode)));

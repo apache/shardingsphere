@@ -17,6 +17,7 @@
 
 package org.apache.shardingsphere.sharding.algorithm.sharding.mod;
 
+import com.google.common.base.Strings;
 import org.apache.shardingsphere.infra.algorithm.core.exception.AlgorithmInitializationException;
 import org.apache.shardingsphere.infra.exception.ShardingSpherePreconditions;
 import org.apache.shardingsphere.sharding.algorithm.sharding.ShardingAutoTableAlgorithmUtils;
@@ -134,7 +135,7 @@ public final class ModShardingAlgorithm implements StandardShardingAlgorithm<Com
     }
     
     private String fillZero(final String value) {
-        return String.format("%0" + maxPaddingSize + "d", Integer.parseInt(value));
+        return Strings.padStart(value, maxPaddingSize, '0');
     }
     
     private BigInteger cutShardingValue(final Comparable<?> shardingValue) {
@@ -143,6 +144,9 @@ public final class ModShardingAlgorithm implements StandardShardingAlgorithm<Com
     }
     
     private BigInteger getBigInteger(final Comparable<?> value) {
+        if (value instanceof BigInteger) {
+            return (BigInteger) value;
+        }
         return value instanceof Number ? BigInteger.valueOf(((Number) value).longValue()) : new BigInteger(value.toString());
     }
     

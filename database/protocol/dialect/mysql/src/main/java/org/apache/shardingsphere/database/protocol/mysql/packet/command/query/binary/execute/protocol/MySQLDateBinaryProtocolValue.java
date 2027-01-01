@@ -94,22 +94,6 @@ public final class MySQLDateBinaryProtocolValue implements MySQLBinaryProtocolVa
         writeNanos(payload, values.nanos);
     }
     
-    private void writeDate(final MySQLPacketPayload payload, final int year, final int month, final int dayOfMonth) {
-        payload.writeInt2(year);
-        payload.writeInt1(month);
-        payload.writeInt1(dayOfMonth);
-    }
-    
-    private void writeTime(final MySQLPacketPayload payload, final int hourOfDay, final int minutes, final int seconds) {
-        payload.writeInt1(hourOfDay);
-        payload.writeInt1(minutes);
-        payload.writeInt1(seconds);
-    }
-    
-    private void writeNanos(final MySQLPacketPayload payload, final int nanos) {
-        payload.writeInt4(nanos / 1000);
-    }
-    
     private DateTimeValues buildDateTimeValues(final LocalDateTime dateTime) {
         int year = dateTime.getYear();
         int month = dateTime.getMonthValue();
@@ -135,8 +119,24 @@ public final class MySQLDateBinaryProtocolValue implements MySQLBinaryProtocolVa
         return new DateTimeValues(year, month, dayOfMonth, hours, minutes, seconds, nanos);
     }
     
+    private void writeDate(final MySQLPacketPayload payload, final int year, final int month, final int dayOfMonth) {
+        payload.writeInt2(year);
+        payload.writeInt1(month);
+        payload.writeInt1(dayOfMonth);
+    }
+    
+    private void writeTime(final MySQLPacketPayload payload, final int hourOfDay, final int minutes, final int seconds) {
+        payload.writeInt1(hourOfDay);
+        payload.writeInt1(minutes);
+        payload.writeInt1(seconds);
+    }
+    
+    private void writeNanos(final MySQLPacketPayload payload, final int nanos) {
+        payload.writeInt4(nanos / 1000);
+    }
+    
     @RequiredArgsConstructor
-    private static class DateTimeValues {
+    private static final class DateTimeValues {
         
         private final int year;
         

@@ -80,6 +80,35 @@ abstract class AbstractProcessMCPStdioInteractionClient extends AbstractMCPInter
         }
     }
     
+    private Thread startStdErrorCollector(final Process process, final List<String> stdErrorMessages) {
+        Thread result = new Thread(() -> collectStdError(process, stdErrorMessages), getClientName() + "-stderr");
+        result.setDaemon(true);
+        result.start();
+        return result;
+    }
+    
+    private void collectStdError(final Process process, final List<String> stdErrorMessages) {
+        try (BufferedReader actualReader = new BufferedReader(new InputStreamReader(process.getErrorStream(), StandardCharsets.UTF_8))) {
+            String line;
+            while (null != (line = actualReader.readLine())) {
+                stdErrorMessages.add(line);
+            }
+        } catch (final IOException ignored) {
+        }
+    }
+    
+    private void initializeSession() throws IOException, InterruptedException {
+        Map<String, Object> initializePayload = sendRequest(INITIALIZE_REQUEST_ID, "initialize", MCPInteractionProtocolSupport.createInitializeRequestParams(getClientName()));
+        if (MCPInteractionPayloads.hasJsonRpcError(initializePayload)) {
+            throw createRuntimeFailureException("Failed to initialize STDIO MCP session: " + MCPInteractionPayloads.getJsonRpcErrorPayload(initializePayload).get("message") + ".");
+        }
+        Map<String, Object> initializeResult = MCPInteractionPayloads.getRequiredJsonRpcResult(initializePayload);
+        if (!MCPInteractionProtocolSupport.PROTOCOL_VERSION.equals(initializeResult.get("protocolVersion"))) {
+            throw createRuntimeFailureException("Unexpected STDIO MCP protocol version: " + initializeResult + ".");
+        }
+        sendNotification("notifications/initialized", Map.of());
+    }
+    
     @Override
     public final void close() throws IOException {
         if (null == process) {
@@ -96,6 +125,16 @@ abstract class AbstractProcessMCPStdioInteractionClient extends AbstractMCPInter
         }
     }
     
+    private void waitForNormalExit() throws InterruptedException {
+        if (!process.waitFor(PROCESS_STOP_TIMEOUT_SECONDS, TimeUnit.SECONDS)) {
+            destroyProcess();
+            throw createRuntimeFailureException("STDIO MCP process did not exit after stdin closed.");
+        }
+        if (0 != process.exitValue()) {
+            throw createRuntimeFailureException("STDIO MCP process exited with code " + process.exitValue() + ".");
+        }
+    }
+    
     protected abstract ProcessBuilder createProcessBuilder() throws IOException;
     
     protected abstract String getClientName();
@@ -108,42 +147,9 @@ abstract class AbstractProcessMCPStdioInteractionClient extends AbstractMCPInter
     }
     
     @Override
-    protected final Map<String, Object> sendRequest(final String requestId, final String method,
-                                                    final Map<String, Object> params) throws IOException, InterruptedException {
+    protected final Map<String, Object> sendRequest(final String requestId, final String method, final Map<String, Object> params) throws IOException, InterruptedException {
         writeJsonRpcMessage(MCPInteractionProtocolSupport.createJsonRpcRequest(requestId, method, params));
         return readResponse(requestId);
-    }
-    
-    private void initializeSession() throws IOException, InterruptedException {
-        Map<String, Object> initializePayload = sendRequest(INITIALIZE_REQUEST_ID, "initialize",
-                MCPInteractionProtocolSupport.createInitializeRequestParams(getClientName()));
-        if (MCPInteractionPayloads.hasJsonRpcError(initializePayload)) {
-            throw createRuntimeFailureException("Failed to initialize STDIO MCP session: "
-                    + MCPInteractionPayloads.getJsonRpcErrorPayload(initializePayload).get("message")
-                    + ".");
-        }
-        Map<String, Object> initializeResult = MCPInteractionPayloads.getRequiredJsonRpcResult(initializePayload);
-        if (!MCPInteractionProtocolSupport.PROTOCOL_VERSION.equals(initializeResult.get("protocolVersion"))) {
-            throw createRuntimeFailureException("Unexpected STDIO MCP protocol version: " + initializeResult + ".");
-        }
-        sendNotification("notifications/initialized", Map.of());
-    }
-    
-    private Thread startStdErrorCollector(final Process process, final List<String> stdErrorMessages) {
-        Thread result = new Thread(() -> collectStdError(process, stdErrorMessages), getClientName() + "-stderr");
-        result.setDaemon(true);
-        result.start();
-        return result;
-    }
-    
-    private void collectStdError(final Process process, final List<String> stdErrorMessages) {
-        try (BufferedReader actualReader = new BufferedReader(new InputStreamReader(process.getErrorStream(), StandardCharsets.UTF_8))) {
-            String line;
-            while (null != (line = actualReader.readLine())) {
-                stdErrorMessages.add(line);
-            }
-        } catch (final IOException ignored) {
-        }
     }
     
     @Override
@@ -184,14 +190,14 @@ abstract class AbstractProcessMCPStdioInteractionClient extends AbstractMCPInter
     
     private String readLine(final String requestId, final long deadlineNanos) throws IOException, InterruptedException {
         long remainingNanos = deadlineNanos - System.nanoTime();
-        if (0L >= remainingNanos) {
+        if (remainingNanos <= 0L) {
             throw createResponseTimeoutException(requestId);
         }
         ExecutorService executor = Executors.newVirtualThreadPerTaskExecutor();
         Future<String> responseLine = executor.submit(reader::readLine);
         try {
             return responseLine.get(remainingNanos, TimeUnit.NANOSECONDS);
-        } catch (final TimeoutException ex) {
+        } catch (final TimeoutException ignored) {
             responseLine.cancel(true);
             throw createResponseTimeoutException(requestId);
         } catch (final ExecutionException ex) {
@@ -206,18 +212,7 @@ abstract class AbstractProcessMCPStdioInteractionClient extends AbstractMCPInter
     
     private IllegalStateException createResponseTimeoutException(final String requestId) throws InterruptedException {
         destroyProcess();
-        return createRuntimeFailureException(String.format(
-                "STDIO MCP runtime did not return response `%s` within %d seconds.", requestId, RESPONSE_TIMEOUT_SECONDS));
-    }
-    
-    private void waitForNormalExit() throws InterruptedException {
-        if (!process.waitFor(PROCESS_STOP_TIMEOUT_SECONDS, TimeUnit.SECONDS)) {
-            destroyProcess();
-            throw createRuntimeFailureException("STDIO MCP process did not exit after stdin closed.");
-        }
-        if (0 != process.exitValue()) {
-            throw createRuntimeFailureException("STDIO MCP process exited with code " + process.exitValue() + ".");
-        }
+        return createRuntimeFailureException(String.format("STDIO MCP runtime did not return response `%s` within %d seconds.", requestId, RESPONSE_TIMEOUT_SECONDS));
     }
     
     private void destroyProcess() throws InterruptedException {
@@ -232,14 +227,6 @@ abstract class AbstractProcessMCPStdioInteractionClient extends AbstractMCPInter
         process.waitFor(PROCESS_STOP_TIMEOUT_SECONDS, TimeUnit.SECONDS);
     }
     
-    private String getStdErrorOutput() {
-        if (stdErrorMessages.isEmpty()) {
-            return "<empty>";
-        }
-        String result = String.join(System.lineSeparator(), stdErrorMessages);
-        return result.length() <= STDERR_DIAGNOSTIC_MAX_CHARS ? result : result.substring(0, STDERR_DIAGNOSTIC_MAX_CHARS) + "...<truncated>";
-    }
-    
     private IllegalStateException createRuntimeFailureException(final String defaultMessage) {
         return new IllegalStateException(createRuntimeFailureMessage(defaultMessage));
     }
@@ -249,18 +236,25 @@ abstract class AbstractProcessMCPStdioInteractionClient extends AbstractMCPInter
         return (null == actualMessage ? defaultMessage : defaultMessage + " Process failure: " + appendSentenceTerminator(actualMessage)) + " stderr: " + getStdErrorOutput();
     }
     
-    private String appendSentenceTerminator(final String value) {
-        return value.endsWith(".") ? value : value + ".";
-    }
-    
     private String getProcessFailureMessage() {
-        return stdErrorMessages.stream().filter(each -> each.startsWith("Exception in thread "))
-                .map(this::extractFailureMessage).findFirst().orElse(null);
+        return stdErrorMessages.stream().filter(each -> each.startsWith("Exception in thread ")).map(this::extractFailureMessage).findFirst().orElse(null);
     }
     
     private String extractFailureMessage(final String errorLine) {
         int separatorIndex = errorLine.lastIndexOf(": ");
         return -1 == separatorIndex ? errorLine : errorLine.substring(separatorIndex + 2);
+    }
+    
+    private String appendSentenceTerminator(final String value) {
+        return value.endsWith(".") ? value : value + ".";
+    }
+    
+    private String getStdErrorOutput() {
+        if (stdErrorMessages.isEmpty()) {
+            return "<empty>";
+        }
+        String result = String.join(System.lineSeparator(), stdErrorMessages);
+        return result.length() <= STDERR_DIAGNOSTIC_MAX_CHARS ? result : result.substring(0, STDERR_DIAGNOSTIC_MAX_CHARS) + "...<truncated>";
     }
     
     private void closeQuietly() {

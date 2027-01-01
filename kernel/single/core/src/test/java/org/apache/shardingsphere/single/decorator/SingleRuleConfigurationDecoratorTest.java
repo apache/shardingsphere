@@ -34,6 +34,7 @@ import org.apache.shardingsphere.single.datanode.SingleTableDataNodeLoader;
 import org.apache.shardingsphere.single.exception.InvalidSingleRuleConfigurationException;
 import org.apache.shardingsphere.single.exception.SingleTableNotFoundException;
 import org.apache.shardingsphere.single.util.SingleTableLoadUtils;
+import org.apache.shardingsphere.test.infra.fixture.jdbc.MockedDataSource;
 import org.apache.shardingsphere.test.infra.framework.extension.mock.AutoMockExtension;
 import org.apache.shardingsphere.test.infra.framework.extension.mock.StaticMockSettings;
 import org.junit.jupiter.api.BeforeEach;
@@ -72,8 +73,7 @@ class SingleRuleConfigurationDecoratorTest {
     
     private final DatabaseType databaseType = TypedSPILoader.getService(DatabaseType.class, "FIXTURE");
     
-    private final SingleRuleConfigurationDecorator decorator =
-            (SingleRuleConfigurationDecorator) TypedSPILoader.getService(RuleConfigurationDecorator.class, SingleRuleConfiguration.class);
+    private final SingleRuleConfigurationDecorator decorator = (SingleRuleConfigurationDecorator) TypedSPILoader.getService(RuleConfigurationDecorator.class, SingleRuleConfiguration.class);
     
     @BeforeEach
     void setUp() {
@@ -96,7 +96,7 @@ class SingleRuleConfigurationDecoratorTest {
         Map<String, Collection<DataNode>> actualDataNodes = Collections.singletonMap("t_order", Collections.singleton(new DataNode("foo_ds", "foo_schema", "t_order")));
         when(SingleTableDataNodeLoader.load(anyString(), anyMap(), anyCollection(), anyCollection(), anyMap())).thenReturn(actualDataNodes);
         mockSplitAndConvert(Collections.singleton(SingleTableConstants.ALL_TABLES), Collections.emptyList(), Collections.emptyList(), Collections.emptyList());
-        Map<String, DataSource> dataSources = Collections.singletonMap("foo_ds", mock(DataSource.class));
+        Map<String, DataSource> dataSources = Collections.singletonMap("foo_ds", new MockedDataSource());
         SingleRuleConfiguration ruleConfig = new SingleRuleConfiguration(Collections.emptyList(), null);
         assertThat(decorator.decorate("foo_db", dataSources, Collections.singleton(mock(ShardingSphereRule.class, RETURNS_DEEP_STUBS)), ruleConfig).getTables(), contains("foo_ds.t_order"));
     }
@@ -114,7 +114,7 @@ class SingleRuleConfigurationDecoratorTest {
         Map<String, Collection<DataNode>> actualDataNodes = Collections.singletonMap("t_order", Collections.singleton(new DataNode("foo_ds", "public", "t_order")));
         when(SingleTableDataNodeLoader.load(anyString(), anyMap(), anyCollection(), anyCollection(), anyMap())).thenReturn(actualDataNodes);
         mockSplitAndConvert(Collections.singleton(SingleTableConstants.ALL_SCHEMA_TABLES), Collections.emptyList(), Collections.emptyList(), Collections.emptyList());
-        Map<String, DataSource> dataSources = Collections.singletonMap("foo_ds", mock(DataSource.class));
+        Map<String, DataSource> dataSources = Collections.singletonMap("foo_ds", new MockedDataSource());
         SingleRuleConfiguration ruleConfig = new SingleRuleConfiguration(Collections.singleton(SingleTableConstants.ALL_SCHEMA_TABLES), null);
         try (MockedConstruction<DatabaseTypeRegistry> ignored = mockSchemaRegistry(true)) {
             assertThat(decorator.decorate("foo_db", dataSources, Collections.emptyList(), ruleConfig).getTables(), contains("foo_ds.public.t_order"));
@@ -123,10 +123,10 @@ class SingleRuleConfigurationDecoratorTest {
     
     @Test
     void assertDecorateUsesFirstDataSourceDefaultSchema() {
-        DataSource firstDataSource = mock(DataSource.class);
+        DataSource firstDataSource = new MockedDataSource();
         DatabaseType firstDatabaseType = mock(DatabaseType.class);
         when(DatabaseTypeEngine.getStorageType(firstDataSource)).thenReturn(firstDatabaseType);
-        DataSource secondDataSource = mock(DataSource.class);
+        DataSource secondDataSource = new MockedDataSource();
         when(DatabaseTypeEngine.getStorageType(secondDataSource)).thenReturn(mock(DatabaseType.class));
         Map<String, DataSource> dataSources = new LinkedHashMap<>(2, 1F);
         dataSources.put("foo_ds", firstDataSource);
@@ -171,7 +171,7 @@ class SingleRuleConfigurationDecoratorTest {
     
     @Test
     void assertDecorateWithAggregatedDataSource() {
-        DataSource dataSource = mock(DataSource.class);
+        DataSource dataSource = new MockedDataSource();
         DatabaseType storageType = TypedSPILoader.getService(DatabaseType.class, "H2");
         when(DatabaseTypeEngine.getStorageType(dataSource)).thenReturn(storageType);
         DataSourceMapperRuleAttribute ruleAttribute = mock(DataSourceMapperRuleAttribute.class);
@@ -196,11 +196,10 @@ class SingleRuleConfigurationDecoratorTest {
         actualDataNodes.put("expanded_tbl", Collections.singleton(new DataNode("expand_ds", "foo_schema", "expanded_tbl")));
         actualDataNodes.put("t_order", Collections.singleton(new DataNode("foo_ds", "bar_schema", "t_order")));
         Collection<String> splitTables = Arrays.asList("expand_ds.foo_schema.*", "foo_ds.foo_schema.t_order");
-        Collection<DataNode> configuredDataNodes = Arrays.asList(
-                new DataNode("expand_ds", "foo_schema", SingleTableConstants.ASTERISK), new DataNode("foo_ds", "foo_schema", "t_order"));
+        Collection<DataNode> configuredDataNodes = Arrays.asList(new DataNode("expand_ds", "foo_schema", SingleTableConstants.ASTERISK), new DataNode("foo_ds", "foo_schema", "t_order"));
         when(SingleTableDataNodeLoader.load(anyString(), anyMap(), anyCollection(), anyCollection(), anyMap())).thenReturn(actualDataNodes);
         mockSplitAndConvert(splitTables, configuredDataNodes, Collections.emptyList(), Collections.emptyList());
-        Map<String, DataSource> dataSources = Collections.singletonMap("foo_ds", mock(DataSource.class));
+        Map<String, DataSource> dataSources = Collections.singletonMap("foo_ds", new MockedDataSource());
         SingleRuleConfiguration ruleConfig = new SingleRuleConfiguration(splitTables, null);
         try (MockedConstruction<DatabaseTypeRegistry> ignored = mockSchemaRegistry(true)) {
             assertThrows(InvalidSingleRuleConfigurationException.class,
@@ -221,7 +220,7 @@ class SingleRuleConfigurationDecoratorTest {
                 new DataNode("bar_ds", SingleTableConstants.ASTERISK, "matched_tbl"));
         mockSplitAndConvert(splitTables, configuredDataNodes, Collections.emptyList(), Collections.singleton("feature_tbl"));
         SingleRuleConfiguration ruleConfig = new SingleRuleConfiguration(splitTables, null);
-        Map<String, DataSource> dataSources = Collections.singletonMap("foo_ds", mock(DataSource.class));
+        Map<String, DataSource> dataSources = Collections.singletonMap("foo_ds", new MockedDataSource());
         try (MockedConstruction<DatabaseTypeRegistry> ignored = mockSchemaRegistry(false)) {
             assertThat(decorator.decorate("foo_db", dataSources, Collections.singleton(mock(ShardingSphereRule.class, RETURNS_DEEP_STUBS)), ruleConfig).getTables(),
                     contains("expand_ds.expanded_tbl", "bar_ds.matched_tbl"));
@@ -236,12 +235,10 @@ class SingleRuleConfigurationDecoratorTest {
         actualDataNodes.put("matched_tbl", Collections.singleton(new DataNode("bar_ds", "foo_schema", "matched_tbl")));
         when(SingleTableDataNodeLoader.load(anyString(), anyMap(), anyCollection(), anyCollection(), anyMap())).thenReturn(actualDataNodes);
         Collection<String> splitTables = Arrays.asList("expand_ds.*", "bar_ds.bar_tbl");
-        Collection<DataNode> configuredDataNodes = Arrays.asList(
-                new DataNode("expand_ds", "foo_schema", SingleTableConstants.ASTERISK),
-                new DataNode("bar_ds", "foo_schema", "matched_tbl"));
+        Collection<DataNode> configuredDataNodes = Arrays.asList(new DataNode("expand_ds", "foo_schema", SingleTableConstants.ASTERISK), new DataNode("bar_ds", "foo_schema", "matched_tbl"));
         mockSplitAndConvert(splitTables, configuredDataNodes, Collections.emptyList(), Collections.emptyList());
         SingleRuleConfiguration ruleConfig = new SingleRuleConfiguration(Arrays.asList("expand_ds.*", "bar_ds.bar_tbl"), null);
-        Map<String, DataSource> dataSources = Collections.singletonMap("foo_ds", mock(DataSource.class));
+        Map<String, DataSource> dataSources = Collections.singletonMap("foo_ds", new MockedDataSource());
         assertThat(decorator.decorate("foo_db", dataSources, Collections.singleton(mock(ShardingSphereRule.class, RETURNS_DEEP_STUBS)), ruleConfig).getTables(),
                 contains("expand_ds.expanded_tbl", "bar_ds.matched_tbl"));
     }
@@ -257,7 +254,7 @@ class SingleRuleConfigurationDecoratorTest {
                 new DataNode("expand_ds", SingleTableConstants.ASTERISK, "t_order"));
         mockSplitAndConvert(splitTables, configuredDataNodes, emptyTables, emptyTables);
         SingleRuleConfiguration ruleConfig = new SingleRuleConfiguration(Arrays.asList("expand_ds.*", "expand_ds.t_order"), null);
-        Map<String, DataSource> dataSources = Collections.singletonMap("foo_ds", mock(DataSource.class));
+        Map<String, DataSource> dataSources = Collections.singletonMap("foo_ds", new MockedDataSource());
         try (MockedConstruction<DatabaseTypeRegistry> ignored = mockSchemaRegistry(false)) {
             assertThrows(InvalidSingleRuleConfigurationException.class,
                     () -> decorator.decorate("foo_db", dataSources, Collections.singleton(mock(ShardingSphereRule.class, RETURNS_DEEP_STUBS)), ruleConfig));
@@ -273,7 +270,7 @@ class SingleRuleConfigurationDecoratorTest {
         when(SingleTableDataNodeLoader.load(anyString(), anyMap(), anyCollection(), anyCollection(), anyMap())).thenReturn(actualDataNodes);
         mockSplitAndConvert(splitTables, configuredDataNodes, Collections.emptyList(), Collections.emptyList());
         SingleRuleConfiguration ruleConfig = new SingleRuleConfiguration(Collections.singleton("expand_ds.*.*"), null);
-        Map<String, DataSource> dataSources = Collections.singletonMap("foo_ds", mock(DataSource.class));
+        Map<String, DataSource> dataSources = Collections.singletonMap("foo_ds", new MockedDataSource());
         try (MockedConstruction<DatabaseTypeRegistry> ignored = mockSchemaRegistry(false)) {
             assertThat(decorator.decorate("foo_db", dataSources, Collections.singleton(mock(ShardingSphereRule.class, RETURNS_DEEP_STUBS)), ruleConfig).getTables(),
                     contains("expand_ds.expanded_tbl"));
@@ -289,7 +286,7 @@ class SingleRuleConfigurationDecoratorTest {
         Collection<DataNode> configuredDataNodes = Collections.singleton(new DataNode("schema_ds", "foo_schema", SingleTableConstants.ASTERISK));
         mockSplitAndConvert(splitTables, configuredDataNodes, Collections.emptyList(), Collections.emptyList());
         SingleRuleConfiguration ruleConfig = new SingleRuleConfiguration(Collections.singleton("schema_ds.foo_schema.*"), null);
-        Map<String, DataSource> dataSources = Collections.singletonMap("foo_ds", mock(DataSource.class));
+        Map<String, DataSource> dataSources = Collections.singletonMap("foo_ds", new MockedDataSource());
         assertTrue(decorator.decorate("foo_db", dataSources, Collections.singleton(mock(ShardingSphereRule.class, RETURNS_DEEP_STUBS)), ruleConfig).getTables().isEmpty());
     }
     
@@ -302,7 +299,7 @@ class SingleRuleConfigurationDecoratorTest {
         Collection<DataNode> configuredDataNodes = Collections.singleton(new DataNode("foo_ds", "foo_schema", "missing_tbl"));
         mockSplitAndConvert(splitTables, configuredDataNodes, Collections.emptyList(), Collections.emptyList());
         SingleRuleConfiguration ruleConfig = new SingleRuleConfiguration(Collections.singleton("*.foo_schema.missing_tbl"), null);
-        Map<String, DataSource> dataSources = Collections.singletonMap("foo_ds", mock(DataSource.class));
+        Map<String, DataSource> dataSources = Collections.singletonMap("foo_ds", new MockedDataSource());
         assertThrows(SingleTableNotFoundException.class, () -> decorator.decorate("foo_db", dataSources, Collections.singleton(mock(ShardingSphereRule.class, RETURNS_DEEP_STUBS)), ruleConfig));
     }
     
@@ -314,8 +311,8 @@ class SingleRuleConfigurationDecoratorTest {
         });
     }
     
-    private void mockSplitAndConvert(final Collection<String> splitTables, final Collection<DataNode> configuredDataNodes,
-                                     final Collection<String> excludedTables, final Collection<String> featureRequiredTables) {
+    private void mockSplitAndConvert(final Collection<String> splitTables, final Collection<DataNode> configuredDataNodes, final Collection<String> excludedTables,
+                                     final Collection<String> featureRequiredTables) {
         when(SingleTableLoadUtils.splitTableLines(anyCollection())).thenReturn(splitTables);
         when(SingleTableLoadUtils.getExcludedTables(anyCollection())).thenReturn(excludedTables);
         when(SingleTableLoadUtils.convertToDataNodes(anyString(), any(DatabaseType.class), anyCollection())).thenReturn(configuredDataNodes);

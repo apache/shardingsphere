@@ -42,12 +42,12 @@ public final class DataSourceUnitPersistService {
     
     private final VersionPersistService versionPersistService;
     
-    private final YamlDataSourceConfigurationSwapper yamlDataSourceConfigurationSwapper;
+    private final YamlDataSourceConfigurationSwapper yamlDataSourceConfigSwapper;
     
     public DataSourceUnitPersistService(final PersistRepository repository) {
         this.repository = repository;
         versionPersistService = new VersionPersistService(repository);
-        yamlDataSourceConfigurationSwapper = new YamlDataSourceConfigurationSwapper();
+        yamlDataSourceConfigSwapper = new YamlDataSourceConfigurationSwapper();
     }
     
     /**
@@ -60,7 +60,7 @@ public final class DataSourceUnitPersistService {
         Collection<String> childrenKeys = repository.getChildrenKeys(NodePathGenerator.toPath(new StorageUnitNodePath(databaseName, null)));
         Map<String, DataSourcePoolProperties> result = new LinkedHashMap<>(childrenKeys.size(), 1F);
         for (String each : childrenKeys) {
-            load(databaseName, each).ifPresent(dataSourcePoolProps -> result.put(each, dataSourcePoolProps));
+            load(databaseName, each).ifPresent(optional -> result.put(each, optional));
         }
         return result;
     }
@@ -83,7 +83,7 @@ public final class DataSourceUnitPersistService {
         if (Strings.isNullOrEmpty(dataSourceContent)) {
             return Optional.empty();
         }
-        return Optional.of(yamlDataSourceConfigurationSwapper.swapToDataSourcePoolProperties(YamlEngine.unmarshal(dataSourceContent, Map.class)));
+        return Optional.of(yamlDataSourceConfigSwapper.swapToDataSourcePoolProperties(YamlEngine.unmarshal(dataSourceContent, Map.class)));
     }
     
     /**
@@ -95,7 +95,7 @@ public final class DataSourceUnitPersistService {
     public void persist(final String databaseName, final Map<String, DataSourcePoolProperties> dataSourcePropsMap) {
         for (Entry<String, DataSourcePoolProperties> entry : dataSourcePropsMap.entrySet()) {
             VersionNodePath versionNodePath = new VersionNodePath(new StorageUnitNodePath(databaseName, entry.getKey()));
-            versionPersistService.persist(versionNodePath, YamlEngine.marshal(yamlDataSourceConfigurationSwapper.swapToMap(entry.getValue())));
+            versionPersistService.persist(versionNodePath, YamlEngine.marshal(yamlDataSourceConfigSwapper.swapToMap(entry.getValue())));
         }
     }
     

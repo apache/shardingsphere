@@ -82,8 +82,8 @@ public final class ShardingSphereProxyDockerContainer extends DockerE2EContainer
     }
     
     private DataSource createTargetDataSource(final String dataSourceName) {
-        return StorageContainerUtils.generateDataSource(
-                storageContainerConnectOption.getProxyURL(getHost(), getMappedPort(3307), dataSourceName), ProxyContainerConstants.USER, ProxyContainerConstants.PASSWORD, 2);
+        return StorageContainerUtils.generateDataSource(storageContainerConnectOption.getProxyURL(getHost(), getMappedPort(3307), dataSourceName), ProxyContainerConstants.USER,
+                ProxyContainerConstants.PASSWORD, 2);
     }
     
     @Override

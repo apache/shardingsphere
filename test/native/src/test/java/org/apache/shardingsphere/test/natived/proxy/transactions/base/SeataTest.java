@@ -58,9 +58,7 @@ class SeataTest {
     
     @Container
     private final PostgreSQLContainer<?> postgresContainer = new PostgreSQLContainer<>("postgres:18.4-trixie")
-            .withCopyFileToContainer(
-                    MountableFile.forHostPath(Paths.get("src/test/resources/test-native/sh/postgres.sh").toAbsolutePath()),
-                    "/docker-entrypoint-initdb.d/postgres.sh");
+            .withCopyFileToContainer(MountableFile.forHostPath(Paths.get("src/test/resources/test-native/sh/postgres.sh").toAbsolutePath()), "/docker-entrypoint-initdb.d/postgres.sh");
     
     private final String serviceDefaultGroupListKey = "service.default.grouplist";
     

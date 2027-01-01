@@ -59,6 +59,12 @@ class InsertStatementConverterTest {
         assertThat(actual.getSource(), isA(SqlNode.class));
     }
     
+    private ProjectionsSegment createProjectionsSegment() {
+        ProjectionsSegment result = new ProjectionsSegment(0, 0);
+        result.getProjections().add(new ColumnProjectionSegment(new ColumnSegment(0, 0, new IdentifierValue("col"))));
+        return result;
+    }
+    
     @Test
     void assertConvertWithSetAssignmentColumns() {
         SetAssignmentSegment setAssignment = createSetAssignmentSegment();
@@ -69,6 +75,12 @@ class InsertStatementConverterTest {
         assertThat(actual.getTargetTable(), isA(SqlNode.class));
         assertThat(actual.getSource(), isA(SqlBasicCall.class));
         assertThat(actual.getTargetColumnList(), isA(SqlNodeList.class));
+    }
+    
+    private SetAssignmentSegment createSetAssignmentSegment() {
+        ColumnAssignmentSegment columnAssignmentSegment = new ColumnAssignmentSegment(0, 0, Collections.singletonList(new ColumnSegment(0, 0, new IdentifierValue("col"))),
+                new ParameterMarkerExpressionSegment(0, 0, 0));
+        return new SetAssignmentSegment(0, 0, Collections.singleton(columnAssignmentSegment));
     }
     
     @Test
@@ -90,17 +102,5 @@ class InsertStatementConverterTest {
                 .values(Collections.singletonList(new InsertValuesSegment(0, 0, Collections.singletonList(new ParameterMarkerExpressionSegment(0, 0, 0))))).build();
         SqlInsert actual = (SqlInsert) new InsertStatementConverter().convert(insertStatement);
         assertThat(actual.getTargetColumnList(), isA(SqlNodeList.class));
-    }
-    
-    private ProjectionsSegment createProjectionsSegment() {
-        ProjectionsSegment result = new ProjectionsSegment(0, 0);
-        result.getProjections().add(new ColumnProjectionSegment(new ColumnSegment(0, 0, new IdentifierValue("col"))));
-        return result;
-    }
-    
-    private SetAssignmentSegment createSetAssignmentSegment() {
-        ColumnAssignmentSegment columnAssignmentSegment = new ColumnAssignmentSegment(0, 0, Collections.singletonList(new ColumnSegment(0, 0, new IdentifierValue("col"))),
-                new ParameterMarkerExpressionSegment(0, 0, 0));
-        return new SetAssignmentSegment(0, 0, Collections.singleton(columnAssignmentSegment));
     }
 }

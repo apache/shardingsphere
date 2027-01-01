@@ -21,6 +21,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
+import org.mockito.internal.configuration.plugins.Plugins;
 
 import java.io.File;
 import java.io.IOException;
@@ -67,7 +68,7 @@ class FirebirdArchTypeTest {
             setOrClearProperty("os.arch", osArch);
             try (URLClassLoader classLoader = new URLClassLoader(classPathUrls(), null)) {
                 Class<?> archTypeClass = Class.forName(FirebirdArchType.class.getName(), true, classLoader);
-                Object architecture = archTypeClass.getField("ARCHITECTURE").get(null);
+                Object architecture = Plugins.getMemberAccessor().get(archTypeClass.getField("ARCHITECTURE"), null);
                 return ((Enum<?>) architecture).name();
             }
         } finally {

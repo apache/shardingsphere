@@ -30,6 +30,7 @@ import org.apache.shardingsphere.sql.parser.statement.core.segment.procedure.Pro
 import org.apache.shardingsphere.sql.parser.statement.core.segment.procedure.ProcedureCallNameSegment;
 import org.apache.shardingsphere.sql.parser.statement.core.segment.procedure.SQLStatementSegment;
 import org.apache.shardingsphere.sql.parser.statement.core.statement.attribute.SQLStatementAttributes;
+import org.apache.shardingsphere.sql.parser.statement.core.statement.attribute.type.PackageTypeNamesSQLStatementAttribute;
 import org.apache.shardingsphere.sql.parser.statement.core.statement.attribute.type.ProcedureCallNamesSQLStatementAttribute;
 import org.apache.shardingsphere.sql.parser.statement.core.statement.attribute.type.TableSQLStatementAttribute;
 import org.apache.shardingsphere.sql.parser.statement.core.statement.type.ddl.DDLStatement;
@@ -65,8 +66,8 @@ public class CreateFunctionStatement extends DDLStatement {
     
     private final SQLStatementAttributes attributes;
     
-    public CreateFunctionStatement(final DatabaseType databaseType,
-                                   final FunctionNameSegment functionName, final RoutineBodySegment routineBody, final List<ExpressionSegment> dynamicSqlStatementExpressions) {
+    public CreateFunctionStatement(final DatabaseType databaseType, final FunctionNameSegment functionName, final RoutineBodySegment routineBody,
+                                   final List<ExpressionSegment> dynamicSqlStatementExpressions) {
         super(databaseType);
         this.functionName = functionName;
         this.routineBody = routineBody;
@@ -74,27 +75,12 @@ public class CreateFunctionStatement extends DDLStatement {
         procedureCallNames = Collections.emptyList();
         functionBodyEndNameSegments = Collections.emptyList();
         this.dynamicSqlStatementExpressions = dynamicSqlStatementExpressions;
-        attributes = new SQLStatementAttributes(new TableSQLStatementAttribute(getTables(routineBody, Collections.emptyList())),
-                new ProcedureCallNamesSQLStatementAttribute(procedureCallNames));
+        attributes = new SQLStatementAttributes(new TableSQLStatementAttribute(getTables(routineBody, Collections.emptyList())), new ProcedureCallNamesSQLStatementAttribute(procedureCallNames),
+                new PackageTypeNamesSQLStatementAttribute());
     }
     
-    public CreateFunctionStatement(final DatabaseType databaseType, final FunctionNameSegment functionName, final RoutineBodySegment routineBody,
-                                   final List<SQLStatementSegment> sqlStatements, final List<ProcedureCallNameSegment> procedureCallNames,
-                                   final List<ProcedureBodyEndNameSegment> functionBodyEndNameSegments, final List<ExpressionSegment> dynamicSqlStatementExpressions) {
-        super(databaseType);
-        this.functionName = functionName;
-        this.routineBody = routineBody;
-        this.sqlStatements = sqlStatements;
-        this.procedureCallNames = procedureCallNames;
-        this.functionBodyEndNameSegments = functionBodyEndNameSegments;
-        this.dynamicSqlStatementExpressions = dynamicSqlStatementExpressions;
-        attributes = new SQLStatementAttributes(new TableSQLStatementAttribute(getTables(routineBody, Collections.emptyList())),
-                new ProcedureCallNamesSQLStatementAttribute(procedureCallNames));
-    }
-    
-    public CreateFunctionStatement(final DatabaseType databaseType, final FunctionNameSegment functionName, final RoutineBodySegment routineBody,
-                                   final List<SQLStatementSegment> sqlStatements, final List<ProcedureCallNameSegment> procedureCallNames,
-                                   final List<ProcedureBodyEndNameSegment> functionBodyEndNameSegments, final Collection<SimpleTableSegment> tables,
+    public CreateFunctionStatement(final DatabaseType databaseType, final FunctionNameSegment functionName, final RoutineBodySegment routineBody, final List<SQLStatementSegment> sqlStatements,
+                                   final List<ProcedureCallNameSegment> procedureCallNames, final List<ProcedureBodyEndNameSegment> functionBodyEndNameSegments,
                                    final List<ExpressionSegment> dynamicSqlStatementExpressions) {
         super(databaseType);
         this.functionName = functionName;
@@ -103,7 +89,22 @@ public class CreateFunctionStatement extends DDLStatement {
         this.procedureCallNames = procedureCallNames;
         this.functionBodyEndNameSegments = functionBodyEndNameSegments;
         this.dynamicSqlStatementExpressions = dynamicSqlStatementExpressions;
-        attributes = new SQLStatementAttributes(new TableSQLStatementAttribute(getTables(routineBody, tables)), new ProcedureCallNamesSQLStatementAttribute(procedureCallNames));
+        attributes = new SQLStatementAttributes(new TableSQLStatementAttribute(getTables(routineBody, Collections.emptyList())), new ProcedureCallNamesSQLStatementAttribute(procedureCallNames),
+                new PackageTypeNamesSQLStatementAttribute());
+    }
+    
+    public CreateFunctionStatement(final DatabaseType databaseType, final FunctionNameSegment functionName, final RoutineBodySegment routineBody, final List<SQLStatementSegment> sqlStatements,
+                                   final List<ProcedureCallNameSegment> procedureCallNames, final List<ProcedureBodyEndNameSegment> functionBodyEndNameSegments,
+                                   final Collection<SimpleTableSegment> tables, final List<ExpressionSegment> dynamicSqlStatementExpressions) {
+        super(databaseType);
+        this.functionName = functionName;
+        this.routineBody = routineBody;
+        this.sqlStatements = sqlStatements;
+        this.procedureCallNames = procedureCallNames;
+        this.functionBodyEndNameSegments = functionBodyEndNameSegments;
+        this.dynamicSqlStatementExpressions = dynamicSqlStatementExpressions;
+        attributes = new SQLStatementAttributes(new TableSQLStatementAttribute(getTables(routineBody, tables)), new ProcedureCallNamesSQLStatementAttribute(procedureCallNames),
+                new PackageTypeNamesSQLStatementAttribute());
     }
     
     private Collection<SimpleTableSegment> getTables(final RoutineBodySegment routineBody, final Collection<SimpleTableSegment> tables) {

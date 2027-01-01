@@ -28,6 +28,9 @@ import org.apache.shardingsphere.data.pipeline.cdc.protocol.request.StreamDataRe
 
 import java.util.Collections;
 
+/**
+ * CDC client bootstrap.
+ */
 @Slf4j
 public final class Bootstrap {
     
@@ -38,8 +41,6 @@ public final class Bootstrap {
      */
     @SneakyThrows(InterruptedException.class)
     public static void main(final String[] args) {
-        // Pay attention to the time zone, to avoid the problem of incorrect time zone, it is best to ensure that the time zone of the program is consistent with the time zone of the database server
-        // TimeZone.setDefault(TimeZone.getTimeZone("UTC"));
         String address = "127.0.0.1";
         try (CDCClient cdcClient = new CDCClient(new CDCClientConfiguration(address, 33071, 10000))) {
             cdcClient.connect(records -> log.info("records: {}", records), new RetryStreamingExceptionHandler(cdcClient, 5, 5000),

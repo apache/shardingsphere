@@ -23,6 +23,9 @@ import org.apache.shardingsphere.sharding.api.sharding.standard.StandardSharding
 
 import java.util.Collection;
 
+/**
+ * Class-based inline sharding algorithm fixture.
+ */
 public final class ClassBasedInlineShardingAlgorithmFixture implements StandardShardingAlgorithm<Integer> {
     
     @Override

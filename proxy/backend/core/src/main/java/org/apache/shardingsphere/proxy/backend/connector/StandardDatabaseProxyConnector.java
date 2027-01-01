@@ -25,6 +25,7 @@ import org.apache.shardingsphere.database.connector.core.type.DatabaseTypeRegist
 import org.apache.shardingsphere.database.exception.core.SQLExceptionTransformEngine;
 import org.apache.shardingsphere.driver.jdbc.core.resultset.ShardingSphereResultSetMetaData;
 import org.apache.shardingsphere.driver.jdbc.core.resultset.ShardingSphereResultSetUtils;
+import org.apache.shardingsphere.infra.annotation.HighFrequencyInvocation;
 import org.apache.shardingsphere.infra.binder.context.segment.insert.keygen.GeneratedKeyContext;
 import org.apache.shardingsphere.infra.binder.context.statement.SQLStatementContext;
 import org.apache.shardingsphere.infra.binder.context.statement.type.ddl.CursorHeldSQLStatementContext;
@@ -86,6 +87,7 @@ import org.apache.shardingsphere.sqlfederation.context.SQLFederationContext;
 import org.apache.shardingsphere.transaction.api.TransactionType;
 import org.apache.shardingsphere.transaction.implicit.ImplicitTransactionCallback;
 
+import java.math.BigInteger;
 import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
@@ -98,7 +100,6 @@ import java.util.LinkedList;
 import java.util.List;
 import java.util.Optional;
 import java.util.concurrent.ConcurrentHashMap;
-import java.util.stream.Collectors;
 
 /**
  * Standard database proxy connector.
@@ -162,8 +163,8 @@ public final class StandardDatabaseProxyConnector implements DatabaseProxyConnec
             cursorContext.getCursorStatementContexts().put(cursorName, (CursorStatementContext) sqlStatementContext);
         }
         if (sqlStatementContext instanceof CursorHeldSQLStatementContext) {
-            ShardingSpherePreconditions.checkContainsKey(
-                    cursorContext.getCursorStatementContexts(), cursorName, () -> new IllegalArgumentException(String.format("Cursor %s does not exist.", cursorName)));
+            ShardingSpherePreconditions.checkContainsKey(cursorContext.getCursorStatementContexts(), cursorName,
+                    () -> new IllegalArgumentException(String.format("Cursor %s does not exist.", cursorName)));
             ((CursorHeldSQLStatementContext) sqlStatementContext).setCursorStatementContext(cursorContext.getCursorStatementContexts().get(cursorName));
         }
         if (sqlStatementContext.getSqlStatement() instanceof CloseStatement) {
@@ -195,6 +196,26 @@ public final class StandardDatabaseProxyConnector implements DatabaseProxyConnec
         return isNeedImplicitCommitTransaction(queryContext.getSqlStatementContext().getSqlStatement(), executionContext.getExecutionUnits().size() > 1)
                 ? doExecuteWithImplicitCommitTransaction(() -> doExecute(executionContext))
                 : doExecute(executionContext);
+    }
+    
+    private ResponseHeader doExecuteFederation() throws SQLException {
+        SQLStatement sqlStatement = queryContext.getSqlStatementContext().getSqlStatement();
+        DialectDatabaseMetaData dialectDatabaseMetaData = new DatabaseTypeRegistry(sqlStatement.getDatabaseType()).getDialectDatabaseMetaData();
+        boolean isReturnGeneratedKeys = ProxySQLExecutor.isReturnGeneratedKeys(queryContext.getSqlStatementContext(), dialectDatabaseMetaData, queryContext.getParameters());
+        DatabaseType protocolType = database.getProtocolType();
+        ProxyJDBCExecutorCallback callback = ProxyJDBCExecutorCallbackFactory.newInstance(driverType, protocolType, database.getResourceMetaData(), sqlStatement, this, isReturnGeneratedKeys,
+                SQLExecutorExceptionHandler.isExceptionThrown(), true, ignored -> Optional.empty());
+        DriverExecutionPrepareEngine<JDBCExecutionUnit, Connection> prepareEngine = createDriverExecutionPrepareEngine(isReturnGeneratedKeys, contextManager.getMetaDataContexts());
+        SQLFederationContext context = new SQLFederationContext(false, queryContext, contextManager.getMetaDataContexts().getMetaData(),
+                databaseConnectionManager.getConnectionSession().getProcessId());
+        return processExecuteQueryFederation(proxySQLExecutor.getSqlFederationEngine().executeQuery(prepareEngine, callback, context));
+    }
+    
+    private DriverExecutionPrepareEngine<JDBCExecutionUnit, Connection> createDriverExecutionPrepareEngine(final boolean isReturnGeneratedKeys, final MetaDataContexts metaData) {
+        int maxConnectionsSizePerQuery = metaData.getMetaData().getProps().<Integer>getValue(ConfigurationPropertyKey.MAX_CONNECTIONS_SIZE_PER_QUERY);
+        JDBCBackendStatement statementManager = (JDBCBackendStatement) databaseConnectionManager.getConnectionSession().getStatementManager();
+        return new DriverExecutionPrepareEngine<>(driverType, maxConnectionsSizePerQuery, databaseConnectionManager, statementManager, new StatementOption(isReturnGeneratedKeys),
+                database.getRuleMetaData().getRules(), metaData.getMetaData());
     }
     
     private ExecutionContext generateExecutionContext() {
@@ -231,6 +252,7 @@ public final class StandardDatabaseProxyConnector implements DatabaseProxyConnec
         return result;
     }
     
+    @HighFrequencyInvocation
     private ResponseHeader doExecute(final ExecutionContext executionContext) throws SQLException {
         if (executionContext.getExecutionUnits().isEmpty()) {
             return new UpdateResponseHeader(queryContext.getSqlStatementContext().getSqlStatement());
@@ -238,7 +260,7 @@ public final class StandardDatabaseProxyConnector implements DatabaseProxyConnec
         new PushDownSQLExecutionCheckEngine().check(database, executionContext);
         proxySQLExecutor.checkExecutePrerequisites(executionContext.getSqlStatementContext());
         Collection<AdvancedProxySQLExecutor> advancedExecutors = ShardingSphereServiceLoader.getServiceInstances(AdvancedProxySQLExecutor.class);
-        List<ExecuteResult> executeResults = advancedExecutors.isEmpty()
+        Collection<ExecuteResult> executeResults = advancedExecutors.isEmpty()
                 ? proxySQLExecutor.execute(executionContext)
                 : advancedExecutors.iterator().next().execute(executionContext, contextManager, database, this);
         if (isCurrentTransactionCommitRequired(queryContext.getSqlStatementContext().getSqlStatement())) {
@@ -247,39 +269,28 @@ public final class StandardDatabaseProxyConnector implements DatabaseProxyConnec
         }
         PushDownMetaDataRefreshEngine pushDownMetaDataRefreshEngine = new PushDownMetaDataRefreshEngine(queryContext.getSqlStatementContext());
         if (pushDownMetaDataRefreshEngine.isNeedRefresh()) {
-            pushDownMetaDataRefreshEngine.refresh(contextManager.getPersistServiceFacade().getModeFacade().getMetaDataManagerService(),
-                    database, contextManager.getMetaDataContexts().getMetaData().getProps(), executionContext.getRouteContext().getRouteUnits());
+            pushDownMetaDataRefreshEngine.refresh(contextManager.getPersistServiceFacade().getModeFacade().getMetaDataManagerService(), database,
+                    contextManager.getMetaDataContexts().getMetaData().getProps(), executionContext.getRouteContext().getRouteUnits());
         }
         Object executeResultSample = executeResults.iterator().next();
-        return executeResultSample instanceof QueryResult
-                ? processExecuteQuery(queryContext.getSqlStatementContext(), executeResults.stream().map(QueryResult.class::cast).collect(Collectors.toList()), (QueryResult) executeResultSample)
-                : processExecuteUpdate(executeResults.stream().map(UpdateResult.class::cast).collect(Collectors.toList()));
+        if (executeResultSample instanceof QueryResult) {
+            List<QueryResult> queryResults = new ArrayList<>(executeResults.size());
+            for (ExecuteResult each : executeResults) {
+                queryResults.add((QueryResult) each);
+            }
+            return processExecuteQuery(queryContext.getSqlStatementContext(), queryResults, (QueryResult) executeResultSample);
+        }
+        Collection<UpdateResult> updateResults = new ArrayList<>(executeResults.size());
+        for (ExecuteResult each : executeResults) {
+            updateResults.add((UpdateResult) each);
+        }
+        return processExecuteUpdate(updateResults);
     }
     
     private boolean isCurrentTransactionCommitRequired(final SQLStatement sqlStatement) {
         DialectTransactionOption transactionOption = new DatabaseTypeRegistry(sqlStatement.getDatabaseType()).getDialectDatabaseMetaData().getTransactionOption();
         return !databaseConnectionManager.getConnectionSession().isAutoCommit() && sqlStatement instanceof DDLStatement
                 && DDLCommitPolicy.COMMIT_CURRENT_TRANSACTION == transactionOption.getDDLCommitPolicy();
-    }
-    
-    private ResponseHeader doExecuteFederation() throws SQLException {
-        SQLStatement sqlStatement = queryContext.getSqlStatementContext().getSqlStatement();
-        DialectDatabaseMetaData dialectDatabaseMetaData = new DatabaseTypeRegistry(sqlStatement.getDatabaseType()).getDialectDatabaseMetaData();
-        boolean isReturnGeneratedKeys = ProxySQLExecutor.isReturnGeneratedKeys(queryContext.getSqlStatementContext(), dialectDatabaseMetaData, queryContext.getParameters());
-        DatabaseType protocolType = database.getProtocolType();
-        ProxyJDBCExecutorCallback callback = ProxyJDBCExecutorCallbackFactory.newInstance(driverType, protocolType, database.getResourceMetaData(),
-                sqlStatement, this, isReturnGeneratedKeys, SQLExecutorExceptionHandler.isExceptionThrown(), true);
-        DriverExecutionPrepareEngine<JDBCExecutionUnit, Connection> prepareEngine = createDriverExecutionPrepareEngine(isReturnGeneratedKeys, contextManager.getMetaDataContexts());
-        SQLFederationContext context = new SQLFederationContext(false, queryContext, contextManager.getMetaDataContexts().getMetaData(),
-                databaseConnectionManager.getConnectionSession().getProcessId());
-        return processExecuteQueryFederation(proxySQLExecutor.getSqlFederationEngine().executeQuery(prepareEngine, callback, context));
-    }
-    
-    private DriverExecutionPrepareEngine<JDBCExecutionUnit, Connection> createDriverExecutionPrepareEngine(final boolean isReturnGeneratedKeys, final MetaDataContexts metaData) {
-        int maxConnectionsSizePerQuery = metaData.getMetaData().getProps().<Integer>getValue(ConfigurationPropertyKey.MAX_CONNECTIONS_SIZE_PER_QUERY);
-        JDBCBackendStatement statementManager = (JDBCBackendStatement) databaseConnectionManager.getConnectionSession().getStatementManager();
-        return new DriverExecutionPrepareEngine<>(driverType, maxConnectionsSizePerQuery, databaseConnectionManager, statementManager,
-                new StatementOption(isReturnGeneratedKeys), database.getRuleMetaData().getRules(), metaData.getMetaData());
     }
     
     private ResponseHeader processExecuteQueryFederation(final ResultSet resultSet) throws SQLException {
@@ -305,12 +316,14 @@ public final class StandardDatabaseProxyConnector implements DatabaseProxyConnec
         List<QueryHeader> result = new ArrayList<>(columnCount);
         QueryHeaderBuilderEngine queryHeaderBuilderEngine = new QueryHeaderBuilderEngine(database.getProtocolType());
         ShardingSphereResultSetMetaData resultSetMetaData = new ShardingSphereResultSetMetaData(queryResultSample.getMetaData().getResultSetMetaData(), database, sqlStatementContext);
-        Optional<ResultSet> resultSetSample = cachedResultSets.stream().findFirst();
         for (int columnIndex = 1; columnIndex <= columnCount; columnIndex++) {
-            result.add(resultSetSample.isPresent()
-                    ? queryHeaderBuilderEngine.build(sqlStatementContext, resultSetMetaData, resultSetSample.get(), database, columnIndex)
-                    : queryHeaderBuilderEngine.build(sqlStatementContext, resultSetMetaData, database, columnIndex));
+            result.add(queryHeaderBuilderEngine.build(sqlStatementContext, resultSetMetaData, database, columnIndex));
         }
+        Optional<ResultSet> jdbcResultSet = queryResultSample.getJDBCResultSet();
+        if (jdbcResultSet.isPresent()) {
+            queryHeaderBuilderEngine.appendProtocolAttributes(result, jdbcResultSet.get());
+        }
+        queryHeaderBuilderEngine.appendQueryResultProtocolAttributes(result, queryResultSample);
         return result;
     }
     
@@ -321,8 +334,8 @@ public final class StandardDatabaseProxyConnector implements DatabaseProxyConnec
     }
     
     private MergedResult mergeQuery(final List<QueryResult> queryResults) throws SQLException {
-        MergeEngine mergeEngine = new MergeEngine(contextManager.getMetaDataContexts().getMetaData(),
-                database, contextManager.getMetaDataContexts().getMetaData().getProps(), databaseConnectionManager.getConnectionSession().getConnectionContext());
+        MergeEngine mergeEngine = new MergeEngine(contextManager.getMetaDataContexts().getMetaData(), database, contextManager.getMetaDataContexts().getMetaData().getProps(),
+                databaseConnectionManager.getConnectionSession().getConnectionContext());
         return mergeEngine.merge(queryResults, queryContext);
     }
     
@@ -333,12 +346,50 @@ public final class StandardDatabaseProxyConnector implements DatabaseProxyConnec
         Collection<Comparable<?>> autoIncrementGeneratedValues = generatedKeyContext.filter(GeneratedKeyContext::isSupportAutoIncrement)
                 .filter(GeneratedKeyContext::isGenerated)
                 .map(GeneratedKeyContext::getGeneratedValues).orElseGet(Collections::emptyList);
-        
-        UpdateResponseHeader result = new UpdateResponseHeader(queryContext.getSqlStatementContext().getSqlStatement(), updateResults, autoIncrementGeneratedValues);
+        DatabaseType protocolType = database.getProtocolType();
+        Collection<Comparable<?>> generatedValues = "MySQL".equals(protocolType.getTrunkDatabaseType().orElse(protocolType).getType())
+                ? Collections.singletonList(getLastInsertId(updateResults, autoIncrementGeneratedValues))
+                : autoIncrementGeneratedValues;
+        UpdateResponseHeader result = new UpdateResponseHeader(queryContext.getSqlStatementContext().getSqlStatement(), updateResults, generatedValues);
         if (isNeedAccumulate()) {
             result.mergeUpdateCount();
         }
         return result;
+    }
+    
+    private long getLastInsertId(final Collection<UpdateResult> updateResults, final Collection<Comparable<?>> generatedValues) {
+        Number result = null;
+        for (UpdateResult each : updateResults) {
+            Number value = each.getLastInsertIdValue();
+            if (compareLastInsertIds(value, 0L) > 0 && (null == result || compareLastInsertIds(value, result) < 0)) {
+                result = value;
+            }
+        }
+        for (Comparable<?> each : generatedValues) {
+            if (each instanceof Number) {
+                Number value = each instanceof BigInteger ? (BigInteger) each : ((Number) each).longValue();
+                if (null == result || compareLastInsertIds(value, result) < 0) {
+                    result = value;
+                }
+            }
+        }
+        if (result instanceof BigInteger) {
+            BigInteger generatedKey = (BigInteger) result;
+            if (generatedKey.signum() < 0) {
+                return generatedKey.longValueExact();
+            }
+            ShardingSpherePreconditions.checkState(generatedKey.bitLength() <= Long.SIZE, () -> new ArithmeticException("Generated key is outside the unsigned 64-bit range."));
+        }
+        return null == result ? 0L : result.longValue();
+    }
+    
+    private int compareLastInsertIds(final Number left, final Number right) {
+        if (left instanceof BigInteger || right instanceof BigInteger) {
+            BigInteger leftValue = left instanceof BigInteger ? (BigInteger) left : BigInteger.valueOf(left.longValue());
+            BigInteger rightValue = right instanceof BigInteger ? (BigInteger) right : BigInteger.valueOf(right.longValue());
+            return leftValue.compareTo(rightValue);
+        }
+        return Long.compare(left.longValue(), right.longValue());
     }
     
     private boolean isNeedAccumulate() {

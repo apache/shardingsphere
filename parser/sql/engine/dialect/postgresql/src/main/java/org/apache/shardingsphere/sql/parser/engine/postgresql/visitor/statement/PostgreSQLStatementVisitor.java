@@ -17,6 +17,7 @@
 
 package org.apache.shardingsphere.sql.parser.engine.postgresql.visitor.statement;
 
+import com.google.common.primitives.Ints;
 import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.RequiredArgsConstructor;
@@ -26,6 +27,7 @@ import org.antlr.v4.runtime.tree.ParseTree;
 import org.antlr.v4.runtime.tree.TerminalNode;
 import org.apache.shardingsphere.database.connector.core.metadata.database.enums.NullsOrderType;
 import org.apache.shardingsphere.database.connector.core.type.DatabaseType;
+import org.apache.shardingsphere.infra.annotation.HighFrequencyInvocation;
 import org.apache.shardingsphere.infra.exception.ShardingSpherePreconditions;
 import org.apache.shardingsphere.sql.parser.api.ASTNode;
 import org.apache.shardingsphere.sql.parser.autogen.PostgreSQLStatementParser.AExprContext;
@@ -39,6 +41,8 @@ import org.apache.shardingsphere.sql.parser.autogen.PostgreSQLStatementParser.At
 import org.apache.shardingsphere.sql.parser.autogen.PostgreSQLStatementParser.BExprContext;
 import org.apache.shardingsphere.sql.parser.autogen.PostgreSQLStatementParser.CExprContext;
 import org.apache.shardingsphere.sql.parser.autogen.PostgreSQLStatementParser.CaseExprContext;
+import org.apache.shardingsphere.sql.parser.autogen.PostgreSQLStatementParser.CharacterContext;
+import org.apache.shardingsphere.sql.parser.autogen.PostgreSQLStatementParser.CharacterWithLengthContext;
 import org.apache.shardingsphere.sql.parser.autogen.PostgreSQLStatementParser.ColIdContext;
 import org.apache.shardingsphere.sql.parser.autogen.PostgreSQLStatementParser.ColumnNameContext;
 import org.apache.shardingsphere.sql.parser.autogen.PostgreSQLStatementParser.ColumnNamesContext;
@@ -67,6 +71,7 @@ import org.apache.shardingsphere.sql.parser.autogen.PostgreSQLStatementParser.Ho
 import org.apache.shardingsphere.sql.parser.autogen.PostgreSQLStatementParser.IdentifierContext;
 import org.apache.shardingsphere.sql.parser.autogen.PostgreSQLStatementParser.ImplicitRowContext;
 import org.apache.shardingsphere.sql.parser.autogen.PostgreSQLStatementParser.InExprContext;
+import org.apache.shardingsphere.sql.parser.autogen.PostgreSQLStatementParser.IndexElemContext;
 import org.apache.shardingsphere.sql.parser.autogen.PostgreSQLStatementParser.IndexNameContext;
 import org.apache.shardingsphere.sql.parser.autogen.PostgreSQLStatementParser.IndirectionContext;
 import org.apache.shardingsphere.sql.parser.autogen.PostgreSQLStatementParser.IndirectionElContext;
@@ -98,6 +103,7 @@ import org.apache.shardingsphere.sql.parser.autogen.PostgreSQLStatementParser.Na
 import org.apache.shardingsphere.sql.parser.autogen.PostgreSQLStatementParser.NaturalJoinTypeContext;
 import org.apache.shardingsphere.sql.parser.autogen.PostgreSQLStatementParser.NullsOrderContext;
 import org.apache.shardingsphere.sql.parser.autogen.PostgreSQLStatementParser.NumberLiteralsContext;
+import org.apache.shardingsphere.sql.parser.autogen.PostgreSQLStatementParser.OptConfExprContext;
 import org.apache.shardingsphere.sql.parser.autogen.PostgreSQLStatementParser.OptIndirectionContext;
 import org.apache.shardingsphere.sql.parser.autogen.PostgreSQLStatementParser.OptOnConflictContext;
 import org.apache.shardingsphere.sql.parser.autogen.PostgreSQLStatementParser.OuterJoinTypeContext;
@@ -121,6 +127,7 @@ import org.apache.shardingsphere.sql.parser.autogen.PostgreSQLStatementParser.Se
 import org.apache.shardingsphere.sql.parser.autogen.PostgreSQLStatementParser.SelectWithParensContext;
 import org.apache.shardingsphere.sql.parser.autogen.PostgreSQLStatementParser.SetClauseContext;
 import org.apache.shardingsphere.sql.parser.autogen.PostgreSQLStatementParser.SetClauseListContext;
+import org.apache.shardingsphere.sql.parser.autogen.PostgreSQLStatementParser.SetClauseValueContext;
 import org.apache.shardingsphere.sql.parser.autogen.PostgreSQLStatementParser.SetTargetContext;
 import org.apache.shardingsphere.sql.parser.autogen.PostgreSQLStatementParser.SetTargetListContext;
 import org.apache.shardingsphere.sql.parser.autogen.PostgreSQLStatementParser.SignedIconstContext;
@@ -158,6 +165,7 @@ import org.apache.shardingsphere.sql.parser.statement.core.enums.JoinType;
 import org.apache.shardingsphere.sql.parser.statement.core.enums.OrderDirection;
 import org.apache.shardingsphere.sql.parser.statement.core.enums.ParameterMarkerType;
 import org.apache.shardingsphere.sql.parser.statement.core.enums.SubqueryType;
+import org.apache.shardingsphere.sql.parser.statement.core.extractor.ColumnExtractor;
 import org.apache.shardingsphere.sql.parser.statement.core.segment.ddl.constraint.ConstraintSegment;
 import org.apache.shardingsphere.sql.parser.statement.core.segment.ddl.index.IndexNameSegment;
 import org.apache.shardingsphere.sql.parser.statement.core.segment.ddl.index.IndexSegment;
@@ -181,6 +189,7 @@ import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.expr.Func
 import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.expr.InExpression;
 import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.expr.ListExpression;
 import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.expr.NotExpression;
+import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.expr.QuantifySubqueryExpression;
 import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.expr.RowExpression;
 import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.expr.TypeCastExpression;
 import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.expr.UnaryOperationExpression;
@@ -188,6 +197,7 @@ import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.expr.comp
 import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.expr.complex.CommonTableExpressionSegment;
 import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.expr.simple.LiteralExpressionSegment;
 import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.expr.simple.ParameterMarkerExpressionSegment;
+import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.expr.simple.TemporalLiteralExpressionSegment;
 import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.expr.subquery.SubqueryExpressionSegment;
 import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.expr.subquery.SubquerySegment;
 import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.item.AggregationDistinctProjectionSegment;
@@ -259,6 +269,7 @@ import javax.annotation.Nullable;
 import java.math.BigInteger;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Collection;
 import java.util.Collections;
 import java.util.Deque;
@@ -321,12 +332,13 @@ public abstract class PostgreSQLStatementVisitor extends PostgreSQLStatementPars
         if ('x' == character || 'u' == character || 'U' == character) {
             return (char) Integer.parseInt(value.substring(2), 16);
         }
-        if ('0' <= character && '7' >= character) {
+        if (character >= '0' && character <= '7') {
             return (char) Integer.parseInt(value.substring(1), 8);
         }
         return 'b' == character ? '\b' : character;
     }
     
+    @HighFrequencyInvocation
     private String concatenateStringLiterals(final String text) {
         StringBuilder result = new StringBuilder("'");
         boolean escaped = 'E' == text.charAt(0) || 'e' == text.charAt(0);
@@ -491,6 +503,9 @@ public abstract class PostgreSQLStatementVisitor extends PostgreSQLStatementPars
         if (null != ctx.subqueryOp() && (null != ctx.subqueryOp().LIKE() || null != ctx.subqueryOp().ILIKE())) {
             return Optional.of(createQuantifiedPatternMatchingOperationSegment(ctx));
         }
+        if (null != ctx.subqueryOp()) {
+            return Optional.of(createQuantifiedComparisonOperationSegment(ctx));
+        }
         if (null != ctx.NOT() && null == ctx.IS() && 1 == ctx.aExpr().size()) {
             return Optional.of(new NotExpression(ctx.start.getStartIndex(), ctx.stop.getStopIndex(), (ExpressionSegment) visit(ctx.aExpr(0)), false));
         }
@@ -499,6 +514,44 @@ public abstract class PostgreSQLStatementVisitor extends PostgreSQLStatementPars
             return Optional.of(new UnaryOperationExpression(ctx.start.getStartIndex(), ctx.stop.getStopIndex(), (ExpressionSegment) visit(ctx.aExpr(0)), operator, getOriginalText(ctx)));
         }
         return findBinaryOperator(ctx).map(optional -> createBinaryOperationSegment(ctx, optional));
+    }
+    
+    private BetweenExpression createBetweenSegment(final AExprContext ctx) {
+        ExpressionSegment left = (ExpressionSegment) visit(ctx.aExpr(0));
+        ExpressionSegment between = (ExpressionSegment) visit(ctx.bExpr());
+        ExpressionSegment and = (ExpressionSegment) visit(ctx.aExpr(1));
+        boolean not = null != ctx.NOT();
+        return new BetweenExpression(ctx.start.getStartIndex(), ctx.stop.getStopIndex(), left, between, and, not);
+    }
+    
+    private InExpression createInSegment(final AExprContext ctx) {
+        ExpressionSegment left = (ExpressionSegment) visit(ctx.aExpr(0));
+        ExpressionSegment right = createInExpressionSegment(ctx.inExpr());
+        boolean not = null != ctx.NOT();
+        return new InExpression(ctx.start.getStartIndex(), ctx.stop.getStopIndex(), left, right, not);
+    }
+    
+    @SuppressWarnings("unchecked")
+    private ExpressionSegment createInExpressionSegment(final InExprContext ctx) {
+        if (null != ctx.selectWithParens()) {
+            SelectStatement select = (SelectStatement) visit(ctx.selectWithParens());
+            SubquerySegment subquerySegment = new SubquerySegment(ctx.start.getStartIndex(), ctx.stop.getStopIndex(), select, getOriginalText(ctx.selectWithParens()));
+            return new SubqueryExpressionSegment(subquerySegment);
+        }
+        ListExpression result = new ListExpression(ctx.LP_().getSymbol().getStartIndex(), ctx.RP_().getSymbol().getStopIndex());
+        result.getItems().addAll(((CollectionValue<ExpressionSegment>) visit(ctx.exprList())).getValue());
+        return result;
+    }
+    
+    private BinaryOperationExpression createPatternMatchingOperationSegment(final AExprContext ctx, final ParserRuleContext operatorContext) {
+        String operator = getOriginalText(operatorContext).toUpperCase();
+        ExpressionSegment left = (ExpressionSegment) visit(ctx.aExpr(0));
+        ListExpression right = new ListExpression(ctx.aExpr(1).start.getStartIndex(), ctx.aExpr().get(ctx.aExpr().size() - 1).stop.getStopIndex());
+        for (int i = 1; i < ctx.aExpr().size(); i++) {
+            right.getItems().add((ExpressionSegment) visit(ctx.aExpr().get(i)));
+        }
+        String text = ctx.start.getInputStream().getText(new Interval(ctx.start.getStartIndex(), ctx.stop.getStopIndex()));
+        return new BinaryOperationExpression(ctx.start.getStartIndex(), ctx.stop.getStopIndex(), left, right, operator, text);
     }
     
     private BinaryOperationExpression createQuantifiedPatternMatchingOperationSegment(final AExprContext ctx) {
@@ -514,6 +567,24 @@ public abstract class PostgreSQLStatementVisitor extends PostgreSQLStatementPars
         right.getItems().add(expression);
         String operator = getOriginalText(ctx.subqueryOp()).toUpperCase() + " " + ctx.subType().getText().toUpperCase();
         return new BinaryOperationExpression(ctx.start.getStartIndex(), ctx.stop.getStopIndex(), left, right, operator, getOriginalText(ctx));
+    }
+    
+    private BinaryOperationExpression createQuantifiedComparisonOperationSegment(final AExprContext ctx) {
+        ExpressionSegment left = (ExpressionSegment) visit(ctx.aExpr(0));
+        int quantifyStartIndex = ctx.subType().start.getStartIndex();
+        String quantifyOperator = ctx.subType().getText().toUpperCase();
+        ExpressionSegment right;
+        if (null != ctx.selectWithParens()) {
+            SelectWithParensContext select = ctx.selectWithParens();
+            SubquerySegment subquery = new SubquerySegment(select.start.getStartIndex(), select.stop.getStopIndex(), createSubquerySelectStatement(select), getOriginalText(select));
+            right = new QuantifySubqueryExpression(quantifyStartIndex, select.stop.getStopIndex(), subquery, quantifyOperator);
+        } else {
+            FunctionSegment function = new FunctionSegment(quantifyStartIndex, ctx.stop.getStopIndex(), quantifyOperator,
+                    ctx.start.getInputStream().getText(new Interval(quantifyStartIndex, ctx.stop.getStopIndex())));
+            function.getParameters().add((ExpressionSegment) visit(ctx.aExpr(1)));
+            right = function;
+        }
+        return new BinaryOperationExpression(ctx.start.getStartIndex(), ctx.stop.getStopIndex(), left, right, getOriginalText(ctx.subqueryOp()), getOriginalText(ctx));
     }
     
     private SelectStatement createSubquerySelectStatement(final ParserRuleContext ctx) {
@@ -563,22 +634,16 @@ public abstract class PostgreSQLStatementVisitor extends PostgreSQLStatementPars
         if (null != ctx.SLASH_()) {
             return Optional.of(ctx.SLASH_().getText());
         }
-        if (null != ctx.qualOp() && (null != ctx.qualOp().CUSTOM_OPERATOR_() || null != ctx.qualOp().OPERATOR() || null != ctx.qualOp().SAFE_EQ_() || null != ctx.qualOp().BQ_()
-                || null != ctx.qualOp().AND_())) {
+        if (null != ctx.MOD_()) {
+            return Optional.of(ctx.MOD_().getText());
+        }
+        if (null != ctx.CARET_()) {
+            return Optional.of(ctx.CARET_().getText());
+        }
+        if (null != ctx.qualOp()) {
             return Optional.of(ctx.qualOp().getText());
         }
         return Optional.empty();
-    }
-    
-    private BinaryOperationExpression createPatternMatchingOperationSegment(final AExprContext ctx, final ParserRuleContext operatorContext) {
-        String operator = getOriginalText(operatorContext).toUpperCase();
-        ExpressionSegment left = (ExpressionSegment) visit(ctx.aExpr(0));
-        ListExpression right = new ListExpression(ctx.aExpr(1).start.getStartIndex(), ctx.aExpr().get(ctx.aExpr().size() - 1).stop.getStopIndex());
-        for (int i = 1; i < ctx.aExpr().size(); i++) {
-            right.getItems().add((ExpressionSegment) visit(ctx.aExpr().get(i)));
-        }
-        String text = ctx.start.getInputStream().getText(new Interval(ctx.start.getStartIndex(), ctx.stop.getStopIndex()));
-        return new BinaryOperationExpression(ctx.start.getStartIndex(), ctx.stop.getStopIndex(), left, right, operator, text);
     }
     
     private BinaryOperationExpression createBinaryOperationSegment(final AExprContext ctx, final String operator) {
@@ -622,7 +687,11 @@ public abstract class PostgreSQLStatementVisitor extends PostgreSQLStatementPars
                 Collection<ExpressionSegment> children = new LinkedList<>();
                 children.add((ExpressionSegment) result);
                 collectFunctionParameters(ctx.optIndirection(), children);
-                return new CommonExpressionSegment(ctx.start.getStartIndex(), ctx.stop.getStopIndex(), getOriginalText(ctx), children);
+                result = new CommonExpressionSegment(ctx.start.getStartIndex(), ctx.stop.getStopIndex(), getOriginalText(ctx), children);
+                IndirectionElContext indirection = ctx.optIndirection().indirectionEl();
+                ((CommonExpressionSegment) result).setRowExpansion((null != indirection.DOT_ASTERISK_() || null != indirection.ASTERISK_())
+                        && null == ctx.optIndirection().optIndirection().indirectionEl());
+                return result;
             }
             if (result instanceof ColumnSegment) {
                 ((ColumnSegment) result).setLeftParentheses(new ParenthesesSegment(ctx.LP_().getSymbol().getStartIndex(), ctx.LP_().getSymbol().getStopIndex(), ctx.LP_().getSymbol().getText()));
@@ -641,6 +710,11 @@ public abstract class PostgreSQLStatementVisitor extends PostgreSQLStatementPars
                 collectFunctionParameters(ctx.indirection(), children);
                 return new CommonExpressionSegment(ctx.start.getStartIndex(), ctx.stop.getStopIndex(), getOriginalText(ctx), children);
             }
+            return result;
+        }
+        if (null != ctx.GROUPING()) {
+            FunctionSegment result = new FunctionSegment(ctx.start.getStartIndex(), ctx.stop.getStopIndex(), ctx.GROUPING().getText(), getOriginalText(ctx));
+            result.getParameters().addAll(getExpressionSegments(getTargetRuleContextFromParseTree(ctx.exprList(), AExprContext.class)));
             return result;
         }
         if (null != ctx.caseExpr()) {
@@ -681,9 +755,8 @@ public abstract class PostgreSQLStatementVisitor extends PostgreSQLStatementPars
     }
     
     private ExpressionSegment createSubqueryExpressionSegment(final CExprContext ctx) {
-        SubquerySegment subquerySegment = new SubquerySegment(ctx.selectWithParens().getStart().getStartIndex(),
-                ctx.selectWithParens().getStop().getStopIndex(),
-                (SelectStatement) visit(ctx.selectWithParens()), getOriginalText(ctx.selectWithParens()));
+        SubquerySegment subquerySegment = new SubquerySegment(ctx.selectWithParens().getStart().getStartIndex(), ctx.selectWithParens().getStop().getStopIndex(),
+                createSubquerySelectStatement(ctx.selectWithParens()), getOriginalText(ctx.selectWithParens()));
         if (null != ctx.EXISTS()) {
             subquerySegment.setSelect(subquerySegment.getSelect().withSubqueryType(SubqueryType.EXISTS));
             return new ExistsSubqueryExpression(ctx.start.getStartIndex(), ctx.stop.getStopIndex(), subquerySegment);
@@ -705,20 +778,49 @@ public abstract class PostgreSQLStatementVisitor extends PostgreSQLStatementPars
     }
     
     @Override
+    @HighFrequencyInvocation
     public ASTNode visitFuncExpr(final FuncExprContext ctx) {
         if (null != ctx.functionExprCommonSubexpr()) {
             return visit(ctx.functionExprCommonSubexpr());
         }
-        ShardingSpherePreconditions.checkState(null == ctx.filterClause() || null != ctx.jsonAggregateFunction(), () -> new SQLParsingException("FILTER clauses are not supported"));
-        ASTNode result = visit(null == ctx.jsonAggregateFunction() ? ctx.funcApplication() : ctx.jsonAggregateFunction());
-        if (null != ctx.filterClause()) {
-            FunctionSegment function = (FunctionSegment) result;
-            FunctionSegment filtered = new FunctionSegment(ctx.start.getStartIndex(), ctx.stop.getStopIndex(), function.getFunctionName(), getOriginalText(ctx));
-            filtered.getParameters().addAll(function.getParameters());
-            filtered.setFilter((ExpressionSegment) visit(ctx.filterClause().aExpr()));
-            result = filtered;
+        ASTNode functionNode = visit(null == ctx.jsonAggregateFunction() ? ctx.funcApplication() : ctx.jsonAggregateFunction());
+        List<ExpressionSegment> children = Collections.emptyList();
+        if (null != ctx.withinGroupClause()) {
+            children = visitWithinGroupExpressions(ctx, (ExpressionSegment) functionNode);
         }
-        return null == ctx.overClause() && null == ctx.nullTreatment() ? result : appendWindow(ctx, result);
+        if (null == ctx.filterClause()) {
+            ExpressionSegment aggregate = (ExpressionSegment) (null == ctx.overClause() && null == ctx.nullTreatment() ? functionNode : appendWindow(ctx, functionNode));
+            if (children.isEmpty()) {
+                return aggregate;
+            }
+            children.set(0, aggregate);
+            return new CommonExpressionSegment(ctx.start.getStartIndex(), ctx.stop.getStopIndex(), getOriginalText(ctx), children);
+        }
+        ExpressionSegment filter = (ExpressionSegment) visit(ctx.filterClause().aExpr());
+        if (null == ctx.jsonAggregateFunction()) {
+            ExpressionSegment aggregate = (ExpressionSegment) (null == ctx.overClause() && null == ctx.nullTreatment() ? functionNode : appendWindow(ctx, functionNode));
+            if (children.isEmpty()) {
+                children = Arrays.asList(aggregate, filter);
+            } else {
+                children.set(0, aggregate);
+                children.add(filter);
+            }
+            return new CommonExpressionSegment(ctx.start.getStartIndex(), ctx.stop.getStopIndex(), getOriginalText(ctx), children);
+        }
+        FunctionSegment function = (FunctionSegment) functionNode;
+        FunctionSegment result = createFunctionSegment(ctx, function, null == ctx.overClause() ? null : (WindowItemSegment) visit(ctx.overClause()));
+        result.setFilter(filter);
+        return result;
+    }
+    
+    private List<ExpressionSegment> visitWithinGroupExpressions(final FuncExprContext ctx, final ExpressionSegment aggregate) {
+        Collection<SortbyContext> sortItems = ctx.withinGroupClause().sortClause().sortbyList().sortby();
+        List<ExpressionSegment> result = new ArrayList<>(sortItems.size() + 2);
+        result.add(aggregate);
+        for (SortbyContext each : sortItems) {
+            result.add((ExpressionSegment) visit(each.aExpr()));
+        }
+        return result;
     }
     
     private ASTNode appendWindow(final FuncExprContext ctx, final ASTNode node) {
@@ -740,6 +842,7 @@ public abstract class PostgreSQLStatementVisitor extends PostgreSQLStatementPars
         AggregationDistinctProjectionSegment result = new AggregationDistinctProjectionSegment(ctx.start.getStartIndex(), ctx.stop.getStopIndex(), segment.getType(), getOriginalText(ctx),
                 segment.getDistinctInnerExpression(), segment.getSeparator().orElse(null));
         result.getParameters().addAll(segment.getParameters());
+        segment.getFilter().ifPresent(result::setFilter);
         result.setWindow(window);
         return result;
     }
@@ -748,6 +851,7 @@ public abstract class PostgreSQLStatementVisitor extends PostgreSQLStatementPars
         AggregationProjectionSegment result = new AggregationProjectionSegment(ctx.start.getStartIndex(), ctx.stop.getStopIndex(), segment.getType(), getOriginalText(ctx),
                 segment.getSeparator().orElse(null));
         result.getParameters().addAll(segment.getParameters());
+        segment.getFilter().ifPresent(result::setFilter);
         result.setWindow(window);
         return result;
     }
@@ -757,6 +861,7 @@ public abstract class PostgreSQLStatementVisitor extends PostgreSQLStatementPars
         result.setOwner(segment.getOwner());
         result.getParameters().addAll(segment.getParameters());
         segment.getFilter().ifPresent(result::setFilter);
+        result.setIgnoreNulls(null != ctx.nullTreatment() && null != ctx.nullTreatment().IGNORE());
         result.setWindow(window);
         return result;
     }
@@ -768,6 +873,15 @@ public abstract class PostgreSQLStatementVisitor extends PostgreSQLStatementPars
         }
         WindowItemSegment result = new WindowItemSegment(ctx.getStart().getStartIndex(), ctx.getStop().getStopIndex());
         result.setWindowName(createIdentifierValue(ctx.colId().getText()));
+        return result;
+    }
+    
+    private WindowItemSegment createWindowItem(final WindowSpecificationContext ctx) {
+        WindowItemSegment result = new WindowItemSegment(ctx.getStart().getStartIndex(), ctx.getStop().getStopIndex());
+        if (null != ctx.existingWindowName()) {
+            result.setWindowName(createIdentifierValue(ctx.existingWindowName().colId().getText()));
+        }
+        setWindowSpecification(ctx, result);
         return result;
     }
     
@@ -886,31 +1000,32 @@ public abstract class PostgreSQLStatementVisitor extends PostgreSQLStatementPars
     
     @Override
     public ASTNode visitAexprConst(final AexprConstContext ctx) {
-        LiteralValue<?> value;
-        if (null != ctx.numberConst()) {
-            value = createNumberLiteralValue(ctx.numberConst().getText());
-        } else if (null != ctx.STRING_()) {
-            value = createStringLiteralValue(ctx.STRING_().getText(), null != ctx.UNICODE_ESCAPE(), ctx.uescape());
-        } else if (null != ctx.FALSE()) {
-            value = new BooleanLiteralValue(ctx.FALSE().getText());
-        } else if (null != ctx.TRUE()) {
-            value = new BooleanLiteralValue(ctx.TRUE().getText());
-        } else if (null != ctx.NULL()) {
-            value = new NullLiteralValue(ctx.getText());
-        } else {
-            value = new OtherLiteralValue(ctx.getText());
-        }
+        LiteralValue<?> value = createLiteralValue(ctx);
         if (null != ctx.INTERVAL() || null != ctx.constTypeName() || null != ctx.funcName() && null == ctx.LP_()) {
             LiteralExpressionSegment expression = new LiteralExpressionSegment(ctx.STRING_().getSymbol().getStartIndex(), ctx.STRING_().getSymbol().getStopIndex(), value.getValue().toString());
-            String dataType;
-            if (null != ctx.INTERVAL()) {
-                dataType = ctx.INTERVAL().getText();
-            } else {
-                dataType = null == ctx.constTypeName() ? ctx.funcName().getText() : ctx.constTypeName().getText();
+            String dataType = getLiteralDataType(ctx);
+            if ("DATE".equalsIgnoreCase(dataType) || "TIME".equalsIgnoreCase(dataType) || "TIMESTAMP".equalsIgnoreCase(dataType)) {
+                return new TemporalLiteralExpressionSegment(ctx.start.getStartIndex(), ctx.stop.getStopIndex(), value.getValue(), getOriginalText(ctx), dataType);
             }
             return new TypeCastExpression(ctx.start.getStartIndex(), ctx.stop.getStopIndex(), ctx.getText(), expression, dataType);
         }
         return SQLUtils.createLiteralExpression(value, ctx.start.getStartIndex(), ctx.stop.getStopIndex(), ctx.getText());
+    }
+    
+    private LiteralValue<?> createLiteralValue(final AexprConstContext ctx) {
+        if (null != ctx.numberConst()) {
+            return createNumberLiteralValue(ctx.numberConst().getText());
+        }
+        if (null != ctx.STRING_()) {
+            return createStringLiteralValue(ctx.STRING_().getText(), null != ctx.UNICODE_ESCAPE_(), ctx.uescape());
+        }
+        if (null != ctx.FALSE()) {
+            return new BooleanLiteralValue(ctx.FALSE().getText());
+        }
+        if (null != ctx.TRUE()) {
+            return new BooleanLiteralValue(ctx.TRUE().getText());
+        }
+        return null == ctx.NULL() ? new OtherLiteralValue(ctx.getText()) : new NullLiteralValue(ctx.getText());
     }
     
     private NumberLiteralValue createNumberLiteralValue(final String text) {
@@ -938,6 +1053,13 @@ public abstract class PostgreSQLStatementVisitor extends PostgreSQLStatementPars
             text = "'" + decodeUnicode(text.substring(1, text.length() - 1), escape) + "'";
         }
         return new StringLiteralValue(text);
+    }
+    
+    private String getLiteralDataType(final AexprConstContext ctx) {
+        if (null != ctx.INTERVAL()) {
+            return ctx.INTERVAL().getText();
+        }
+        return null == ctx.constTypeName() ? ctx.funcName().getText() : ctx.constTypeName().getText();
     }
     
     @Override
@@ -984,25 +1106,6 @@ public abstract class PostgreSQLStatementVisitor extends PostgreSQLStatementPars
         return result;
     }
     
-    private InExpression createInSegment(final AExprContext ctx) {
-        ExpressionSegment left = (ExpressionSegment) visit(ctx.aExpr(0));
-        ExpressionSegment right = createInExpressionSegment(ctx.inExpr());
-        boolean not = null != ctx.NOT();
-        return new InExpression(ctx.start.getStartIndex(), ctx.stop.getStopIndex(), left, right, not);
-    }
-    
-    @SuppressWarnings("unchecked")
-    private ExpressionSegment createInExpressionSegment(final InExprContext ctx) {
-        if (null != ctx.selectWithParens()) {
-            SelectStatement select = (SelectStatement) visit(ctx.selectWithParens());
-            SubquerySegment subquerySegment = new SubquerySegment(ctx.start.getStartIndex(), ctx.stop.getStopIndex(), select, getOriginalText(ctx.selectWithParens()));
-            return new SubqueryExpressionSegment(subquerySegment);
-        }
-        ListExpression result = new ListExpression(ctx.LP_().getSymbol().getStartIndex(), ctx.RP_().getSymbol().getStopIndex());
-        result.getItems().addAll(((CollectionValue<ExpressionSegment>) visit(ctx.exprList())).getValue());
-        return result;
-    }
-    
     @Override
     public ASTNode visitExprList(final ExprListContext ctx) {
         CollectionValue<ExpressionSegment> result = new CollectionValue<>();
@@ -1010,14 +1113,6 @@ public abstract class PostgreSQLStatementVisitor extends PostgreSQLStatementPars
             result.getValue().add((ExpressionSegment) visit(each));
         }
         return result;
-    }
-    
-    private BetweenExpression createBetweenSegment(final AExprContext ctx) {
-        ExpressionSegment left = (ExpressionSegment) visit(ctx.aExpr(0));
-        ExpressionSegment between = (ExpressionSegment) visit(ctx.bExpr());
-        ExpressionSegment and = (ExpressionSegment) visit(ctx.aExpr(1));
-        boolean not = null != ctx.NOT();
-        return new BetweenExpression(ctx.start.getStartIndex(), ctx.stop.getStopIndex(), left, between, and, not);
     }
     
     @Override
@@ -1048,36 +1143,14 @@ public abstract class PostgreSQLStatementVisitor extends PostgreSQLStatementPars
         }
         if (null != ctx.DISTINCT()) {
             String operator = null == ctx.NOT() ? "IS DISTINCT FROM" : "IS NOT DISTINCT FROM";
-            return new BinaryOperationExpression(ctx.start.getStartIndex(), ctx.stop.getStopIndex(), (ExpressionSegment) visit(ctx.bExpr(0)),
-                    (ExpressionSegment) visit(ctx.bExpr(1)), operator, getOriginalText(ctx));
+            return new BinaryOperationExpression(ctx.start.getStartIndex(), ctx.stop.getStopIndex(), (ExpressionSegment) visit(ctx.bExpr(0)), (ExpressionSegment) visit(ctx.bExpr(1)), operator,
+                    getOriginalText(ctx));
         }
         List<ExpressionSegment> children = ctx.bExpr().stream().map(each -> (ExpressionSegment) visit(each)).collect(Collectors.toList());
         if (1 == children.size() && children.get(0) instanceof LiteralExpressionSegment && (null != ctx.PLUS_() || null != ctx.MINUS_())) {
             return new LiteralExpressionSegment(ctx.start.getStartIndex(), ctx.stop.getStopIndex(), ctx.getText());
         }
         return new CommonExpressionSegment(ctx.start.getStartIndex(), ctx.stop.getStopIndex(), getOriginalText(ctx), children);
-    }
-    
-    private ProjectionSegment createAggregationSegment(final FuncApplicationContext ctx, final String aggregationType, final Collection<ExpressionSegment> expressionSegments) {
-        AggregationType type = AggregationType.valueOf(aggregationType.toUpperCase());
-        if (null == ctx.DISTINCT()) {
-            AggregationProjectionSegment result = new AggregationProjectionSegment(ctx.getStart().getStartIndex(), ctx.getStop().getStopIndex(), type, getOriginalText(ctx));
-            result.getParameters().addAll(expressionSegments);
-            return result;
-        }
-        AggregationDistinctProjectionSegment result =
-                new AggregationDistinctProjectionSegment(ctx.getStart().getStartIndex(), ctx.getStop().getStopIndex(), type, getOriginalText(ctx), getDistinctExpression(ctx));
-        result.getParameters().addAll(expressionSegments);
-        return result;
-    }
-    
-    private String getDistinctExpression(final FuncApplicationContext ctx) {
-        StringBuilder result = new StringBuilder();
-        result.append(ctx.funcArgList().getText());
-        if (null != ctx.sortClause()) {
-            result.append(ctx.sortClause().getText());
-        }
-        return result.toString();
     }
     
     @Override
@@ -1107,21 +1180,22 @@ public abstract class PostgreSQLStatementVisitor extends PostgreSQLStatementPars
             return new IndexOrderByItemSegment(index.getStartIndex(), index.getStopIndex(), Integer.parseInt(index.getLiterals().toString()), orderDirection, nullsOrderType);
         }
         if (expr instanceof ExpressionSegment) {
-            return new ExpressionOrderByItemSegment(ctx.aExpr().getStart().getStartIndex(),
-                    ctx.aExpr().getStop().getStopIndex(), getOriginalText(ctx.aExpr()), orderDirection, nullsOrderType, (ExpressionSegment) expr);
+            return new ExpressionOrderByItemSegment(ctx.aExpr().getStart().getStartIndex(), ctx.aExpr().getStop().getStopIndex(), getOriginalText(ctx.aExpr()), orderDirection, nullsOrderType,
+                    (ExpressionSegment) expr);
         }
         return new ExpressionOrderByItemSegment(ctx.aExpr().getStart().getStartIndex(), ctx.aExpr().getStop().getStopIndex(), getOriginalText(ctx.aExpr()), orderDirection, nullsOrderType);
     }
     
+    private OrderDirection generateOrderDirection(final AscDescContext ctx) {
+        return null == ctx.DESC() ? OrderDirection.ASC : OrderDirection.DESC;
+    }
+    
+    @Nullable
     private NullsOrderType generateNullsOrderType(final NullsOrderContext ctx) {
         if (null == ctx) {
             return null;
         }
         return null == ctx.FIRST() ? NullsOrderType.LAST : NullsOrderType.FIRST;
-    }
-    
-    private OrderDirection generateOrderDirection(final AscDescContext ctx) {
-        return null == ctx.DESC() ? OrderDirection.ASC : OrderDirection.DESC;
     }
     
     @Override
@@ -1132,8 +1206,31 @@ public abstract class PostgreSQLStatementVisitor extends PostgreSQLStatementPars
         result.setStopIndex(ctx.stop.getStopIndex());
         if (null != ctx.dataTypeLength()) {
             result.setDataLength((DataTypeLengthSegment) visit(ctx.dataTypeLength()));
+        } else if (null == ctx.LP_()) {
+            setCharacterVaryingDataType(ctx.dataTypeName().typeName(), result);
         }
         return result;
+    }
+    
+    private void setCharacterVaryingDataType(@Nullable final TypeNameContext typeName, final DataTypeSegment dataType) {
+        if (null == typeName) {
+            return;
+        }
+        CharacterContext characterContext = typeName.simpleTypeName().character();
+        CharacterWithLengthContext character = null == characterContext ? null : characterContext.characterWithLength();
+        if (null == character || null == character.characterClause().VARYING() || typeName.getStart() != character.getStart() || typeName.getStop() != character.getStop()) {
+            return;
+        }
+        Integer precision = Ints.tryParse(character.NUMBER_().getText().replace("_", ""));
+        if (null == precision) {
+            return;
+        }
+        DataTypeLengthSegment dataLength = new DataTypeLengthSegment();
+        dataLength.setStartIndex(character.LP_().getSymbol().getStartIndex());
+        dataLength.setStopIndex(character.RP_().getSymbol().getStartIndex());
+        dataLength.setPrecision(precision);
+        dataType.setDataTypeName("VARCHAR");
+        dataType.setDataLength(dataLength);
     }
     
     @Override
@@ -1156,7 +1253,7 @@ public abstract class PostgreSQLStatementVisitor extends PostgreSQLStatementPars
     public ASTNode visitInsert(final InsertContext ctx) {
         WithSegment with = null == ctx.withClause() ? null : (WithSegment) visit(ctx.withClause());
         InsertStatement insertStatement = (InsertStatement) visit(ctx.insertRest());
-        InsertStatement.InsertStatementBuilder result = InsertStatement.builder()
+        InsertStatement.InsertStatementBuilder builder = InsertStatement.builder()
                 .databaseType(insertStatement.getDatabaseType())
                 .with(with)
                 .table((SimpleTableSegment) visit(ctx.insertTarget()))
@@ -1164,29 +1261,54 @@ public abstract class PostgreSQLStatementVisitor extends PostgreSQLStatementPars
                 .insertSelect(insertStatement.getInsertSelect().orElse(null))
                 .values(insertStatement.getValues());
         if (null != ctx.optOnConflict()) {
-            result.onDuplicateKeyColumns((OnDuplicateKeyColumnsSegment) visit(ctx.optOnConflict()));
+            builder.onDuplicateKeyColumns((OnDuplicateKeyColumnsSegment) visit(ctx.optOnConflict()));
+            if (null != ctx.optOnConflict().whereClause()) {
+                builder.where((WhereSegment) visit(ctx.optOnConflict().whereClause()));
+            }
         }
         if (null != ctx.returningClause()) {
-            result.returning((ReturningSegment) visit(ctx.returningClause()));
+            builder.returning((ReturningSegment) visit(ctx.returningClause()));
         }
-        InsertStatement actual = result.build();
-        actual.addParameterMarkers(getParameterMarkerSegments());
-        return actual;
+        InsertStatement result = builder.build();
+        result.addParameterMarkers(getParameterMarkerSegments());
+        return result;
     }
     
     @Override
     public ASTNode visitOptOnConflict(final OptOnConflictContext ctx) {
         Collection<ColumnAssignmentSegment> assignments = new LinkedList<>();
+        Collection<ColumnSegment> conflictColumns = new LinkedList<>();
+        WhereSegment conflictTargetWhere = null;
         if (null != ctx.optConfExpr()) {
-            visit(ctx.optConfExpr());
+            conflictColumns.addAll(createConflictColumns(ctx.optConfExpr()));
+            if (null != ctx.optConfExpr().whereClause()) {
+                conflictTargetWhere = (WhereSegment) visit(ctx.optConfExpr().whereClause());
+            }
         }
         if (null != ctx.setClauseList()) {
             assignments = ((SetAssignmentSegment) visit(ctx.setClauseList())).getAssignments();
         }
-        if (null != ctx.whereClause()) {
-            visit(ctx.whereClause());
+        OnDuplicateKeyColumnsSegment result = new OnDuplicateKeyColumnsSegment(ctx.getStart().getStartIndex(), ctx.getStop().getStopIndex(), assignments);
+        result.getConflictColumns().addAll(conflictColumns);
+        if (null != conflictTargetWhere) {
+            result.setConflictTargetWhere(conflictTargetWhere);
         }
-        return new OnDuplicateKeyColumnsSegment(ctx.getStart().getStartIndex(), ctx.getStop().getStopIndex(), assignments);
+        return result;
+    }
+    
+    private Collection<ColumnSegment> createConflictColumns(final OptConfExprContext ctx) {
+        Collection<ColumnSegment> result = new LinkedList<>();
+        if (null == ctx.indexParams()) {
+            return result;
+        }
+        for (IndexElemContext each : ctx.indexParams().indexElem()) {
+            if (null != each.colId()) {
+                result.add(new ColumnSegment(each.colId().start.getStartIndex(), each.colId().stop.getStopIndex(), createIdentifierValue(each.colId().getText())));
+            } else {
+                result.addAll(ColumnExtractor.extract((ExpressionSegment) visit(null == each.aExpr() ? each.functionExprWindowless() : each.aExpr())));
+            }
+        }
+        return result;
     }
     
     @Override
@@ -1229,6 +1351,11 @@ public abstract class PostgreSQLStatementVisitor extends PostgreSQLStatementPars
             return result;
         }
         return new SimpleTableSegment(new TableNameSegment(ctx.colId().start.getStartIndex(), ctx.colId().stop.getStopIndex(), createIdentifierValue(ctx.colId().getText())));
+    }
+    
+    private OwnerSegment createTableOwner(final IndirectionContext ctx) {
+        AttrNameContext attrName = ctx.indirectionEl().attrName();
+        return new OwnerSegment(attrName.start.getStartIndex(), attrName.stop.getStopIndex(), createIdentifierValue(attrName.getText()));
     }
     
     @SuppressWarnings("unchecked")
@@ -1308,17 +1435,6 @@ public abstract class PostgreSQLStatementVisitor extends PostgreSQLStatementPars
         return result;
     }
     
-    private Collection<ColumnAssignmentSegment> generateAssignmentSegments(final SetClauseListContext ctx) {
-        Collection<ColumnAssignmentSegment> result = new LinkedList<>();
-        if (null != ctx.setClauseList()) {
-            Collection<ColumnAssignmentSegment> tmpResult = generateAssignmentSegments(ctx.setClauseList());
-            result.addAll(tmpResult);
-        }
-        ColumnAssignmentSegment assignmentSegment = (ColumnAssignmentSegment) visit(ctx.setClause());
-        result.add(assignmentSegment);
-        return result;
-    }
-    
     @Override
     public ASTNode visitSetClause(final SetClauseContext ctx) {
         List<ColumnSegment> columnSegments = new LinkedList<>();
@@ -1327,7 +1443,7 @@ public abstract class PostgreSQLStatementVisitor extends PostgreSQLStatementPars
         } else {
             columnSegments.add((ColumnSegment) visit(ctx.setTarget()));
         }
-        ExpressionSegment expressionSegment = (ExpressionSegment) visit(ctx.aExpr());
+        ExpressionSegment expressionSegment = (ExpressionSegment) visit(null == ctx.aExpr() ? ctx.setClauseValue() : ctx.aExpr());
         return new ColumnAssignmentSegment(ctx.start.getStartIndex(), ctx.stop.getStopIndex(), columnSegments, expressionSegment);
     }
     
@@ -1336,6 +1452,17 @@ public abstract class PostgreSQLStatementVisitor extends PostgreSQLStatementPars
             appendSetTargets(ctx.setTargetList(), columns);
         }
         columns.add((ColumnSegment) visit(ctx.setTarget()));
+    }
+    
+    @SuppressWarnings("unchecked")
+    @Override
+    public ASTNode visitSetClauseValue(final SetClauseValueContext ctx) {
+        if (null != ctx.aExpr()) {
+            return visit(ctx.aExpr());
+        }
+        RowExpression result = new RowExpression(ctx.start.getStartIndex(), ctx.stop.getStopIndex(), getOriginalText(ctx));
+        result.getItems().addAll(((CollectionValue<ExpressionSegment>) visit(ctx.exprList())).getValue());
+        return result;
     }
     
     @Override
@@ -1380,23 +1507,23 @@ public abstract class PostgreSQLStatementVisitor extends PostgreSQLStatementPars
     public ASTNode visitUpdate(final UpdateContext ctx) {
         WithSegment with = null == ctx.withClause() ? null : (WithSegment) visit(ctx.withClause());
         SimpleTableSegment tableSegment = (SimpleTableSegment) visit(ctx.relationExprOptAlias());
-        UpdateStatement.UpdateStatementBuilder result = UpdateStatement.builder()
+        UpdateStatement.UpdateStatementBuilder builder = UpdateStatement.builder()
                 .databaseType(databaseType)
                 .with(with)
                 .table(tableSegment)
                 .setAssignment((SetAssignmentSegment) visit(ctx.setClauseList()));
         if (null != ctx.fromClause()) {
-            result.from((TableSegment) visit(ctx.fromClause()));
+            builder.from((TableSegment) visit(ctx.fromClause()));
         }
         if (null != ctx.whereOrCurrentClause()) {
-            result.where((WhereSegment) visit(ctx.whereOrCurrentClause()));
+            builder.where((WhereSegment) visit(ctx.whereOrCurrentClause()));
         }
         if (null != ctx.returningClause()) {
-            result.returning((ReturningSegment) visit(ctx.returningClause()));
+            builder.returning((ReturningSegment) visit(ctx.returningClause()));
         }
-        UpdateStatement updateStatement = result.build();
-        updateStatement.addParameterMarkers(getParameterMarkerSegments());
-        return updateStatement;
+        UpdateStatement result = builder.build();
+        result.addParameterMarkers(getParameterMarkerSegments());
+        return result;
     }
     
     @Override
@@ -1405,20 +1532,31 @@ public abstract class PostgreSQLStatementVisitor extends PostgreSQLStatementPars
         return new SetAssignmentSegment(ctx.start.getStartIndex() - 4, ctx.stop.getStopIndex(), assignments);
     }
     
+    private Collection<ColumnAssignmentSegment> generateAssignmentSegments(final SetClauseListContext ctx) {
+        Collection<ColumnAssignmentSegment> result = new LinkedList<>();
+        if (null != ctx.setClauseList()) {
+            Collection<ColumnAssignmentSegment> tmpResult = generateAssignmentSegments(ctx.setClauseList());
+            result.addAll(tmpResult);
+        }
+        ColumnAssignmentSegment assignmentSegment = (ColumnAssignmentSegment) visit(ctx.setClause());
+        result.add(assignmentSegment);
+        return result;
+    }
+    
     @Override
     public ASTNode visitDelete(final DeleteContext ctx) {
         WithSegment with = null == ctx.withClause() ? null : (WithSegment) visit(ctx.withClause());
         TableSegment tableSegment = createDeleteTableSegment(ctx);
-        DeleteStatement.DeleteStatementBuilder result = DeleteStatement.builder().databaseType(databaseType).table(tableSegment).with(with);
+        DeleteStatement.DeleteStatementBuilder builder = DeleteStatement.builder().databaseType(databaseType).table(tableSegment).with(with);
         if (null != ctx.whereOrCurrentClause()) {
-            result.where((WhereSegment) visit(ctx.whereOrCurrentClause()));
+            builder.where((WhereSegment) visit(ctx.whereOrCurrentClause()));
         }
         if (null != ctx.returningClause()) {
-            result.returning((ReturningSegment) visit(ctx.returningClause()));
+            builder.returning((ReturningSegment) visit(ctx.returningClause()));
         }
-        DeleteStatement deleteStatement = result.build();
-        deleteStatement.addParameterMarkers(getParameterMarkerSegments());
-        return deleteStatement;
+        DeleteStatement result = builder.build();
+        result.addParameterMarkers(getParameterMarkerSegments());
+        return result;
     }
     
     private TableSegment createDeleteTableSegment(final DeleteContext ctx) {
@@ -1468,24 +1606,24 @@ public abstract class PostgreSQLStatementVisitor extends PostgreSQLStatementPars
     
     @Override
     public ASTNode visitMerge(final MergeContext ctx) {
-        MergeStatement.MergeStatementBuilder result = MergeStatement.builder().databaseType(databaseType).target((TableSegment) visit(ctx.relationExprOptAlias()));
+        MergeStatement.MergeStatementBuilder builder = MergeStatement.builder().databaseType(databaseType).target((TableSegment) visit(ctx.relationExprOptAlias()));
         if (null != ctx.withClause()) {
-            result.with((WithSegment) visit(ctx.withClause()));
+            builder.with((WithSegment) visit(ctx.withClause()));
         }
-        result.source((TableSegment) visit(ctx.mergeUsingClause().tableReference()));
-        result.expression(new ExpressionWithParamsSegment(ctx.mergeUsingClause().aExpr().start.getStartIndex(), ctx.mergeUsingClause().aExpr().stop.getStopIndex(),
+        builder.source((TableSegment) visit(ctx.mergeUsingClause().tableReference()));
+        builder.expression(new ExpressionWithParamsSegment(ctx.mergeUsingClause().aExpr().start.getStartIndex(), ctx.mergeUsingClause().aExpr().stop.getStopIndex(),
                 (ExpressionSegment) visit(ctx.mergeUsingClause().aExpr())));
         Collection<MergeWhenAndThenSegment> whenAndThens = new LinkedList<>();
         for (MergeWhenClauseContext each : ctx.mergeWhenClause()) {
             whenAndThens.add((MergeWhenAndThenSegment) visit(each));
         }
-        result.whenAndThens(whenAndThens);
+        builder.whenAndThens(whenAndThens);
         if (null != ctx.returningClause()) {
-            result.returning((ReturningSegment) visit(ctx.returningClause()));
+            builder.returning((ReturningSegment) visit(ctx.returningClause()));
         }
-        MergeStatement mergeStatement = result.build();
-        mergeStatement.addParameterMarkers(getParameterMarkerSegments());
-        return mergeStatement;
+        MergeStatement result = builder.build();
+        result.addParameterMarkers(getParameterMarkerSegments());
+        return result;
     }
     
     @Override
@@ -1538,6 +1676,19 @@ public abstract class PostgreSQLStatementVisitor extends PostgreSQLStatementPars
             selectStatementBuilder.lock((LockSegment) visit(ctx.forLockingClause()));
         }
         return selectStatementBuilder.build();
+    }
+    
+    private SelectStatement.SelectStatementBuilder createSelectStatementBuilder(final SelectStatement selectStatement) {
+        return SelectStatement.builder().databaseType(selectStatement.getDatabaseType()).projections(selectStatement.getProjections())
+                .from(selectStatement.getFrom().orElse(null)).where(selectStatement.getWhere().orElse(null))
+                .hierarchicalQuery(selectStatement.getHierarchicalQuery().orElse(null)).groupBy(selectStatement.getGroupBy().orElse(null))
+                .having(selectStatement.getHaving().orElse(null)).orderBy(selectStatement.getOrderBy().orElse(null))
+                .combine(selectStatement.getCombine().orElse(null)).with(selectStatement.getWith().orElse(null))
+                .subqueryType(selectStatement.getSubqueryType().orElse(null)).limit(selectStatement.getLimit().orElse(null))
+                .lock(selectStatement.getLock().orElse(null)).window(selectStatement.getWindow().orElse(null))
+                .into(selectStatement.getInto().orElse(null)).model(selectStatement.getModel().orElse(null))
+                .outfile(selectStatement.getOutfile().orElse(null)).withTableHint(selectStatement.getWithTableHint().orElse(null))
+                .values(selectStatement.getValues());
     }
     
     @Override
@@ -1607,8 +1758,8 @@ public abstract class PostgreSQLStatementVisitor extends PostgreSQLStatementPars
         }
         if (null != ctx.selectClauseN() && !ctx.selectClauseN().isEmpty()) {
             SelectStatement left = (SelectStatement) visit(ctx.selectClauseN(0));
-            CombineSegment combineSegment = new CombineSegment(ctx.start.getStartIndex(), ctx.stop.getStopIndex(),
-                    createSubquerySegment(ctx.selectClauseN(0), left), getCombineType(ctx), createSubquerySegment(ctx.selectClauseN(1), (SelectStatement) visit(ctx.selectClauseN(1))));
+            CombineSegment combineSegment = new CombineSegment(ctx.start.getStartIndex(), ctx.stop.getStopIndex(), createSubquerySegment(ctx.selectClauseN(0), left), getCombineType(ctx),
+                    createSubquerySegment(ctx.selectClauseN(1), (SelectStatement) visit(ctx.selectClauseN(1))));
             return SelectStatement.builder().databaseType(databaseType).projections(left.getProjections()).from(left.getFrom().orElse(null)).combine(combineSegment).build();
         }
         return visit(ctx.selectWithParens());
@@ -1633,13 +1784,25 @@ public abstract class PostgreSQLStatementVisitor extends PostgreSQLStatementPars
     public ASTNode visitSimpleSelect(final SimpleSelectContext ctx) {
         SelectStatement.SelectStatementBuilder selectStatementBuilder = SelectStatement.builder().databaseType(databaseType);
         if (null != ctx.targetList()) {
+            Collection<ExpressionSegment> distinctOnItems = null == ctx.distinctClause() || null == ctx.distinctClause().exprList()
+                    ? Collections.emptyList()
+                    : getExpressionSegments(getTargetRuleContextFromParseTree(ctx.distinctClause().exprList(), AExprContext.class));
             ProjectionsSegment projects = (ProjectionsSegment) visit(ctx.targetList());
             if (null != ctx.distinctClause()) {
                 projects.setDistinctRow(true);
+                projects.getDistinctOnItems().addAll(distinctOnItems);
             }
             selectStatementBuilder.projections(projects);
         } else if (null != ctx.valuesClause()) {
-            selectStatementBuilder.projections(createValuesProjections(ctx.valuesClause()));
+            Collection<InsertValuesSegment> values = createInsertValuesSegments(ctx.valuesClause());
+            selectStatementBuilder.values(values).projections(createValuesProjections(ctx.valuesClause(), values));
+        } else if (null != ctx.TABLE()) {
+            int startIndex = ctx.TABLE().getSymbol().getStartIndex();
+            int stopIndex = ctx.TABLE().getSymbol().getStopIndex();
+            ProjectionsSegment projections = new ProjectionsSegment(startIndex, stopIndex);
+            projections.setTableShorthand(true);
+            projections.getProjections().add(new ShorthandProjectionSegment(startIndex, stopIndex));
+            selectStatementBuilder.projections(projections).from((TableSegment) visit(ctx.relationExpr().qualifiedName()));
         } else {
             selectStatementBuilder.projections(new ProjectionsSegment(-1, -1));
         }
@@ -1664,14 +1827,16 @@ public abstract class PostgreSQLStatementVisitor extends PostgreSQLStatementPars
         return selectStatementBuilder.build();
     }
     
-    private ProjectionsSegment createValuesProjections(final ValuesClauseContext ctx) {
+    private ProjectionsSegment createValuesProjections(final ValuesClauseContext ctx, final Collection<InsertValuesSegment> values) {
         ProjectionsSegment result = new ProjectionsSegment(ctx.start.getStartIndex(), ctx.stop.getStopIndex());
-        Collection<InsertValuesSegment> values = createInsertValuesSegments(ctx);
         if (values.isEmpty()) {
             return result;
         }
+        int columnIndex = 1;
         for (ExpressionSegment each : values.iterator().next().getValues()) {
-            result.getProjections().add(new ExpressionProjectionSegment(each.getStartIndex(), each.getStopIndex(), each.getText(), each));
+            ExpressionProjectionSegment projection = new ExpressionProjectionSegment(each.getStartIndex(), each.getStopIndex(), each.getText(), each);
+            projection.setDefaultColumnLabel(new IdentifierValue("column" + columnIndex++));
+            result.getProjections().add(projection);
         }
         return result;
     }
@@ -1711,29 +1876,20 @@ public abstract class PostgreSQLStatementVisitor extends PostgreSQLStatementPars
         return result;
     }
     
-    private WindowItemSegment createWindowItem(final WindowSpecificationContext ctx) {
-        WindowItemSegment result = new WindowItemSegment(ctx.getStart().getStartIndex(), ctx.getStop().getStopIndex());
-        if (null != ctx.existingWindowName()) {
-            result.setWindowName(createIdentifierValue(ctx.existingWindowName().colId().getText()));
-        }
-        setWindowSpecification(ctx, result);
-        return result;
-    }
-    
     @SuppressWarnings("unchecked")
-    private void setWindowSpecification(final WindowSpecificationContext ctx, final WindowItemSegment result) {
+    private void setWindowSpecification(final WindowSpecificationContext ctx, final WindowItemSegment windowItem) {
         if (null != ctx.partitionClause()) {
             CollectionValue<ExpressionSegment> value = (CollectionValue<ExpressionSegment>) visit(ctx.partitionClause().exprList());
-            result.setPartitionListSegments(value.getValue());
+            windowItem.setPartitionListSegments(value.getValue());
         }
         if (null != ctx.sortClause()) {
             OrderBySegment orderBySegment = (OrderBySegment) visit(ctx.sortClause());
-            result.setOrderBySegment(orderBySegment);
+            windowItem.setOrderBySegment(orderBySegment);
         }
         if (null != ctx.frameClause()) {
             Collection<ExpressionSegment> children = new LinkedList<>();
             collectFunctionParameters(ctx.frameClause(), children);
-            result.setFrameClause(new CommonExpressionSegment(ctx.frameClause().start.getStartIndex(), ctx.frameClause().stop.getStopIndex(), ctx.frameClause().getText(), children));
+            windowItem.setFrameClause(new CommonExpressionSegment(ctx.frameClause().start.getStartIndex(), ctx.frameClause().stop.getStopIndex(), ctx.frameClause().getText(), children));
         }
     }
     
@@ -1743,13 +1899,24 @@ public abstract class PostgreSQLStatementVisitor extends PostgreSQLStatementPars
         for (GroupByItemContext each : ctx.groupByList().groupByItem()) {
             items.add((OrderByItemSegment) visit(each));
         }
-        return new GroupBySegment(ctx.start.getStartIndex(), ctx.stop.getStopIndex(), items, false, containsGroupingExtension(ctx.groupByList().groupByItem()));
+        return new GroupBySegment(ctx.start.getStartIndex(), ctx.stop.getStopIndex(), items, false, containsGroupingExtension(items));
     }
     
-    private boolean containsGroupingExtension(final Collection<GroupByItemContext> groupByItems) {
-        for (GroupByItemContext each : groupByItems) {
-            if (null != each.emptyGroupingSet() || null != each.cubeClause() || null != each.rollupClause() || null != each.groupingSetsClause()) {
+    private boolean containsGroupingExtension(final Collection<OrderByItemSegment> groupByItems) {
+        for (OrderByItemSegment each : groupByItems) {
+            if (!(each instanceof ExpressionOrderByItemSegment)) {
+                continue;
+            }
+            ExpressionSegment expression = ((ExpressionOrderByItemSegment) each).getExpr();
+            if (expression instanceof ListExpression && ((ListExpression) expression).getItems().isEmpty()) {
                 return true;
+            }
+            if (expression instanceof FunctionSegment) {
+                FunctionSegment function = (FunctionSegment) expression;
+                String name = function.getFunctionName();
+                if (null == function.getOwner() && ("CUBE".equalsIgnoreCase(name) || "ROLLUP".equalsIgnoreCase(name) || "GROUPING SETS".equalsIgnoreCase(name))) {
+                    return true;
+                }
             }
         }
         return false;
@@ -1764,12 +1931,40 @@ public abstract class PostgreSQLStatementVisitor extends PostgreSQLStatementPars
             }
             if (astNode instanceof LiteralExpressionSegment && !((LiteralExpressionSegment) astNode).isNullLiteral()) {
                 LiteralExpressionSegment index = (LiteralExpressionSegment) astNode;
-                return new IndexOrderByItemSegment(index.getStartIndex(), index.getStopIndex(),
-                        Integer.parseInt(index.getLiterals().toString()), OrderDirection.ASC, null);
+                return new IndexOrderByItemSegment(index.getStartIndex(), index.getStopIndex(), Integer.parseInt(index.getLiterals().toString()), OrderDirection.ASC, null);
             }
-            return new ExpressionOrderByItemSegment(ctx.start.getStartIndex(), ctx.stop.getStopIndex(), getOriginalText(ctx), OrderDirection.ASC, null, (ExpressionSegment) visit(ctx.aExpr()));
+            return new ExpressionOrderByItemSegment(ctx.start.getStartIndex(), ctx.stop.getStopIndex(), getOriginalText(ctx), OrderDirection.ASC, null, (ExpressionSegment) astNode);
         }
-        return new ExpressionOrderByItemSegment(ctx.start.getStartIndex(), ctx.stop.getStopIndex(), getOriginalText(ctx), OrderDirection.ASC, null);
+        return new ExpressionOrderByItemSegment(ctx.start.getStartIndex(), ctx.stop.getStopIndex(), getOriginalText(ctx), OrderDirection.ASC, null, createGroupingExpression(ctx));
+    }
+    
+    private ExpressionSegment createGroupingExpression(final GroupByItemContext ctx) {
+        if (null != ctx.aExpr()) {
+            ExpressionSegment result = (ExpressionSegment) visit(ctx.aExpr());
+            if (result instanceof RowExpression) {
+                ListExpression listExpression = new ListExpression(ctx.start.getStartIndex(), ctx.stop.getStopIndex());
+                listExpression.getItems().addAll(((RowExpression) result).getItems());
+                result = listExpression;
+            }
+            return result;
+        }
+        if (null != ctx.emptyGroupingSet()) {
+            return new ListExpression(ctx.start.getStartIndex(), ctx.stop.getStopIndex());
+        }
+        String functionName = "GROUPING SETS";
+        if (null == ctx.groupingSetsClause()) {
+            functionName = null == ctx.cubeClause() ? "ROLLUP" : "CUBE";
+        }
+        FunctionSegment result = new FunctionSegment(ctx.start.getStartIndex(), ctx.stop.getStopIndex(), functionName, getOriginalText(ctx));
+        if (null != ctx.groupingSetsClause()) {
+            for (GroupByItemContext each : ctx.groupingSetsClause().groupByList().groupByItem()) {
+                result.getParameters().add(createGroupingExpression(each));
+            }
+        } else {
+            ExprListContext expressions = null == ctx.cubeClause() ? ctx.rollupClause().exprList() : ctx.cubeClause().exprList();
+            result.getParameters().addAll(getExpressionSegments(getTargetRuleContextFromParseTree(expressions, AExprContext.class)));
+        }
+        return result;
     }
     
     @Override
@@ -1823,9 +2018,41 @@ public abstract class PostgreSQLStatementVisitor extends PostgreSQLStatementPars
             return new SubqueryProjectionSegment(subqueryExpression.getSubquery(), text);
         }
         if (projection instanceof ExpressionSegment) {
-            return new ExpressionProjectionSegment(ctx.start.getStartIndex(), ctx.stop.getStopIndex(), getOriginalText(expr), (ExpressionSegment) projection);
+            ExpressionProjectionSegment result = new ExpressionProjectionSegment(ctx.start.getStartIndex(), ctx.stop.getStopIndex(), getOriginalText(expr), (ExpressionSegment) projection);
+            setDefaultFunctionColumnLabel(result, expr);
+            return result;
         }
         return new ExpressionProjectionSegment(ctx.start.getStartIndex(), ctx.stop.getStopIndex(), getOriginalText(expr), null);
+    }
+    
+    private void setDefaultFunctionColumnLabel(final ExpressionProjectionSegment projection, final AExprContext ctx) {
+        CExprContext expression = getFunctionColumnLabelExpression(ctx).cExpr();
+        if (null == expression || null == expression.funcExpr()) {
+            return;
+        }
+        FuncExprContext function = expression.funcExpr();
+        if (null != function.funcApplication() && (null != function.filterClause() || null != function.withinGroupClause())) {
+            FuncNameContext name = function.funcApplication().funcName();
+            projection.setDefaultColumnLabel(createIdentifierValue(null == name.typeFunctionName() ? name.indirection().indirectionEl().attrName().getText() : name.typeFunctionName().getText()));
+        }
+    }
+    
+    private AExprContext getFunctionColumnLabelExpression(final AExprContext ctx) {
+        if (null != ctx.TYPE_CAST_()) {
+            return getFunctionColumnLabelExpression(ctx.aExpr(0));
+        }
+        CExprContext expression = ctx.cExpr();
+        if (null == expression) {
+            return ctx;
+        }
+        if (null != expression.aExpr() && null == expression.optIndirection().indirectionEl()) {
+            return getFunctionColumnLabelExpression(expression.aExpr());
+        }
+        FuncExprContext function = expression.funcExpr();
+        if (null != function && null != function.functionExprCommonSubexpr() && null != function.functionExprCommonSubexpr().CAST()) {
+            return getFunctionColumnLabelExpression(function.functionExprCommonSubexpr().aExpr(0));
+        }
+        return ctx;
     }
     
     @Override
@@ -1908,6 +2135,68 @@ public abstract class PostgreSQLStatementVisitor extends PostgreSQLStatementPars
         return result;
     }
     
+    private void visitJoinedTable(final JoinedTableContext ctx, final JoinTableSegment tableSegment) {
+        TableSegment right = (TableSegment) visit(ctx.tableReference());
+        tableSegment.setRight(right);
+        tableSegment.setJoinType(getJoinType(ctx));
+        tableSegment.setNatural(null != ctx.naturalJoinType());
+        if (null != ctx.joinQual()) {
+            visitJoinQual(ctx.joinQual(), tableSegment);
+        }
+    }
+    
+    private String getJoinType(final JoinedTableContext ctx) {
+        if (null != ctx.crossJoinType()) {
+            return JoinType.CROSS.name();
+        }
+        if (null != ctx.innerJoinType()) {
+            return JoinType.INNER.name();
+        }
+        if (null != ctx.outerJoinType()) {
+            return getOutJoinType(ctx.outerJoinType());
+        }
+        if (null != ctx.naturalJoinType()) {
+            return getNaturalJoinType(ctx.naturalJoinType());
+        }
+        return JoinType.COMMA.name();
+    }
+    
+    private static String getOutJoinType(final OuterJoinTypeContext ctx) {
+        if (null == ctx.FULL()) {
+            return null == ctx.LEFT() ? JoinType.RIGHT.name() : JoinType.LEFT.name();
+        }
+        return JoinType.FULL.name();
+    }
+    
+    private static String getNaturalJoinType(final NaturalJoinTypeContext ctx) {
+        if (null != ctx.INNER()) {
+            return JoinType.INNER.name();
+        }
+        if (null != ctx.FULL()) {
+            return JoinType.FULL.name();
+        }
+        if (null != ctx.LEFT()) {
+            return JoinType.LEFT.name();
+        }
+        if (null != ctx.RIGHT()) {
+            return JoinType.RIGHT.name();
+        }
+        return JoinType.INNER.name();
+    }
+    
+    private void visitJoinQual(final JoinQualContext ctx, final JoinTableSegment joinTableSource) {
+        if (null != ctx.aExpr()) {
+            ExpressionSegment condition = (ExpressionSegment) visit(ctx.aExpr());
+            joinTableSource.setCondition(condition);
+        }
+        if (null != ctx.USING()) {
+            joinTableSource.setUsing(generateUsingColumn(ctx.nameList()));
+            if (null != ctx.colId()) {
+                joinTableSource.setUsingAlias(new AliasSegment(ctx.colId().start.getStartIndex(), ctx.colId().stop.getStopIndex(), createIdentifierValue(ctx.colId().getText())));
+            }
+        }
+    }
+    
     private FunctionTableSegment getFunctionTableSegment(final TableReferenceContext ctx) {
         ExpressionSegment expression;
         Collection<ColumnSegment> columns = new LinkedList<>();
@@ -1980,7 +2269,7 @@ public abstract class PostgreSQLStatementVisitor extends PostgreSQLStatementPars
             String text = ctx.getText();
             return new LiteralExpressionSegment(ctx.start.getStartIndex(), ctx.stop.getStopIndex(), text.substring(delimiter.length(), text.length() - delimiter.length()));
         }
-        StringLiteralValue value = createStringLiteralValue(ctx.STRING_().getText(), null != ctx.UNICODE_ESCAPE(), ctx.uescape());
+        StringLiteralValue value = createStringLiteralValue(ctx.STRING_().getText(), null != ctx.UNICODE_ESCAPE_(), ctx.uescape());
         return SQLUtils.createLiteralExpression(value, ctx.start.getStartIndex(), ctx.stop.getStopIndex(), ctx.getText());
     }
     
@@ -2021,7 +2310,8 @@ public abstract class PostgreSQLStatementVisitor extends PostgreSQLStatementPars
     private XmlTableColumnSegment createXmlTableColumn(final XmlTableColumnElContext ctx, final Collection<ExpressionSegment> params) {
         ExpressionSegment defaultExpr = null;
         String path = null;
-        Collection<XmlTableColumnOptionElContext> options = null == ctx.xmlTableColumnOptionList() ? Collections.emptyList()
+        Collection<XmlTableColumnOptionElContext> options = null == ctx.xmlTableColumnOptionList()
+                ? Collections.emptyList()
                 : getTargetRuleContextFromParseTree(ctx.xmlTableColumnOptionList(), XmlTableColumnOptionElContext.class);
         for (XmlTableColumnOptionElContext each : options) {
             if (null == each.bExpr()) {
@@ -2057,66 +2347,26 @@ public abstract class PostgreSQLStatementVisitor extends PostgreSQLStatementPars
         return result;
     }
     
-    private void visitJoinedTable(final JoinedTableContext ctx, final JoinTableSegment tableSegment) {
-        TableSegment right = (TableSegment) visit(ctx.tableReference());
-        tableSegment.setRight(right);
-        tableSegment.setJoinType(getJoinType(ctx));
-        tableSegment.setNatural(null != ctx.naturalJoinType());
-        if (null != ctx.joinQual()) {
-            visitJoinQual(ctx.joinQual(), tableSegment);
+    private ProjectionSegment createAggregationSegment(final FuncApplicationContext ctx, final String aggregationType, final Collection<ExpressionSegment> expressionSegments) {
+        AggregationType type = AggregationType.valueOf(aggregationType.toUpperCase());
+        if (null == ctx.DISTINCT()) {
+            AggregationProjectionSegment result = new AggregationProjectionSegment(ctx.getStart().getStartIndex(), ctx.getStop().getStopIndex(), type, getOriginalText(ctx));
+            result.getParameters().addAll(expressionSegments);
+            return result;
         }
+        AggregationDistinctProjectionSegment result =
+                new AggregationDistinctProjectionSegment(ctx.getStart().getStartIndex(), ctx.getStop().getStopIndex(), type, getOriginalText(ctx), getDistinctExpression(ctx));
+        result.getParameters().addAll(expressionSegments);
+        return result;
     }
     
-    private String getJoinType(final JoinedTableContext ctx) {
-        if (null != ctx.crossJoinType()) {
-            return JoinType.CROSS.name();
+    private String getDistinctExpression(final FuncApplicationContext ctx) {
+        StringBuilder result = new StringBuilder();
+        result.append(ctx.funcArgList().getText());
+        if (null != ctx.sortClause()) {
+            result.append(ctx.sortClause().getText());
         }
-        if (null != ctx.innerJoinType()) {
-            return JoinType.INNER.name();
-        }
-        if (null != ctx.outerJoinType()) {
-            return getOutJoinType(ctx.outerJoinType());
-        }
-        if (null != ctx.naturalJoinType()) {
-            return getNaturalJoinType(ctx.naturalJoinType());
-        }
-        return JoinType.COMMA.name();
-    }
-    
-    private static String getNaturalJoinType(final NaturalJoinTypeContext ctx) {
-        if (null != ctx.INNER()) {
-            return JoinType.INNER.name();
-        }
-        if (null != ctx.FULL()) {
-            return JoinType.FULL.name();
-        }
-        if (null != ctx.LEFT()) {
-            return JoinType.LEFT.name();
-        }
-        if (null != ctx.RIGHT()) {
-            return JoinType.RIGHT.name();
-        }
-        return JoinType.INNER.name();
-    }
-    
-    private static String getOutJoinType(final OuterJoinTypeContext ctx) {
-        if (null == ctx.FULL()) {
-            return null == ctx.LEFT() ? JoinType.RIGHT.name() : JoinType.LEFT.name();
-        }
-        return JoinType.FULL.name();
-    }
-    
-    private void visitJoinQual(final JoinQualContext ctx, final JoinTableSegment joinTableSource) {
-        if (null != ctx.aExpr()) {
-            ExpressionSegment condition = (ExpressionSegment) visit(ctx.aExpr());
-            joinTableSource.setCondition(condition);
-        }
-        if (null != ctx.USING()) {
-            joinTableSource.setUsing(generateUsingColumn(ctx.nameList()));
-            if (null != ctx.colId()) {
-                joinTableSource.setUsingAlias(new AliasSegment(ctx.colId().start.getStartIndex(), ctx.colId().stop.getStopIndex(), createIdentifierValue(ctx.colId().getText())));
-            }
-        }
+        return result.toString();
     }
     
     private List<ColumnSegment> generateUsingColumn(final NameListContext ctx) {
@@ -2150,11 +2400,6 @@ public abstract class PostgreSQLStatementVisitor extends PostgreSQLStatementPars
         return result;
     }
     
-    private OwnerSegment createTableOwner(final IndirectionContext ctx) {
-        AttrNameContext attrName = ctx.indirectionEl().attrName();
-        return new OwnerSegment(attrName.start.getStartIndex(), attrName.stop.getStopIndex(), createIdentifierValue(attrName.getText()));
-    }
-    
     @Override
     public ASTNode visitWhereClause(final WhereClauseContext ctx) {
         ExpressionSegment expr = (ExpressionSegment) visit(ctx.aExpr());
@@ -2171,41 +2416,6 @@ public abstract class PostgreSQLStatementVisitor extends PostgreSQLStatementPars
             }
         }
         return result;
-    }
-    
-    @Override
-    public ASTNode visitSelectLimitValue(final SelectLimitValueContext ctx) {
-        if (null != ctx.ALL()) {
-            return null;
-        }
-        return createLimitValueSegment(ctx, (ExpressionSegment) visit(ctx.aExpr()));
-    }
-    
-    @Override
-    public ASTNode visitSelectOffsetValue(final SelectOffsetValueContext ctx) {
-        return createLimitValueSegment(ctx, (ExpressionSegment) visit(ctx.aExpr()));
-    }
-    
-    @Override
-    public ASTNode visitSelectFetchValue(final SelectFetchValueContext ctx) {
-        return createLimitValueSegment(ctx, (ExpressionSegment) visit(ctx.aExpr()));
-    }
-    
-    private LimitValueSegment createLimitValueSegment(final ParserRuleContext ctx, final ExpressionSegment segment) {
-        if (segment instanceof ParameterMarkerExpressionSegment) {
-            return new ParameterMarkerLimitValueSegment(ctx.getStart().getStartIndex(), ctx.getStop().getStopIndex(), ((ParameterMarkerExpressionSegment) segment).getParameterMarkerIndex());
-        }
-        if (segment instanceof TypeCastExpression) {
-            return createLimitValueSegment(ctx, ((TypeCastExpression) segment).getExpression());
-        }
-        if (segment instanceof LiteralExpressionSegment) {
-            Object literals = ((LiteralExpressionSegment) segment).getLiterals();
-            if (null == literals) {
-                return ctx instanceof SelectOffsetValueContext ? new NumberLiteralLimitValueSegment(ctx.start.getStartIndex(), ctx.stop.getStopIndex(), 0L) : null;
-            }
-            return new NumberLiteralLimitValueSegment(ctx.start.getStartIndex(), ctx.stop.getStopIndex(), Long.parseLong(literals.toString()));
-        }
-        return new ExpressionLimitValueSegment(ctx.start.getStartIndex(), ctx.stop.getStopIndex(), segment);
     }
     
     private LimitSegment createLimitSegmentWhenLimitAndOffset(final SelectLimitContext ctx) {
@@ -2245,21 +2455,51 @@ public abstract class PostgreSQLStatementVisitor extends PostgreSQLStatementPars
         return new LimitSegment(ctx.getStart().getStartIndex(), ctx.getStop().getStopIndex(), offset, null);
     }
     
-    private SelectStatement.SelectStatementBuilder createSelectStatementBuilder(final SelectStatement selectStatement) {
-        return SelectStatement.builder().databaseType(selectStatement.getDatabaseType()).projections(selectStatement.getProjections())
-                .from(selectStatement.getFrom().orElse(null)).where(selectStatement.getWhere().orElse(null))
-                .hierarchicalQuery(selectStatement.getHierarchicalQuery().orElse(null)).groupBy(selectStatement.getGroupBy().orElse(null))
-                .having(selectStatement.getHaving().orElse(null)).orderBy(selectStatement.getOrderBy().orElse(null))
-                .combine(selectStatement.getCombine().orElse(null)).with(selectStatement.getWith().orElse(null))
-                .subqueryType(selectStatement.getSubqueryType().orElse(null)).limit(selectStatement.getLimit().orElse(null))
-                .lock(selectStatement.getLock().orElse(null)).window(selectStatement.getWindow().orElse(null))
-                .into(selectStatement.getInto().orElse(null)).model(selectStatement.getModel().orElse(null))
-                .outfile(selectStatement.getOutfile().orElse(null)).withTableHint(selectStatement.getWithTableHint().orElse(null));
+    @Override
+    public ASTNode visitSelectLimitValue(final SelectLimitValueContext ctx) {
+        if (null != ctx.ALL()) {
+            return null;
+        }
+        return createLimitValueSegment(ctx, (ExpressionSegment) visit(ctx.aExpr()));
     }
     
     @Override
+    public ASTNode visitSelectOffsetValue(final SelectOffsetValueContext ctx) {
+        return createLimitValueSegment(ctx, (ExpressionSegment) visit(ctx.aExpr()));
+    }
+    
+    @Override
+    public ASTNode visitSelectFetchValue(final SelectFetchValueContext ctx) {
+        return createLimitValueSegment(ctx, (ExpressionSegment) visit(ctx.aExpr()));
+    }
+    
+    private LimitValueSegment createLimitValueSegment(final ParserRuleContext ctx, final ExpressionSegment segment) {
+        if (segment instanceof ParameterMarkerExpressionSegment) {
+            return new ParameterMarkerLimitValueSegment(ctx.getStart().getStartIndex(), ctx.getStop().getStopIndex(), ((ParameterMarkerExpressionSegment) segment).getParameterMarkerIndex());
+        }
+        if (segment instanceof TypeCastExpression) {
+            return createLimitValueSegment(ctx, ((TypeCastExpression) segment).getExpression());
+        }
+        if (segment instanceof LiteralExpressionSegment) {
+            Object literals = ((LiteralExpressionSegment) segment).getLiterals();
+            if (null == literals) {
+                return ctx instanceof SelectOffsetValueContext ? new NumberLiteralLimitValueSegment(ctx.start.getStartIndex(), ctx.stop.getStopIndex(), 0L) : null;
+            }
+            return new NumberLiteralLimitValueSegment(ctx.start.getStartIndex(), ctx.stop.getStopIndex(), Long.parseLong(literals.toString()));
+        }
+        return new ExpressionLimitValueSegment(ctx.start.getStartIndex(), ctx.stop.getStopIndex(), segment);
+    }
+    
+    @SuppressWarnings("unchecked")
+    @Override
     public ASTNode visitExecuteStmt(final ExecuteStmtContext ctx) {
-        return new ExecuteStatement(databaseType);
+        ExecuteStatement result = new ExecuteStatement(databaseType);
+        result.setStatementName((IdentifierValue) visit(ctx.name()));
+        if (null != ctx.executeParamClause()) {
+            result.getArguments().addAll(((CollectionValue<ExpressionSegment>) visit(ctx.executeParamClause().exprList())).getValue());
+        }
+        result.addParameterMarkers(getParameterMarkerSegments());
+        return result;
     }
     
     /**
@@ -2296,7 +2536,7 @@ public abstract class PostgreSQLStatementVisitor extends PostgreSQLStatementPars
     
     @Override
     public ASTNode visitName(final NameContext ctx) {
-        return visit(ctx.identifier());
+        return createIdentifierValue(ctx.getText());
     }
     
     @Override

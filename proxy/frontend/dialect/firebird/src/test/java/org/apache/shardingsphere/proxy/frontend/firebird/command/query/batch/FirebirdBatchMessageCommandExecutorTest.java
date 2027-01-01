@@ -166,6 +166,21 @@ class FirebirdBatchMessageCommandExecutorTest {
         }
     }
     
+    private ByteBuf buildBatchMessages() {
+        ByteBuf result = Unpooled.buffer();
+        result.writeBytes(buildBatchMessage(100));
+        result.writeBytes(buildBatchMessage(200));
+        return result;
+    }
+    
+    private ByteBuf buildBatchMessage(final int value) {
+        return Unpooled.buffer().writeInt(FirebirdCommandPacketType.BATCH_MSG.getValue()).writeInt(STATEMENT_ID).writeInt(1).writeByte(0).writeZero(3).writeInt(value);
+    }
+    
+    private FirebirdBatchMessageCommandPacket createBatchSendMessagePacket(final ByteBuf byteBuf) {
+        return new FirebirdBatchMessageCommandPacket(new FirebirdPacketPayload(byteBuf, StandardCharsets.UTF_8));
+    }
+    
     @SuppressWarnings("unchecked")
     private void assertExecuteExecutesAcceptedMessages(final FirebirdBatchStatement batchStatement) throws SQLException {
         FirebirdTransactionIdGenerator.getInstance().registerConnection(CONNECTION_ID);
@@ -184,20 +199,5 @@ class FirebirdBatchMessageCommandExecutorTest {
         assertThat(executedParameterValues, is(Collections.singletonList(Collections.singletonList(Collections.singletonList(100)))));
         assertTrue(batchStatement.getParameterValues().isEmpty());
         assertThat(batchStatement.getAccumulatedSize(), is(0L));
-    }
-    
-    private FirebirdBatchMessageCommandPacket createBatchSendMessagePacket(final ByteBuf byteBuf) {
-        return new FirebirdBatchMessageCommandPacket(new FirebirdPacketPayload(byteBuf, StandardCharsets.UTF_8));
-    }
-    
-    private ByteBuf buildBatchMessages() {
-        ByteBuf result = Unpooled.buffer();
-        result.writeBytes(buildBatchMessage(100));
-        result.writeBytes(buildBatchMessage(200));
-        return result;
-    }
-    
-    private ByteBuf buildBatchMessage(final int value) {
-        return Unpooled.buffer().writeInt(FirebirdCommandPacketType.BATCH_MSG.getValue()).writeInt(STATEMENT_ID).writeInt(1).writeByte(0).writeZero(3).writeInt(value);
     }
 }

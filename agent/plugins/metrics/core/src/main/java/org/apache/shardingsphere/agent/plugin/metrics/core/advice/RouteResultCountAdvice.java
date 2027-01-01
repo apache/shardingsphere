@@ -37,11 +37,11 @@ import java.util.Collection;
  */
 public final class RouteResultCountAdvice extends AbstractInstanceMethodAdvice {
     
-    private final MetricConfiguration routedStorageUnitResultConfig = new MetricConfiguration("routed_storage_unit_total",
-            MetricCollectorType.COUNTER, "Total count of routed storage unit total", Arrays.asList("database", "name"));
+    private final MetricConfiguration routedStorageUnitResultConfig = new MetricConfiguration("routed_storage_unit_total", MetricCollectorType.COUNTER, "Total count of routed storage unit total",
+            Arrays.asList("database", "name"));
     
-    private final MetricConfiguration routedTableResultConfig = new MetricConfiguration("routed_table_total",
-            MetricCollectorType.COUNTER, "Total count of routed table total", Arrays.asList("database", "name"));
+    private final MetricConfiguration routedTableResultConfig = new MetricConfiguration("routed_table_total", MetricCollectorType.COUNTER, "Total count of routed table total",
+            Arrays.asList("database", "name"));
     
     @Override
     public void afterMethod(final TargetAdviceObject target, final TargetAdviceMethod method, final Object[] args, final Object result, final String pluginType) {

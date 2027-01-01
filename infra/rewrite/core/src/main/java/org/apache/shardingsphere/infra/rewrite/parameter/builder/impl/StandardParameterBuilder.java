@@ -36,12 +36,12 @@ import java.util.Map.Entry;
 @RequiredArgsConstructor
 public final class StandardParameterBuilder implements ParameterBuilder {
     
-    private final List<Object> originalParameters;
+    private final List<Object> originalParams;
     
     @Getter
     private final Map<Integer, Collection<Object>> addedIndexAndParameters = new HashMap<>();
     
-    private final Map<Integer, Object> replacedIndexAndParameters = new LinkedHashMap<>();
+    private final Map<Integer, Object> replacedIndexAndParams = new LinkedHashMap<>();
     
     private int addedParameterCount;
     
@@ -56,8 +56,8 @@ public final class StandardParameterBuilder implements ParameterBuilder {
     public void addAddedParameters(final int index, final Collection<Object> params) {
         addedParameterCount += params.size();
         maxAddedParameterIndex = Math.max(maxAddedParameterIndex, index);
-        Collection<Object> existedAddedIndexAndParameters = addedIndexAndParameters.computeIfAbsent(index, unused -> new LinkedList<>());
-        existedAddedIndexAndParameters.addAll(params);
+        Collection<Object> existedAddedIndexAndParams = addedIndexAndParameters.computeIfAbsent(index, unused -> new LinkedList<>());
+        existedAddedIndexAndParams.addAll(params);
     }
     
     /**
@@ -67,13 +67,13 @@ public final class StandardParameterBuilder implements ParameterBuilder {
      * @param param parameter to be replaced
      */
     public void addReplacedParameters(final int index, final Object param) {
-        replacedIndexAndParameters.put(index, param);
+        replacedIndexAndParams.put(index, param);
     }
     
     @Override
     public List<Object> getParameters() {
-        if (addedIndexAndParameters.isEmpty() && replacedIndexAndParameters.isEmpty()) {
-            return new ArrayList<>(originalParameters);
+        if (addedIndexAndParameters.isEmpty() && replacedIndexAndParams.isEmpty()) {
+            return new ArrayList<>(originalParams);
         }
         List<Object> replacedParams = getReplacedParameters();
         int maxParamIndex = getMaxParameterIndex();
@@ -90,17 +90,17 @@ public final class StandardParameterBuilder implements ParameterBuilder {
     }
     
     private List<Object> getReplacedParameters() {
-        if (replacedIndexAndParameters.isEmpty()) {
-            return originalParameters;
+        if (replacedIndexAndParams.isEmpty()) {
+            return originalParams;
         }
-        List<Object> result = new ArrayList<>(originalParameters);
-        for (Entry<Integer, Object> entry : replacedIndexAndParameters.entrySet()) {
+        List<Object> result = new ArrayList<>(originalParams);
+        for (Entry<Integer, Object> entry : replacedIndexAndParams.entrySet()) {
             result.set(entry.getKey(), entry.getValue());
         }
         return result;
     }
     
     private int getMaxParameterIndex() {
-        return addedIndexAndParameters.isEmpty() ? originalParameters.size() - 1 : Math.max(originalParameters.size() - 1, maxAddedParameterIndex);
+        return addedIndexAndParameters.isEmpty() ? originalParams.size() - 1 : Math.max(originalParams.size() - 1, maxAddedParameterIndex);
     }
 }

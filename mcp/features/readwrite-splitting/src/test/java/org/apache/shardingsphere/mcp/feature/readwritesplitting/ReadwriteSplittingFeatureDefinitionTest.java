@@ -36,9 +36,9 @@ class ReadwriteSplittingFeatureDefinitionTest {
         assertCompletionTargetArguments(catalog, ReadwriteSplittingFeatureDefinition.PLAN_STATUS_PROMPT_NAME, "database", "storage_unit", "plan_id");
     }
     
-    private void assertCompletionTargetArguments(final MCPDescriptorCatalog catalog, final String promptName, final String... expectedArguments) {
+    private void assertCompletionTargetArguments(final MCPDescriptorCatalog catalog, final String promptName, final String... expectedArgs) {
         MCPCompletionTargetDescriptor actual = catalog.getShardingSphereDescriptors().getCompletionTargetDescriptors().stream()
                 .filter(each -> "prompt".equals(each.getReferenceType()) && promptName.equals(each.getReference())).findFirst().orElseThrow();
-        assertThat(actual.getArguments(), is(List.of(expectedArguments)));
+        assertThat(actual.getArguments(), is(List.of(expectedArgs)));
     }
 }

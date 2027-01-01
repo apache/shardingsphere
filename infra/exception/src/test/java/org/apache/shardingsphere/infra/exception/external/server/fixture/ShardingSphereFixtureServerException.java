@@ -19,6 +19,9 @@ package org.apache.shardingsphere.infra.exception.external.server.fixture;
 
 import org.apache.shardingsphere.infra.exception.external.server.ShardingSphereServerException;
 
+/**
+ * ShardingSphere fixture server exception.
+ */
 public final class ShardingSphereFixtureServerException extends ShardingSphereServerException {
     
     private static final long serialVersionUID = 4263474713534006256L;

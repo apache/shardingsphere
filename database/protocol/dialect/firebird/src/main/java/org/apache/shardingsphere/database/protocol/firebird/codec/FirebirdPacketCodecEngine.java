@@ -22,6 +22,7 @@ import io.netty.buffer.CompositeByteBuf;
 import io.netty.channel.ChannelFutureListener;
 import io.netty.channel.ChannelHandlerContext;
 import io.netty.util.ReferenceCountUtil;
+import lombok.extern.slf4j.Slf4j;
 import org.apache.shardingsphere.database.protocol.codec.DatabasePacketCodecEngine;
 import org.apache.shardingsphere.database.protocol.constant.CommonConstants;
 import org.apache.shardingsphere.database.protocol.firebird.constant.FirebirdConstant;
@@ -36,6 +37,7 @@ import org.apache.shardingsphere.database.protocol.firebird.packet.command.query
 import org.apache.shardingsphere.database.protocol.firebird.packet.command.query.statement.FirebirdFreeStatementPacket;
 import org.apache.shardingsphere.database.protocol.firebird.payload.FirebirdPacketPayload;
 import org.apache.shardingsphere.database.protocol.packet.DatabasePacket;
+import org.apache.shardingsphere.infra.annotation.HighFrequencyInvocation;
 
 import java.nio.charset.Charset;
 import java.util.HashMap;
@@ -46,6 +48,7 @@ import java.util.Map;
 /**
  * Database packet codec for Firebird.
  */
+@Slf4j
 public final class FirebirdPacketCodecEngine implements DatabasePacketCodecEngine {
     
     private static final int MESSAGE_TYPE_LENGTH = 4;
@@ -58,10 +61,11 @@ public final class FirebirdPacketCodecEngine implements DatabasePacketCodecEngin
     
     @Override
     public boolean isValidHeader(final int readableBytes) {
-        return readableBytes >= MESSAGE_TYPE_LENGTH;
+        return !pendingMessages.isEmpty() || readableBytes >= MESSAGE_TYPE_LENGTH;
     }
     
     @Override
+    @HighFrequencyInvocation
     public void decode(final ChannelHandlerContext context, final ByteBuf in, final List<Object> out) {
         try {
             if (pendingMessages.isEmpty()) {
@@ -79,6 +83,9 @@ public final class FirebirdPacketCodecEngine implements DatabasePacketCodecEngin
             // CHECKSTYLE:OFF
         } catch (final RuntimeException ex) {
             // CHECKSTYLE:ON
+            log.debug("Firebird decode failed: connectionId={}, protocolVersion={}, pendingPacketType={}, pendingMessages={}, readerIndex={}, readableBytes={}",
+                    context.channel().attr(FirebirdConstant.CURRENT_CONNECTION).get(), context.channel().attr(FirebirdConstant.CONNECTION_PROTOCOL_VERSION).get(), pendingPacketType,
+                    pendingMessages.size(), in.readerIndex(), in.readableBytes(), ex);
             out.forEach(ReferenceCountUtil::release);
             out.clear();
             resetState();
@@ -119,7 +126,7 @@ public final class FirebirdPacketCodecEngine implements DatabasePacketCodecEngin
     private void processPackets(final ChannelHandlerContext context, final ByteBuf buffer, final List<Object> out) {
         Charset charset = context.channel().attr(CommonConstants.CHARSET_ATTRIBUTE_KEY).get();
         while (buffer.isReadable()) {
-            if (!isValidHeader(buffer.readableBytes())) {
+            if (buffer.readableBytes() < MESSAGE_TYPE_LENGTH) {
                 pendingMessages.add(buffer.readRetainedSlice(buffer.readableBytes()));
                 return;
             }
@@ -153,8 +160,8 @@ public final class FirebirdPacketCodecEngine implements DatabasePacketCodecEngin
             FirebirdPacketPayload payload = new FirebirdPacketPayload(slice, charset);
             List<FirebirdBatchColumnDescriptor> columnDescriptors = getDeferredBatchFormat(buffer, commandType);
             int expectedLength = null == columnDescriptors
-                    ? FirebirdCommandPacketFactory.getExpectedLength(commandType, payload,
-                            context.channel().attr(FirebirdConstant.CONNECTION_PROTOCOL_VERSION).get(), context.channel().attr(FirebirdConstant.CURRENT_CONNECTION).get())
+                    ? FirebirdCommandPacketFactory.getExpectedLength(commandType, payload, context.channel().attr(FirebirdConstant.CONNECTION_PROTOCOL_VERSION).get(),
+                            context.channel().attr(FirebirdConstant.CURRENT_CONNECTION).get())
                     : FirebirdBatchMessageCommandPacket.getLength(payload, columnDescriptors);
             if (expectedLength < 0) {
                 return -1;
@@ -163,7 +170,7 @@ public final class FirebirdPacketCodecEngine implements DatabasePacketCodecEngin
                 return readableBytes;
             }
             return readableBytes >= expectedLength ? expectedLength : -1;
-        } catch (final IndexOutOfBoundsException ex) {
+        } catch (final IndexOutOfBoundsException ignored) {
             return -1;
         } finally {
             slice.release();
@@ -171,9 +178,7 @@ public final class FirebirdPacketCodecEngine implements DatabasePacketCodecEngin
     }
     
     private List<FirebirdBatchColumnDescriptor> getDeferredBatchFormat(final ByteBuf buffer, final FirebirdCommandPacketType commandType) {
-        return FirebirdCommandPacketType.BATCH_MSG == commandType && buffer.readableBytes() >= 8
-                ? deferredBatchFormats.get(buffer.getInt(buffer.readerIndex() + MESSAGE_TYPE_LENGTH))
-                : null;
+        return FirebirdCommandPacketType.BATCH_MSG == commandType && buffer.readableBytes() >= 8 ? deferredBatchFormats.get(buffer.getInt(buffer.readerIndex() + MESSAGE_TYPE_LENGTH)) : null;
     }
     
     private void rememberBatchFormat(final ByteBuf buffer, final int packetLength, final Charset charset) {
@@ -189,6 +194,7 @@ public final class FirebirdPacketCodecEngine implements DatabasePacketCodecEngin
     }
     
     @Override
+    @HighFrequencyInvocation
     public void encode(final ChannelHandlerContext context, final DatabasePacket message, final ByteBuf out) {
         FirebirdPacketPayload payload = new FirebirdPacketPayload(out, context.channel().attr(CommonConstants.CHARSET_ATTRIBUTE_KEY).get());
         Integer connectionId = context.channel().attr(FirebirdConstant.CURRENT_CONNECTION).get();
@@ -200,6 +206,8 @@ public final class FirebirdPacketCodecEngine implements DatabasePacketCodecEngin
             // CHECKSTYLE:OFF
         } catch (final RuntimeException ex) {
             // CHECKSTYLE:ON
+            log.debug("Firebird encode failed: connectionId={}, protocolVersion={}, packetClass={}, writerIndex={}", connectionId,
+                    context.channel().attr(FirebirdConstant.CONNECTION_PROTOCOL_VERSION).get(), message.getClass().getName(), out.writerIndex(), ex);
             out.resetWriterIndex();
             FirebirdErrorPacketFactory.newInstance(ex).write(payload);
         }

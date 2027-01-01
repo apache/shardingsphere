@@ -71,8 +71,8 @@ public final class InventoryTaskSplitter {
             InventoryDataRecordPositionCreator positionCreator = each.hasUniqueKey() ? new UniqueKeyInventoryDataRecordPositionCreator() : new PlaceholderInventoryDataRecordPositionCreator();
             Dumper dumper = new InventoryDumper(each, channel, dataSource, positionCreator);
             Importer importer = new SingleChannelConsumerImporter(channel, importerConfig.getBatchSize(), 3000L, jobItemContext.getSink(), jobItemContext);
-            result.add(new InventoryTask(PipelineTaskUtils.generateInventoryTaskId(each),
-                    processContext.getInventoryDumperExecuteEngine(), processContext.getInventoryImporterExecuteEngine(), dumper, importer, position));
+            result.add(new InventoryTask(PipelineTaskUtils.generateInventoryTaskId(each), processContext.getInventoryDumperExecuteEngine(), processContext.getInventoryImporterExecuteEngine(), dumper,
+                    importer, position));
         }
         log.info("Split inventory tasks cost {} ms", System.currentTimeMillis() - startTimeMillis);
         return result;

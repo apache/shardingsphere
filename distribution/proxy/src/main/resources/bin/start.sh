@@ -212,8 +212,18 @@ fi
 CLASS_PATH=${CONF_PATH}:${CLASS_PATH}
 MAIN_CLASS="${MAIN_CLASS} ${PORT} ${CONF_PATH} ${ADDRESSES}"
 
+mask_jsse_passwords() {
+    LC_ALL=C sed \
+        -e 's/^\(-Djavax\.net\.ssl\.keyStorePassword=\)[^[:blank:]][^[:blank:]]*/\1******/g' \
+        -e 's/\([[:blank:]]-Djavax\.net\.ssl\.keyStorePassword=\)[^[:blank:]][^[:blank:]]*/\1******/g' \
+        -e 's/^\(-Djavax\.net\.ssl\.trustStorePassword=\)[^[:blank:]][^[:blank:]]*/\1******/g' \
+        -e 's/\([[:blank:]]-Djavax\.net\.ssl\.trustStorePassword=\)[^[:blank:]][^[:blank:]]*/\1******/g'
+}
+
 echo "The classpath is ${CLASS_PATH}"
 echo "main class ${MAIN_CLASS}"
+printf 'JAVA_OPTS: %s\n' "$JAVA_OPTS" | mask_jsse_passwords
+printf 'JAVA_MEM_OPTS: %s\n' "$JAVA_MEM_OPTS" | mask_jsse_passwords
 
 if [ -n "${IS_DOCKER}" ]; then
   exec $JAVA ${JAVA_OPTS} ${JAVA_MEM_OPTS} -classpath ${CLASS_PATH} ${AGENT_PARAM} ${MAIN_CLASS}

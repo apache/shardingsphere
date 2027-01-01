@@ -52,7 +52,7 @@ public final class DistSQLRuleQueryExecutorTestCaseArgumentsProvider implements 
     
     @SneakyThrows(JAXBException.class)
     @Override
-    public Stream<Arguments> provideArguments(final ParameterDeclarations parameters, final ExtensionContext context) {
+    public Stream<Arguments> provideArguments(final ParameterDeclarations params, final ExtensionContext context) {
         DistSQLRuleQueryExecutorSettings settings = context.getRequiredTestClass().getAnnotation(DistSQLRuleQueryExecutorSettings.class);
         Preconditions.checkNotNull(settings, "Annotation DistSQLRuleQueryExecutorSettings is required.");
         DistSQLRuleQueryExecutorTestCases testCases = (DistSQLRuleQueryExecutorTestCases) JAXBContext.newInstance(DistSQLRuleQueryExecutorTestCases.class)

@@ -78,9 +78,9 @@ class TCLProxyBackendHandlerFactoryTest {
         when(ProxyContext.getInstance().getContextManager()).thenReturn(contextManager);
         QueryContext queryContext = mock(QueryContext.class, RETURNS_DEEP_STUBS);
         when(queryContext.getSqlStatementContext().getSqlStatement()).thenReturn(new CommitStatement(databaseType));
-        ProxyBackendHandler proxyBackendHandler = TCLProxyBackendHandlerFactory.newInstance(queryContext, connectionSession);
-        assertThat(proxyBackendHandler, isA(CommitProxyBackendHandler.class));
-        CommitProxyBackendHandler backendHandler = (CommitProxyBackendHandler) proxyBackendHandler;
+        ProxyBackendHandler actual = TCLProxyBackendHandlerFactory.newInstance(queryContext, connectionSession);
+        assertThat(actual, isA(CommitProxyBackendHandler.class));
+        CommitProxyBackendHandler backendHandler = (CommitProxyBackendHandler) actual;
         ProxyBackendTransactionManager classInstance = getTransactionManager(backendHandler);
         assertThat((ProxyDatabaseConnectionManager) Plugins.getMemberAccessor().get(classInstance.getClass().getDeclaredField("connection"), classInstance), is(databaseConnectionManager));
     }
@@ -98,9 +98,9 @@ class TCLProxyBackendHandlerFactoryTest {
         when(ProxyContext.getInstance().getContextManager()).thenReturn(contextManager);
         QueryContext queryContext = mock(QueryContext.class, RETURNS_DEEP_STUBS);
         when(queryContext.getSqlStatementContext().getSqlStatement()).thenReturn(new RollbackStatement(databaseType));
-        ProxyBackendHandler proxyBackendHandler = TCLProxyBackendHandlerFactory.newInstance(queryContext, connectionSession);
-        assertThat(proxyBackendHandler, isA(RollbackProxyBackendHandler.class));
-        RollbackProxyBackendHandler backendHandler = (RollbackProxyBackendHandler) proxyBackendHandler;
+        ProxyBackendHandler actual = TCLProxyBackendHandlerFactory.newInstance(queryContext, connectionSession);
+        assertThat(actual, isA(RollbackProxyBackendHandler.class));
+        RollbackProxyBackendHandler backendHandler = (RollbackProxyBackendHandler) actual;
         ProxyBackendTransactionManager classInstance = getTransactionManager(backendHandler);
         assertThat((ProxyDatabaseConnectionManager) Plugins.getMemberAccessor().get(classInstance.getClass().getDeclaredField("connection"), classInstance), is(databaseConnectionManager));
     }

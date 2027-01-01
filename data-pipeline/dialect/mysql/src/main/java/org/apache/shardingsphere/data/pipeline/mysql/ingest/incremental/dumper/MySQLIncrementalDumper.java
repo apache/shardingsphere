@@ -46,7 +46,6 @@ import org.apache.shardingsphere.database.connector.core.jdbcurl.parser.Connecti
 import org.apache.shardingsphere.database.connector.core.spi.DatabaseTypedSPILoader;
 import org.apache.shardingsphere.database.connector.core.type.DatabaseType;
 import org.apache.shardingsphere.infra.annotation.HighFrequencyInvocation;
-import org.apache.shardingsphere.infra.metadata.identifier.ShardingSphereIdentifier;
 import org.apache.shardingsphere.infra.spi.type.typed.TypedSPILoader;
 
 import java.io.Serializable;
@@ -81,8 +80,8 @@ public final class MySQLIncrementalDumper extends AbstractPipelineLifecycleRunna
         StandardPipelineDataSourceConfiguration pipelineDataSourceConfig = (StandardPipelineDataSourceConfiguration) dumperContext.getCommonContext().getDataSourceConfig();
         DatabaseType databaseType = TypedSPILoader.getService(DatabaseType.class, "MySQL");
         ConnectionProperties connectionProps = DatabaseTypedSPILoader.getService(ConnectionPropertiesParser.class, databaseType).parse(pipelineDataSourceConfig.getUrl(), null, null);
-        ConnectInfo connectInfo = new ConnectInfo(
-                generateServerId(), connectionProps.getHostname(), connectionProps.getPort(), pipelineDataSourceConfig.getUsername(), pipelineDataSourceConfig.getPassword());
+        ConnectInfo connectInfo = new ConnectInfo(generateServerId(), connectionProps.getHostname(), connectionProps.getPort(), pipelineDataSourceConfig.getUsername(),
+                pipelineDataSourceConfig.getPassword());
         log.info("incremental dump, jdbcUrl={}, serverId={}, hostname={}, port={}", pipelineDataSourceConfig.getUrl(), connectInfo.getServerId(), connectInfo.getHost(), connectInfo.getPort());
         client = new MySQLBinlogClient(connectInfo, dumperContext.isDecodeWithTX());
         catalog = connectionProps.getCatalog();
@@ -145,7 +144,7 @@ public final class MySQLIncrementalDumper extends AbstractPipelineLifecycleRunna
     }
     
     private PipelineTableMetaData getPipelineTableMetaData(final String actualTableName) {
-        ShardingSphereIdentifier logicTableName = dumperContext.getCommonContext().getTableNameMapper().getLogicTableName(actualTableName);
+        String logicTableName = dumperContext.getCommonContext().getTableNameMapper().getLogicTableName(actualTableName).getValue();
         return metaDataLoader.getTableMetaData(dumperContext.getCommonContext().getTableAndSchemaNameMapper().getSchemaName(logicTableName), actualTableName);
     }
     
@@ -153,41 +152,7 @@ public final class MySQLIncrementalDumper extends AbstractPipelineLifecycleRunna
         List<DataRecord> result = new LinkedList<>();
         for (Serializable[] each : event.getAfterRows()) {
             DataRecord dataRecord = createDataRecord(PipelineSQLOperationType.INSERT, event, each.length);
-            for (int i = 0; i < each.length; i++) {
-                PipelineColumnMetaData columnMetaData = tableMetaData.getColumnMetaData(i + 1);
-                dataRecord.addColumn(new NormalColumn(columnMetaData.getName(), MySQLBinlogDataHandler.handle(columnMetaData, each[i]), true, columnMetaData.isUniqueKey()));
-            }
-            result.add(dataRecord);
-        }
-        return result;
-    }
-    
-    private List<DataRecord> handleUpdateRowsEvent(final MySQLUpdateRowsBinlogEvent event, final PipelineTableMetaData tableMetaData) {
-        List<DataRecord> result = new LinkedList<>();
-        for (int i = 0; i < event.getBeforeRows().size(); i++) {
-            Serializable[] beforeValues = event.getBeforeRows().get(i);
-            Serializable[] afterValues = event.getAfterRows().get(i);
-            DataRecord dataRecord = createDataRecord(PipelineSQLOperationType.UPDATE, event, beforeValues.length);
-            for (int j = 0; j < beforeValues.length; j++) {
-                PipelineColumnMetaData columnMetaData = tableMetaData.getColumnMetaData(j + 1);
-                Serializable oldValue = MySQLBinlogDataHandler.handle(columnMetaData, beforeValues[j]);
-                Serializable newValue = MySQLBinlogDataHandler.handle(columnMetaData, afterValues[j]);
-                boolean updated = !Objects.deepEquals(newValue, oldValue);
-                dataRecord.addColumn(new NormalColumn(columnMetaData.getName(), oldValue, newValue, updated, columnMetaData.isUniqueKey()));
-            }
-            result.add(dataRecord);
-        }
-        return result;
-    }
-    
-    private List<DataRecord> handleDeleteRowsEvent(final MySQLDeleteRowsBinlogEvent event, final PipelineTableMetaData tableMetaData) {
-        List<DataRecord> result = new LinkedList<>();
-        for (Serializable[] each : event.getBeforeRows()) {
-            DataRecord dataRecord = createDataRecord(PipelineSQLOperationType.DELETE, event, each.length);
-            for (int i = 0, length = each.length; i < length; i++) {
-                PipelineColumnMetaData columnMetaData = tableMetaData.getColumnMetaData(i + 1);
-                dataRecord.addColumn(new NormalColumn(columnMetaData.getName(), MySQLBinlogDataHandler.handle(columnMetaData, each[i]), null, true, columnMetaData.isUniqueKey()));
-            }
+            addInsertColumns(dataRecord, tableMetaData, each);
             result.add(dataRecord);
         }
         return result;
@@ -200,6 +165,52 @@ public final class MySQLIncrementalDumper extends AbstractPipelineLifecycleRunna
         result.setActualTableName(rowsEvent.getTableName());
         result.setCommitTime(rowsEvent.getTimestamp() * 1000L);
         return result;
+    }
+    
+    private void addInsertColumns(final DataRecord dataRecord, final PipelineTableMetaData tableMetaData, final Serializable[] values) {
+        for (int i = 0; i < values.length; i++) {
+            PipelineColumnMetaData columnMetaData = tableMetaData.getColumnMetaData(i + 1);
+            dataRecord.addColumn(new NormalColumn(columnMetaData.getName(), MySQLBinlogDataHandler.handle(columnMetaData, values[i]), true, columnMetaData.isUniqueKey()));
+        }
+    }
+    
+    private List<DataRecord> handleUpdateRowsEvent(final MySQLUpdateRowsBinlogEvent event, final PipelineTableMetaData tableMetaData) {
+        List<DataRecord> result = new LinkedList<>();
+        for (int i = 0; i < event.getBeforeRows().size(); i++) {
+            Serializable[] beforeValues = event.getBeforeRows().get(i);
+            Serializable[] afterValues = event.getAfterRows().get(i);
+            DataRecord dataRecord = createDataRecord(PipelineSQLOperationType.UPDATE, event, beforeValues.length);
+            addUpdateColumns(dataRecord, tableMetaData, beforeValues, afterValues);
+            result.add(dataRecord);
+        }
+        return result;
+    }
+    
+    private void addUpdateColumns(final DataRecord dataRecord, final PipelineTableMetaData tableMetaData, final Serializable[] beforeValues, final Serializable[] afterValues) {
+        for (int j = 0; j < beforeValues.length; j++) {
+            PipelineColumnMetaData columnMetaData = tableMetaData.getColumnMetaData(j + 1);
+            Serializable oldValue = MySQLBinlogDataHandler.handle(columnMetaData, beforeValues[j]);
+            Serializable newValue = MySQLBinlogDataHandler.handle(columnMetaData, afterValues[j]);
+            boolean updated = !Objects.deepEquals(newValue, oldValue);
+            dataRecord.addColumn(new NormalColumn(columnMetaData.getName(), oldValue, newValue, updated, columnMetaData.isUniqueKey()));
+        }
+    }
+    
+    private List<DataRecord> handleDeleteRowsEvent(final MySQLDeleteRowsBinlogEvent event, final PipelineTableMetaData tableMetaData) {
+        List<DataRecord> result = new LinkedList<>();
+        for (Serializable[] each : event.getBeforeRows()) {
+            DataRecord dataRecord = createDataRecord(PipelineSQLOperationType.DELETE, event, each.length);
+            addDeleteColumns(dataRecord, tableMetaData, each);
+            result.add(dataRecord);
+        }
+        return result;
+    }
+    
+    private void addDeleteColumns(final DataRecord dataRecord, final PipelineTableMetaData tableMetaData, final Serializable[] values) {
+        for (int i = 0, length = values.length; i < length; i++) {
+            PipelineColumnMetaData columnMetaData = tableMetaData.getColumnMetaData(i + 1);
+            dataRecord.addColumn(new NormalColumn(columnMetaData.getName(), MySQLBinlogDataHandler.handle(columnMetaData, values[i]), null, true, columnMetaData.isUniqueKey()));
+        }
     }
     
     @Override

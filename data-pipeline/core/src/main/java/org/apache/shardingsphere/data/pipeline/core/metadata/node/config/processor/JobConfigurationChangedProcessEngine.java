@@ -49,10 +49,9 @@ public final class JobConfigurationChangedProcessEngine {
     public <T extends PipelineJobConfiguration> void process(final Type eventType, final JobConfiguration jobConfig, final JobConfigurationChangedProcessor<T> processor) {
         String jobId = jobConfig.getJobName();
         if (jobConfig.isDisabled()) {
-            // Get sharding items before stop job, because sharding items will be cleared after stop job.
-            Collection<Integer> shardingItems = PipelineJobRegistry.getShardingItems(jobId);
+            Collection<Integer> shardingItemsBeforeStop = PipelineJobRegistry.getShardingItems(jobId);
             PipelineJobRegistry.stop(jobId);
-            disableJob(jobId, shardingItems);
+            disableJob(jobId, shardingItemsBeforeStop);
         }
         switch (eventType) {
             case ADDED:

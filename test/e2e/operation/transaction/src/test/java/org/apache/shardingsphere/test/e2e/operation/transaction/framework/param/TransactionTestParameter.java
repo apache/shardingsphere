@@ -26,6 +26,9 @@ import org.apache.shardingsphere.transaction.api.TransactionType;
 import java.util.Collection;
 import java.util.List;
 
+/**
+ * Transaction test parameter.
+ */
 @RequiredArgsConstructor
 @Getter
 public final class TransactionTestParameter {

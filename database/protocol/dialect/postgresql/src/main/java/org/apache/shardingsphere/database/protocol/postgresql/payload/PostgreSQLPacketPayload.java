@@ -21,6 +21,7 @@ import io.netty.buffer.ByteBuf;
 import lombok.Getter;
 import lombok.RequiredArgsConstructor;
 import org.apache.shardingsphere.database.protocol.payload.PacketPayload;
+import org.apache.shardingsphere.infra.annotation.HighFrequencyInvocation;
 
 import java.nio.charset.Charset;
 
@@ -69,6 +70,7 @@ public final class PostgreSQLPacketPayload implements PacketPayload {
      *
      * @param value 2 byte fixed length integer
      */
+    @HighFrequencyInvocation
     public void writeInt2(final int value) {
         byteBuf.writeShort(value);
     }
@@ -87,6 +89,7 @@ public final class PostgreSQLPacketPayload implements PacketPayload {
      *
      * @param value 4 byte fixed length integer
      */
+    @HighFrequencyInvocation
     public void writeInt4(final int value) {
         byteBuf.writeInt(value);
     }
@@ -114,6 +117,7 @@ public final class PostgreSQLPacketPayload implements PacketPayload {
      *
      * @param value fixed length bytes
      */
+    @HighFrequencyInvocation
     public void writeBytes(final byte[] value) {
         byteBuf.writeBytes(value);
     }

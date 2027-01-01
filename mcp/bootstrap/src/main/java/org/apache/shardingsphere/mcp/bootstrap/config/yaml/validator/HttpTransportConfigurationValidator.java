@@ -23,7 +23,6 @@ import org.apache.shardingsphere.mcp.bootstrap.config.yaml.config.YamlSessionAtt
 import javax.validation.ConstraintValidator;
 import javax.validation.ConstraintValidatorContext;
 import java.net.URI;
-import java.util.Objects;
 
 /**
  * HTTP transport configuration validator.
@@ -54,7 +53,7 @@ public final class HttpTransportConfigurationValidator implements ConstraintVali
         if (null == value) {
             return true;
         }
-        String actualValue = Objects.toString(value, "").trim();
+        String actualValue = value.trim();
         if (actualValue.isEmpty() || actualValue.contains("/") || actualValue.contains("?") || actualValue.contains("#")) {
             return false;
         }
@@ -69,7 +68,7 @@ public final class HttpTransportConfigurationValidator implements ConstraintVali
         if (null == value) {
             return true;
         }
-        String actualValue = Objects.toString(value, "").trim();
+        String actualValue = value.trim();
         if (!actualValue.startsWith("/") || actualValue.startsWith("//")) {
             return false;
         }
@@ -104,7 +103,7 @@ public final class HttpTransportConfigurationValidator implements ConstraintVali
         if (null == value) {
             return true;
         }
-        String actualValue = Objects.toString(value, "").trim();
+        String actualValue = value.trim();
         if (actualValue.isEmpty()) {
             return false;
         }

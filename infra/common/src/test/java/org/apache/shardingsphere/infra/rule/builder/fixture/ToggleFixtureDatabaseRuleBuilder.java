@@ -25,11 +25,14 @@ import org.apache.shardingsphere.infra.rule.builder.database.DatabaseRuleBuilder
 
 import java.util.Collection;
 
+/**
+ * Toggle fixture database rule builder.
+ */
 public final class ToggleFixtureDatabaseRuleBuilder implements DatabaseRuleBuilder<ToggleFixtureDatabaseRuleConfiguration> {
     
     @Override
-    public ToggleFixtureRule build(final ToggleFixtureDatabaseRuleConfiguration ruleConfig, final String databaseName, final DatabaseType protocolType,
-                                   final ResourceMetaData resourceMetaData, final Collection<ShardingSphereRule> builtRules, final ComputeNodeInstanceContext computeNodeInstanceContext) {
+    public ToggleFixtureRule build(final ToggleFixtureDatabaseRuleConfiguration ruleConfig, final String databaseName, final DatabaseType protocolType, final ResourceMetaData resourceMetaData,
+                                   final Collection<ShardingSphereRule> builtRules, final ComputeNodeInstanceContext computeNodeInstanceContext) {
         return new ToggleFixtureRule(ruleConfig);
     }
     

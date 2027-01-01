@@ -93,8 +93,7 @@ class PostgreSQLMigrationIdentifierCaseE2EIT extends AbstractMigrationE2EIT {
             distSQLFacade.startCheckAndVerify(jobId, "DATA_MATCH");
             distSQLFacade.commit(jobId);
             assertTrue(distSQLFacade.listJobIds().isEmpty());
-            Awaitility.waitAtMost(30L, TimeUnit.SECONDS).pollInterval(1L, TimeUnit.SECONDS)
-                    .until(() -> getReplicationSlotsCount(containerComposer) == replicationSlotsCount);
+            Awaitility.waitAtMost(30L, TimeUnit.SECONDS).pollInterval(1L, TimeUnit.SECONDS).until(() -> getReplicationSlotsCount(containerComposer) == replicationSlotsCount);
         }
     }
     
@@ -114,21 +113,21 @@ class PostgreSQLMigrationIdentifierCaseE2EIT extends AbstractMigrationE2EIT {
         containerComposer.sourceExecuteWithLog(String.format("INSERT INTO %s VALUES (%d, 1, 'OK')", tableName, orderId));
     }
     
-    private void assertRecordAbsent(final DataSource dataSource, final long orderId) throws SQLException {
-        try (
-                Connection connection = dataSource.getConnection();
-                Statement statement = connection.createStatement();
-                ResultSet resultSet = statement.executeQuery(String.format("SELECT 1 FROM %s WHERE order_id = %d", TARGET_TABLE_NAME, orderId))) {
-            assertFalse(resultSet.next(), "A record from a conflicting source table must not be migrated");
-        }
-    }
-    
     private int getReplicationSlotsCount(final PipelineContainerComposer containerComposer) throws SQLException {
         try (
                 Connection connection = containerComposer.getSourceDataSource().getConnection();
                 Statement statement = connection.createStatement();
                 ResultSet resultSet = statement.executeQuery("SELECT COUNT(1) FROM pg_replication_slots")) {
             return resultSet.next() ? resultSet.getInt(1) : 0;
+        }
+    }
+    
+    private void assertRecordAbsent(final DataSource dataSource, final long orderId) throws SQLException {
+        try (
+                Connection connection = dataSource.getConnection();
+                Statement statement = connection.createStatement();
+                ResultSet resultSet = statement.executeQuery(String.format("SELECT 1 FROM %s WHERE order_id = %d", TARGET_TABLE_NAME, orderId))) {
+            assertFalse(resultSet.next(), "A record from a conflicting source table must not be migrated");
         }
     }
     

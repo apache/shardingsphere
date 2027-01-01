@@ -76,8 +76,8 @@ class SubqueryTableSegmentBinderTest {
         subqueryTableSegment.setAlias(new AliasSegment(0, 0, new IdentifierValue("temp")));
         ShardingSphereMetaData metaData = createMetaData();
         Multimap<CaseInsensitiveString, TableSegmentBinderContext> tableBinderContexts = LinkedHashMultimap.create();
-        SubqueryTableSegment actual = SubqueryTableSegmentBinder.bind(subqueryTableSegment,
-                new SQLStatementBinderContext(metaData, "foo_db", new HintValueContext(), selectStatement), tableBinderContexts, LinkedHashMultimap.create(), false);
+        SubqueryTableSegment actual = SubqueryTableSegmentBinder.bind(subqueryTableSegment, new SQLStatementBinderContext(metaData, "foo_db", new HintValueContext(), selectStatement),
+                tableBinderContexts, LinkedHashMultimap.create(), false);
         assertTrue(actual.getAlias().isPresent());
         assertTrue(tableBinderContexts.containsKey(CaseInsensitiveString.of("temp")));
         List<ProjectionSegment> projectionSegments = new ArrayList<>(tableBinderContexts.get(CaseInsensitiveString.of("temp")).iterator().next().getProjectionSegments());
@@ -105,8 +105,8 @@ class SubqueryTableSegmentBinderTest {
         subqueryTableSegment.setAlias(new AliasSegment(0, 0, new IdentifierValue("temp")));
         ShardingSphereMetaData metaData = createMetaData();
         Multimap<CaseInsensitiveString, TableSegmentBinderContext> tableBinderContexts = LinkedHashMultimap.create();
-        SubqueryTableSegment actual = SubqueryTableSegmentBinder.bind(subqueryTableSegment,
-                new SQLStatementBinderContext(metaData, "foo_db", new HintValueContext(), selectStatement), tableBinderContexts, LinkedHashMultimap.create(), false);
+        SubqueryTableSegment actual = SubqueryTableSegmentBinder.bind(subqueryTableSegment, new SQLStatementBinderContext(metaData, "foo_db", new HintValueContext(), selectStatement),
+                tableBinderContexts, LinkedHashMultimap.create(), false);
         assertTrue(actual.getAlias().isPresent());
         assertTrue(tableBinderContexts.containsKey(CaseInsensitiveString.of("temp")));
         List<ProjectionSegment> projectionSegments = new ArrayList<>(tableBinderContexts.get(CaseInsensitiveString.of("temp")).iterator().next().getProjectionSegments());
@@ -123,8 +123,8 @@ class SubqueryTableSegmentBinderTest {
         SubqueryTableSegment subqueryTableSegment = new SubqueryTableSegment(0, 0, new SubquerySegment(0, 0, selectStatement, ""));
         ShardingSphereMetaData metaData = createMetaData();
         Multimap<CaseInsensitiveString, TableSegmentBinderContext> tableBinderContexts = LinkedHashMultimap.create();
-        SubqueryTableSegment actual = SubqueryTableSegmentBinder.bind(subqueryTableSegment,
-                new SQLStatementBinderContext(metaData, "foo_db", new HintValueContext(), selectStatement), tableBinderContexts, LinkedHashMultimap.create(), false);
+        SubqueryTableSegment actual = SubqueryTableSegmentBinder.bind(subqueryTableSegment, new SQLStatementBinderContext(metaData, "foo_db", new HintValueContext(), selectStatement),
+                tableBinderContexts, LinkedHashMultimap.create(), false);
         assertFalse(actual.getAlias().isPresent());
         assertTrue(tableBinderContexts.containsKey(CaseInsensitiveString.of("")));
     }
@@ -140,8 +140,7 @@ class SubqueryTableSegmentBinderTest {
         subqueryTableSegment.getColumns().add(new ColumnSegment(0, 0, new IdentifierValue("name")));
         ShardingSphereMetaData metaData = createMetaData();
         Multimap<CaseInsensitiveString, TableSegmentBinderContext> tableBinderContexts = LinkedHashMultimap.create();
-        SubqueryTableSegment actual = SubqueryTableSegmentBinder.bind(subqueryTableSegment,
-                new SQLStatementBinderContext(metaData, "foo_db", new HintValueContext(), selectStatement),
+        SubqueryTableSegment actual = SubqueryTableSegmentBinder.bind(subqueryTableSegment, new SQLStatementBinderContext(metaData, "foo_db", new HintValueContext(), selectStatement),
                 tableBinderContexts, LinkedHashMultimap.create(), false);
         assertThat(actual.getColumns().size(), is(2));
         List<ColumnSegment> actualColumns = new ArrayList<>(actual.getColumns());
@@ -187,8 +186,7 @@ class SubqueryTableSegmentBinderTest {
         subqueryTableSegment.setAlias(aliasSegment);
         ShardingSphereMetaData metaData = createMetaData();
         Multimap<CaseInsensitiveString, TableSegmentBinderContext> tableBinderContexts = LinkedHashMultimap.create();
-        SubqueryTableSegment actual = SubqueryTableSegmentBinder.bind(subqueryTableSegment,
-                new SQLStatementBinderContext(metaData, "foo_db", new HintValueContext(), selectStatement),
+        SubqueryTableSegment actual = SubqueryTableSegmentBinder.bind(subqueryTableSegment, new SQLStatementBinderContext(metaData, "foo_db", new HintValueContext(), selectStatement),
                 tableBinderContexts, LinkedHashMultimap.create(), false);
         assertThat(actual.getColumns().size(), is(2));
         List<ColumnSegment> actualColumns = new ArrayList<>(actual.getColumns());
@@ -220,16 +218,14 @@ class SubqueryTableSegmentBinderTest {
         subqueryTableSegment.setAlias(aliasSegment);
         ShardingSphereMetaData metaData = createMetaData();
         assertThrows(DifferenceInColumnCountOfSelectListAndColumnNameListException.class,
-                () -> SubqueryTableSegmentBinder.bind(subqueryTableSegment,
-                        new SQLStatementBinderContext(metaData, "foo_db", new HintValueContext(), selectStatement),
-                        LinkedHashMultimap.create(), LinkedHashMultimap.create(), false));
+                () -> SubqueryTableSegmentBinder.bind(subqueryTableSegment, new SQLStatementBinderContext(metaData, "foo_db", new HintValueContext(), selectStatement), LinkedHashMultimap.create(),
+                        LinkedHashMultimap.create(), false));
     }
     
     private SelectStatement createSelectStatement(final ProjectionSegment... projections) {
         ProjectionsSegment projectionsSegment = new ProjectionsSegment(0, 0);
         projectionsSegment.getProjections().addAll(Arrays.asList(projections));
-        return SelectStatement.builder().databaseType(databaseType).projections(projectionsSegment)
-                .from(new SimpleTableSegment(new TableNameSegment(0, 0, new IdentifierValue("t_order")))).build();
+        return SelectStatement.builder().databaseType(databaseType).projections(projectionsSegment).from(new SimpleTableSegment(new TableNameSegment(0, 0, new IdentifierValue("t_order")))).build();
     }
     
     private ShardingSphereMetaData createMetaData() {
@@ -242,8 +238,8 @@ class SubqueryTableSegmentBinderTest {
         ConfigurationProperties props = new ConfigurationProperties(new Properties());
         ResourceMetaData globalResourceMetaData = new ResourceMetaData(Collections.emptyMap(), Collections.emptyMap());
         RuleMetaData globalRuleMetaData = new RuleMetaData(Collections.emptyList());
-        ShardingSphereDatabase database = new ShardingSphereDatabase("foo_db", databaseType,
-                new ResourceMetaData(Collections.emptyMap(), Collections.emptyMap()), new RuleMetaData(Collections.emptyList()), Collections.singletonList(schema), props);
+        ShardingSphereDatabase database = new ShardingSphereDatabase("foo_db", databaseType, new ResourceMetaData(Collections.emptyMap(), Collections.emptyMap()),
+                new RuleMetaData(Collections.emptyList()), Collections.singletonList(schema), props);
         return new ShardingSphereMetaData(Collections.singletonList(database), globalResourceMetaData, globalRuleMetaData, props);
     }
 }

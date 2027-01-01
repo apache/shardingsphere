@@ -26,7 +26,9 @@ import io.netty.channel.embedded.EmbeddedChannel;
 import lombok.SneakyThrows;
 import org.apache.shardingsphere.database.protocol.codec.PacketCodec;
 import org.apache.shardingsphere.database.protocol.constant.CommonConstants;
+import org.apache.shardingsphere.database.protocol.firebird.constant.FirebirdArchType;
 import org.apache.shardingsphere.database.protocol.firebird.constant.FirebirdConstant;
+import org.apache.shardingsphere.database.protocol.firebird.constant.buffer.type.FirebirdDatabaseParameterBufferType;
 import org.apache.shardingsphere.database.protocol.firebird.constant.protocol.FirebirdProtocolVersion;
 import org.apache.shardingsphere.database.protocol.firebird.packet.command.FirebirdCommandPacketFactory;
 import org.apache.shardingsphere.database.protocol.firebird.packet.command.FirebirdCommandPacketType;
@@ -110,6 +112,12 @@ class FirebirdPacketCodecEngineTest {
         assertThat(codecEngine.isValidHeader(readableBytes), is(expectedValid));
     }
     
+    @Test
+    void assertIsValidHeaderWithPendingMessages() {
+        getPendingMessages().add(Unpooled.wrappedBuffer(new byte[]{1, 2}));
+        assertTrue(codecEngine.isValidHeader(1));
+    }
+    
     @ParameterizedTest(name = "{0}")
     @MethodSource("fixedLengthCommandCases")
     void assertDecodeFixedLengthCommand(final String name, final FirebirdCommandPacketType commandType, final int packetLength, final int packetCount) {
@@ -118,6 +126,14 @@ class FirebirdPacketCodecEngineTest {
         codecEngine.decode(context, in, out);
         assertThat(out.size(), is(packetCount));
         assertThat(((ByteBuf) out.get(0)).readableBytes(), is(packetLength));
+    }
+    
+    private ByteBuf createCommandPackets(final FirebirdCommandPacketType commandType, final int packetLength, final int packetCount) {
+        ByteBuf result = Unpooled.buffer(packetLength * packetCount);
+        for (int i = 0; i < packetCount; i++) {
+            result.writeBytes(createCommandPacket(commandType, packetLength));
+        }
+        return result;
     }
     
     @Test
@@ -212,6 +228,22 @@ class FirebirdPacketCodecEngineTest {
     }
     
     @Test
+    void assertDecodeConnectSplitAcrossReads() {
+        ByteBuf connect = createConnectPacket();
+        int expectedLength = connect.readableBytes();
+        List<Object> firstOut = new LinkedList<>();
+        codecEngine.decode(context, connect.readRetainedSlice(16), firstOut);
+        assertTrue(firstOut.isEmpty());
+        assertThat(getPendingPacketType(), is(FirebirdCommandPacketType.CONNECT));
+        List<Object> secondOut = new LinkedList<>();
+        codecEngine.decode(context, connect.readRetainedSlice(connect.readableBytes()), secondOut);
+        assertThat(secondOut.size(), is(1));
+        assertThat(((ByteBuf) secondOut.get(0)).readableBytes(), is(expectedLength));
+        assertNull(getPendingPacketType());
+        assertTrue(getPendingMessages().isEmpty());
+    }
+    
+    @Test
     void assertDecodeWithProcessPacketsExceptionAndNoPendingMessages() {
         when(context.channel().attr(CommonConstants.CHARSET_ATTRIBUTE_KEY).get()).thenThrow(IllegalStateException.class);
         ChannelFuture errorResponseFuture = mock(ChannelFuture.class);
@@ -288,6 +320,22 @@ class FirebirdPacketCodecEngineTest {
         assertThat(encodedError.getInt(0), is(FirebirdCommandPacketType.RESPONSE.getValue()));
         assertFalse(channel.isOpen());
         encodedError.release();
+    }
+    
+    @ParameterizedTest(name = "{0}")
+    @MethodSource("shortLastFragmentCases")
+    void assertDecodeHandshakeWithShortLastFragmentThroughPacketCodec(final String name, final ByteBuf packet, final int lastFragmentLength) {
+        EmbeddedChannel channel = new EmbeddedChannel(new PacketCodec(new FirebirdPacketCodecEngine()));
+        channel.attr(FirebirdConstant.CURRENT_CONNECTION).set(BATCH_CONNECTION_ID);
+        int expectedLength = packet.readableBytes();
+        channel.writeInbound(packet.readRetainedSlice(expectedLength - lastFragmentLength));
+        assertNull(channel.readInbound());
+        channel.writeInbound(packet.readRetainedSlice(lastFragmentLength));
+        ByteBuf actual = channel.readInbound();
+        assertThat(actual.readableBytes(), is(expectedLength));
+        assertThat(actual.getInt(0), is(packet.getInt(0)));
+        assertNull(channel.readInbound());
+        actual.release();
     }
     
     @Test
@@ -440,6 +488,16 @@ class FirebirdPacketCodecEngineTest {
         assertTrue(getPendingMessages().isEmpty());
     }
     
+    private ByteBuf buildMixedBatchCreate() {
+        ByteBuf blr = Unpooled.buffer()
+                .writeByte(BlrConstants.blr_version5).writeByte(BlrConstants.blr_begin).writeByte(BlrConstants.blr_message).writeByte(0).writeShortLE(6)
+                .writeByte(BlrConstants.blr_text).writeShortLE(3).writeByte(BlrConstants.blr_short).writeByte(0)
+                .writeByte(BlrConstants.blr_varying2).writeShortLE(4).writeShortLE(5).writeByte(BlrConstants.blr_short).writeByte(0)
+                .writeByte(BlrConstants.blr_long).writeByte(0).writeByte(BlrConstants.blr_short).writeByte(0)
+                .writeByte(BlrConstants.blr_end).writeByte(BlrConstants.blr_eoc);
+        return buildBatchCreate(blr, 22);
+    }
+    
     @Test
     void assertDecodeCoalescedBatchCreateAndSplitMessage() {
         ByteBuf batchMessage = buildBatchMessage(BATCH_STATEMENT_HANDLE, 100);
@@ -528,8 +586,8 @@ class FirebirdPacketCodecEngineTest {
     private void setUpBatchContext() {
         FirebirdBatchRegistry.getInstance().registerConnection(BATCH_CONNECTION_ID);
         FirebirdBatchRegistry.getInstance().registerBatchStatement(BATCH_CONNECTION_ID, BATCH_STATEMENT_HANDLE,
-                new FirebirdBatchStatement(BATCH_STATEMENT_HANDLE,
-                        Collections.singletonList(new FirebirdBatchColumnDescriptor(FirebirdBinaryColumnType.LONG, Integer.BYTES, 0, 0)), 256L * 1024 * 1024));
+                new FirebirdBatchStatement(BATCH_STATEMENT_HANDLE, Collections.singletonList(new FirebirdBatchColumnDescriptor(FirebirdBinaryColumnType.LONG, Integer.BYTES, 0, 0)),
+                        256L * 1024 * 1024));
     }
     
     private FirebirdBatchMessageCommandPacket createBatchSendMessagePacket(final ByteBuf byteBuf) {
@@ -541,10 +599,10 @@ class FirebirdPacketCodecEngineTest {
         result.writeInt(FirebirdCommandPacketType.BATCH_MSG.getValue());
         result.writeInt(statementHandle);
         result.writeInt(values.length);
-        for (int value : values) {
+        for (int each : values) {
             result.writeByte(0);
             result.writeZero(3);
-            result.writeInt(value);
+            result.writeInt(each);
         }
         return result;
     }
@@ -563,16 +621,6 @@ class FirebirdPacketCodecEngineTest {
                 .writeInt(blrLength).writeBytes(blr).writeZero((4 - blrLength % 4) % 4).writeInt(messageLength).writeInt(0);
     }
     
-    private ByteBuf buildMixedBatchCreate() {
-        ByteBuf blr = Unpooled.buffer()
-                .writeByte(BlrConstants.blr_version5).writeByte(BlrConstants.blr_begin).writeByte(BlrConstants.blr_message).writeByte(0).writeShortLE(6)
-                .writeByte(BlrConstants.blr_text).writeShortLE(3).writeByte(BlrConstants.blr_short).writeByte(0)
-                .writeByte(BlrConstants.blr_varying2).writeShortLE(4).writeShortLE(5).writeByte(BlrConstants.blr_short).writeByte(0)
-                .writeByte(BlrConstants.blr_long).writeByte(0).writeByte(BlrConstants.blr_short).writeByte(0)
-                .writeByte(BlrConstants.blr_end).writeByte(BlrConstants.blr_eoc);
-        return buildBatchCreate(blr, 22);
-    }
-    
     private ByteBuf buildMixedBatchMessage() {
         ByteBuf result = Unpooled.buffer().writeInt(FirebirdCommandPacketType.BATCH_MSG.getValue()).writeInt(BATCH_STATEMENT_HANDLE).writeInt(1).writeByte(0).writeZero(3);
         result.writeCharSequence("abc", StandardCharsets.UTF_8);
@@ -582,18 +630,19 @@ class FirebirdPacketCodecEngineTest {
         return result;
     }
     
-    private ByteBuf createCommandPackets(final FirebirdCommandPacketType commandType, final int packetLength, final int packetCount) {
-        ByteBuf result = Unpooled.buffer(packetLength * packetCount);
-        for (int i = 0; i < packetCount; i++) {
-            result.writeBytes(createCommandPacket(commandType, packetLength));
-        }
-        return result;
-    }
-    
     private ByteBuf createCommandPacket(final FirebirdCommandPacketType commandType, final int packetLength) {
         ByteBuf result = Unpooled.buffer(packetLength);
         result.writeInt(commandType.getValue());
         result.writeZero(packetLength - Integer.BYTES);
+        return result;
+    }
+    
+    private static ByteBuf createConnectPacket() {
+        ByteBuf result = Unpooled.buffer();
+        result.writeInt(FirebirdCommandPacketType.CONNECT.getValue()).writeInt(FirebirdCommandPacketType.ATTACH.getValue()).writeInt(3).writeInt(FirebirdArchType.ARCH_GENERIC.getCode());
+        result.writeInt(6).writeBytes("foo_db".getBytes(StandardCharsets.US_ASCII)).writeZero(2);
+        result.writeInt(1).writeInt(0);
+        result.writeInt(FirebirdProtocolVersion.PROTOCOL_VERSION13.getCode()).writeInt(FirebirdArchType.ARCH_GENERIC.getCode()).writeInt(0).writeInt(5).writeInt(2);
         return result;
     }
     
@@ -629,6 +678,22 @@ class FirebirdPacketCodecEngineTest {
                 Arguments.of("readable bytes greater than header", 5, true),
                 Arguments.of("readable bytes equal to header", 4, true),
                 Arguments.of("readable bytes less than header", 3, false));
+    }
+    
+    private static Stream<Arguments> shortLastFragmentCases() {
+        return Stream.of(
+                Arguments.of("connect with 1 byte last fragment", createConnectPacket(), 1),
+                Arguments.of("connect with 3 bytes last fragment", createConnectPacket(), 3),
+                Arguments.of("attach with 1 byte last fragment", createAttachPacket(), 1),
+                Arguments.of("attach with 3 bytes last fragment", createAttachPacket(), 3));
+    }
+    
+    private static ByteBuf createAttachPacket() {
+        ByteBuf result = Unpooled.buffer();
+        result.writeInt(FirebirdCommandPacketType.ATTACH.getValue()).writeInt(0);
+        result.writeInt(6).writeBytes("foo_db".getBytes(StandardCharsets.US_ASCII)).writeZero(2);
+        result.writeInt(5).writeByte(1).writeByte(FirebirdDatabaseParameterBufferType.LC_CTYPE.getCode()).writeByte(2).writeBytes("ok".getBytes(StandardCharsets.US_ASCII)).writeZero(3);
+        return result;
     }
     
     private static Stream<Arguments> fixedLengthCommandCases() {

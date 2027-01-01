@@ -53,7 +53,7 @@ class StandardPipelineDataSourceConfigurationTest {
     private final DatabaseType databaseType = TypedSPILoader.getService(DatabaseType.class, "FIXTURE");
     
     @Test
-    void assertNewInstanceWithYAML() {
+    void assertNewInstanceWithYaml() {
         assertPipelineDataSourceConfiguration(new StandardPipelineDataSourceConfiguration(SystemResourceFileUtils.readFile("yaml/standard-pipeline-datasource-config.yaml")));
     }
     

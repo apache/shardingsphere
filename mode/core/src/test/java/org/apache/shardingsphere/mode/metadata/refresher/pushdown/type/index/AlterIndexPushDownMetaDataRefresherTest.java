@@ -48,8 +48,7 @@ class AlterIndexPushDownMetaDataRefresherTest {
     
     private final DatabaseType databaseType = TypedSPILoader.getService(DatabaseType.class, "FIXTURE");
     
-    private final AlterIndexPushDownMetaDataRefresher refresher =
-            (AlterIndexPushDownMetaDataRefresher) TypedSPILoader.getService(PushDownMetaDataRefresher.class, AlterIndexStatement.class);
+    private final AlterIndexPushDownMetaDataRefresher refresher = (AlterIndexPushDownMetaDataRefresher) TypedSPILoader.getService(PushDownMetaDataRefresher.class, AlterIndexStatement.class);
     
     @Test
     void assertRefreshReturnWhenRenameMissing() {
@@ -69,8 +68,8 @@ class AlterIndexPushDownMetaDataRefresherTest {
     
     @Test
     void assertRefreshRenameIndex() {
-        ShardingSphereTable table = new ShardingSphereTable(
-                "Foo_Tbl", Collections.emptyList(), Collections.singleton(new ShardingSphereIndex("Idx_Old", Collections.emptyList(), false)), Collections.emptyList());
+        ShardingSphereTable table = new ShardingSphereTable("Foo_Tbl", Collections.emptyList(), Collections.singleton(new ShardingSphereIndex("Idx_Old", Collections.emptyList(), false)),
+                Collections.emptyList());
         ShardingSphereSchema schema = new ShardingSphereSchema("Bar_Schema", databaseType, Collections.singleton(table), Collections.emptyList());
         ShardingSphereDatabase database = createDatabase(Collections.singleton(schema));
         PushDownMetaDataManagerPersistServiceFixture persistService = new PushDownMetaDataManagerPersistServiceFixture();

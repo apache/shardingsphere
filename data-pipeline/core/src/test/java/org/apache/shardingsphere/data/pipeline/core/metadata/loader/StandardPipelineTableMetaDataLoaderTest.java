@@ -21,11 +21,12 @@ import org.apache.shardingsphere.data.pipeline.core.datasource.PipelineDataSourc
 import org.apache.shardingsphere.data.pipeline.core.metadata.model.PipelineTableMetaData;
 import org.apache.shardingsphere.database.connector.core.type.DatabaseType;
 import org.apache.shardingsphere.infra.spi.type.typed.TypedSPILoader;
+import org.jspecify.annotations.Nullable;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.MethodSource;
-import org.junit.jupiter.params.provider.ValueSource;
 
 import javax.sql.DataSource;
 import java.sql.Connection;
@@ -34,12 +35,18 @@ import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.Types;
+import java.util.Arrays;
+import java.util.Collections;
 import java.util.stream.Stream;
 
 import static org.hamcrest.MatcherAssert.assertThat;
 import static org.hamcrest.Matchers.is;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.Mockito.RETURNS_DEEP_STUBS;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -49,9 +56,9 @@ class StandardPipelineTableMetaDataLoaderTest {
     void assertGetTableMetaDataWithActualIdentifiers() throws SQLException {
         DatabaseMetaData databaseMetaData = mock(DatabaseMetaData.class);
         ResultSet tables = mockTablesResultSet();
-        ResultSet primaryKeys = mockEmptyResultSet();
-        ResultSet indexes = mockEmptyResultSet();
-        ResultSet columns = mockColumnsResultSet("USER_ID");
+        ResultSet primaryKeys = mock(ResultSet.class);
+        ResultSet indexes = mock(ResultSet.class);
+        ResultSet columns = mockColumnsResultSet("TEST", "T_USER", "USER_ID");
         when(databaseMetaData.getTables("foo_db", "TEST", "T_USER", null)).thenReturn(tables);
         when(databaseMetaData.getPrimaryKeys("foo_db", "TEST", "T_USER")).thenReturn(primaryKeys);
         when(databaseMetaData.getIndexInfo("foo_db", "TEST", "T_USER", true, true)).thenReturn(indexes);
@@ -59,6 +66,68 @@ class StandardPipelineTableMetaDataLoaderTest {
         PipelineTableMetaData actual = new StandardPipelineTableMetaDataLoader(createPipelineDataSource(databaseMetaData)).getTableMetaData("TEST", "T_USER");
         assertThat(actual.getColumnNames().get(0), is("USER_ID"));
         verify(databaseMetaData).getTables("foo_db", "TEST", "T_USER", null);
+    }
+    
+    @Test
+    void assertGetTableMetaDataWithCaseDistinctKeyColumns() throws SQLException {
+        DatabaseMetaData databaseMetaData = mock(DatabaseMetaData.class, RETURNS_DEEP_STUBS);
+        ResultSet tables = mockTablesResultSet("t_order");
+        when(databaseMetaData.getTables("foo_db", "public", "t_order", null)).thenReturn(tables);
+        ResultSet primaryKeys = databaseMetaData.getPrimaryKeys("foo_db", "public", "t_order");
+        when(primaryKeys.next()).thenReturn(true, true, false);
+        when(primaryKeys.getString("COLUMN_NAME")).thenReturn("id", "Amount");
+        when(primaryKeys.getShort("KEY_SEQ")).thenReturn((short) 2, (short) 1);
+        ResultSet indexes = databaseMetaData.getIndexInfo("foo_db", "public", "t_order", true, true);
+        when(indexes.next()).thenReturn(true, true, false);
+        when(indexes.getString("INDEX_NAME")).thenReturn("t_order_pkey");
+        when(indexes.getString("COLUMN_NAME")).thenReturn("id", "Amount");
+        when(indexes.getShort("ORDINAL_POSITION")).thenReturn((short) 2, (short) 1);
+        ResultSet columns = databaseMetaData.getColumns("foo_db", "public", "t_order", "%");
+        when(columns.next()).thenReturn(true, true, true, true, false);
+        when(columns.getString("TABLE_SCHEM")).thenReturn("public");
+        when(columns.getString("TABLE_NAME")).thenReturn("t_order");
+        when(columns.getString("COLUMN_NAME")).thenReturn("id", "amount", "Amount", "amount");
+        when(columns.getInt("ORDINAL_POSITION")).thenReturn(1, 2, 3, 4);
+        PipelineTableMetaData actual = new StandardPipelineTableMetaDataLoader(createPipelineDataSource(databaseMetaData)).getTableMetaData("public", "t_order");
+        assertThat(actual.getColumnNames(), is(Arrays.asList("id", "amount", "Amount")));
+        assertThat(actual.getColumnMetaData("AMOUNT").getName(), is("amount"));
+        assertThat(actual.getPrimaryKeyColumns(), is(Arrays.asList("Amount", "id")));
+        assertTrue(actual.getUniqueIndexes().iterator().next().isPrimaryKey());
+        assertFalse(actual.getColumnMetaData("amount").isPrimaryKey());
+        assertFalse(actual.getColumnMetaData("amount").isUniqueKey());
+        assertTrue(actual.getColumnMetaData("Amount").isPrimaryKey());
+        assertTrue(actual.getColumnMetaData("Amount").isUniqueKey());
+    }
+    
+    @ParameterizedTest(name = "{0} also matches {1}.{2}")
+    @CsvSource({"t_order,foo_db,tzorder", "t_order,foozdb,t_order", "t%order,foo_db,t123order"})
+    void assertGetTableMetaDataWithMatchingJdbcPatterns(final String tableName, final String otherSchemaName, final String otherTableName) throws SQLException {
+        DatabaseMetaData databaseMetaData = mock(DatabaseMetaData.class, RETURNS_DEEP_STUBS);
+        ResultSet tables = mockTablesResultSet(tableName);
+        when(databaseMetaData.getTables("foo_db", "foo_db", tableName, null)).thenReturn(tables);
+        ResultSet columns = databaseMetaData.getColumns("foo_db", "foo_db", tableName, "%");
+        when(columns.next()).thenReturn(true, true, false);
+        when(columns.getString("TABLE_NAME")).thenReturn(tableName, otherTableName);
+        when(columns.getString("TABLE_SCHEM")).thenReturn("foo_db", otherSchemaName);
+        when(columns.getString("COLUMN_NAME")).thenReturn("amount", "Amount");
+        PipelineTableMetaData actual = new StandardPipelineTableMetaDataLoader(createPipelineDataSource(databaseMetaData)).getTableMetaData("foo_db", tableName);
+        assertThat(actual.getColumnNames(), is(Collections.singletonList("amount")));
+    }
+    
+    @Test
+    void assertGetTableMetaDataWithCaseDistinctTableNames() throws SQLException {
+        DatabaseMetaData databaseMetaData = mock(DatabaseMetaData.class, RETURNS_DEEP_STUBS);
+        ResultSet tables = databaseMetaData.getTables("foo_db", "public", "t_1", null);
+        when(tables.next()).thenReturn(true, true, true, false);
+        when(tables.getString("TABLE_NAME")).thenReturn("t_1", "ta1", "tA1");
+        for (String each : Arrays.asList("t_1", "ta1", "tA1")) {
+            ResultSet columns = mockColumnsResultSet("public", each, each + "_id");
+            when(databaseMetaData.getColumns("foo_db", "public", each, "%")).thenReturn(columns);
+        }
+        StandardPipelineTableMetaDataLoader loader = new StandardPipelineTableMetaDataLoader(createPipelineDataSource(databaseMetaData));
+        loader.getTableMetaData("public", "t_1");
+        assertThat(loader.getTableMetaData("public", "ta1").getColumnNames(), is(Collections.singletonList("ta1_id")));
+        assertThat(loader.getTableMetaData("public", "tA1").getColumnNames(), is(Collections.singletonList("tA1_id")));
     }
     
     @Test
@@ -71,15 +140,18 @@ class StandardPipelineTableMetaDataLoaderTest {
         assertThat(loader.getTableMetaData("test", "T_USER").getColumnNames().get(0), is("LOWER_ID"));
     }
     
-    @ParameterizedTest(name = "{0}")
-    @ValueSource(ints = {1, 2})
-    void assertGetTableMetaDataWithCaseInsensitiveMySQLTableCacheIdentity(final int lowerCaseTableNames) throws SQLException {
+    @ParameterizedTest(name = "lower_case_table_names={0}, {1} then {2}")
+    @CsvSource({"1,T_USER,t_user", "2,T_USER,t_user", "2,t_user,T_USER"})
+    void assertGetTableMetaDataWithCaseInsensitiveMySQLTableCacheIdentity(final int lowerCaseTableNames, final String tableName, final String lookupName) throws SQLException {
         DatabaseMetaData databaseMetaData = mock(DatabaseMetaData.class);
-        setUpTableMetaData(databaseMetaData, null, "T_USER", "USER_ID");
-        StandardPipelineTableMetaDataLoader loader = new StandardPipelineTableMetaDataLoader(createMySQLPipelineDataSource(databaseMetaData, lowerCaseTableNames));
-        assertThat(loader.getTableMetaData(null, "T_USER").getColumnNames().get(0), is("USER_ID"));
-        assertThat(loader.getTableMetaData(null, "t_user").getColumnNames().get(0), is("USER_ID"));
-        verify(databaseMetaData).getTables("foo_db", null, "T_USER", null);
+        setUpTableMetaData(databaseMetaData, null, tableName, "USER_ID");
+        PipelineDataSource dataSource = createMySQLPipelineDataSource(databaseMetaData, lowerCaseTableNames);
+        StandardPipelineTableMetaDataLoader loader = new StandardPipelineTableMetaDataLoader(dataSource);
+        assertThat(loader.getTableMetaData(null, tableName).getColumnNames().get(0), is("USER_ID"));
+        verify(dataSource.getConnection(), never()).prepareStatement("SELECT @@lower_case_table_names");
+        assertThat(loader.getTableMetaData(null, lookupName).getColumnNames().get(0), is("USER_ID"));
+        verify(dataSource.getConnection()).prepareStatement("SELECT @@lower_case_table_names");
+        verify(databaseMetaData).getTables("foo_db", null, tableName, null);
     }
     
     @Test
@@ -88,7 +160,7 @@ class StandardPipelineTableMetaDataLoaderTest {
         setUpTableMetaData(databaseMetaData, null, "T_USER", "USER_ID");
         StandardPipelineTableMetaDataLoader loader = new StandardPipelineTableMetaDataLoader(createMySQLPipelineDataSource(databaseMetaData, 0));
         assertThat(loader.getTableMetaData(null, "T_USER").getColumnNames().get(0), is("USER_ID"));
-        ResultSet tables = mockEmptyResultSet();
+        ResultSet tables = mock(ResultSet.class);
         when(databaseMetaData.getTables("foo_db", null, "t_user", null)).thenReturn(tables);
         assertNull(loader.getTableMetaData(null, "t_user"));
         verify(databaseMetaData).getTables("foo_db", null, "t_user", null);
@@ -157,9 +229,9 @@ class StandardPipelineTableMetaDataLoaderTest {
     
     private void setUpTableMetaData(final DatabaseMetaData databaseMetaData, final String schemaName, final String tableName, final String columnName) throws SQLException {
         ResultSet tables = mockTablesResultSet(tableName);
-        ResultSet primaryKeys = mockEmptyResultSet();
-        ResultSet indexes = mockEmptyResultSet();
-        ResultSet columns = mockColumnsResultSet(columnName);
+        ResultSet primaryKeys = mock(ResultSet.class);
+        ResultSet indexes = mock(ResultSet.class);
+        ResultSet columns = mockColumnsResultSet(schemaName, tableName, columnName);
         when(databaseMetaData.getTables("foo_db", schemaName, tableName, null)).thenReturn(tables);
         when(databaseMetaData.getPrimaryKeys("foo_db", schemaName, tableName)).thenReturn(primaryKeys);
         when(databaseMetaData.getIndexInfo("foo_db", schemaName, tableName, true, true)).thenReturn(indexes);
@@ -177,20 +249,18 @@ class StandardPipelineTableMetaDataLoaderTest {
         return result;
     }
     
-    private ResultSet mockColumnsResultSet(final String columnName) throws SQLException {
+    private ResultSet mockColumnsResultSet(@Nullable final String schemaName, final String tableName, final String columnName) throws SQLException {
         ResultSet result = mock(ResultSet.class);
         when(result.next()).thenReturn(true, false);
+        when(result.getString("TABLE_NAME")).thenReturn(tableName);
+        if (null != schemaName) {
+            when(result.getString("TABLE_SCHEM")).thenReturn(schemaName);
+        }
         when(result.getInt("ORDINAL_POSITION")).thenReturn(1);
         when(result.getString("COLUMN_NAME")).thenReturn(columnName);
         when(result.getInt("DATA_TYPE")).thenReturn(Types.BIGINT);
         when(result.getString("TYPE_NAME")).thenReturn("int8");
         when(result.getString("IS_NULLABLE")).thenReturn("NO");
-        return result;
-    }
-    
-    private ResultSet mockEmptyResultSet() throws SQLException {
-        ResultSet result = mock(ResultSet.class);
-        when(result.next()).thenReturn(false);
         return result;
     }
 }

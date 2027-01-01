@@ -23,6 +23,9 @@ import org.apache.shardingsphere.test.it.sql.parser.internal.cases.parser.jaxb.s
 
 import javax.xml.bind.annotation.XmlElement;
 
+/**
+ * Expected statistics strategy.
+ */
 @Getter
 @Setter
 public final class ExpectedStatisticsStrategy extends AbstractExpectedSQLSegment {

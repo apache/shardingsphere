@@ -26,6 +26,9 @@ import java.util.List;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 
+/**
+ * Workflow session context for tests.
+ */
 public final class TestWorkflowSessionContext implements WorkflowSessionContext {
     
     private static final String SESSION_ID = "session-1";

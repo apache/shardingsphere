@@ -20,6 +20,7 @@ package org.apache.shardingsphere.sharding.algorithm.sharding.classbased;
 import lombok.AccessLevel;
 import lombok.NoArgsConstructor;
 import lombok.SneakyThrows;
+import org.apache.shardingsphere.infra.exception.ShardingSpherePreconditions;
 import org.apache.shardingsphere.sharding.exception.algorithm.ShardingAlgorithmClassImplementationException;
 import org.apache.shardingsphere.sharding.spi.ShardingAlgorithm;
 
@@ -45,17 +46,10 @@ public final class ClassBasedShardingAlgorithmFactory {
     @SneakyThrows(ReflectiveOperationException.class)
     public static <T extends ShardingAlgorithm> T newInstance(final String shardingAlgorithmClassName, final Class<T> superShardingAlgorithmClass, final Properties props) {
         Class<?> algorithmClass = loadClass(shardingAlgorithmClassName);
-        if (!superShardingAlgorithmClass.isAssignableFrom(algorithmClass)) {
-            throw new ShardingAlgorithmClassImplementationException(shardingAlgorithmClassName, superShardingAlgorithmClass);
-        }
+        ShardingSpherePreconditions.checkState(superShardingAlgorithmClass.isAssignableFrom(algorithmClass),
+                () -> new ShardingAlgorithmClassImplementationException(shardingAlgorithmClassName, superShardingAlgorithmClass));
         T result = (T) algorithmClass.getDeclaredConstructor().newInstance();
         result.init(convertToStringTypedProperties(props));
-        return result;
-    }
-    
-    private static Properties convertToStringTypedProperties(final Properties props) {
-        Properties result = new Properties();
-        props.forEach((key, value) -> result.setProperty(key.toString(), null == value ? null : value.toString()));
         return result;
     }
     
@@ -69,11 +63,16 @@ public final class ClassBasedShardingAlgorithmFactory {
             if (null != each) {
                 try {
                     return Class.forName(className, true, each);
-                } catch (final ClassNotFoundException ex) {
-                    // Try next classloader
+                } catch (final ClassNotFoundException ignored) {
                 }
             }
         }
         throw new ClassNotFoundException("Could not load class: " + className);
+    }
+    
+    private static Properties convertToStringTypedProperties(final Properties props) {
+        Properties result = new Properties();
+        props.forEach((key, value) -> result.setProperty(key.toString(), null == value ? null : value.toString()));
+        return result;
     }
 }

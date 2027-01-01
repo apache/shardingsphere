@@ -242,8 +242,8 @@ class DriverTransactionalExecutorTest {
     
     @SuppressWarnings("unchecked")
     private ImplicitTransactionCallback<String> mockCallback() throws SQLException {
-        ImplicitTransactionCallback<String> callback = mock(ImplicitTransactionCallback.class);
-        when(callback.execute()).thenReturn("foo_result");
-        return callback;
+        ImplicitTransactionCallback<String> result = mock(ImplicitTransactionCallback.class);
+        when(result.execute()).thenReturn("foo_result");
+        return result;
     }
 }

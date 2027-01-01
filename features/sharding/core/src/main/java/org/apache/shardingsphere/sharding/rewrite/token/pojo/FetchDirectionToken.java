@@ -39,8 +39,8 @@ public final class FetchDirectionToken extends SQLToken implements Substitutable
     
     private final ConnectionContext connectionContext;
     
-    public FetchDirectionToken(final int startIndex, final int stopIndex, final DirectionType directionType, final long fetchCount,
-                               final String cursorName, final ConnectionContext connectionContext) {
+    public FetchDirectionToken(final int startIndex, final int stopIndex, final DirectionType directionType, final long fetchCount, final String cursorName,
+                               final ConnectionContext connectionContext) {
         super(startIndex);
         this.stopIndex = stopIndex;
         this.directionType = directionType;

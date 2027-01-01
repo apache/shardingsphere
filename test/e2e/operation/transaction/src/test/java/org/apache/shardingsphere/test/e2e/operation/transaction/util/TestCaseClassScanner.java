@@ -85,6 +85,18 @@ public final class TestCaseClassScanner {
         addTestCaseClasses(caseClasses);
     }
     
+    private static void scanClassFiles(final File file) {
+        if (file.isDirectory()) {
+            for (File each : Objects.requireNonNull(file.listFiles())) {
+                scanClassFiles(each);
+            }
+        } else {
+            if (file.getName().endsWith(CLASS_SUFFIX)) {
+                CLASS_FILES.add(file);
+            }
+        }
+    }
+    
     private static void addTestCaseClassesInJars(final URL url, final List<Class<? extends BaseTransactionTestCase>> caseClasses, final String packageName) throws IOException, ClassNotFoundException {
         JarURLConnection connection = (JarURLConnection) url.openConnection();
         if (null == connection) {
@@ -106,21 +118,9 @@ public final class TestCaseClassScanner {
         }
     }
     
-    private static void scanClassFiles(final File file) {
-        if (file.isDirectory()) {
-            for (File each : Objects.requireNonNull(file.listFiles())) {
-                scanClassFiles(each);
-            }
-        } else {
-            if (file.getName().endsWith(CLASS_SUFFIX)) {
-                CLASS_FILES.add(file);
-            }
-        }
-    }
-    
     private static void addTestCaseClasses(final List<Class<? extends BaseTransactionTestCase>> caseClasses) throws ClassNotFoundException {
-        for (File file : CLASS_FILES) {
-            String fileName = file.getAbsolutePath();
+        for (File each : CLASS_FILES) {
+            String fileName = each.getAbsolutePath();
             if (fileName.endsWith(CLASS_SUFFIX)) {
                 String noSuffixFileName = fileName.substring(8 + fileName.lastIndexOf("classes"), fileName.indexOf(CLASS_SUFFIX));
                 String filePackage = noSuffixFileName.replace(File.separator, ".");

@@ -30,9 +30,13 @@ import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.column.Co
 import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.column.OnDuplicateKeyColumnsSegment;
 import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.combine.CombineSegment;
 import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.expr.BinaryOperationExpression;
+import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.expr.CollateExpression;
 import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.expr.ExistsSubqueryExpression;
 import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.expr.ExpressionWithParamsSegment;
 import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.expr.FunctionSegment;
+import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.expr.InExpression;
+import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.expr.ListExpression;
+import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.expr.RowExpression;
 import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.expr.UnaryOperationExpression;
 import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.expr.complex.CommonExpressionSegment;
 import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.expr.complex.CommonTableExpressionSegment;
@@ -99,6 +103,25 @@ class TableExtractorTest {
     private final TableExtractor tableExtractor = new TableExtractor();
     
     @Test
+    void assertExtractTablesFromAllValuesRows() {
+        SimpleTableSegment first = new SimpleTableSegment(new TableNameSegment(20, 28, new IdentifierValue("foo_first")));
+        SimpleTableSegment second = new SimpleTableSegment(new TableNameSegment(60, 69, new IdentifierValue("foo_second")));
+        SelectStatement firstSelect = SelectStatement.builder().databaseType(mock(DatabaseType.class)).projections(new ProjectionsSegment(10, 12)).from(first).build();
+        SelectStatement secondSelect = SelectStatement.builder().databaseType(mock(DatabaseType.class)).projections(new ProjectionsSegment(50, 52)).from(second).build();
+        SubqueryExpressionSegment firstExpression = new SubqueryExpressionSegment(new SubquerySegment(8, 30, firstSelect, "SELECT 1 FROM foo_first"));
+        SubqueryExpressionSegment secondExpression = new SubqueryExpressionSegment(new SubquerySegment(48, 71, secondSelect, "SELECT 1 FROM foo_second"));
+        FunctionSegment function = new FunctionSegment(40, 72, "LOWER", "LOWER((SELECT 1 FROM foo_second))");
+        function.getParameters().add(secondExpression);
+        ProjectionsSegment projections = new ProjectionsSegment(0, 72);
+        projections.getProjections().add(new ExpressionProjectionSegment(8, 30, firstExpression.getText(), firstExpression));
+        SelectStatement statement = SelectStatement.builder().databaseType(mock(DatabaseType.class)).projections(projections)
+                .values(Arrays.asList(new InsertValuesSegment(7, 31, Collections.singletonList(firstExpression)), new InsertValuesSegment(39, 73, Collections.singletonList(function)))).build();
+        TableExtractor extractor = new TableExtractor();
+        extractor.extractTablesFromSelect(statement);
+        assertThat(extractor.getRewriteTables(), contains(first, second));
+    }
+    
+    @Test
     void assertExtractTablesFromFunctionFilter() {
         SimpleTableSegment table = new SimpleTableSegment(new TableNameSegment(0, 0, new IdentifierValue("foo_filter")));
         SelectStatement filtered = SelectStatement.builder().from(table).build();
@@ -126,6 +149,44 @@ class TableExtractorTest {
         assertThat(actualOwner.getStartIndex(), is(4));
         assertThat(actualOwner.getStopIndex(), is(12));
         assertThat(actualOwner.getTableName().getIdentifier().getValue(), is("foo_table"));
+    }
+    
+    @Test
+    void assertExtractTablesFromCollateExpressionOwner() {
+        SimpleTableSegment table = new SimpleTableSegment(new TableNameSegment(14, 22, new IdentifierValue("foo_table")));
+        ColumnSegment column = new ColumnSegment(40, 45, new IdentifierValue("status"));
+        column.setOwner(new OwnerSegment(30, 38, new IdentifierValue("foo_table")));
+        CollateExpression collateExpression = new CollateExpression(30, 65, new LiteralExpressionSegment(55, 65, "utf8mb4_bin"), column);
+        BinaryOperationExpression condition = new BinaryOperationExpression(30, 71, collateExpression, new LiteralExpressionSegment(69, 71, "x"), "=", "foo_table.status COLLATE utf8mb4_bin = 'x'");
+        tableExtractor.extractTablesFromSelect(SelectStatement.builder().from(table).where(new WhereSegment(24, 71, condition)).build());
+        assertThat(tableExtractor.getRewriteTables().size(), is(2));
+        Iterator<SimpleTableSegment> actualTables = tableExtractor.getRewriteTables().iterator();
+        assertThat(actualTables.next(), is(table));
+        assertTableSegment(actualTables.next(), 30, 38, "foo_table");
+    }
+    
+    @Test
+    void assertExtractTablesFromRowExpressionOwners() {
+        ColumnSegment userIdColumn = new ColumnSegment(41, 47, new IdentifierValue("user_id"));
+        userIdColumn.setOwner(new OwnerSegment(31, 39, new IdentifierValue("foo_table")));
+        ColumnSegment orderIdColumn = new ColumnSegment(60, 67, new IdentifierValue("order_id"));
+        orderIdColumn.setOwner(new OwnerSegment(50, 58, new IdentifierValue("foo_table")));
+        RowExpression left = new RowExpression(30, 68, "(foo_table.user_id, foo_table.order_id)");
+        left.getItems().add(userIdColumn);
+        left.getItems().add(orderIdColumn);
+        RowExpression rightRow = new RowExpression(74, 79, "(1, 1)");
+        rightRow.getItems().add(new LiteralExpressionSegment(75, 75, 1));
+        rightRow.getItems().add(new LiteralExpressionSegment(78, 78, 1));
+        ListExpression right = new ListExpression(73, 80);
+        right.getItems().add(rightRow);
+        InExpression condition = new InExpression(30, 80, left, right, false);
+        SimpleTableSegment table = new SimpleTableSegment(new TableNameSegment(14, 22, new IdentifierValue("foo_table")));
+        tableExtractor.extractTablesFromSelect(SelectStatement.builder().from(table).where(new WhereSegment(24, 80, condition)).build());
+        assertThat(tableExtractor.getRewriteTables().size(), is(3));
+        Iterator<SimpleTableSegment> actualTables = tableExtractor.getRewriteTables().iterator();
+        assertThat(actualTables.next(), is(table));
+        assertTableSegment(actualTables.next(), 31, 39, "foo_table");
+        assertTableSegment(actualTables.next(), 50, 58, "foo_table");
     }
     
     @Test
@@ -192,12 +253,41 @@ class TableExtractorTest {
         SimpleTableSegment target = new SimpleTableSegment(new TableNameSegment(0, 0, new IdentifierValue("foo_target")));
         SimpleTableSegment source = new SimpleTableSegment(new TableNameSegment(0, 0, new IdentifierValue("foo_source")));
         SelectStatement select = SelectStatement.builder().projections(new ProjectionsSegment(0, 0)).from(source).build();
-        return Stream.of(Arguments.of("insert", InsertStatement.builder().table(target).build(), 1),
+        return Stream.of(
+                Arguments.of("insert", InsertStatement.builder().table(target).build(), 1),
                 Arguments.of("insert select", InsertStatement.builder().table(target).insertSelect(new SubquerySegment(0, 0, select, "")).build(), 2),
                 Arguments.of("update", UpdateStatement.builder().table(target).setAssignment(new SetAssignmentSegment(0, 0, Collections.emptyList())).build(), 1),
                 Arguments.of("update from", UpdateStatement.builder().table(target).from(source).setAssignment(new SetAssignmentSegment(0, 0, Collections.emptyList())).build(), 2),
                 Arguments.of("delete", DeleteStatement.builder().table(target).build(), 1),
                 Arguments.of("merge", MergeStatement.builder().target(target).source(source).build(), 2));
+    }
+    
+    @Test
+    void assertExtractTablesFromInsertWithDataModification() {
+        InsertStatement statement = InsertStatement.builder().table(createScopeTable("foo_target", 70)).with(createDataModificationWith()).build();
+        tableExtractor.extractTablesFromInsert(statement);
+        assertThat(tableExtractor.getRewriteTables().stream().map(each -> each.getTableName().getIdentifier().getValue()).collect(Collectors.toList()), is(Arrays.asList("foo_target", "bar_source")));
+    }
+    
+    private WithSegment createDataModificationWith() {
+        DeleteStatement child = DeleteStatement.builder().table(createScopeTable("bar_source", 20)).build();
+        CommonTableExpressionSegment segment = new CommonTableExpressionSegment(0, 60, new AliasSegment(5, 15, new IdentifierValue("foo_changed")), null, child);
+        return new WithSegment(0, 60, Collections.singletonList(segment));
+    }
+    
+    @Test
+    void assertExtractTablesFromUpdateWithDataModification() {
+        UpdateStatement statement = UpdateStatement.builder().table(createScopeTable("foo_target", 70))
+                .setAssignment(new SetAssignmentSegment(85, 90, Collections.emptyList())).with(createDataModificationWith()).build();
+        tableExtractor.extractTablesFromUpdate(statement);
+        assertThat(tableExtractor.getRewriteTables().stream().map(each -> each.getTableName().getIdentifier().getValue()).collect(Collectors.toList()), is(Arrays.asList("foo_target", "bar_source")));
+    }
+    
+    @Test
+    void assertExtractTablesFromDeleteWithDataModification() {
+        DeleteStatement statement = DeleteStatement.builder().table(createScopeTable("foo_target", 70)).with(createDataModificationWith()).build();
+        tableExtractor.extractTablesFromDelete(statement);
+        assertThat(tableExtractor.getRewriteTables().stream().map(each -> each.getTableName().getIdentifier().getValue()).collect(Collectors.toList()), is(Arrays.asList("foo_target", "bar_source")));
     }
     
     @ParameterizedTest(name = "{0}")
@@ -251,8 +341,7 @@ class TableExtractorTest {
         aliasedReturning.setOldAlias(new AliasSegment(0, 0, new IdentifierValue("old_row")));
         aliasedReturning.setNewAlias(new AliasSegment(0, 0, new IdentifierValue("new_row")));
         SimpleTableSegment shadowingTable = createScopeTable("old_row", 150);
-        SelectStatement shadowingSelect = SelectStatement.builder().from(shadowingTable)
-                .projections(createScopeProjections(new ColumnProjectionSegment(createScopeColumn("old_row", 180)))).build();
+        SelectStatement shadowingSelect = SelectStatement.builder().from(shadowingTable).projections(createScopeProjections(new ColumnProjectionSegment(createScopeColumn("old_row", 180)))).build();
         ReturningSegment shadowingReturning = new ReturningSegment(0, 0, createScopeProjections(
                 new ColumnProjectionSegment(createScopeColumn("old_row", 70)), new SubqueryProjectionSegment(new SubquerySegment(0, 0, shadowingSelect, ""), "")));
         shadowingReturning.setOldAlias(new AliasSegment(0, 0, new IdentifierValue("old_row")));
@@ -262,8 +351,7 @@ class TableExtractorTest {
         SubqueryTableSegment derivedTable = new SubqueryTableSegment(0, 0, new SubquerySegment(0, 0, correlatedSelect, ""));
         derivedTable.setAlias(new AliasSegment(0, 0, new IdentifierValue("x")));
         SelectStatement derivedSelect = SelectStatement.builder().from(derivedTable).projections(createScopeProjections(new ColumnProjectionSegment(createScopeColumn("x", 180)))).build();
-        ReturningSegment derivedReturning = new ReturningSegment(0, 0,
-                createScopeProjections(new SubqueryProjectionSegment(new SubquerySegment(0, 0, derivedSelect, ""), "")));
+        ReturningSegment derivedReturning = new ReturningSegment(0, 0, createScopeProjections(new SubqueryProjectionSegment(new SubquerySegment(0, 0, derivedSelect, ""), "")));
         SimpleTableSegment target = new SimpleTableSegment(new TableNameSegment(0, 0, new IdentifierValue("foo_target")));
         SimpleTableSegment source = new SimpleTableSegment(new TableNameSegment(0, 0, new IdentifierValue("foo_source")));
         MergeStatement mergeStatement = MergeStatement.builder().target(target).source(source).expression(new ExpressionWithParamsSegment(0, 0, expression)).build();
@@ -283,8 +371,18 @@ class TableExtractorTest {
                 Arguments.of("Source USING alias", usingAliasMerge, Arrays.asList(target, left, right)),
                 Arguments.of("Without ON expression", MergeStatement.builder().target(target).source(source).build(), Arrays.asList(target, source)),
                 Arguments.of("WHEN actions and traversal order", allClauses,
-                        Arrays.asList(target, source, nested, updateConditionTable, firstUpdateTable, secondUpdateTable, insertConditionTable, firstInsertTable, secondInsertTable,
-                                returningTable, commonTableSource)),
+                        Arrays.asList(
+                                target,
+                                source,
+                                nested,
+                                updateConditionTable,
+                                firstUpdateTable,
+                                secondUpdateTable,
+                                insertConditionTable,
+                                firstInsertTable,
+                                secondInsertTable,
+                                returningTable,
+                                commonTableSource)),
                 Arguments.of("DELETE and DO NOTHING", MergeStatement.builder().target(target).source(source).expression(onExpression).whenAndThens(Arrays.asList(delete, doNothing)).build(),
                         Arrays.asList(target, source, nested)),
                 Arguments.of("INSERT DEFAULT VALUES", MergeStatement.builder().target(target).source(source).expression(onExpression).whenAndThens(Collections.singletonList(defaultInsert)).build(),
@@ -469,8 +567,8 @@ class TableExtractorTest {
         joinTableSegment.setLeft(new SimpleTableSegment(new TableNameSegment(16, 22, new IdentifierValue("t_order"))));
         joinTableSegment.setRight(new SimpleTableSegment(new TableNameSegment(37, 48, new IdentifierValue("t_order_item"))));
         joinTableSegment.setJoinType("INNER");
-        joinTableSegment.setCondition(new BinaryOperationExpression(56, 79, new ColumnSegment(56, 65, new IdentifierValue("order_id")),
-                new ColumnSegment(69, 79, new IdentifierValue("order_id")), "=", "oi.order_id = o.order_id"));
+        joinTableSegment.setCondition(new BinaryOperationExpression(56, 79, new ColumnSegment(56, 65, new IdentifierValue("order_id")), new ColumnSegment(69, 79, new IdentifierValue("order_id")), "=",
+                "oi.order_id = o.order_id"));
         SelectStatement selectStatement = mock(SelectStatement.class);
         when(selectStatement.getFrom()).thenReturn(Optional.of(joinTableSegment));
         tableExtractor.extractTablesFromSelect(selectStatement);

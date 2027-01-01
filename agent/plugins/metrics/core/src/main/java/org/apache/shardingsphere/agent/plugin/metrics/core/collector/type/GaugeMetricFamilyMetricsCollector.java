@@ -45,6 +45,5 @@ public interface GaugeMetricFamilyMetricsCollector extends MetricsCollector {
      * Clean metrics.
      */
     default void cleanMetrics() {
-        
     }
 }

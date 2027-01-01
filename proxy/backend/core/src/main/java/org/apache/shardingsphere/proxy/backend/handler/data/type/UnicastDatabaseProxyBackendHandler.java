@@ -70,8 +70,7 @@ public final class UnicastDatabaseProxyBackendHandler implements DatabaseProxyBa
         Collection<String> databaseNames = contextManager.getAllDatabaseNames();
         ShardingSpherePreconditions.checkNotEmpty(databaseNames, NoDatabaseSelectedException::new);
         AuthorityRule authorityRule = queryContext.getMetaData().getGlobalRuleMetaData().getSingleRule(AuthorityRule.class);
-        Collection<String> storageUnitContainedDatabaseNames = databaseNames.stream()
-                .filter(each -> ProxyContext.getInstance().getContextManager().getDatabase(each).containsDataSource())
+        Collection<String> storageUnitContainedDatabaseNames = databaseNames.stream().filter(each -> ProxyContext.getInstance().getContextManager().getDatabase(each).containsDataSource())
                 .collect(Collectors.toSet());
         AuthorityChecker authorityChecker = new AuthorityChecker(authorityRule, connectionSession.getConnectionContext().getGrantee());
         Collection<String> authorizedDatabases = storageUnitContainedDatabaseNames.stream().filter(authorityChecker::isAuthorized).collect(Collectors.toSet());

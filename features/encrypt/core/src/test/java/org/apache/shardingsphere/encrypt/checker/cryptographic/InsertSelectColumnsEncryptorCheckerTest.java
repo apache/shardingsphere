@@ -58,12 +58,6 @@ class InsertSelectColumnsEncryptorCheckerTest {
         assertTrue(InsertSelectColumnsEncryptorChecker.isSame(Arrays.asList(insertColumn1, insertColumn2), Arrays.asList(projection1, projection2), encryptRule));
     }
     
-    private ColumnProjection getSelectProjection(final String pwd, final IdentifierValue databaseValue, final IdentifierValue schemaValue) {
-        TableSegmentBoundInfo tableSegmentBoundInfo = new TableSegmentBoundInfo(databaseValue, schemaValue);
-        return new ColumnProjection(new IdentifierValue("table2"), new IdentifierValue(pwd), null, null, null, null,
-                new ColumnSegmentBoundInfo(tableSegmentBoundInfo, new IdentifierValue("table2"), new IdentifierValue(pwd), TableSourceType.TEMPORARY_TABLE));
-    }
-    
     private ColumnSegment getInsertColumnSegment(final IdentifierValue databaseValue, final IdentifierValue schemaValue, final String tableName, final String columnName) {
         ColumnSegment result = mock(ColumnSegment.class);
         TableSegmentBoundInfo tableSegmentBoundInfo = new TableSegmentBoundInfo(databaseValue, schemaValue);
@@ -72,10 +66,16 @@ class InsertSelectColumnsEncryptorCheckerTest {
         return result;
     }
     
+    private ColumnProjection getSelectProjection(final String pwd, final IdentifierValue databaseValue, final IdentifierValue schemaValue) {
+        TableSegmentBoundInfo tableSegmentBoundInfo = new TableSegmentBoundInfo(databaseValue, schemaValue);
+        return new ColumnProjection(new IdentifierValue("table2"), new IdentifierValue(pwd), null, null, null, null,
+                new ColumnSegmentBoundInfo(tableSegmentBoundInfo, new IdentifierValue("table2"), new IdentifierValue(pwd), TableSourceType.TEMPORARY_TABLE));
+    }
+    
     private EncryptRuleConfiguration createEncryptRuleConfiguration() {
         return new EncryptRuleConfiguration(Arrays.asList(getEncryptTableRuleConfiguration("table1"), getEncryptTableRuleConfiguration("table2")),
-                getEncryptors(new AlgorithmConfiguration("CORE.FIXTURE", new Properties()),
-                        new AlgorithmConfiguration("CORE.QUERY_ASSISTED.FIXTURE", new Properties()), new AlgorithmConfiguration("CORE.QUERY_LIKE.FIXTURE", new Properties())));
+                getEncryptors(new AlgorithmConfiguration("CORE.FIXTURE", new Properties()), new AlgorithmConfiguration("CORE.QUERY_ASSISTED.FIXTURE", new Properties()),
+                        new AlgorithmConfiguration("CORE.QUERY_LIKE.FIXTURE", new Properties())));
     }
     
     private EncryptTableRuleConfiguration getEncryptTableRuleConfiguration(final String tableName) {

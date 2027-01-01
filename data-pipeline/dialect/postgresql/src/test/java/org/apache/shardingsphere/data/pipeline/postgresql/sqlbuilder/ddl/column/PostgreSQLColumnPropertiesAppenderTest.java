@@ -89,12 +89,12 @@ class PostgreSQLColumnPropertiesAppenderTest {
     
     @Test
     void assertAppendUsesDefaultInheritedFromWithEmptyInheritsAndInheritedColumns() {
-        Map<String, Object> context = new LinkedHashMap<>();
+        Map<String, Object> context = new LinkedHashMap<>(3);
         context.put("typoid", null);
         context.put("coll_inherits", mockSQLArray(new String[0]));
         Map<String, Object> baseColumn = createTextColumnWithName("test_col");
         baseColumn.put("inheritedfrom", "parent_table");
-        Map<String, Object> inheritedColumn = new LinkedHashMap<>();
+        Map<String, Object> inheritedColumn = new LinkedHashMap<>(3);
         inheritedColumn.put("name", "test_col");
         inheritedColumn.put("inheritedfrom", "parent_table");
         when(templateExecutor.executeByTemplate(context, "component/columns/%s/properties.ftl")).thenReturn(Collections.singletonList(baseColumn));
@@ -230,7 +230,7 @@ class PostgreSQLColumnPropertiesAppenderTest {
         context.put("coll_inherits", mockSQLArray(new String[]{"parent"}));
         when(templateExecutor.executeByTemplate(anyMap(), eq("component/table/%s/get_columns_for_table.ftl"))).thenReturn(Collections.emptyList());
         when(templateExecutor.executeByTemplate(anyMap(), eq("component/table/%s/get_inherits.ftl"))).thenReturn(Collections.singletonList(createInheritEntry(5L)));
-        Map<String, Object> inheritedColumn = new LinkedHashMap<>();
+        Map<String, Object> inheritedColumn = new LinkedHashMap<>(3);
         inheritedColumn.put("name", "col");
         inheritedColumn.put("inheritedfrom", "parent_table");
         when(templateExecutor.executeByTemplate(anyMap(), eq("table/%s/get_columns_for_table.ftl"))).thenReturn(Collections.singletonList(inheritedColumn));
@@ -575,7 +575,7 @@ class PostgreSQLColumnPropertiesAppenderTest {
     void assertGetFullDataTypeHandlesArrayWithoutPrefixWhenAttndimsMissing() {
         Map<String, Object> context = new LinkedHashMap<>();
         context.put("typoid", 1L);
-        Map<String, Object> arrayColumn = new LinkedHashMap<>();
+        Map<String, Object> arrayColumn = new LinkedHashMap<>(10);
         arrayColumn.put("name", "int4_col");
         arrayColumn.put("elemoid", 23L);
         arrayColumn.put("typname", "int4[]");
@@ -600,7 +600,7 @@ class PostgreSQLColumnPropertiesAppenderTest {
     void assertGetFullDataTypeHandlesArrayWithoutPrefixWhenAttndimsZero() {
         Map<String, Object> context = new LinkedHashMap<>();
         context.put("typoid", 1L);
-        Map<String, Object> arrayColumn = new LinkedHashMap<>();
+        Map<String, Object> arrayColumn = new LinkedHashMap<>(11);
         arrayColumn.put("name", "int4_col");
         arrayColumn.put("elemoid", 23L);
         arrayColumn.put("typname", "int4[]");
@@ -627,7 +627,7 @@ class PostgreSQLColumnPropertiesAppenderTest {
     void assertGetFullDataTypeArrayWhenAttndimsMissingLeavesNumdimsNull() {
         Map<String, Object> context = new LinkedHashMap<>();
         context.put("typoid", 1L);
-        Map<String, Object> arrayColumn = new LinkedHashMap<>();
+        Map<String, Object> arrayColumn = new LinkedHashMap<>(11);
         arrayColumn.put("name", "int8_col");
         arrayColumn.put("elemoid", 20L);
         arrayColumn.put("typname", "_int8");
@@ -653,7 +653,7 @@ class PostgreSQLColumnPropertiesAppenderTest {
     void assertGetFullDataTypeLeavesNameWithOpeningQuoteOnly() {
         Map<String, Object> context = new LinkedHashMap<>();
         context.put("typoid", 1L);
-        Map<String, Object> quotedColumn = new LinkedHashMap<>();
+        Map<String, Object> quotedColumn = new LinkedHashMap<>(11);
         quotedColumn.put("name", "foo_col");
         quotedColumn.put("elemoid", 9999L);
         quotedColumn.put("typname", "\"foo");
@@ -680,7 +680,7 @@ class PostgreSQLColumnPropertiesAppenderTest {
     void assertGetFullDataTypeHandlesUnderscorePrefixWithNullNumdims() {
         Map<String, Object> context = new LinkedHashMap<>();
         context.put("typoid", 1L);
-        Map<String, Object> arrayColumn = new LinkedHashMap<>();
+        Map<String, Object> arrayColumn = new LinkedHashMap<>(10);
         arrayColumn.put("name", "int4_col");
         arrayColumn.put("elemoid", 23L);
         arrayColumn.put("typname", "_int4");
@@ -705,7 +705,7 @@ class PostgreSQLColumnPropertiesAppenderTest {
     void assertGetFullDataTypeHandlesUnderscorePrefixWithZeroNumdims() {
         Map<String, Object> context = new LinkedHashMap<>();
         context.put("typoid", 1L);
-        Map<String, Object> arrayColumn = new LinkedHashMap<>();
+        Map<String, Object> arrayColumn = new LinkedHashMap<>(11);
         arrayColumn.put("name", "int4_col");
         arrayColumn.put("elemoid", 23L);
         arrayColumn.put("typname", "_int4");
@@ -732,7 +732,7 @@ class PostgreSQLColumnPropertiesAppenderTest {
     void assertGetFullDataTypeHandlesArraySuffixWithNonZeroNumdims() {
         Map<String, Object> context = new LinkedHashMap<>();
         context.put("typoid", 1L);
-        Map<String, Object> arrayColumn = new LinkedHashMap<>();
+        Map<String, Object> arrayColumn = new LinkedHashMap<>(11);
         arrayColumn.put("name", "text_col");
         arrayColumn.put("elemoid", 25L);
         arrayColumn.put("typname", "text[]");
@@ -829,11 +829,11 @@ class PostgreSQLColumnPropertiesAppenderTest {
     void assertAppendPopulatesInheritedAndEditTypes() {
         Map<String, Object> context = new LinkedHashMap<>();
         context.put("typoid", 20L);
-        Map<String, Object> typeColumn = new LinkedHashMap<>();
+        Map<String, Object> typeColumn = new LinkedHashMap<>(3);
         typeColumn.put("name", "col");
         typeColumn.put("inheritedfrom", "parent");
         when(templateExecutor.executeByTemplate(anyMap(), eq("component/table/%s/get_columns_for_table.ftl"))).thenReturn(Collections.singletonList(typeColumn));
-        Map<String, Object> column = new LinkedHashMap<>();
+        Map<String, Object> column = new LinkedHashMap<>(14);
         column.put("name", "col");
         column.put("atttypid", 1);
         column.put("attnum", 1);
@@ -862,6 +862,18 @@ class PostgreSQLColumnPropertiesAppenderTest {
         assertThat((Collection<?>) actualColumn.get("edit_types"), contains("alpha", "numeric(5,2)"));
     }
     
+    private Map<String, Object> createUnmatchedColumn() {
+        Map<String, Object> result = new LinkedHashMap<>(10);
+        result.put("name", "other");
+        result.put("atttypid", 2);
+        result.put("cltype", "text");
+        result.put("typname", "text");
+        result.put("typnspname", "public");
+        result.put("attndims", 0);
+        result.put("atttypmod", -1);
+        return result;
+    }
+    
     private Map<String, Object> createInheritEntry(final long oid) {
         Map<String, Object> result = new LinkedHashMap<>(2, 1F);
         result.put("inherits", "parent");
@@ -870,7 +882,7 @@ class PostgreSQLColumnPropertiesAppenderTest {
     }
     
     private Map<String, Object> createTextColumnWithName(final String name) {
-        Map<String, Object> result = new LinkedHashMap<>();
+        Map<String, Object> result = new LinkedHashMap<>(10);
         result.put("name", name);
         result.put("cltype", "text");
         result.put("typname", "text");
@@ -888,20 +900,8 @@ class PostgreSQLColumnPropertiesAppenderTest {
         return result;
     }
     
-    private Map<String, Object> createUnmatchedColumn() {
-        Map<String, Object> result = new LinkedHashMap<>();
-        result.put("name", "other");
-        result.put("atttypid", 2);
-        result.put("cltype", "text");
-        result.put("typname", "text");
-        result.put("typnspname", "public");
-        result.put("attndims", 0);
-        result.put("atttypmod", -1);
-        return result;
-    }
-    
     private Map<String, Object> createEditModeTypesEntry() {
-        Map<String, Object> entry = new LinkedHashMap<>();
+        Map<String, Object> entry = new LinkedHashMap<>(3);
         entry.put("main_oid", "1");
         entry.put("edit_types", mockSQLArray(new String[]{"alpha"}));
         return entry;
@@ -919,7 +919,6 @@ class PostgreSQLColumnPropertiesAppenderTest {
         when(templateExecutor.executeByTemplate(anyMap(), eq("component/columns/%s/properties.ftl"))).thenReturn(Collections.singletonList(column));
         when(templateExecutor.executeByTemplate(anyMap(), eq("component/columns/%s/edit_mode_types_multi.ftl"))).thenReturn(Collections.emptyList());
         Map<String, Object> context = new LinkedHashMap<>();
-        
         appender.append(context);
         return getSingleColumn(context);
     }

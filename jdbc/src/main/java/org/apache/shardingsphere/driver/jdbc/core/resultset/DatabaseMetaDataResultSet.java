@@ -126,9 +126,9 @@ public final class DatabaseMetaDataResultSet extends AbstractUnsupportedDatabase
     
     private Optional<DataNodeRuleAttribute> findDataNodeRuleAttribute() {
         for (ShardingSphereRule each : rules) {
-            Optional<DataNodeRuleAttribute> ruleAttribute = each.getAttributes().findAttribute(DataNodeRuleAttribute.class);
-            if (ruleAttribute.isPresent()) {
-                return ruleAttribute;
+            Optional<DataNodeRuleAttribute> result = each.getAttributes().findAttribute(DataNodeRuleAttribute.class);
+            if (result.isPresent()) {
+                return result;
             }
         }
         return Optional.empty();
@@ -438,10 +438,21 @@ public final class DatabaseMetaDataResultSet extends AbstractUnsupportedDatabase
             objects = new ArrayList<>(columnCount);
         }
         
+        /**
+         * Add a column value.
+         *
+         * @param object column value
+         */
         public void addObject(final Object object) {
             objects.add(object);
         }
         
+        /**
+         * Get a column value.
+         *
+         * @param index one-based column index
+         * @return column value
+         */
         public Object getObject(final int index) {
             return objects.get(index - 1);
         }

@@ -165,8 +165,8 @@ class UniqueKeyIngestPositionTest {
     void assertEncodeBinary() {
         byte[] lowerBound = new byte[]{0x01, 0x02, 0x03};
         byte[] upperBound = new byte[]{0x04, 0x05, 0x06};
-        String encoded = UniqueKeyIngestPosition.ofBinary(Range.closed(lowerBound, upperBound)).encode();
-        assertThat(encoded, is("b,AQID,BAUG"));
+        String actual = UniqueKeyIngestPosition.ofBinary(Range.closed(lowerBound, upperBound)).encode();
+        assertThat(actual, is("b,AQID,BAUG"));
     }
     
     @Test

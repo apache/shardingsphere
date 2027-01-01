@@ -52,7 +52,7 @@ class SetAutoCommitProxyBackendHandlerTest {
     
     @Test
     void assertExecuteCommitWhenNestedTransactionSupported() throws SQLException {
-        final DialectDatabaseMetaData dialectDatabaseMetaData = mockDialectDatabaseMetaData(true);
+        DialectDatabaseMetaData dialectDatabaseMetaData = mockDialectDatabaseMetaData(true);
         TransactionStatus transactionStatus = new TransactionStatus();
         transactionStatus.setInTransaction(true);
         ConnectionSession connectionSession = mock(ConnectionSession.class);
@@ -75,7 +75,7 @@ class SetAutoCommitProxyBackendHandlerTest {
     
     @Test
     void assertExecuteWithoutCommitWhenNestedTransactionUnsupported() throws SQLException {
-        final DialectDatabaseMetaData dialectDatabaseMetaData = mockDialectDatabaseMetaData(false);
+        DialectDatabaseMetaData dialectDatabaseMetaData = mockDialectDatabaseMetaData(false);
         TransactionStatus transactionStatus = new TransactionStatus();
         transactionStatus.setInTransaction(true);
         ConnectionSession connectionSession = mock(ConnectionSession.class);
@@ -97,7 +97,7 @@ class SetAutoCommitProxyBackendHandlerTest {
     
     @Test
     void assertExecuteWhenAutoCommitDisabled() throws SQLException {
-        final DialectDatabaseMetaData dialectDatabaseMetaData = mockDialectDatabaseMetaData(true);
+        DialectDatabaseMetaData dialectDatabaseMetaData = mockDialectDatabaseMetaData(true);
         TransactionStatus transactionStatus = new TransactionStatus();
         transactionStatus.setInTransaction(true);
         ConnectionSession connectionSession = mock(ConnectionSession.class);
@@ -105,7 +105,6 @@ class SetAutoCommitProxyBackendHandlerTest {
         when(connectionSession.getProtocolType()).thenReturn(databaseType);
         when(connectionSession.getDatabaseConnectionManager()).thenReturn(mock(ProxyDatabaseConnectionManager.class));
         SetAutoCommitStatement sqlStatement = mock(SetAutoCommitStatement.class);
-        when(sqlStatement.isAutoCommit()).thenReturn(false);
         try (
                 MockedStatic<DatabaseTypedSPILoader> mockedStatic = mockStatic(DatabaseTypedSPILoader.class);
                 MockedConstruction<ProxyBackendTransactionManager> mockedConstruction = mockConstruction(ProxyBackendTransactionManager.class)) {
@@ -119,7 +118,7 @@ class SetAutoCommitProxyBackendHandlerTest {
     
     @Test
     void assertExecuteWhenNotInTransaction() throws SQLException {
-        final DialectDatabaseMetaData dialectDatabaseMetaData = mockDialectDatabaseMetaData(true);
+        DialectDatabaseMetaData dialectDatabaseMetaData = mockDialectDatabaseMetaData(true);
         TransactionStatus transactionStatus = new TransactionStatus();
         transactionStatus.setInTransaction(false);
         ConnectionSession connectionSession = mock(ConnectionSession.class);
@@ -141,8 +140,8 @@ class SetAutoCommitProxyBackendHandlerTest {
     
     private DialectDatabaseMetaData mockDialectDatabaseMetaData(final boolean supportAutoCommitInNestedTransaction) {
         DialectDatabaseMetaData result = mock(DialectDatabaseMetaData.class);
-        DialectTransactionOption transactionOption = new DialectTransactionOption(
-                false, DDLCommitPolicy.NO_ADDITIONAL_COMMIT, supportAutoCommitInNestedTransaction, false, true, false, false, Collections.emptyList());
+        DialectTransactionOption transactionOption = new DialectTransactionOption(false, DDLCommitPolicy.NO_ADDITIONAL_COMMIT, supportAutoCommitInNestedTransaction, false, true, false, false,
+                Collections.emptyList());
         when(result.getTransactionOption()).thenReturn(transactionOption);
         return result;
     }

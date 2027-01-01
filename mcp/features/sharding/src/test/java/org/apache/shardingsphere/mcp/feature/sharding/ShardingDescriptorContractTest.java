@@ -59,6 +59,12 @@ class ShardingDescriptorContractTest {
         assertCompletionTargetArguments(catalog, ShardingFeatureDefinition.PLAN_COMPONENT_CLEANUP_PROMPT_NAME, "database", "plan_id");
     }
     
+    private void assertCompletionTargetArguments(final MCPDescriptorCatalog catalog, final String promptName, final String... expectedArgs) {
+        MCPCompletionTargetDescriptor actual = catalog.getShardingSphereDescriptors().getCompletionTargetDescriptors().stream()
+                .filter(each -> "prompt".equals(each.getReferenceType()) && promptName.equals(each.getReference())).findFirst().orElseThrow();
+        assertThat(actual.getArguments(), is(List.of(expectedArgs)));
+    }
+    
     @Test
     void assertPlanTableRuleToolGuidesNaturalLanguageRuleChanges() {
         MCPDescriptorCatalog catalog = MCPDescriptorCatalogLoader.load();
@@ -68,6 +74,10 @@ class ShardingDescriptorContractTest {
         assertThat(actual.getDescription(),
                 is("Plan reviewable sharding table rule DistSQL without executing it. "
                         + "Use this before raw SQL for natural-language requests to create or drop database/table sharding rules."));
+    }
+    
+    private MCPPromptDescriptor findPrompt(final MCPDescriptorCatalog catalog, final String promptName) {
+        return catalog.getProtocolDescriptors().getPromptDescriptors().stream().filter(each -> promptName.equals(each.getName())).findFirst().orElseThrow();
     }
     
     @Test
@@ -84,6 +94,12 @@ class ShardingDescriptorContractTest {
         assertOperationTypeEnum(findTool(catalog, ShardingFeatureDefinition.PLAN_COMPONENT_CLEANUP_TOOL_NAME), List.of("drop"));
     }
     
+    private void assertOperationTypeEnum(final MCPToolDescriptor descriptor, final List<String> expectedValues) {
+        Map<?, ?> props = (Map<?, ?>) descriptor.getInputSchema().get("properties");
+        Map<?, ?> operationType = (Map<?, ?>) props.get("operation_type");
+        assertThat(operationType.get("enum"), is(expectedValues));
+    }
+    
     @Test
     void assertAlgorithmResourceScopes() {
         MCPDescriptorCatalog catalog = MCPDescriptorCatalogLoader.load();
@@ -91,27 +107,11 @@ class ShardingDescriptorContractTest {
         assertThat(findResourceMetadata(catalog, "shardingsphere://features/sharding/databases/{database}/unused-algorithms").getObjectScope(), is("algorithm"));
     }
     
-    private MCPPromptDescriptor findPrompt(final MCPDescriptorCatalog catalog, final String promptName) {
-        return catalog.getProtocolDescriptors().getPromptDescriptors().stream().filter(each -> promptName.equals(each.getName())).findFirst().orElseThrow();
-    }
-    
-    private MCPToolDescriptor findTool(final MCPDescriptorCatalog catalog, final String toolName) {
-        return catalog.getProtocolDescriptors().getToolDescriptors().stream().filter(each -> toolName.equals(each.getName())).findFirst().orElseThrow();
-    }
-    
     private ShardingSphereMCPResourceMetadata findResourceMetadata(final MCPDescriptorCatalog catalog, final String uriTemplate) {
         return catalog.getShardingSphereDescriptors().getResourceMetadata().stream().filter(each -> uriTemplate.equals(each.getUriTemplate())).findFirst().orElseThrow();
     }
     
-    private void assertOperationTypeEnum(final MCPToolDescriptor descriptor, final List<String> expectedValues) {
-        Map<?, ?> properties = (Map<?, ?>) descriptor.getInputSchema().get("properties");
-        Map<?, ?> operationType = (Map<?, ?>) properties.get("operation_type");
-        assertThat(operationType.get("enum"), is(expectedValues));
-    }
-    
-    private void assertCompletionTargetArguments(final MCPDescriptorCatalog catalog, final String promptName, final String... expectedArguments) {
-        MCPCompletionTargetDescriptor actual = catalog.getShardingSphereDescriptors().getCompletionTargetDescriptors().stream()
-                .filter(each -> "prompt".equals(each.getReferenceType()) && promptName.equals(each.getReference())).findFirst().orElseThrow();
-        assertThat(actual.getArguments(), is(List.of(expectedArguments)));
+    private MCPToolDescriptor findTool(final MCPDescriptorCatalog catalog, final String toolName) {
+        return catalog.getProtocolDescriptors().getToolDescriptors().stream().filter(each -> toolName.equals(each.getName())).findFirst().orElseThrow();
     }
 }

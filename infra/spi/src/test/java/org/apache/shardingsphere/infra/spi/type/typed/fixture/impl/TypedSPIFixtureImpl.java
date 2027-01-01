@@ -24,6 +24,9 @@ import java.util.Collection;
 import java.util.Collections;
 import java.util.Properties;
 
+/**
+ * Typed SPI fixture.
+ */
 @Getter
 public final class TypedSPIFixtureImpl implements TypedSPIFixture {
     

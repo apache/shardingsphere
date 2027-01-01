@@ -85,7 +85,7 @@ public final class ExternalTestParameterLoader {
             List<String> sqlCaseFileContent = loadContent(URI.create(each.getAccessURI()));
             String fileName = Files.getNameWithoutExtension(each.getFileName());
             Optional<FileSummary> resultFileSummary = Optional.ofNullable(resultFileSummaryMap.get(fileName));
-            List<String> resultFileContent = resultFileSummary.map(summary -> loadContent(URI.create(summary.getAccessURI()))).orElse(Collections.emptyList());
+            List<String> resultFileContent = resultFileSummary.map(optional -> loadContent(URI.create(optional.getAccessURI()))).orElse(Collections.emptyList());
             return loadTemplate.load(fileName, sqlCaseFileContent, resultFileContent, databaseType, reportType).stream();
         });
     }

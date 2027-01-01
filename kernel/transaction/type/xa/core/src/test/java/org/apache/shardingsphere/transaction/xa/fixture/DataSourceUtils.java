@@ -66,14 +66,6 @@ public final class DataSourceUtils {
         return result;
     }
     
-    private static AtomikosDataSourceBean createAtomikosDataSourceBean(final DatabaseType databaseType, final DataSource dataSource, final String databaseName) {
-        AtomikosDataSourceBean result = new AtomikosDataSourceBean();
-        result.setUniqueResourceName(databaseName);
-        DialectTransactionOption transactionOption = new DatabaseTypeRegistry(databaseType).getDialectDatabaseMetaData().getTransactionOption();
-        result.setXaDataSource(new DataSourceSwapper(databaseType, transactionOption.getXaDriverClassNames()).swap(dataSource));
-        return result;
-    }
-    
     private static String getURL(final DatabaseType databaseType, final String databaseName) {
         switch (databaseType.getType()) {
             case "MySQL":
@@ -95,5 +87,13 @@ public final class DataSourceUtils {
             default:
                 throw new UnsupportedSQLOperationException(databaseType.getType());
         }
+    }
+    
+    private static AtomikosDataSourceBean createAtomikosDataSourceBean(final DatabaseType databaseType, final DataSource dataSource, final String databaseName) {
+        AtomikosDataSourceBean result = new AtomikosDataSourceBean();
+        result.setUniqueResourceName(databaseName);
+        DialectTransactionOption transactionOption = new DatabaseTypeRegistry(databaseType).getDialectDatabaseMetaData().getTransactionOption();
+        result.setXaDataSource(new DataSourceSwapper(databaseType, transactionOption.getXaDriverClassNames()).swap(dataSource));
+        return result;
     }
 }

@@ -23,6 +23,7 @@ import org.apache.shardingsphere.infra.binder.context.statement.SQLStatementCont
 import org.apache.shardingsphere.infra.binder.engine.SQLBindEngine;
 import org.apache.shardingsphere.infra.config.props.ConfigurationProperties;
 import org.apache.shardingsphere.infra.datanode.DataNode;
+import org.apache.shardingsphere.infra.exception.generic.UnsupportedSQLOperationException;
 import org.apache.shardingsphere.infra.hint.HintManager;
 import org.apache.shardingsphere.infra.hint.HintValueContext;
 import org.apache.shardingsphere.infra.instance.ComputeNodeInstanceContext;
@@ -68,6 +69,7 @@ import java.util.LinkedHashMap;
 import java.util.LinkedList;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Properties;
 import java.util.Set;
 import java.util.TreeSet;
@@ -78,17 +80,20 @@ import static org.hamcrest.MatcherAssert.assertThat;
 import static org.hamcrest.Matchers.is;
 import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.Mockito.RETURNS_DEEP_STUBS;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.when;
 
 class ShardingSQLRouterIT {
     
     private static final String DATABASE_NAME = "foo_db";
     
+    private static final String ORDERED_GROUP_CONCAT_SQL = "SELECT %s FROM t_order WHERE user_id IN (?, ?)";
+    
     @ParameterizedTest(name = "{0}")
     @MethodSource("getTestArguments")
-    void assertRoute(final String name, final String sql, final List<Object> params, final Set<String> expectedRouteUnits,
-                     final List<Set<String>> expectedOriginalDataNodes) {
+    void assertRoute(final String name, final String sql, final List<Object> params, final Set<String> expectedRouteUnits, final List<Set<String>> expectedOriginalDataNodes) {
         RouteContext actual = route(sql, params);
         assertThat(getRouteUnitSignatures(actual), is(expectedRouteUnits));
         assertThat(getOriginalDataNodeSignatures(actual), is(expectedOriginalDataNodes));
@@ -144,6 +149,59 @@ class ShardingSQLRouterIT {
                         "SELECT (SELECT MAX(id) FROM t_order_item b WHERE b.user_id in(?,?)) FROM t_order a WHERE user_id = ? ", Arrays.asList(1, 2, 1)),
                 Arguments.of("twoTableWithInWithFederation",
                         "SELECT (SELECT MAX(id) FROM t_order_item b WHERE b.user_id in(?,?)) FROM t_order a WHERE user_id in(?,?) ", Arrays.asList(1, 2, 1, 3)));
+    }
+    
+    @ParameterizedTest(name = "{0} {1}")
+    @MethodSource("getVersionDependentOrderedGroupConcatArguments")
+    void assertRouteVersionDependentOrderedGroupConcatAcrossDataNodes(final String dialect, final String scenario, final String expression) {
+        String sql = String.format(ORDERED_GROUP_CONCAT_SQL, expression);
+        DatabaseType databaseType = getGroupConcatDatabaseType(dialect);
+        UnsupportedSQLOperationException actual = assertThrows(UnsupportedSQLOperationException.class, () -> route(sql, Arrays.asList(0, 1), databaseType));
+        assertThat(actual.getMessage(), is("Unsupported SQL operation: version-dependent GROUP_CONCAT DISTINCT query across multiple data nodes."));
+    }
+    
+    @ParameterizedTest(name = "{0} {1}")
+    @MethodSource("getVersionDependentOrderedGroupConcatArguments")
+    void assertRouteVersionDependentOrderedGroupConcatOnSingleDataNode(final String dialect, final String scenario, final String expression) {
+        RouteContext actual = route(String.format(ORDERED_GROUP_CONCAT_SQL, expression), Arrays.asList(1, 1), getGroupConcatDatabaseType(dialect));
+        assertThat(getRouteUnitSignatures(actual), is(createRouteUnits("ds_1:t_order=t_order_1")));
+    }
+    
+    private static Stream<Arguments> getVersionDependentOrderedGroupConcatArguments() {
+        return Stream.of("MySQL", "MariaDB").flatMap(dialect -> {
+            String version = "MySQL".equals(dialect) ? "80400" : "110400";
+            return Stream.of(
+                    Arguments.of(dialect, "argument count", String.format("GROUP_CONCAT(DISTINCT status /*!%1$s , id */ ORDER BY status /*!%1$s , id */)", version)),
+                    Arguments.of(dialect, "separator", String.format("GROUP_CONCAT(DISTINCT status ORDER BY status /*!%s SEPARATOR ':' */)", version)));
+        });
+    }
+    
+    @ParameterizedTest(name = "{0} {1}")
+    @MethodSource("getVersionIndependentOrderedGroupConcatArguments")
+    void assertRouteVersionIndependentOrderedGroupConcatAcrossDataNodes(final String dialect, final String scenario, final String expression) {
+        RouteContext actual = route(String.format(ORDERED_GROUP_CONCAT_SQL, expression), Arrays.asList(0, 1), getGroupConcatDatabaseType(dialect));
+        assertThat(getRouteUnitSignatures(actual), is(createRouteUnits("ds_0:t_order=t_order_0", "ds_0:t_order=t_order_1", "ds_1:t_order=t_order_0", "ds_1:t_order=t_order_1")));
+    }
+    
+    private static Stream<Arguments> getVersionIndependentOrderedGroupConcatArguments() {
+        return Stream.of("MySQL", "MariaDB").flatMap(dialect -> {
+            String version = "MySQL".equals(dialect) ? "80400" : "110400";
+            return Stream.of(
+                    Arguments.of(dialect, "implicit separator", "GROUP_CONCAT(DISTINCT status ORDER BY status)"),
+                    Arguments.of(dialect, "explicit default separator", String.format("GROUP_CONCAT(DISTINCT status ORDER BY status /*!%s SEPARATOR ',' */)", version)),
+                    Arguments.of(dialect, "sorting comma", String.format("GROUP_CONCAT(DISTINCT status ORDER BY status /*!%s , status */)", version)));
+        });
+    }
+    
+    private static DatabaseType getGroupConcatDatabaseType(final String dialect) {
+        DatabaseType mysqlDatabaseType = TypedSPILoader.getService(DatabaseType.class, "MySQL");
+        if ("MySQL".equals(dialect)) {
+            return mysqlDatabaseType;
+        }
+        DatabaseType result = mock(DatabaseType.class);
+        when(result.getType()).thenReturn(dialect);
+        when(result.getTrunkDatabaseType()).thenReturn(Optional.of(mysqlDatabaseType));
+        return result;
     }
     
     @Test
@@ -283,7 +341,10 @@ class ShardingSQLRouterIT {
     }
     
     private static RouteContext route(final String sql, final List<Object> params) {
-        DatabaseType databaseType = TypedSPILoader.getService(DatabaseType.class, "MySQL");
+        return route(sql, params, TypedSPILoader.getService(DatabaseType.class, "MySQL"));
+    }
+    
+    private static RouteContext route(final String sql, final List<Object> params, final DatabaseType databaseType) {
         ShardingRule shardingRule = createShardingRule(createHintTableRule());
         ConfigurationProperties props = new ConfigurationProperties(new Properties());
         ShardingSphereDatabase database = createDatabase(databaseType, shardingRule, props);
@@ -303,8 +364,8 @@ class ShardingSQLRouterIT {
     }
     
     private static ShardingSphereDatabase createDatabase(final DatabaseType databaseType, final ShardingRule shardingRule, final ConfigurationProperties props) {
-        return new ShardingSphereDatabase(DATABASE_NAME, databaseType, mock(ResourceMetaData.class, RETURNS_DEEP_STUBS),
-                new RuleMetaData(Collections.singleton(shardingRule)), buildSchemas(databaseType), props);
+        return new ShardingSphereDatabase(DATABASE_NAME, databaseType, mock(ResourceMetaData.class, RETURNS_DEEP_STUBS), new RuleMetaData(Collections.singleton(shardingRule)),
+                buildSchemas(databaseType), props);
     }
     
     private static Collection<ShardingSphereSchema> buildSchemas(final DatabaseType databaseType) {
@@ -333,7 +394,7 @@ class ShardingSQLRouterIT {
         config.getShardingAlgorithms().put("ds_hint_inline", createAlgorithm("HINT_INLINE", "ds_${value % 2}"));
         config.getShardingAlgorithms().put("t_hint_test_hint_inline", createAlgorithm("HINT_INLINE", "t_hint_test_${value % 2}"));
         config.getShardingAlgorithms().put("t_hint_test_inline", createAlgorithm("INLINE", "t_hint_test_${user_id % 2}"));
-        Map<String, DataSource> dataSources = new LinkedHashMap<>();
+        Map<String, DataSource> dataSources = new LinkedHashMap<>(3);
         dataSources.put("ds_0", new MockedDataSource());
         dataSources.put("ds_1", new MockedDataSource());
         return new ShardingRule(config, dataSources, mock(ComputeNodeInstanceContext.class), Collections.emptyList());
@@ -360,13 +421,17 @@ class ShardingSQLRouterIT {
     private static Set<String> getRouteUnitSignatures(final RouteContext routeContext) {
         Set<String> result = new TreeSet<>();
         for (RouteUnit each : routeContext.getRouteUnits()) {
-            Collection<String> tableMappers = new TreeSet<>();
-            for (RouteMapper tableMapper : each.getTableMappers()) {
-                tableMappers.add(tableMapper.getLogicName() + "=" + tableMapper.getActualName());
-            }
-            result.add(each.getDataSourceMapper().getActualName() + ":" + String.join(",", tableMappers));
+            result.add(getRouteUnitSignature(each));
         }
         return result;
+    }
+    
+    private static String getRouteUnitSignature(final RouteUnit routeUnit) {
+        Collection<String> tableMappers = new TreeSet<>();
+        for (RouteMapper each : routeUnit.getTableMappers()) {
+            tableMappers.add(each.getLogicName() + "=" + each.getActualName());
+        }
+        return routeUnit.getDataSourceMapper().getActualName() + ":" + String.join(",", tableMappers);
     }
     
     private static List<Set<String>> getOriginalDataNodeSignatures(final RouteContext routeContext) {

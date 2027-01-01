@@ -71,8 +71,8 @@ class MySQLColumnDefinition41PacketTest {
     
     @Test
     void assertWriteWithDefaultValues() {
-        MySQLColumnDefinition41Packet actual = new MySQLColumnDefinition41Packet(
-                MySQLConstants.DEFAULT_CHARSET.getId(), "logic_db", "tbl", "tbl_org", "id", "id_org", 10, MySQLBinaryColumnType.LONG, 1, true);
+        MySQLColumnDefinition41Packet actual = new MySQLColumnDefinition41Packet(MySQLConstants.DEFAULT_CHARSET.getId(), "logic_db", "tbl", "tbl_org", "id", "id_org", 10, MySQLBinaryColumnType.LONG,
+                1, true);
         actual.write((PacketPayload) payload);
         verifyWrite("logic_db", "tbl", "tbl_org", "id", "id_org", MySQLConstants.DEFAULT_CHARSET.getId(), 10, MySQLBinaryColumnType.LONG.getValue(), 0, 1);
         verify(payload).writeIntLenenc(0);
@@ -88,14 +88,11 @@ class MySQLColumnDefinition41PacketTest {
     }
     
     private static Stream<Arguments> assertNewWithInvalidPayloadArguments() {
-        return Stream.of(
-                Arguments.of("catalog is invalid", "catalog", 0x0cL),
-                Arguments.of("next length is negative", "def", -1L),
-                Arguments.of("next length is zero", "def", 0L));
+        return Stream.of(Arguments.of("catalog is invalid", "catalog", 0x0cL), Arguments.of("next length is negative", "def", -1L), Arguments.of("next length is zero", "def", 0L));
     }
     
-    private void verifyWrite(final String schema, final String table, final String orgTable, final String name, final String orgName,
-                             final int characterSet, final int columnLength, final int columnType, final int flags, final int decimals) {
+    private void verifyWrite(final String schema, final String table, final String orgTable, final String name, final String orgName, final int characterSet, final int columnLength,
+                             final int columnType, final int flags, final int decimals) {
         verify(payload).writeStringLenenc("def");
         verify(payload).writeStringLenenc(schema);
         verify(payload).writeStringLenenc(table);
