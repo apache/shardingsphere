@@ -104,7 +104,7 @@ public final class FirebirdExecuteStatementCommandExecutor implements CommandExe
     
     private ResponseHeader executePreparedStatement(final FirebirdServerPreparedStatement preparedStatement, final List<Object> params) throws SQLException {
         bindBlobParameters(params);
-        preparedStatement.convertExactNumericParameters(params);
+        preparedStatement.convertParameters(params);
         SQLStatementContext sqlStatementContext = preparedStatement.getSqlStatementContext();
         if (sqlStatementContext instanceof ParameterAware) {
             ((ParameterAware) sqlStatementContext).bindParameters(params);

@@ -38,12 +38,12 @@ import static org.mockito.Mockito.mock;
 class FirebirdServerPreparedStatementTest {
     
     @ParameterizedTest(name = "{0}")
-    @MethodSource("convertExactNumericParametersArguments")
-    void assertConvertExactNumericParameters(final String name, final Object param, final Object expected) {
+    @MethodSource("convertParametersArguments")
+    void assertConvertParameters(final String name, final Object param, final Object expected) {
         FirebirdServerPreparedStatement preparedStatement = createPreparedStatement();
         preparedStatement.getExactNumericParameterIndexes().add(0);
         List<Object> actual = new ArrayList<>(Collections.singletonList(param));
-        preparedStatement.convertExactNumericParameters(actual);
+        preparedStatement.convertParameters(actual);
         assertThat(actual, is(Collections.singletonList(expected)));
     }
     
@@ -51,7 +51,7 @@ class FirebirdServerPreparedStatementTest {
         return new FirebirdServerPreparedStatement("SELECT id FROM foo_tbl WHERE amount = ?", mock(SQLStatementContext.class), new HintValueContext());
     }
     
-    private static Stream<Arguments> convertExactNumericParametersArguments() {
+    private static Stream<Arguments> convertParametersArguments() {
         return Stream.of(
                 Arguments.of("integral", "10", 10L),
                 Arguments.of("integral with zero fraction", "10.00", 10L),
@@ -63,17 +63,17 @@ class FirebirdServerPreparedStatementTest {
     }
     
     @ParameterizedTest(name = "{0}")
-    @MethodSource("convertExactNumericParametersWithColumnScaleArguments")
-    void assertConvertExactNumericParametersWithColumnScale(final String name, final String param, final int scale, final Object expected) {
+    @MethodSource("convertParametersWithColumnScaleArguments")
+    void assertConvertParametersWithColumnScale(final String name, final String param, final int scale, final Object expected) {
         FirebirdServerPreparedStatement preparedStatement = createPreparedStatement();
         preparedStatement.getExactNumericParameterIndexes().add(0);
         preparedStatement.getExactNumericParameterScales().put(0, scale);
         List<Object> actual = new ArrayList<>(Collections.singletonList(param));
-        preparedStatement.convertExactNumericParameters(actual);
+        preparedStatement.convertParameters(actual);
         assertThat(actual, is(Collections.singletonList(expected)));
     }
     
-    private static Stream<Arguments> convertExactNumericParametersWithColumnScaleArguments() {
+    private static Stream<Arguments> convertParametersWithColumnScaleArguments() {
         return Stream.of(
                 Arguments.of("fractional rounded down to zero scale", "12.35", 0, 12L),
                 Arguments.of("half rounded up to zero scale", "12.5", 0, 13L),
@@ -82,11 +82,29 @@ class FirebirdServerPreparedStatementTest {
     }
     
     @Test
-    void assertConvertExactNumericParametersWithOtherParameters() {
+    void assertConvertParametersWithOtherParameters() {
         FirebirdServerPreparedStatement preparedStatement = createPreparedStatement();
         preparedStatement.getExactNumericParameterIndexes().addAll(Arrays.asList(1, 2));
         List<Object> actual = Arrays.asList("10", null);
-        preparedStatement.convertExactNumericParameters(actual);
+        preparedStatement.convertParameters(actual);
         assertThat(actual, is(Arrays.asList("10", null)));
+    }
+    
+    @ParameterizedTest(name = "{0}")
+    @MethodSource("convertParametersWithFixedLengthArguments")
+    void assertConvertParametersWithFixedLength(final String name, final Object param, final Object expected) {
+        FirebirdServerPreparedStatement preparedStatement = createPreparedStatement();
+        preparedStatement.getFixedLengthParameterLengths().put(0, 4);
+        List<Object> actual = new ArrayList<>(Collections.singletonList(param));
+        preparedStatement.convertParameters(actual);
+        assertThat(actual, is(Collections.singletonList(expected)));
+    }
+    
+    private static Stream<Arguments> convertParametersWithFixedLengthArguments() {
+        return Stream.of(
+                Arguments.of("padded to byte length", "foo             ", "foo "),
+                Arguments.of("declared length", "foo ", "foo "),
+                Arguments.of("longer than declared length", "foo_value  ", "foo_value"),
+                Arguments.of("not a string", 10, 10));
     }
 }

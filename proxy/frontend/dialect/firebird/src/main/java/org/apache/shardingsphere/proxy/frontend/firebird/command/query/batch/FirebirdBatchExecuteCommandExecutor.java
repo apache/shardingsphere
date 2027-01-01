@@ -58,7 +58,7 @@ public final class FirebirdBatchExecuteCommandExecutor implements CommandExecuto
         }
         FirebirdServerPreparedStatement preparedStatement = connectionSession.getServerPreparedStatementRegistry().getPreparedStatement(batchStatement.getStatementHandle());
         for (List<Object> each : batchStatement.getParameterValues()) {
-            preparedStatement.convertExactNumericParameters(each);
+            preparedStatement.convertParameters(each);
         }
         FirebirdBatchedStatementsExecutor executor = new FirebirdBatchedStatementsExecutor(connectionSession, preparedStatement, batchStatement.getParameterValues(), batchStatement.isMultiError());
         FirebirdBatchCompletion completion = executor.executeBatch();

@@ -62,12 +62,12 @@ public enum FirebirdCharacterSets {
     ISO8859_13(() -> Charset.forName("ISO8859_13")),
     KOI8R(() -> Charset.forName("KOI8-R")),
     KOI8U(() -> Charset.forName("KOI8-U")),
-    KSC_5601(() -> Charset.forName("EUC-KR")),
+    KSC_5601(() -> Charset.forName("x-windows-949")),
     
     NONE(Charset::defaultCharset),
     OCTETS(Charset::defaultCharset, "BINARY"),
     
-    SJIS_0208(() -> Charset.forName("ISO-2022-JP")),
+    SJIS_0208(() -> Charset.forName("windows-31j")),
     UNICODE_FSS(() -> StandardCharsets.UTF_8),
     UTF8(() -> StandardCharsets.UTF_8),
     WIN1250(() -> Charset.forName("windows-1250")),

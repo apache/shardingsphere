@@ -32,6 +32,7 @@ import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Map.Entry;
 
 /**
  * Prepared statement for Firebird.
@@ -54,20 +55,28 @@ public final class FirebirdServerPreparedStatement implements ServerPreparedStat
     
     private final Map<Integer, Integer> exactNumericParameterScales = new HashMap<>();
     
+    private final Map<Integer, Integer> fixedLengthParameterLengths = new HashMap<>();
+    
     @Setter
     private long affectedRows;
     
     /**
      * Convert exact numeric parameters described as text back to numbers, rounded to the scale of their column when it is known,
      * integral values to {@code Long} as bound by {@code INSERT ... VALUES} and others to {@code BigDecimal}.
+     * Remove blanks from fixed-length parameters which only fill the byte length of a multibyte character set.
      *
      * @param params parameters
      */
     @HighFrequencyInvocation
-    public void convertExactNumericParameters(final List<Object> params) {
+    public void convertParameters(final List<Object> params) {
         for (int each : exactNumericParameterIndexes) {
             if (each < params.size() && params.get(each) instanceof String) {
                 params.set(each, toExactNumeric((String) params.get(each), each));
+            }
+        }
+        for (Entry<Integer, Integer> entry : fixedLengthParameterLengths.entrySet()) {
+            if (entry.getKey() < params.size() && params.get(entry.getKey()) instanceof String) {
+                params.set(entry.getKey(), removeTrailingBlanks((String) params.get(entry.getKey()), entry.getValue()));
             }
         }
     }
@@ -88,5 +97,13 @@ public final class FirebirdServerPreparedStatement implements ServerPreparedStat
     
     private boolean isLongValue(final BigDecimal value) {
         return value.stripTrailingZeros().scale() <= 0 && value.compareTo(MIN_LONG_VALUE) >= 0 && value.compareTo(MAX_LONG_VALUE) <= 0;
+    }
+    
+    private String removeTrailingBlanks(final String value, final int length) {
+        int endIndex = value.length();
+        while (endIndex > length && ' ' == value.charAt(endIndex - 1)) {
+            endIndex--;
+        }
+        return value.substring(0, endIndex);
     }
 }
