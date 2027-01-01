@@ -406,16 +406,7 @@ class FirebirdPrepareStatementCommandExecutorTest {
     @Test
     void assertDescribeDerivedTableWithScalarSubquerySelect() throws Exception {
         when(packet.getSQL()).thenReturn("SELECT (SELECT 2 AS m FROM foo_tbl) AS m, derived_tbl.n FROM (SELECT 'foo' AS n FROM foo_tbl) derived_tbl");
-        when(packet.nextItem()).thenReturn(true, true, true, true, true, true, false);
-        when(packet.getCurrentItem()).thenReturn(
-                FirebirdSQLInfoPacketType.STMT_TYPE,
-                FirebirdSQLInfoPacketType.SELECT,
-                FirebirdSQLInfoPacketType.TYPE,
-                FirebirdSQLInfoPacketType.TYPE,
-                FirebirdSQLInfoPacketType.ALIAS,
-                FirebirdSQLInfoPacketType.ALIAS,
-                FirebirdSQLInfoPacketType.DESCRIBE_END,
-                FirebirdSQLInfoPacketType.DESCRIBE_END);
+        mockDescribeTypeAndAliasRequest();
         FirebirdPrepareStatementReturnPacket actualReturnPacket = executeAndGetReturnPacket();
         assertThat(actualReturnPacket.getDescribeSelect().size(), is(2));
         FirebirdPacketPayload scalarSubqueryPayload = mock(FirebirdPacketPayload.class);
@@ -433,16 +424,7 @@ class FirebirdPrepareStatementCommandExecutorTest {
     @Test
     void assertDescribeRenamedDerivedTableColumnSelect() throws Exception {
         when(packet.getSQL()).thenReturn("SELECT derived_tbl.n, derived_tbl.* FROM (SELECT id AS n FROM foo_tbl) derived_tbl");
-        when(packet.nextItem()).thenReturn(true, true, true, true, true, true, false);
-        when(packet.getCurrentItem()).thenReturn(
-                FirebirdSQLInfoPacketType.STMT_TYPE,
-                FirebirdSQLInfoPacketType.SELECT,
-                FirebirdSQLInfoPacketType.TYPE,
-                FirebirdSQLInfoPacketType.TYPE,
-                FirebirdSQLInfoPacketType.ALIAS,
-                FirebirdSQLInfoPacketType.ALIAS,
-                FirebirdSQLInfoPacketType.DESCRIBE_END,
-                FirebirdSQLInfoPacketType.DESCRIBE_END);
+        mockDescribeTypeAndAliasRequest();
         FirebirdPrepareStatementReturnPacket actualReturnPacket = executeAndGetReturnPacket();
         assertThat(actualReturnPacket.getDescribeSelect().size(), is(2));
         FirebirdPacketPayload explicitColumnPayload = mock(FirebirdPacketPayload.class);
@@ -460,16 +442,7 @@ class FirebirdPrepareStatementCommandExecutorTest {
     @Test
     void assertDescribeCaseOnlyRenamedDerivedTableColumnSelect() throws Exception {
         when(packet.getSQL()).thenReturn("SELECT derived_tbl.\"ID\", derived_tbl.* FROM (SELECT id AS \"ID\" FROM foo_tbl) derived_tbl");
-        when(packet.nextItem()).thenReturn(true, true, true, true, true, true, false);
-        when(packet.getCurrentItem()).thenReturn(
-                FirebirdSQLInfoPacketType.STMT_TYPE,
-                FirebirdSQLInfoPacketType.SELECT,
-                FirebirdSQLInfoPacketType.TYPE,
-                FirebirdSQLInfoPacketType.TYPE,
-                FirebirdSQLInfoPacketType.ALIAS,
-                FirebirdSQLInfoPacketType.ALIAS,
-                FirebirdSQLInfoPacketType.DESCRIBE_END,
-                FirebirdSQLInfoPacketType.DESCRIBE_END);
+        mockDescribeTypeAndAliasRequest();
         FirebirdPrepareStatementReturnPacket actualReturnPacket = executeAndGetReturnPacket();
         assertThat(actualReturnPacket.getDescribeSelect().size(), is(2));
         FirebirdPacketPayload explicitColumnPayload = mock(FirebirdPacketPayload.class);
@@ -487,16 +460,7 @@ class FirebirdPrepareStatementCommandExecutorTest {
     @Test
     void assertDescribeSpecialCharacterRenamedDerivedTableColumnSelect() throws Exception {
         when(packet.getSQL()).thenReturn("SELECT derived_tbl.\"[n]\", derived_tbl.* FROM (SELECT id AS \"[n]\" FROM foo_tbl) derived_tbl");
-        when(packet.nextItem()).thenReturn(true, true, true, true, true, true, false);
-        when(packet.getCurrentItem()).thenReturn(
-                FirebirdSQLInfoPacketType.STMT_TYPE,
-                FirebirdSQLInfoPacketType.SELECT,
-                FirebirdSQLInfoPacketType.TYPE,
-                FirebirdSQLInfoPacketType.TYPE,
-                FirebirdSQLInfoPacketType.ALIAS,
-                FirebirdSQLInfoPacketType.ALIAS,
-                FirebirdSQLInfoPacketType.DESCRIBE_END,
-                FirebirdSQLInfoPacketType.DESCRIBE_END);
+        mockDescribeTypeAndAliasRequest();
         FirebirdPrepareStatementReturnPacket actualReturnPacket = executeAndGetReturnPacket();
         assertThat(actualReturnPacket.getDescribeSelect().size(), is(2));
         FirebirdPacketPayload explicitColumnPayload = mock(FirebirdPacketPayload.class);
@@ -514,16 +478,7 @@ class FirebirdPrepareStatementCommandExecutorTest {
     @Test
     void assertDescribeCaseOnlyDifferentDerivedTableColumnsSelect() throws Exception {
         when(packet.getSQL()).thenReturn("SELECT derived_tbl.\"a\", derived_tbl.\"A\" FROM (SELECT 1 AS \"a\", 'foo' AS \"A\" FROM foo_tbl) derived_tbl");
-        when(packet.nextItem()).thenReturn(true, true, true, true, true, true, false);
-        when(packet.getCurrentItem()).thenReturn(
-                FirebirdSQLInfoPacketType.STMT_TYPE,
-                FirebirdSQLInfoPacketType.SELECT,
-                FirebirdSQLInfoPacketType.TYPE,
-                FirebirdSQLInfoPacketType.TYPE,
-                FirebirdSQLInfoPacketType.ALIAS,
-                FirebirdSQLInfoPacketType.ALIAS,
-                FirebirdSQLInfoPacketType.DESCRIBE_END,
-                FirebirdSQLInfoPacketType.DESCRIBE_END);
+        mockDescribeTypeAndAliasRequest();
         FirebirdPrepareStatementReturnPacket actualReturnPacket = executeAndGetReturnPacket();
         assertThat(actualReturnPacket.getDescribeSelect().size(), is(2));
         FirebirdPacketPayload lowerCaseColumnPayload = mock(FirebirdPacketPayload.class);
@@ -541,16 +496,7 @@ class FirebirdPrepareStatementCommandExecutorTest {
     @Test
     void assertDescribeCaseOnlyDifferentDerivedTableColumnsShorthandSelect() throws Exception {
         when(packet.getSQL()).thenReturn("SELECT * FROM (SELECT 1 AS \"a\", 'foo' AS \"A\" FROM foo_tbl) derived_tbl");
-        when(packet.nextItem()).thenReturn(true, true, true, true, true, true, false);
-        when(packet.getCurrentItem()).thenReturn(
-                FirebirdSQLInfoPacketType.STMT_TYPE,
-                FirebirdSQLInfoPacketType.SELECT,
-                FirebirdSQLInfoPacketType.TYPE,
-                FirebirdSQLInfoPacketType.TYPE,
-                FirebirdSQLInfoPacketType.ALIAS,
-                FirebirdSQLInfoPacketType.ALIAS,
-                FirebirdSQLInfoPacketType.DESCRIBE_END,
-                FirebirdSQLInfoPacketType.DESCRIBE_END);
+        mockDescribeTypeAndAliasRequest();
         FirebirdPrepareStatementReturnPacket actualReturnPacket = executeAndGetReturnPacket();
         assertThat(actualReturnPacket.getDescribeSelect().size(), is(2));
         FirebirdPacketPayload lowerCaseColumnPayload = mock(FirebirdPacketPayload.class);
@@ -650,7 +596,7 @@ class FirebirdPrepareStatementCommandExecutorTest {
                         FirebirdBinaryColumnType.INT64, "ID"),
                 Arguments.of("column_with_physical_right_source", "WITH foo_cte (id) AS (SELECT 1 FROM foo_tbl) SELECT id FROM foo_cte JOIN baz_tbl USING (id)", FirebirdBinaryColumnType.INT64, "ID"),
                 Arguments.of("column_with_physical_left_source", "WITH foo_cte (id) AS (SELECT 2147483648 FROM foo_tbl) SELECT id FROM bar_tbl JOIN foo_cte USING (id)",
-                        FirebirdBinaryColumnType.INT64, "id"),
+                        FirebirdBinaryColumnType.INT64, "ID"),
                 Arguments.of("wildcard_with_chained_using_join", "WITH a (n) AS (SELECT 1 FROM foo_tbl), b (n) AS (SELECT 2147483648 FROM foo_tbl), c (n) AS (SELECT 2 FROM foo_tbl)"
                         + " SELECT * FROM a JOIN b USING (n) JOIN c USING (n)", FirebirdBinaryColumnType.INT64, "n"),
                 Arguments.of("wildcard_with_chained_natural_join", "WITH a (n) AS (SELECT 1 FROM foo_tbl), b (n) AS (SELECT 2147483648 FROM foo_tbl), c (n) AS (SELECT 2 FROM foo_tbl)"
@@ -663,7 +609,11 @@ class FirebirdPrepareStatementCommandExecutorTest {
                 Arguments.of("recursive_common_table_expression", "WITH RECURSIVE a (n) AS (SELECT 1 FROM foo_tbl UNION ALL SELECT 2147483648 FROM a WHERE n < 3) SELECT n FROM a",
                         FirebirdBinaryColumnType.LONG, "n"),
                 Arguments.of("recursive_with_clause_without_self_reference", "WITH RECURSIVE a (n) AS (SELECT 1 FROM foo_tbl UNION ALL SELECT 2147483648 FROM foo_tbl) SELECT n FROM a",
-                        FirebirdBinaryColumnType.INT64, "n"));
+                        FirebirdBinaryColumnType.INT64, "n"),
+                Arguments.of("outer_union", "WITH a (n) AS (SELECT 1 FROM foo_tbl) SELECT n FROM a UNION ALL SELECT 2147483648 FROM foo_tbl", FirebirdBinaryColumnType.INT64, "n"),
+                Arguments.of("number_with_text", "WITH a (n) AS (SELECT 1 FROM foo_tbl UNION ALL SELECT name FROM baz_tbl) SELECT n FROM a", FirebirdBinaryColumnType.VARYING, "n"),
+                Arguments.of("null_with_number", "WITH a (n) AS (SELECT NULL FROM foo_tbl UNION ALL SELECT 1 FROM foo_tbl) SELECT n FROM a", FirebirdBinaryColumnType.LONG, "n"),
+                Arguments.of("boolean_literals", "WITH a (n) AS (SELECT TRUE FROM foo_tbl UNION ALL SELECT FALSE FROM foo_tbl) SELECT n FROM a", FirebirdBinaryColumnType.BOOLEAN, "n"));
     }
     
     @ParameterizedTest(name = "{0}")
@@ -685,7 +635,114 @@ class FirebirdPrepareStatementCommandExecutorTest {
                 Arguments.of("full_join", "WITH a (n) AS (SELECT 'x' FROM foo_tbl), b (n) AS (SELECT 'long' FROM foo_tbl) SELECT * FROM a FULL JOIN b USING (n)", 4),
                 Arguments.of("union", "WITH a (n) AS (SELECT 'long' FROM foo_tbl UNION ALL SELECT 'x' FROM foo_tbl) SELECT n FROM a", 4),
                 Arguments.of("literal_with_physical_column", "WITH a (name) AS (SELECT 'x' FROM foo_tbl) SELECT * FROM a JOIN baz_tbl USING (name)", 20),
-                Arguments.of("physical_column_with_literal", "WITH a (n) AS (SELECT name FROM baz_tbl UNION ALL SELECT 'x' FROM foo_tbl) SELECT n FROM a", 20));
+                Arguments.of("physical_column_with_literal", "WITH a (n) AS (SELECT name FROM baz_tbl UNION ALL SELECT 'x' FROM foo_tbl) SELECT n FROM a", 20),
+                Arguments.of("literal_with_concatenation", "WITH a (n) AS (SELECT 'x' FROM foo_tbl UNION ALL SELECT 'a' || 'bc' FROM foo_tbl) SELECT n FROM a", 3),
+                Arguments.of("concatenation_with_literal", "WITH a (n) AS (SELECT 'a' || 'bc' FROM foo_tbl UNION ALL SELECT 'x' FROM foo_tbl) SELECT n FROM a", 3),
+                Arguments.of("concatenated_column_and_number", "WITH a (n) AS (SELECT name || 1 FROM baz_tbl) SELECT n FROM a", 31),
+                Arguments.of("number_with_physical_column", "WITH a (n) AS (SELECT 1 FROM foo_tbl UNION ALL SELECT name FROM baz_tbl) SELECT n FROM a", 20),
+                Arguments.of("physical_column_with_number", "WITH a (n) AS (SELECT name FROM baz_tbl UNION ALL SELECT 1 FROM foo_tbl) SELECT n FROM a", 20),
+                Arguments.of("number_with_short_text", "WITH a (n) AS (SELECT 'x' FROM foo_tbl UNION ALL SELECT 1 FROM foo_tbl) SELECT n FROM a", 11),
+                Arguments.of("outer_union", "WITH a (n) AS (SELECT 'x' FROM foo_tbl) SELECT n FROM a UNION ALL SELECT 'long' FROM foo_tbl", 4),
+                Arguments.of("cast", "WITH a (n) AS (SELECT CAST(1 AS VARCHAR(8)) FROM foo_tbl) SELECT n FROM a", 8),
+                Arguments.of("case", "WITH a (n) AS (SELECT CASE WHEN id = 1 THEN 'x' ELSE 'long' END FROM foo_tbl) SELECT n FROM a", 4),
+                Arguments.of("upper", "WITH a (n) AS (SELECT UPPER(name) FROM baz_tbl) SELECT n FROM a", 20),
+                Arguments.of("unknown_width", "WITH a (n) AS (SELECT CURRENT_USER FROM foo_tbl) SELECT n FROM a", 32765));
+    }
+    
+    @ParameterizedTest(name = "{0}")
+    @MethodSource("assertDescribeColumnsArguments")
+    void assertDescribeColumns(final String name, final String sql, final List<FirebirdBinaryColumnType> expectedTypes, final List<String> expectedAliases) throws Exception {
+        when(packet.getSQL()).thenReturn(sql);
+        assertDescribedColumns(expectedTypes, expectedAliases);
+    }
+    
+    private void assertDescribedColumns(final List<FirebirdBinaryColumnType> expectedTypes, final List<String> expectedAliases) throws SQLException {
+        mockDescribeTypeAndAliasRequest();
+        List<FirebirdReturnColumnPacket> actual = executeAndGetReturnPacket().getDescribeSelect();
+        assertThat(actual.size(), is(expectedTypes.size()));
+        for (int i = 0; i < expectedTypes.size(); i++) {
+            assertColumnTypeAndAlias(actual.get(i), expectedTypes.get(i), expectedAliases.get(i));
+        }
+    }
+    
+    private static Stream<Arguments> assertDescribeColumnsArguments() {
+        return Stream.of(
+                Arguments.of("using_join", "WITH a (x, n) AS (SELECT 'x', 1 FROM foo_tbl), b (n) AS (SELECT 2147483648 FROM foo_tbl) SELECT * FROM a JOIN b USING (n)",
+                        Arrays.asList(FirebirdBinaryColumnType.VARYING, FirebirdBinaryColumnType.INT64), Arrays.asList("x", "n")),
+                Arguments.of("natural_join", "WITH a (x, n) AS (SELECT 'x', 1 FROM foo_tbl), b (n) AS (SELECT 2147483648 FROM foo_tbl) SELECT * FROM a NATURAL JOIN b",
+                        Arrays.asList(FirebirdBinaryColumnType.VARYING, FirebirdBinaryColumnType.INT64), Arrays.asList("x", "n")),
+                Arguments.of("right_join", "WITH a (x, n) AS (SELECT 'x', 1 FROM foo_tbl), b (n, y) AS (SELECT 2147483648, 2 FROM foo_tbl) SELECT * FROM a RIGHT JOIN b USING (n)",
+                        Arrays.asList(FirebirdBinaryColumnType.VARYING, FirebirdBinaryColumnType.INT64, FirebirdBinaryColumnType.LONG), Arrays.asList("x", "n", "y")),
+                Arguments.of("using_join_in_declared_columns",
+                        "WITH a (x, n) AS (SELECT 'x', 1 FROM foo_tbl), b (n) AS (SELECT 2147483648 FROM foo_tbl), c (f, g) AS (SELECT * FROM a JOIN b USING (n)) SELECT * FROM c",
+                        Arrays.asList(FirebirdBinaryColumnType.VARYING, FirebirdBinaryColumnType.INT64), Arrays.asList("f", "g")),
+                Arguments.of("using_join_with_unquoted_aliases", "WITH a AS (SELECT 1 AS n FROM foo_tbl), b AS (SELECT 2147483648 AS n FROM foo_tbl) SELECT * FROM a JOIN b USING (n)",
+                        Collections.singletonList(FirebirdBinaryColumnType.INT64), Collections.singletonList("n")),
+                Arguments.of("natural_join_with_case_distinct_column", "WITH a (\"id\") AS (SELECT 1 FROM foo_tbl) SELECT * FROM a NATURAL JOIN baz_tbl",
+                        Arrays.asList(FirebirdBinaryColumnType.LONG, FirebirdBinaryColumnType.INT64, FirebirdBinaryColumnType.VARYING), Arrays.asList("id", "ID", "NAME")),
+                Arguments.of("reversed_natural_join_with_case_distinct_column", "WITH a (\"id\") AS (SELECT 1 FROM foo_tbl) SELECT * FROM baz_tbl NATURAL JOIN a",
+                        Arrays.asList(FirebirdBinaryColumnType.INT64, FirebirdBinaryColumnType.VARYING, FirebirdBinaryColumnType.LONG), Arrays.asList("ID", "NAME", "id")),
+                Arguments.of("case_distinct_columns", "WITH a (\"id\") AS (SELECT 'x' FROM foo_tbl) SELECT \"id\", ID FROM baz_tbl JOIN a ON 1 = 1",
+                        Arrays.asList(FirebirdBinaryColumnType.VARYING, FirebirdBinaryColumnType.INT64), Arrays.asList("id", "ID")),
+                Arguments.of("case_distinct_columns_with_reversed_sources", "WITH a (\"id\") AS (SELECT 'x' FROM foo_tbl) SELECT \"id\", ID FROM a JOIN baz_tbl ON 1 = 1",
+                        Arrays.asList(FirebirdBinaryColumnType.VARYING, FirebirdBinaryColumnType.INT64), Arrays.asList("id", "ID")),
+                Arguments.of("case_expression", "WITH a (n) AS (SELECT CASE WHEN id = 1 THEN 1 ELSE 0 END FROM foo_tbl) SELECT n FROM a", Collections.singletonList(FirebirdBinaryColumnType.LONG),
+                        Collections.singletonList("n")),
+                Arguments.of("case_expression_with_literal", "WITH a (n) AS (SELECT CASE WHEN id = 1 THEN 1 ELSE 0 END FROM foo_tbl) SELECT n, 2 AS y FROM a",
+                        Arrays.asList(FirebirdBinaryColumnType.LONG, FirebirdBinaryColumnType.LONG), Arrays.asList("n", "y")),
+                Arguments.of("simple_case_expression", "WITH a (n) AS (SELECT CASE id WHEN 1 THEN 1 WHEN 2 THEN 2147483648 END FROM foo_tbl) SELECT n FROM a",
+                        Collections.singletonList(FirebirdBinaryColumnType.INT64), Collections.singletonList("n")),
+                Arguments.of("predicates", "SELECT id = 1 AS a, id IN (1, 2) AS b, NOT (id = 1) AS c, id BETWEEN 1 AND 2 AS d FROM bar_tbl",
+                        Arrays.asList(FirebirdBinaryColumnType.BOOLEAN, FirebirdBinaryColumnType.BOOLEAN, FirebirdBinaryColumnType.BOOLEAN, FirebirdBinaryColumnType.BOOLEAN),
+                        Arrays.asList("a", "b", "c", "d")),
+                Arguments.of("scalar_subqueries", "WITH a (n) AS (SELECT (SELECT 2147483648 AS m FROM foo_tbl) FROM foo_tbl) SELECT n, (SELECT name FROM baz_tbl) AS y FROM a",
+                        Arrays.asList(FirebirdBinaryColumnType.INT64, FirebirdBinaryColumnType.VARYING), Arrays.asList("n", "y")),
+                Arguments.of("correlated_scalar_subquery", "SELECT (SELECT t.id FROM foo_tbl) AS n FROM baz_tbl t", Collections.singletonList(FirebirdBinaryColumnType.INT64),
+                        Collections.singletonList("n")),
+                Arguments.of("unsupported_expression", "WITH a (n) AS (SELECT -1 FROM foo_tbl) SELECT n, 2 AS y FROM a", Arrays.asList(FirebirdBinaryColumnType.LONG, FirebirdBinaryColumnType.LONG),
+                        Arrays.asList("n", "y")));
+    }
+    
+    @ParameterizedTest(name = "{0}")
+    @MethodSource("assertDescribeColumnsWithDataSourceHintArguments")
+    void assertDescribeColumnsWithDataSourceHint(final String name, final String sql, final List<FirebirdBinaryColumnType> expectedTypes, final List<String> expectedAliases) throws Exception {
+        when(packet.getSQL()).thenReturn(sql);
+        when(packet.getHintValueContext()).thenReturn(createDataSourceHintValueContext());
+        assertDescribedColumns(expectedTypes, expectedAliases);
+    }
+    
+    private static Stream<Arguments> assertDescribeColumnsWithDataSourceHintArguments() {
+        return Stream.of(
+                Arguments.of("wildcard", "WITH a (n) AS (SELECT 1 FROM foo_tbl) SELECT * FROM a", Collections.singletonList(FirebirdBinaryColumnType.LONG), Collections.singletonList("n")),
+                Arguments.of("qualified_wildcard", "WITH a (n) AS (SELECT 1 FROM foo_tbl) SELECT a.* FROM a", Collections.singletonList(FirebirdBinaryColumnType.LONG), Collections.singletonList("n")),
+                Arguments.of("physical_origin", "WITH a (n) AS (SELECT id FROM baz_tbl) SELECT a.n FROM a", Collections.singletonList(FirebirdBinaryColumnType.INT64), Collections.singletonList("n")),
+                Arguments.of("aliased_physical_origin", "WITH a (n) AS (SELECT t.id FROM baz_tbl t) SELECT a.n FROM a", Collections.singletonList(FirebirdBinaryColumnType.INT64),
+                        Collections.singletonList("n")),
+                Arguments.of("unqualified_wildcard_over_physical_origin", "WITH a AS (SELECT * FROM baz_tbl) SELECT * FROM a",
+                        Arrays.asList(FirebirdBinaryColumnType.INT64, FirebirdBinaryColumnType.VARYING), Arrays.asList("ID", "NAME")));
+    }
+    
+    @ParameterizedTest(name = "{0}")
+    @MethodSource("assertDescribeExpressionTypeArguments")
+    void assertDescribeExpressionType(final String name, final String expression, final FirebirdBinaryColumnType expectedType) throws Exception {
+        when(packet.getSQL()).thenReturn(String.format("WITH a (n) AS (SELECT %s FROM bar_tbl) SELECT n FROM a", expression));
+        assertDescribedColumns(Collections.singletonList(expectedType), Collections.singletonList("n"));
+    }
+    
+    private static Stream<Arguments> assertDescribeExpressionTypeArguments() {
+        return Stream.of(
+                Arguments.of("cast", "CAST(1 AS BIGINT)", FirebirdBinaryColumnType.INT64),
+                Arguments.of("cast_to_boolean", "CAST(1 AS BOOLEAN)", FirebirdBinaryColumnType.BOOLEAN),
+                Arguments.of("cast_to_double", "CAST(1 AS DOUBLE PRECISION)", FirebirdBinaryColumnType.DOUBLE),
+                Arguments.of("cast_to_text_blob", "CAST('x' AS BLOB SUB_TYPE TEXT)", FirebirdBinaryColumnType.BLOB),
+                Arguments.of("sum_of_integer", "SUM(id)", FirebirdBinaryColumnType.INT64),
+                Arguments.of("average", "AVG(id)", FirebirdBinaryColumnType.INT64),
+                Arguments.of("maximum", "MAX(id)", FirebirdBinaryColumnType.LONG),
+                Arguments.of("sum_of_double", "SUM(CAST(id AS DOUBLE PRECISION))", FirebirdBinaryColumnType.DOUBLE),
+                Arguments.of("coalesce", "COALESCE(id, 2147483648)", FirebirdBinaryColumnType.INT64),
+                Arguments.of("iif", "IIF(id = 1, 'x', 'y')", FirebirdBinaryColumnType.VARYING),
+                Arguments.of("nullif", "NULLIF(id, 1)", FirebirdBinaryColumnType.LONG),
+                Arguments.of("boolean", "TRUE", FirebirdBinaryColumnType.BOOLEAN));
     }
     
     @Test
@@ -699,15 +756,8 @@ class FirebirdPrepareStatementCommandExecutorTest {
     
     private void mockDescribeTypeAndAliasRequest() {
         when(packet.nextItem()).thenReturn(true, true, true, true, true, true, false);
-        when(packet.getCurrentItem()).thenReturn(
-                FirebirdSQLInfoPacketType.STMT_TYPE,
-                FirebirdSQLInfoPacketType.SELECT,
-                FirebirdSQLInfoPacketType.TYPE,
-                FirebirdSQLInfoPacketType.TYPE,
-                FirebirdSQLInfoPacketType.ALIAS,
-                FirebirdSQLInfoPacketType.ALIAS,
-                FirebirdSQLInfoPacketType.DESCRIBE_END,
-                FirebirdSQLInfoPacketType.DESCRIBE_END);
+        when(packet.getCurrentItem()).thenReturn(FirebirdSQLInfoPacketType.STMT_TYPE, FirebirdSQLInfoPacketType.SELECT, FirebirdSQLInfoPacketType.TYPE, FirebirdSQLInfoPacketType.TYPE,
+                FirebirdSQLInfoPacketType.ALIAS, FirebirdSQLInfoPacketType.ALIAS, FirebirdSQLInfoPacketType.DESCRIBE_END, FirebirdSQLInfoPacketType.DESCRIBE_END);
     }
     
     private void assertColumnTypeAndAlias(final FirebirdReturnColumnPacket actual, final FirebirdBinaryColumnType expectedType, final String expectedAlias) {
@@ -756,22 +806,22 @@ class FirebirdPrepareStatementCommandExecutorTest {
         mockDescribeTypeAndAliasRequest();
         FirebirdPrepareStatementReturnPacket actualReturnPacket = executeAndGetReturnPacket();
         assertThat(actualReturnPacket.getDescribeSelect().size(), is(4));
-        assertColumnTypeAndAlias(actualReturnPacket.getDescribeSelect().get(0), FirebirdBinaryColumnType.LONG, "id");
-        assertColumnTypeAndAlias(actualReturnPacket.getDescribeSelect().get(1), FirebirdBinaryColumnType.LONG, "a");
-        assertColumnTypeAndAlias(actualReturnPacket.getDescribeSelect().get(2), FirebirdBinaryColumnType.VARYING, "A");
+        assertColumnTypeAndAlias(actualReturnPacket.getDescribeSelect().get(0), FirebirdBinaryColumnType.LONG, "a");
+        assertColumnTypeAndAlias(actualReturnPacket.getDescribeSelect().get(1), FirebirdBinaryColumnType.VARYING, "A");
+        assertColumnTypeAndAlias(actualReturnPacket.getDescribeSelect().get(2), FirebirdBinaryColumnType.LONG, "id");
         assertColumnTypeAndAlias(actualReturnPacket.getDescribeSelect().get(3), FirebirdBinaryColumnType.BLOB, "content");
     }
     
     @Test
     void assertDescribeCaseOnlyDifferentCommonTableExpressionColumnsNaturalJoinShorthandSelect() throws Exception {
-        when(packet.getSQL()).thenReturn("WITH foo_cte (\"a\", \"A\", id) AS (SELECT 1, 'foo', id FROM foo_tbl) SELECT * FROM foo_cte NATURAL JOIN foo_tbl");
+        when(packet.getSQL()).thenReturn("WITH foo_cte (\"a\", \"A\", id) AS (SELECT 1, 'foo', id FROM bar_tbl) SELECT * FROM foo_cte NATURAL JOIN baz_tbl");
         mockDescribeTypeAndAliasRequest();
         FirebirdPrepareStatementReturnPacket actualReturnPacket = executeAndGetReturnPacket();
         assertThat(actualReturnPacket.getDescribeSelect().size(), is(4));
-        assertColumnTypeAndAlias(actualReturnPacket.getDescribeSelect().get(0), FirebirdBinaryColumnType.LONG, "id");
-        assertColumnTypeAndAlias(actualReturnPacket.getDescribeSelect().get(1), FirebirdBinaryColumnType.LONG, "a");
-        assertColumnTypeAndAlias(actualReturnPacket.getDescribeSelect().get(2), FirebirdBinaryColumnType.VARYING, "A");
-        assertColumnTypeAndAlias(actualReturnPacket.getDescribeSelect().get(3), FirebirdBinaryColumnType.BLOB, "content");
+        assertColumnTypeAndAlias(actualReturnPacket.getDescribeSelect().get(0), FirebirdBinaryColumnType.LONG, "a");
+        assertColumnTypeAndAlias(actualReturnPacket.getDescribeSelect().get(1), FirebirdBinaryColumnType.VARYING, "A");
+        assertColumnTypeAndAlias(actualReturnPacket.getDescribeSelect().get(2), FirebirdBinaryColumnType.INT64, "ID");
+        assertColumnTypeAndAlias(actualReturnPacket.getDescribeSelect().get(3), FirebirdBinaryColumnType.VARYING, "NAME");
     }
     
     @Test
@@ -832,16 +882,7 @@ class FirebirdPrepareStatementCommandExecutorTest {
     @Test
     void assertDescribeChainedCommonTableExpressionSelect() throws Exception {
         when(packet.getSQL()).thenReturn("WITH foo_cte (n) AS (SELECT 1 FROM foo_tbl), bar_cte (m) AS (SELECT n FROM foo_cte) SELECT bar_cte.m FROM bar_cte");
-        when(packet.nextItem()).thenReturn(true, true, true, true, true, true, false);
-        when(packet.getCurrentItem()).thenReturn(
-                FirebirdSQLInfoPacketType.STMT_TYPE,
-                FirebirdSQLInfoPacketType.SELECT,
-                FirebirdSQLInfoPacketType.TYPE,
-                FirebirdSQLInfoPacketType.TYPE,
-                FirebirdSQLInfoPacketType.ALIAS,
-                FirebirdSQLInfoPacketType.ALIAS,
-                FirebirdSQLInfoPacketType.DESCRIBE_END,
-                FirebirdSQLInfoPacketType.DESCRIBE_END);
+        mockDescribeTypeAndAliasRequest();
         FirebirdPrepareStatementReturnPacket actualReturnPacket = executeAndGetReturnPacket();
         assertThat(actualReturnPacket.getDescribeSelect().size(), is(1));
         FirebirdPacketPayload payload = mock(FirebirdPacketPayload.class);
@@ -849,6 +890,12 @@ class FirebirdPrepareStatementCommandExecutorTest {
         actualReturnPacket.getDescribeSelect().get(0).write(payload);
         verify(payload).writeInt4LE(FirebirdBinaryColumnType.LONG.getValue() + 1);
         verify(payload).writeBytes("m".getBytes(StandardCharsets.UTF_8));
+    }
+    
+    @Test
+    void assertDescribeUpdateReturningTargetAndOldAndNewColumns() throws Exception {
+        when(packet.getSQL()).thenReturn("UPDATE baz_tbl SET name = 'foo' WHERE id = -1 RETURNING id, OLD.name, NEW.name");
+        assertDescribedColumns(Arrays.asList(FirebirdBinaryColumnType.INT64, FirebirdBinaryColumnType.VARYING, FirebirdBinaryColumnType.VARYING), Arrays.asList("ID", "NAME", "NAME"));
     }
     
     @Test
