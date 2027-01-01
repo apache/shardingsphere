@@ -22,11 +22,9 @@ import com.google.common.collect.Range;
 import org.apache.shardingsphere.infra.algorithm.core.exception.AlgorithmInitializationException;
 import org.apache.shardingsphere.infra.exception.ShardingSpherePreconditions;
 
-import javax.annotation.Nullable;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.Objects;
 import java.util.Properties;
 import java.util.stream.Collectors;
 
@@ -40,8 +38,8 @@ public final class BoundaryBasedRangeShardingAlgorithm extends AbstractRangeShar
     @Override
     public Map<Integer, Range<Comparable<?>>> calculatePartitionRange(final Properties props) {
         ShardingSpherePreconditions.checkContainsKey(props, SHARDING_RANGES_KEY, () -> new AlgorithmInitializationException(this, "Sharding ranges cannot be null."));
-        List<Long> partitionRanges = Splitter.on(",").trimResults().splitToList(props.getProperty(SHARDING_RANGES_KEY)).stream()
-                .map(this::parseLong).filter(Objects::nonNull).sorted().collect(Collectors.toList());
+        List<Long> partitionRanges =
+                Splitter.on(",").trimResults().omitEmptyStrings().splitToList(props.getProperty(SHARDING_RANGES_KEY)).stream().map(this::parseLong).sorted().collect(Collectors.toList());
         ShardingSpherePreconditions.checkNotEmpty(partitionRanges, () -> new AlgorithmInitializationException(this, "Sharding ranges can not be empty."));
         Map<Integer, Range<Comparable<?>>> result = new HashMap<>(partitionRanges.size() + 1, 1F);
         for (int i = 0; i < partitionRanges.size(); i++) {
@@ -59,12 +57,11 @@ public final class BoundaryBasedRangeShardingAlgorithm extends AbstractRangeShar
         return result;
     }
     
-    @Nullable
-    private Long parseLong(final String value) {
+    private long parseLong(final String value) {
         try {
             return Long.parseLong(value);
         } catch (final NumberFormatException ignored) {
-            return null;
+            throw new AlgorithmInitializationException(this, "Invalid sharding range boundary '%s'", value);
         }
     }
     

@@ -73,6 +73,16 @@ class BoundaryBasedRangeShardingAlgorithmTest {
         assertThrows(AlgorithmInitializationException.class, () -> shardingAlgorithm.calculatePartitionRange(PropertiesBuilder.build(new Property("sharding-ranges", "invalid"))));
     }
     
+    @Test
+    void assertCalculatePartitionRangeWithMixedValidAndInvalidShardingRanges() {
+        assertThrows(AlgorithmInitializationException.class, () -> shardingAlgorithm.calculatePartitionRange(PropertiesBuilder.build(new Property("sharding-ranges", "1,typo,10"))));
+    }
+    
+    @Test
+    void assertCalculatePartitionRangeWithEmptyEntries() {
+        assertThat(shardingAlgorithm.calculatePartitionRange(PropertiesBuilder.build(new Property("sharding-ranges", "1, ,5,10,"))).size(), is(4));
+    }
+    
     @ParameterizedTest(name = "{0}")
     @MethodSource("rangeShardingValueArguments")
     void assertRangeDoSharding(final String name, final RangeShardingValue<Comparable<?>> shardingValue, final List<String> expectedTargetNames) {
