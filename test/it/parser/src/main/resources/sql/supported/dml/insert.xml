@@ -166,6 +166,7 @@
     <sql-case id="insert_on_duplicate_key_update_with_values" value="INSERT INTO table (a,b,c) VALUES (1,2,3),(4,5,6) ON DUPLICATE KEY UPDATE c=VALUES(a)+VALUES(b);" db-types="MySQL" />
     <sql-case id="insert_returning_expressions" value="INSERT INTO t2 (id) VALUES (2),(3) RETURNING id,t&amp;t" db-types="MySQL,Firebird" />
     <sql-case id="insert_default_firebird" value="INSERT INTO t_order (id) VALUES (DEFAULT)" db-types="Firebird"/>
+    <sql-case id="insert_select_with_case_when_parameters_firebird" value="INSERT INTO t_order (order_id) SELECT CASE WHEN order_id = ? THEN 1 ELSE 2 END FROM t_order WHERE order_id = ?" db-types="Firebird" case-types="Placeholder" />
     <sql-case id="insert_select_with_returning_firebird" value="INSERT INTO t_order (order_id, user_id) SELECT order_id, user_id FROM t_order WHERE order_id = 1 ORDER BY order_id RETURNING order_id, user_id" db-types="Firebird"/>
     <sql-case id="insert_octets_varying_column_with_parameters_firebird" value="INSERT INTO t_octets (id, vo) VALUES (?, ?)" db-types="Firebird" case-types="Placeholder"/>
     <sql-case id="insert_octets_text_column_with_parameters_firebird" value="INSERT INTO t_octets (id, co) VALUES (?, ?)" db-types="Firebird" case-types="Placeholder"/>

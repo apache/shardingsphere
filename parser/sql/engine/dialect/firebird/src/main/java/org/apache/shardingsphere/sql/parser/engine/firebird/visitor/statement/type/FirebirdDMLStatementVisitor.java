@@ -77,6 +77,7 @@ import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.column.Co
 import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.column.InsertColumnsSegment;
 import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.combine.CombineSegment;
 import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.expr.BinaryOperationExpression;
+import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.expr.CaseWhenExpression;
 import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.expr.ExpressionSegment;
 import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.expr.FunctionSegment;
 import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.expr.complex.CommonExpressionSegment;
@@ -325,11 +326,11 @@ public final class FirebirdDMLStatementVisitor extends FirebirdStatementVisitor 
         if (null != ctx.groupByClause()) {
             selectStatementBuilder.groupBy((GroupBySegment) visit(ctx.groupByClause()));
         }
-        if (null != ctx.orderByClause()) {
-            selectStatementBuilder.orderBy((OrderBySegment) visit(ctx.orderByClause()));
-        }
         if (null != ctx.havingClause()) {
             selectStatementBuilder.having((HavingSegment) visit(ctx.havingClause()));
+        }
+        if (null != ctx.orderByClause()) {
+            selectStatementBuilder.orderBy((OrderBySegment) visit(ctx.orderByClause()));
         }
         if (null != ctx.limitClause()) {
             selectStatementBuilder.limit((LimitSegment) visit(ctx.limitClause()));
@@ -353,10 +354,8 @@ public final class FirebirdDMLStatementVisitor extends FirebirdStatementVisitor 
         PaginationValueSegment rowCount = null;
         PaginationValueSegment offset = null;
         if (null != ctx.rowsClause()) {
-            offset = (PaginationValueSegment) visitLimitValue(ctx.rowsClause().expr(0));
-            if (ctx.rowsClause().expr().size() > 1) {
-                rowCount = (PaginationValueSegment) visitLimitValue(ctx.rowsClause().expr(1));
-            }
+            // TODO Add offset and row count support for rowsClause
+            ctx.rowsClause().expr().forEach(this::visit);
         } else {
             OffsetDefinitionContext offsetDefinition = ctx.offsetDefinition();
             if (null != offsetDefinition.offsetClause()) {
@@ -456,7 +455,7 @@ public final class FirebirdDMLStatementVisitor extends FirebirdStatementVisitor 
             result.setAlias(alias);
             return result;
         }
-        if (projection instanceof FunctionSegment || projection instanceof CommonExpressionSegment) {
+        if (projection instanceof FunctionSegment || projection instanceof CommonExpressionSegment || projection instanceof CaseWhenExpression) {
             ExpressionSegment segment = (ExpressionSegment) projection;
             ExpressionProjectionSegment result = new ExpressionProjectionSegment(segment.getStartIndex(), segment.getStopIndex(), segment.getText(), segment);
             result.setAlias(alias);

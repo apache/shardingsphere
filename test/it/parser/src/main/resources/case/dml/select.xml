@@ -14281,15 +14281,91 @@
 
     <select sql-case-id="select_case_expr_firebird">
         <projections start-index="7" stop-index="30">
-            <expression-projection text="CASEWHEN1=1THEN1END" start-index="7" stop-index="30">
+            <expression-projection text="CASE WHEN 1=1 THEN 1 END" start-index="7" stop-index="30">
                 <expr>
-                    <common-expression text="CASEWHEN1=1THEN1END" start-index="7" stop-index="30" />
+                    <case-when-expression start-index="7" stop-index="30">
+                        <when-exprs>
+                            <binary-operation-expression start-index="17" stop-index="19">
+                                <left>
+                                    <literal-expression value="1" start-index="17" stop-index="17" />
+                                </left>
+                                <operator>=</operator>
+                                <right>
+                                    <literal-expression value="1" start-index="19" stop-index="19" />
+                                </right>
+                            </binary-operation-expression>
+                        </when-exprs>
+                        <then-exprs>
+                            <literal-expression value="1" start-index="26" stop-index="26" />
+                        </then-exprs>
+                    </case-when-expression>
                 </expr>
             </expression-projection>
         </projections>
         <from>
             <simple-table name="t_order" start-index="37" stop-index="43" />
         </from>
+    </select>
+
+    <select sql-case-id="select_function_parameters_firebird" parameters="1, 'a', 2">
+        <projections start-index="7" stop-index="83">
+            <expression-projection text="CAST(CAST(? AS INTEGER) AS BIGINT)" start-index="7" stop-index="40">
+                <expr>
+                    <function function-name="CAST" text="CAST(CAST(? AS INTEGER) AS BIGINT)" start-index="7" stop-index="40">
+                        <parameter>
+                            <function function-name="CAST" text="CAST(? AS INTEGER)" start-index="12" stop-index="29">
+                                <parameter>
+                                    <parameter-marker-expression parameter-index="0" start-index="17" stop-index="17" />
+                                </parameter>
+                                <parameter>
+                                    <data-type value="INTEGER" start-index="22" stop-index="28" />
+                                </parameter>
+                            </function>
+                        </parameter>
+                        <parameter>
+                            <data-type value="BIGINT" start-index="34" stop-index="39" />
+                        </parameter>
+                    </function>
+                </expr>
+            </expression-projection>
+            <expression-projection text="POSITION(CAST(? AS VARCHAR(4)) IN status)" start-index="43" stop-index="83">
+                <expr>
+                    <function function-name="POSITION" text="POSITION(CAST(? AS VARCHAR(4)) IN status)" start-index="43" stop-index="83">
+                        <parameter>
+                            <function function-name="CAST" text="CAST(? AS VARCHAR(4))" start-index="52" stop-index="72">
+                                <parameter>
+                                    <parameter-marker-expression parameter-index="1" start-index="57" stop-index="57" />
+                                </parameter>
+                                <parameter>
+                                    <data-type value="VARCHAR" start-index="62" stop-index="71">
+                                        <data-type-length precision="4" start-index="69" stop-index="71" />
+                                    </data-type>
+                                </parameter>
+                            </function>
+                        </parameter>
+                        <parameter>
+                            <column name="status" start-index="77" stop-index="82" />
+                        </parameter>
+                    </function>
+                </expr>
+            </expression-projection>
+        </projections>
+        <from>
+            <simple-table name="t_order" start-index="90" stop-index="96" />
+        </from>
+        <where start-index="98" stop-index="115">
+            <expr>
+                <binary-operation-expression start-index="104" stop-index="115">
+                    <left>
+                        <column name="order_id" start-index="104" stop-index="111" />
+                    </left>
+                    <operator>=</operator>
+                    <right>
+                        <parameter-marker-expression parameter-index="2" start-index="115" stop-index="115" />
+                    </right>
+                </binary-operation-expression>
+            </expr>
+        </where>
     </select>
 
     <select sql-case-id="select_cast_literal_firebird">

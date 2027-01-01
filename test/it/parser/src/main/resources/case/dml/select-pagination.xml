@@ -2205,6 +2205,29 @@
         </limit>
     </select>
 
+    <select sql-case-id="select_pagination_with_where_parameter_rows_to_firebird" parameters="1, 2, 3">
+        <projections start-index="7" stop-index="7">
+            <shorthand-projection start-index="7" stop-index="7" />
+        </projections>
+        <from>
+            <simple-table name="t_order" start-index="14" stop-index="20" />
+        </from>
+        <where start-index="22" stop-index="38">
+            <expr>
+                <binary-operation-expression start-index="28" stop-index="38">
+                    <left>
+                        <column name="user_id" start-index="28" stop-index="34" />
+                    </left>
+                    <operator>=</operator>
+                    <right>
+                        <parameter-marker-expression parameter-index="0" start-index="38" stop-index="38" />
+                    </right>
+                </binary-operation-expression>
+            </expr>
+        </where>
+        <limit start-index="40" stop-index="50" />
+    </select>
+
     <select sql-case-id="select_pagination_with_cte_where_parameter_offset_and_fetch_firebird" parameters="7, 8, 9">
         <with start-index="0" stop-index="56">
             <common-table-expression name="c" start-index="5" stop-index="56">
