@@ -40,6 +40,7 @@ import org.apache.shardingsphere.data.pipeline.mysql.ingest.incremental.binlog.e
 import org.apache.shardingsphere.data.pipeline.mysql.ingest.incremental.binlog.event.rows.MySQLWriteRowsBinlogEvent;
 import org.apache.shardingsphere.data.pipeline.mysql.ingest.incremental.binlog.position.MySQLBinlogPosition;
 import org.apache.shardingsphere.data.pipeline.mysql.ingest.incremental.client.MySQLBinlogClient;
+import org.apache.shardingsphere.infra.metadata.identifier.DatabaseIdentifierContextFactory;
 import org.apache.shardingsphere.infra.metadata.identifier.ShardingSphereIdentifier;
 import org.apache.shardingsphere.test.infra.fixture.jdbc.MockedDriver;
 import org.junit.jupiter.api.BeforeAll;
@@ -96,7 +97,8 @@ class MySQLIncrementalDumperTest {
         dumperContext = createDumperContext();
         initTableData(dumperContext);
         metaDataLoader = mock(PipelineTableMetaDataLoader.class);
-        when(metaDataLoader.getTableMetaData(any(), any())).thenReturn(new PipelineTableMetaData("t_order", mockOrderColumnsMetaDataMap(), Collections.emptyList()));
+        when(metaDataLoader.getTableMetaData(any(), any())).thenReturn(new PipelineTableMetaData("t_order", mockOrderColumnsMetaDataMap(), Collections.emptyList(),
+                DatabaseIdentifierContextFactory.createDefault()));
     }
     
     private IncrementalDumperContext createDumperContext() {
@@ -122,8 +124,8 @@ class MySQLIncrementalDumperTest {
         }
     }
     
-    private Map<ShardingSphereIdentifier, PipelineColumnMetaData> mockOrderColumnsMetaDataMap() {
-        return mockOrderColumnsMetaDataList().stream().collect(Collectors.toMap(metaData -> new ShardingSphereIdentifier(metaData.getName()), Function.identity()));
+    private Map<String, PipelineColumnMetaData> mockOrderColumnsMetaDataMap() {
+        return mockOrderColumnsMetaDataList().stream().collect(Collectors.toMap(PipelineColumnMetaData::getName, Function.identity()));
     }
     
     private List<PipelineColumnMetaData> mockOrderColumnsMetaDataList() {
