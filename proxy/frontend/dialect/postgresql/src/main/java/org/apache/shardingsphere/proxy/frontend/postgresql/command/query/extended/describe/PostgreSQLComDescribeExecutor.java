@@ -94,7 +94,7 @@ public final class PostgreSQLComDescribeExecutor implements CommandExecutor {
     private List<DatabasePacket> describePreparedStatement() throws SQLException {
         List<DatabasePacket> result = new ArrayList<>(2);
         PostgreSQLServerPreparedStatement preparedStatement = connectionSession.getServerPreparedStatementRegistry().getPreparedStatement(packet.getName());
-        if (preparedStatement.getParameterTypes().stream().anyMatch(each -> PostgreSQLBinaryColumnType.UNSPECIFIED == each) || !preparedStatement.describeRows().isPresent()) {
+        if (PostgreSQLPreparedStatementParameterTypeResolver.hasUnspecifiedParameterTypes(preparedStatement) || !preparedStatement.describeRows().isPresent()) {
             tryDescribePreparedStatement(preparedStatement);
         }
         result.add(preparedStatement.describeParameters());

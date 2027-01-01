@@ -26,6 +26,7 @@ import org.apache.shardingsphere.database.protocol.postgresql.packet.command.que
 import org.apache.shardingsphere.database.protocol.postgresql.packet.command.query.extended.bind.protocol.PostgreSQLBinaryProtocolValueFactory;
 import org.apache.shardingsphere.database.protocol.postgresql.packet.identifier.PostgreSQLIdentifierTag;
 import org.apache.shardingsphere.database.protocol.postgresql.payload.PostgreSQLPacketPayload;
+import org.apache.shardingsphere.infra.annotation.HighFrequencyInvocation;
 
 import java.util.ArrayList;
 import java.util.Collections;
@@ -58,6 +59,18 @@ public final class PostgreSQLComBindPacket extends PostgreSQLCommandPacket {
      * @return values of parameter
      */
     public List<Object> readParameters(final List<PostgreSQLBinaryColumnType> paramTypes) {
+        return readParameters(paramTypes, paramTypes);
+    }
+    
+    /**
+     * Read parameters from bind message.
+     *
+     * @param binaryParamTypes parameter types for binary values
+     * @param textParamTypes parameter types for text values
+     * @return values of parameter
+     */
+    @HighFrequencyInvocation
+    public List<Object> readParameters(final List<PostgreSQLBinaryColumnType> binaryParamTypes, final List<PostgreSQLBinaryColumnType> textParamTypes) {
         List<Integer> paramFormats = getParameterFormats();
         int parameterCount = payload.readInt2();
         List<Object> result = new ArrayList<>(parameterCount);
@@ -68,8 +81,8 @@ public final class PostgreSQLComBindPacket extends PostgreSQLCommandPacket {
                 continue;
             }
             Object paramValue = isTextParameterValue(paramFormats, paramIndex)
-                    ? getTextParameterValue(payload, parameterValueLength, paramTypes.get(paramIndex))
-                    : getBinaryParameterValue(payload, parameterValueLength, paramTypes.get(paramIndex));
+                    ? getTextParameterValue(payload, parameterValueLength, textParamTypes.get(paramIndex))
+                    : getBinaryParameterValue(payload, parameterValueLength, binaryParamTypes.get(paramIndex));
             result.add(paramValue);
         }
         return result;

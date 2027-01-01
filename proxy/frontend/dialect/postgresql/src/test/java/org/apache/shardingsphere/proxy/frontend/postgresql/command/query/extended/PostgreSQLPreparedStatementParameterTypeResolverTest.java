@@ -20,6 +20,7 @@ package org.apache.shardingsphere.proxy.frontend.postgresql.command.query.extend
 import org.apache.shardingsphere.database.connector.core.type.DatabaseType;
 import org.apache.shardingsphere.database.protocol.postgresql.packet.command.query.extended.PostgreSQLBinaryColumnType;
 import org.apache.shardingsphere.database.protocol.postgresql.packet.command.query.extended.bind.PostgreSQLTypeUnspecifiedSQLParameter;
+import org.apache.shardingsphere.infra.algorithm.core.config.AlgorithmConfiguration;
 import org.apache.shardingsphere.infra.binder.context.statement.SQLStatementContext;
 import org.apache.shardingsphere.infra.binder.context.statement.type.dml.InsertStatementBaseContext;
 import org.apache.shardingsphere.infra.binder.context.statement.type.dml.InsertStatementContext;
@@ -27,6 +28,7 @@ import org.apache.shardingsphere.infra.binder.context.statement.type.dml.SelectS
 import org.apache.shardingsphere.infra.binder.engine.SQLBindEngine;
 import org.apache.shardingsphere.infra.config.props.ConfigurationProperties;
 import org.apache.shardingsphere.infra.hint.HintValueContext;
+import org.apache.shardingsphere.infra.instance.ComputeNodeInstanceContext;
 import org.apache.shardingsphere.infra.metadata.database.ShardingSphereDatabase;
 import org.apache.shardingsphere.infra.metadata.database.resource.unit.StorageUnit;
 import org.apache.shardingsphere.infra.metadata.database.rule.RuleMetaData;
@@ -37,10 +39,16 @@ import org.apache.shardingsphere.infra.parser.ShardingSphereSQLParserEngine;
 import org.apache.shardingsphere.infra.rule.attribute.column.ShardingColumnRuleAttribute;
 import org.apache.shardingsphere.infra.session.connection.ConnectionContext;
 import org.apache.shardingsphere.infra.spi.type.typed.TypedSPILoader;
+import org.apache.shardingsphere.infra.util.props.PropertiesBuilder;
+import org.apache.shardingsphere.infra.util.props.PropertiesBuilder.Property;
 import org.apache.shardingsphere.mode.manager.ContextManager;
 import org.apache.shardingsphere.proxy.backend.connector.ProxyDatabaseConnectionManager;
 import org.apache.shardingsphere.proxy.backend.context.ProxyContext;
 import org.apache.shardingsphere.proxy.backend.session.ConnectionSession;
+import org.apache.shardingsphere.sharding.api.config.ShardingRuleConfiguration;
+import org.apache.shardingsphere.sharding.api.config.rule.ShardingTableRuleConfiguration;
+import org.apache.shardingsphere.sharding.api.config.strategy.sharding.StandardShardingStrategyConfiguration;
+import org.apache.shardingsphere.sharding.rule.ShardingRule;
 import org.apache.shardingsphere.sql.parser.engine.api.CacheOption;
 import org.apache.shardingsphere.sql.parser.statement.core.statement.SQLStatement;
 import org.apache.shardingsphere.sql.parser.statement.core.statement.type.dml.InsertStatement;
@@ -49,6 +57,8 @@ import org.apache.shardingsphere.sqltranslator.rule.SQLTranslatorRule;
 import org.apache.shardingsphere.sqltranslator.rule.builder.DefaultSQLTranslatorRuleConfigurationBuilder;
 import org.apache.shardingsphere.test.infra.framework.extension.mock.AutoMockExtension;
 import org.apache.shardingsphere.test.infra.framework.extension.mock.StaticMockSettings;
+import org.apache.shardingsphere.timeservice.config.TimestampServiceRuleConfiguration;
+import org.apache.shardingsphere.timeservice.core.rule.TimestampServiceRule;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -56,6 +66,7 @@ import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
 import org.mockito.Mock;
 
+import javax.sql.DataSource;
 import java.sql.Connection;
 import java.sql.ParameterMetaData;
 import java.sql.PreparedStatement;
@@ -74,7 +85,6 @@ import static org.hamcrest.Matchers.is;
 import static org.hamcrest.Matchers.sameInstance;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
-import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.nullable;
 import static org.mockito.Mockito.RETURNS_DEEP_STUBS;
 import static org.mockito.Mockito.lenient;
@@ -114,8 +124,49 @@ class PostgreSQLPreparedStatementParameterTypeResolverTest {
         ContextManager contextManager = mockContextManager();
         when(ProxyContext.getInstance().getContextManager()).thenReturn(contextManager);
         SQLStatementContext sqlStatementContext = new SQLBindEngine(contextManager.getMetaDataContexts().getMetaData(), "postgres", new HintValueContext()).bind(sqlParserEngine.parse(sql, false));
-        List<PostgreSQLBinaryColumnType> parameterTypes = new ArrayList<>(Collections.nCopies(actualParameterMarkerIndexes.size(), PostgreSQLBinaryColumnType.UNSPECIFIED));
+        List<PostgreSQLBinaryColumnType> parameterTypes = Collections.nCopies(actualParameterMarkerIndexes.size(), PostgreSQLBinaryColumnType.UNSPECIFIED);
         return new PostgreSQLServerPreparedStatement(sql, sqlStatementContext, new HintValueContext(), parameterTypes, actualParameterMarkerIndexes);
+    }
+    
+    private ContextManager mockContextManager() {
+        ContextManager result = mock(ContextManager.class, RETURNS_DEEP_STUBS);
+        lenient().when(result.getMetaDataContexts().getMetaData().getProps()).thenReturn(new ConfigurationProperties(new Properties()));
+        RuleMetaData globalRuleMetaData = new RuleMetaData(Collections.singleton(new SQLTranslatorRule(new DefaultSQLTranslatorRuleConfigurationBuilder().build())));
+        lenient().when(result.getMetaDataContexts().getMetaData().getGlobalRuleMetaData()).thenReturn(globalRuleMetaData);
+        lenient().when(result.getMetaDataContexts().getMetaData().containsDatabase("postgres")).thenReturn(true);
+        when(result.getMetaDataContexts().getMetaData().containsDatabase(new IdentifierValue("postgres"))).thenReturn(true);
+        ShardingSphereDatabase database = mock(ShardingSphereDatabase.class, RETURNS_DEEP_STUBS);
+        when(database.getProtocolType()).thenReturn(databaseType);
+        StorageUnit storageUnit = mock(StorageUnit.class, RETURNS_DEEP_STUBS);
+        lenient().when(storageUnit.getStorageType()).thenReturn(databaseType);
+        lenient().when(database.getResourceMetaData().getStorageUnits()).thenReturn(Collections.singletonMap("ds_0", storageUnit));
+        ShardingSphereSchema schema = mock(ShardingSphereSchema.class);
+        when(schema.getName()).thenReturn("public");
+        lenient().when(database.getDefaultSchemaName()).thenReturn("public");
+        lenient().when(database.getAllSchemas()).thenReturn(Collections.singleton(schema));
+        when(database.containsSchema(new IdentifierValue("public"))).thenReturn(true);
+        lenient().when(database.getSchema("public")).thenReturn(schema);
+        when(database.getSchema(new IdentifierValue("public"))).thenReturn(schema);
+        ShardingSphereTable table = new ShardingSphereTable("foo_tbl", Arrays.asList(
+                new ShardingSphereColumn("id", Types.INTEGER, true, false, false, true, false, false),
+                new ShardingSphereColumn("k", Types.BIGINT, true, false, false, true, false, false),
+                new ShardingSphereColumn("v", Types.INTEGER, false, false, false, true, false, false),
+                new ShardingSphereColumn("domain_v", Types.INTEGER, false, false, false, true, false, false)), Collections.emptyList(), Collections.emptyList());
+        when(schema.containsTable(new IdentifierValue("foo_tbl"))).thenReturn(true);
+        when(schema.getTable(new IdentifierValue("foo_tbl"))).thenReturn(table);
+        Collection<ShardingColumnRuleAttribute> shardingColumnRuleAttributes = mockShardingColumnRuleAttributes();
+        lenient().when(database.getRuleMetaData().getAttributes(ShardingColumnRuleAttribute.class)).thenReturn(shardingColumnRuleAttributes);
+        when(result.getMetaDataContexts().getMetaData().getDatabase("postgres")).thenReturn(database);
+        when(result.getMetaDataContexts().getMetaData().getDatabase(new IdentifierValue("postgres"))).thenReturn(database);
+        when(result.getDatabase("postgres")).thenReturn(database);
+        return result;
+    }
+    
+    private Collection<ShardingColumnRuleAttribute> mockShardingColumnRuleAttributes() {
+        ShardingColumnRuleAttribute result = mock(ShardingColumnRuleAttribute.class);
+        lenient().when(result.isShardingColumn("id", "foo_tbl")).thenReturn(true);
+        lenient().when(result.isShardingColumn("k", "foo_tbl")).thenReturn(true);
+        return Collections.singleton(result);
     }
     
     private List<Object> getRouteValues(final Collection<Object> params) {
@@ -273,9 +324,8 @@ class PostgreSQLPreparedStatementParameterTypeResolverTest {
     void assertResolveUnspecifiedParameterValuesWithoutShardingColumnRuleAttribute() {
         PostgreSQLServerPreparedStatement preparedStatement = createBoundPreparedStatement(SQL, Collections.singletonList(0));
         when(ProxyContext.getInstance().getContextManager().getDatabase("postgres").getRuleMetaData().getAttributes(ShardingColumnRuleAttribute.class)).thenReturn(Collections.emptyList());
-        PostgreSQLTypeUnspecifiedSQLParameter expected = new PostgreSQLTypeUnspecifiedSQLParameter("7");
-        List<Object> actual = PostgreSQLPreparedStatementParameterTypeResolver.resolveUnspecifiedParameterValues(connectionSession, preparedStatement, Collections.singletonList(expected));
-        assertThat(actual.get(0), sameInstance(expected));
+        List<Object> expected = Collections.singletonList(new PostgreSQLTypeUnspecifiedSQLParameter("7"));
+        assertThat(PostgreSQLPreparedStatementParameterTypeResolver.resolveUnspecifiedParameterValues(connectionSession, preparedStatement, expected), sameInstance(expected));
     }
     
     @ParameterizedTest(name = "{0}")
@@ -323,13 +373,6 @@ class PostgreSQLPreparedStatementParameterTypeResolverTest {
                 new ShardingSphereColumn("v", Types.INTEGER, false, false, false, true, false, false)), Collections.emptyList(), Collections.emptyList()));
         Collection<ShardingColumnRuleAttribute> shardingColumnRuleAttributes = mockShardingColumnRuleAttributes();
         when(database.getRuleMetaData().getAttributes(ShardingColumnRuleAttribute.class)).thenReturn(shardingColumnRuleAttributes);
-    }
-    
-    private Collection<ShardingColumnRuleAttribute> mockShardingColumnRuleAttributes() {
-        ShardingColumnRuleAttribute result = mock(ShardingColumnRuleAttribute.class);
-        lenient().when(result.isShardingColumn("id", "foo_tbl")).thenReturn(true);
-        lenient().when(result.isShardingColumn("k", "foo_tbl")).thenReturn(true);
-        return Collections.singleton(result);
     }
     
     @Test
@@ -388,18 +431,68 @@ class PostgreSQLPreparedStatementParameterTypeResolverTest {
         when(connectionSession.getConnectionContext()).thenReturn(mock(ConnectionContext.class));
         ContextManager contextManager = mockContextManager();
         when(ProxyContext.getInstance().getContextManager()).thenReturn(contextManager);
-        prepareJdbcBackendConnectionWithParamTypes();
+        ParameterMetaData parameterMetaData = mock(ParameterMetaData.class);
+        when(parameterMetaData.getParameterType(1)).thenReturn(Types.INTEGER);
+        when(parameterMetaData.getParameterTypeName(1)).thenReturn("int4");
+        prepareJdbcBackendConnection(SQL, parameterMetaData);
         PostgreSQLServerPreparedStatement preparedStatement = new PostgreSQLServerPreparedStatement(SQL, sqlStatementContext, new HintValueContext(),
                 new ArrayList<>(Collections.singletonList(PostgreSQLBinaryColumnType.UNSPECIFIED)), Collections.singletonList(0));
         PostgreSQLPreparedStatementParameterTypeResolver.resolveParameterTypes(connectionSession, preparedStatement, PARAMETERS);
         assertThat(preparedStatement.getParameterTypes(), is(Collections.singletonList(PostgreSQLBinaryColumnType.INT4)));
     }
     
+    private void prepareJdbcBackendConnection(final String sql, final ParameterMetaData parameterMetaData) throws SQLException {
+        PreparedStatement preparedStatement = mock(PreparedStatement.class, RETURNS_DEEP_STUBS);
+        when(preparedStatement.getParameterMetaData()).thenReturn(parameterMetaData);
+        Connection connection = mock(Connection.class, RETURNS_DEEP_STUBS);
+        when(connection.prepareStatement(sql)).thenReturn(preparedStatement);
+        ProxyDatabaseConnectionManager databaseConnectionManager = mock(ProxyDatabaseConnectionManager.class);
+        when(databaseConnectionManager.getConnections(any(), nullable(String.class), anyInt(), anyInt(), any())).thenReturn(Collections.singletonList(connection));
+        when(connectionSession.getDatabaseConnectionManager()).thenReturn(databaseConnectionManager);
+    }
+    
+    @Test
+    void assertResolveParameterTypesWithConnectionSessionWithInsertRowsOfDifferentShards() throws SQLException {
+        String sql = "INSERT INTO foo_tbl (id, k) VALUES (?, ?), (?, ?)";
+        SQLStatement sqlStatement = sqlParserEngine.parse(sql, false);
+        SQLStatementContext sqlStatementContext = mock(InsertStatementContext.class);
+        when(sqlStatementContext.getSqlStatement()).thenReturn(sqlStatement);
+        when(connectionSession.getCurrentDatabaseName()).thenReturn("postgres");
+        when(connectionSession.getUsedDatabaseName()).thenReturn("postgres");
+        when(connectionSession.getConnectionContext()).thenReturn(mock(ConnectionContext.class));
+        ContextManager contextManager = mockContextManager();
+        RuleMetaData globalRuleMetaData = new RuleMetaData(Arrays.asList(new SQLTranslatorRule(new DefaultSQLTranslatorRuleConfigurationBuilder().build()),
+                new TimestampServiceRule(new TimestampServiceRuleConfiguration("System", new Properties()))));
+        when(contextManager.getMetaDataContexts().getMetaData().getGlobalRuleMetaData()).thenReturn(globalRuleMetaData);
+        RuleMetaData ruleMetaData = new RuleMetaData(Collections.singleton(createShardingRule()));
+        when(contextManager.getDatabase("postgres").getRuleMetaData()).thenReturn(ruleMetaData);
+        when(ProxyContext.getInstance().getContextManager()).thenReturn(contextManager);
+        ParameterMetaData parameterMetaData = mock(ParameterMetaData.class);
+        when(parameterMetaData.getParameterCount()).thenReturn(4);
+        when(parameterMetaData.getParameterType(4)).thenReturn(Types.BIGINT);
+        when(parameterMetaData.getParameterTypeName(4)).thenReturn("int8");
+        prepareJdbcBackendConnection("INSERT INTO foo_tbl_1 (id, k) VALUES (?, ?), (?, ?)", parameterMetaData);
+        PostgreSQLServerPreparedStatement preparedStatement = new PostgreSQLServerPreparedStatement(sql, sqlStatementContext, new HintValueContext(),
+                Arrays.asList(PostgreSQLBinaryColumnType.INT4, PostgreSQLBinaryColumnType.UNSPECIFIED, PostgreSQLBinaryColumnType.INT4, PostgreSQLBinaryColumnType.INT8), Arrays.asList(2, 3, 0, 1));
+        PostgreSQLPreparedStatementParameterTypeResolver.resolveParameterTypes(connectionSession, preparedStatement, Arrays.asList(1, 7L, 102, new PostgreSQLTypeUnspecifiedSQLParameter("8")));
+        assertThat(preparedStatement.getParameterTypes(),
+                is(Arrays.asList(PostgreSQLBinaryColumnType.INT4, PostgreSQLBinaryColumnType.INT8, PostgreSQLBinaryColumnType.INT4, PostgreSQLBinaryColumnType.INT8)));
+    }
+    
+    private ShardingRule createShardingRule() {
+        ShardingRuleConfiguration ruleConfig = new ShardingRuleConfiguration();
+        ShardingTableRuleConfiguration tableRuleConfig = new ShardingTableRuleConfiguration("foo_tbl", "ds_0.foo_tbl_${0..1}");
+        tableRuleConfig.setTableShardingStrategy(new StandardShardingStrategyConfiguration("id", "foo_tbl_inline"));
+        ruleConfig.getTables().add(tableRuleConfig);
+        ruleConfig.getShardingAlgorithms().put("foo_tbl_inline", new AlgorithmConfiguration("INLINE", PropertiesBuilder.build(new Property("algorithm-expression", "foo_tbl_${id % 2}"))));
+        return new ShardingRule(ruleConfig, Collections.singletonMap("ds_0", mock(DataSource.class, RETURNS_DEEP_STUBS)), mock(ComputeNodeInstanceContext.class), Collections.emptyList());
+    }
+    
     @Test
     void assertResolveParameterTypesWithConnectionSessionWithoutUnspecified() throws SQLException {
         SQLStatementContext sqlStatementContext = mock(SelectStatementContext.class);
-        PostgreSQLServerPreparedStatement preparedStatement = new PostgreSQLServerPreparedStatement(
-                SQL, sqlStatementContext, new HintValueContext(), Collections.singletonList(PostgreSQLBinaryColumnType.INT4), Collections.singletonList(0));
+        PostgreSQLServerPreparedStatement preparedStatement = new PostgreSQLServerPreparedStatement(SQL, sqlStatementContext, new HintValueContext(),
+                Collections.singletonList(PostgreSQLBinaryColumnType.INT4), Collections.singletonList(0));
         PostgreSQLPreparedStatementParameterTypeResolver.resolveParameterTypes(connectionSession, preparedStatement, PARAMETERS);
         verifyNoInteractions(connectionSession);
     }
@@ -423,8 +516,8 @@ class PostgreSQLPreparedStatementParameterTypeResolverTest {
         when(parameterMetaData.getParameterTypeName(1)).thenReturn("int2");
         PreparedStatement actualPreparedStatement = mock(PreparedStatement.class);
         when(actualPreparedStatement.getParameterMetaData()).thenReturn(parameterMetaData);
-        PostgreSQLServerPreparedStatement preparedStatement = new PostgreSQLServerPreparedStatement("SELECT id FROM foo_tbl WHERE id=? AND k=?",
-                sqlStatementContext, new HintValueContext(), Arrays.asList(PostgreSQLBinaryColumnType.UNSPECIFIED, PostgreSQLBinaryColumnType.INT4), Arrays.asList(0, 1));
+        PostgreSQLServerPreparedStatement preparedStatement = new PostgreSQLServerPreparedStatement("SELECT id FROM foo_tbl WHERE id=? AND k=?", sqlStatementContext, new HintValueContext(),
+                Arrays.asList(PostgreSQLBinaryColumnType.UNSPECIFIED, PostgreSQLBinaryColumnType.INT4), Arrays.asList(0, 1));
         PostgreSQLPreparedStatementParameterTypeResolver.resolveParameterTypes(preparedStatement, actualPreparedStatement);
         assertThat(preparedStatement.getParameterTypes(), is(Arrays.asList(PostgreSQLBinaryColumnType.INT2, PostgreSQLBinaryColumnType.INT4)));
     }
@@ -448,10 +541,27 @@ class PostgreSQLPreparedStatementParameterTypeResolverTest {
     }
     
     @Test
+    void assertResolveParameterTypesWithPreparedStatementWithDerivedInsertParameters() throws SQLException {
+        PostgreSQLServerPreparedStatement preparedStatement = createInsertPreparedStatement(
+                "INSERT INTO foo_tbl (k, name) VALUES (?, 'foo'), (1, 'bar'), (?, ?) ON CONFLICT (id) DO UPDATE SET name = ?", Arrays.asList(0, 1, 2, 3));
+        ParameterMetaData parameterMetaData = mock(ParameterMetaData.class);
+        when(parameterMetaData.getParameterCount()).thenReturn(6);
+        when(parameterMetaData.getParameterType(1)).thenReturn(Types.BIGINT);
+        when(parameterMetaData.getParameterType(3)).thenReturn(Types.BIGINT);
+        when(parameterMetaData.getParameterType(4)).thenReturn(Types.VARCHAR);
+        when(parameterMetaData.getParameterType(6)).thenReturn(Types.VARCHAR);
+        PreparedStatement actualPreparedStatement = mock(PreparedStatement.class);
+        when(actualPreparedStatement.getParameterMetaData()).thenReturn(parameterMetaData);
+        PostgreSQLPreparedStatementParameterTypeResolver.resolveParameterTypes(preparedStatement, actualPreparedStatement);
+        assertThat(preparedStatement.getParameterTypes(),
+                is(Arrays.asList(PostgreSQLBinaryColumnType.INT8, PostgreSQLBinaryColumnType.INT8, PostgreSQLBinaryColumnType.VARCHAR, PostgreSQLBinaryColumnType.VARCHAR)));
+    }
+    
+    @Test
     void assertResolveParameterTypesWithPreparedStatementWithoutUnspecified() throws SQLException {
         SQLStatementContext sqlStatementContext = mock(SelectStatementContext.class);
-        PostgreSQLServerPreparedStatement preparedStatement = new PostgreSQLServerPreparedStatement(
-                SQL, sqlStatementContext, new HintValueContext(), Collections.singletonList(PostgreSQLBinaryColumnType.INT4), Collections.singletonList(0));
+        PostgreSQLServerPreparedStatement preparedStatement = new PostgreSQLServerPreparedStatement(SQL, sqlStatementContext, new HintValueContext(),
+                Collections.singletonList(PostgreSQLBinaryColumnType.INT4), Collections.singletonList(0));
         PreparedStatement actualPreparedStatement = mock(PreparedStatement.class);
         PostgreSQLPreparedStatementParameterTypeResolver.resolveParameterTypes(preparedStatement, actualPreparedStatement);
         verifyNoInteractions(actualPreparedStatement);
@@ -506,52 +616,5 @@ class PostgreSQLPreparedStatementParameterTypeResolverTest {
                 Arguments.of("repeated zero", "00"),
                 Arguments.of("negative", "-1"),
                 Arguments.of("out of range", "9223372036854775808"));
-    }
-    
-    private ContextManager mockContextManager() {
-        ContextManager result = mock(ContextManager.class, RETURNS_DEEP_STUBS);
-        lenient().when(result.getMetaDataContexts().getMetaData().getProps()).thenReturn(new ConfigurationProperties(new Properties()));
-        RuleMetaData globalRuleMetaData = new RuleMetaData(Collections.singleton(new SQLTranslatorRule(new DefaultSQLTranslatorRuleConfigurationBuilder().build())));
-        lenient().when(result.getMetaDataContexts().getMetaData().getGlobalRuleMetaData()).thenReturn(globalRuleMetaData);
-        lenient().when(result.getMetaDataContexts().getMetaData().containsDatabase("postgres")).thenReturn(true);
-        when(result.getMetaDataContexts().getMetaData().containsDatabase(new IdentifierValue("postgres"))).thenReturn(true);
-        ShardingSphereDatabase database = mock(ShardingSphereDatabase.class, RETURNS_DEEP_STUBS);
-        when(database.getProtocolType()).thenReturn(databaseType);
-        StorageUnit storageUnit = mock(StorageUnit.class, RETURNS_DEEP_STUBS);
-        lenient().when(storageUnit.getStorageType()).thenReturn(databaseType);
-        lenient().when(database.getResourceMetaData().getStorageUnits()).thenReturn(Collections.singletonMap("ds_0", storageUnit));
-        ShardingSphereSchema schema = mock(ShardingSphereSchema.class);
-        when(schema.getName()).thenReturn("public");
-        lenient().when(database.getDefaultSchemaName()).thenReturn("public");
-        lenient().when(database.getAllSchemas()).thenReturn(Collections.singleton(schema));
-        when(database.containsSchema(new IdentifierValue("public"))).thenReturn(true);
-        lenient().when(database.getSchema("public")).thenReturn(schema);
-        when(database.getSchema(new IdentifierValue("public"))).thenReturn(schema);
-        ShardingSphereTable table = new ShardingSphereTable("foo_tbl", Arrays.asList(
-                new ShardingSphereColumn("id", Types.INTEGER, true, false, false, true, false, false),
-                new ShardingSphereColumn("k", Types.BIGINT, true, false, false, true, false, false),
-                new ShardingSphereColumn("v", Types.INTEGER, false, false, false, true, false, false),
-                new ShardingSphereColumn("domain_v", Types.INTEGER, false, false, false, true, false, false)), Collections.emptyList(), Collections.emptyList());
-        when(schema.containsTable(new IdentifierValue("foo_tbl"))).thenReturn(true);
-        when(schema.getTable(new IdentifierValue("foo_tbl"))).thenReturn(table);
-        Collection<ShardingColumnRuleAttribute> shardingColumnRuleAttributes = mockShardingColumnRuleAttributes();
-        lenient().when(database.getRuleMetaData().getAttributes(ShardingColumnRuleAttribute.class)).thenReturn(shardingColumnRuleAttributes);
-        when(result.getMetaDataContexts().getMetaData().getDatabase("postgres")).thenReturn(database);
-        when(result.getMetaDataContexts().getMetaData().getDatabase(new IdentifierValue("postgres"))).thenReturn(database);
-        when(result.getDatabase("postgres")).thenReturn(database);
-        return result;
-    }
-    
-    private void prepareJdbcBackendConnectionWithParamTypes() throws SQLException {
-        ParameterMetaData parameterMetaData = mock(ParameterMetaData.class);
-        when(parameterMetaData.getParameterType(1)).thenReturn(Types.INTEGER);
-        when(parameterMetaData.getParameterTypeName(1)).thenReturn("int4");
-        PreparedStatement preparedStatement = mock(PreparedStatement.class, RETURNS_DEEP_STUBS);
-        when(preparedStatement.getParameterMetaData()).thenReturn(parameterMetaData);
-        Connection connection = mock(Connection.class, RETURNS_DEEP_STUBS);
-        when(connection.prepareStatement(anyString())).thenReturn(preparedStatement);
-        ProxyDatabaseConnectionManager databaseConnectionManager = mock(ProxyDatabaseConnectionManager.class);
-        when(databaseConnectionManager.getConnections(any(), nullable(String.class), anyInt(), anyInt(), any())).thenReturn(Collections.singletonList(connection));
-        when(connectionSession.getDatabaseConnectionManager()).thenReturn(databaseConnectionManager);
     }
 }

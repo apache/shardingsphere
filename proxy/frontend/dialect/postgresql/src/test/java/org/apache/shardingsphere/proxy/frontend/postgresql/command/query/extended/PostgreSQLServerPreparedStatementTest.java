@@ -24,6 +24,7 @@ import org.junit.jupiter.api.Test;
 
 import java.util.Arrays;
 import java.util.Collections;
+import java.util.List;
 
 import static org.hamcrest.MatcherAssert.assertThat;
 import static org.hamcrest.Matchers.contains;
@@ -34,6 +35,16 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.Mockito.mock;
 
 class PostgreSQLServerPreparedStatementTest {
+    
+    @Test
+    void assertGetTextParameterTypes() {
+        PostgreSQLServerPreparedStatement preparedStatement = createPreparedStatement();
+        preparedStatement.getParameterTypes().set(0, PostgreSQLBinaryColumnType.INT8);
+        List<PostgreSQLBinaryColumnType> expected = Arrays.asList(PostgreSQLBinaryColumnType.INT8, PostgreSQLBinaryColumnType.VARCHAR);
+        assertThat(preparedStatement.getTextParameterTypes(), is(expected));
+        preparedStatement.getParameterTypes().set(1, PostgreSQLBinaryColumnType.TEXT);
+        assertThat(preparedStatement.getTextParameterTypes(), is(expected));
+    }
     
     @Test
     void assertDescribeParameters() {

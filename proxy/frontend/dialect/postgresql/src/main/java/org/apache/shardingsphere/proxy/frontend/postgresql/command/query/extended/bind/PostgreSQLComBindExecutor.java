@@ -49,8 +49,9 @@ public final class PostgreSQLComBindExecutor implements CommandExecutor {
     @Override
     public Collection<DatabasePacket> execute() throws SQLException {
         PostgreSQLServerPreparedStatement preparedStatement = connectionSession.getServerPreparedStatementRegistry().getPreparedStatement(packet.getStatementId());
+        List<Object> originalParams = packet.readParameters(preparedStatement.getParameterTypes(), preparedStatement.getTextParameterTypes());
         List<Object> params = preparedStatement.adjustParametersOrder(
-                PostgreSQLPreparedStatementParameterTypeResolver.resolveUnspecifiedParameterValues(connectionSession, preparedStatement, packet.readParameters(preparedStatement.getParameterTypes())));
+                PostgreSQLPreparedStatementParameterTypeResolver.resolveUnspecifiedParameterValues(connectionSession, preparedStatement, originalParams));
         PostgreSQLPreparedStatementParameterTypeResolver.resolveParameterTypes(connectionSession, preparedStatement, params);
         ProxyDatabaseConnectionManager databaseConnectionManager = connectionSession.getDatabaseConnectionManager();
         Portal portal = new Portal(packet.getPortal(), preparedStatement, params, packet.readResultFormats(), databaseConnectionManager);

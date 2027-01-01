@@ -18,6 +18,7 @@
 package org.apache.shardingsphere.sharding.rule.attribute;
 
 import lombok.RequiredArgsConstructor;
+import org.apache.shardingsphere.infra.annotation.HighFrequencyInvocation;
 import org.apache.shardingsphere.infra.rule.attribute.column.ShardingColumnRuleAttribute;
 import org.apache.shardingsphere.sharding.rule.ShardingRule;
 
@@ -29,6 +30,7 @@ public final class ShardingStrategyColumnRuleAttribute implements ShardingColumn
     
     private final ShardingRule rule;
     
+    @HighFrequencyInvocation
     @Override
     public boolean isShardingColumn(final String columnName, final String tableName) {
         return rule.findShardingColumn(columnName, tableName).isPresent();

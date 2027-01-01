@@ -20,12 +20,13 @@ package org.apache.shardingsphere.proxy.frontend.postgresql.command.query.extend
 import lombok.Getter;
 import lombok.RequiredArgsConstructor;
 import org.apache.shardingsphere.database.protocol.parameter.TypeUnspecifiedSQLParameter;
+import org.apache.shardingsphere.infra.annotation.HighFrequencyInvocation;
 import org.apache.shardingsphere.infra.route.parameter.RouteValueParameter;
 
 /**
- * Type unspecified SQL parameter for PostgreSQL which is routed by its decoded value.
- * Its original text is still passed to the database without a type, so the database infers its type as for other unspecified parameters.
+ * Type unspecified SQL parameter with route value for PostgreSQL.
  */
+@HighFrequencyInvocation
 @RequiredArgsConstructor
 public final class PostgreSQLTypeUnspecifiedRouteValueParameter implements TypeUnspecifiedSQLParameter, RouteValueParameter {
     

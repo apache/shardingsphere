@@ -85,21 +85,8 @@ public final class PostgreSQLPreparedStatementParameterTypeResolver {
     private static final Pattern BIGINT_TEXT_PATTERN = Pattern.compile("[ \\t\\n\\r\\f\\x0B]*\\+?(0|[1-9][0-9]*)[ \\t\\n\\r\\f\\x0B]*");
     
     /**
-     * Resolve route values of unspecified type parameters by the integer sharding columns they are compared with or assigned to.
-     * A resolved parameter keeps its original text and is still passed to the database without a type, so that the database infers its type as before,
-     * such as for a domain over integer with its own operators, while routing uses the decoded value.
-     * Only sharding columns are used, because only routing needs the decoded values. NOT IN and NOT BETWEEN are not used either, because routing ignores them.
-     * A WHERE condition is used only when every OR branch of it has a sharding condition,
-     * because routing goes to all data nodes without reading the remaining parameters once it reaches a branch without one.
-     * A parameter is resolved only when every occurrence of it is compared with or assigned to a column, so that a parameter also used elsewhere,
-     * such as an overloaded function argument, keeps the type the database infers from all of its occurrences.
-     * Only columns of physical tables are used, and an IN list is used only when all of its values are parameters or literals,
-     * because a derived column or another typed value in the list can make the database infer a different type.
-     * Columns with the name of a JOIN USING or NATURAL JOIN column are not used either, because the merged column can have the type of the other joined column.
-     * Only plain decimal integer text is resolved, because Java decodes it to the same value as PostgreSQL integer input.
-     * JDBC BIGINT columns can also be oid columns, whose input reads a leading zero as octal and wraps negative numbers,
-     * so their text is resolved only without a minus sign or leading zeros, where oid and int8 input give the same value.
-     * Other values are kept as they are.
+     * Resolve route values of unspecified type parameters by integer sharding columns.
+     * A resolved parameter keeps its original text for the database.
      *
      * @param connectionSession connection session
      * @param preparedStatement prepared statement
@@ -111,8 +98,12 @@ public final class PostgreSQLPreparedStatementParameterTypeResolver {
         if (!containsUnspecifiedParameterValue(params)) {
             return params;
         }
+        Map<Integer, Collection<Integer>> parameterMarkerColumnTypes = getParameterMarkerColumnTypes(connectionSession, preparedStatement, params);
+        if (parameterMarkerColumnTypes.isEmpty()) {
+            return params;
+        }
         List<Object> result = new ArrayList<>(params);
-        for (Entry<Integer, Collection<Integer>> entry : getParameterColumnTypes(connectionSession, preparedStatement, params).entrySet()) {
+        for (Entry<Integer, Collection<Integer>> entry : getParameterColumnTypes(preparedStatement, parameterMarkerColumnTypes).entrySet()) {
             int parameterIndex = entry.getKey();
             if (result.get(parameterIndex) instanceof PostgreSQLTypeUnspecifiedSQLParameter) {
                 result.set(parameterIndex, resolveUnspecifiedParameterValue(result.get(parameterIndex), entry.getValue()));
@@ -128,24 +119,6 @@ public final class PostgreSQLPreparedStatementParameterTypeResolver {
             }
         }
         return false;
-    }
-    
-    private static Map<Integer, Collection<Integer>> getParameterColumnTypes(final ConnectionSession connectionSession, final PostgreSQLServerPreparedStatement preparedStatement,
-                                                                             final List<Object> params) {
-        Map<Integer, Collection<Integer>> parameterMarkerColumnTypes = getParameterMarkerColumnTypes(connectionSession, preparedStatement, params);
-        Map<Integer, Collection<Integer>> result = new HashMap<>(preparedStatement.getParameterTypes().size(), 1F);
-        Collection<Integer> parameterIndexesWithoutColumnType = new HashSet<>();
-        int parameterMarkerIndex = 0;
-        for (int each : preparedStatement.getActualParameterMarkerIndexes()) {
-            Collection<Integer> columnTypes = parameterMarkerColumnTypes.get(parameterMarkerIndex++);
-            if (null == columnTypes) {
-                parameterIndexesWithoutColumnType.add(each);
-            } else {
-                result.computeIfAbsent(each, unused -> new HashSet<>()).addAll(columnTypes);
-            }
-        }
-        result.keySet().removeAll(parameterIndexesWithoutColumnType);
-        return result;
     }
     
     private static Map<Integer, Collection<Integer>> getParameterMarkerColumnTypes(final ConnectionSession connectionSession, final PostgreSQLServerPreparedStatement preparedStatement,
@@ -258,7 +231,7 @@ public final class PostgreSQLPreparedStatementParameterTypeResolver {
                                       final Map<Integer, Collection<Integer>> parameterMarkerColumnTypes) {
         if (column instanceof ColumnSegment && value instanceof ParameterMarkerExpressionSegment && !usingColumnNames.contains(((ColumnSegment) column).getIdentifier().getValue())) {
             findColumnType(database, ((ColumnSegment) column).getColumnBoundInfo())
-                    .ifPresent(columnType -> putParameterColumnType((ParameterMarkerExpressionSegment) value, columnType, parameterMarkerColumnTypes));
+                    .ifPresent(optional -> putParameterColumnType((ParameterMarkerExpressionSegment) value, optional, parameterMarkerColumnTypes));
         }
     }
     
@@ -394,6 +367,23 @@ public final class PostgreSQLPreparedStatementParameterTypeResolver {
         return true;
     }
     
+    private static Map<Integer, Collection<Integer>> getParameterColumnTypes(final PostgreSQLServerPreparedStatement preparedStatement,
+                                                                             final Map<Integer, Collection<Integer>> parameterMarkerColumnTypes) {
+        Map<Integer, Collection<Integer>> result = new HashMap<>(preparedStatement.getParameterTypes().size(), 1F);
+        Collection<Integer> parameterIndexesWithoutColumnType = new HashSet<>();
+        int parameterMarkerIndex = 0;
+        for (int each : preparedStatement.getActualParameterMarkerIndexes()) {
+            Collection<Integer> columnTypes = parameterMarkerColumnTypes.get(parameterMarkerIndex++);
+            if (null == columnTypes) {
+                parameterIndexesWithoutColumnType.add(each);
+            } else {
+                result.computeIfAbsent(each, unused -> new HashSet<>()).addAll(columnTypes);
+            }
+        }
+        result.keySet().removeAll(parameterIndexesWithoutColumnType);
+        return result;
+    }
+    
     private static Object resolveUnspecifiedParameterValue(final Object parameter, final Collection<Integer> columnTypes) {
         if (1 != columnTypes.size() || !INTEGER_COLUMN_JDBC_TYPES.contains(columnTypes.iterator().next())) {
             return parameter;
@@ -440,16 +430,44 @@ public final class PostgreSQLPreparedStatementParameterTypeResolver {
             return;
         }
         ParameterMetaData parameterMetaData = actualPreparedStatement.getParameterMetaData();
-        for (int i = 0; i < preparedStatement.getSqlStatementContext().getSqlStatement().getParameterCount(); i++) {
+        SQLStatement sqlStatement = preparedStatement.getSqlStatementContext().getSqlStatement();
+        Collection<Integer> lastParameterIndexesOfInsertRows = getLastParameterIndexesOfInsertRows(sqlStatement);
+        int derivedParameterCountPerRow = lastParameterIndexesOfInsertRows.isEmpty()
+                ? 0
+                : (parameterMetaData.getParameterCount() - sqlStatement.getParameterCount()) / lastParameterIndexesOfInsertRows.size();
+        int actualParameterIndex = 1;
+        for (int i = 0; i < sqlStatement.getParameterCount(); i++) {
             int parameterIndex = preparedStatement.getActualParameterMarkerIndexes().get(i);
             if (PostgreSQLBinaryColumnType.UNSPECIFIED == preparedStatement.getParameterTypes().get(parameterIndex)) {
                 preparedStatement.getParameterTypes().set(parameterIndex,
-                        PostgreSQLBinaryColumnType.valueOfJDBCType(parameterMetaData.getParameterType(i + 1), parameterMetaData.getParameterTypeName(i + 1)));
+                        PostgreSQLBinaryColumnType.valueOfJDBCType(parameterMetaData.getParameterType(actualParameterIndex), parameterMetaData.getParameterTypeName(actualParameterIndex)));
             }
+            actualParameterIndex += lastParameterIndexesOfInsertRows.contains(i) ? 1 + derivedParameterCountPerRow : 1;
         }
     }
     
-    private static boolean hasUnspecifiedParameterTypes(final PostgreSQLServerPreparedStatement preparedStatement) {
+    private static Collection<Integer> getLastParameterIndexesOfInsertRows(final SQLStatement sqlStatement) {
+        if (!(sqlStatement instanceof InsertStatement)) {
+            return Collections.emptySet();
+        }
+        Collection<InsertValuesSegment> insertValues = ((InsertStatement) sqlStatement).getValues();
+        Collection<Integer> result = new HashSet<>(insertValues.size(), 1F);
+        for (InsertValuesSegment each : insertValues) {
+            List<ParameterMarkerExpressionSegment> parameterMarkers = ExpressionExtractor.getParameterMarkerExpressions(each.getValues());
+            if (!parameterMarkers.isEmpty()) {
+                result.add(parameterMarkers.get(parameterMarkers.size() - 1).getParameterMarkerIndex());
+            }
+        }
+        return result;
+    }
+    
+    /**
+     * Whether the prepared statement has unspecified parameter types.
+     *
+     * @param preparedStatement prepared statement
+     * @return has unspecified parameter types or not
+     */
+    public static boolean hasUnspecifiedParameterTypes(final PostgreSQLServerPreparedStatement preparedStatement) {
         for (int each : preparedStatement.getActualParameterMarkerIndexes()) {
             if (PostgreSQLBinaryColumnType.UNSPECIFIED == preparedStatement.getParameterTypes().get(each)) {
                 return true;
@@ -475,8 +493,8 @@ public final class PostgreSQLPreparedStatementParameterTypeResolver {
         }
     }
     
-    private static void resolveInsertValuesParameterTypes(final PostgreSQLServerPreparedStatement preparedStatement, final InsertValuesSegment insertValuesSegment,
-                                                          final String logicTableName, final ShardingSphereTable table, final List<String> columnNamesOfInsert) {
+    private static void resolveInsertValuesParameterTypes(final PostgreSQLServerPreparedStatement preparedStatement, final InsertValuesSegment insertValuesSegment, final String logicTableName,
+                                                          final ShardingSphereTable table, final List<String> columnNamesOfInsert) {
         for (int i = 0; i < insertValuesSegment.getValues().size(); i++) {
             ExpressionSegment value = insertValuesSegment.getValues().get(i);
             if (!(value instanceof ParameterMarkerExpressionSegment)) {
