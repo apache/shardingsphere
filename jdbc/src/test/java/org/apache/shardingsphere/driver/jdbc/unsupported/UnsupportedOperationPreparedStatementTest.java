@@ -66,11 +66,6 @@ class UnsupportedOperationPreparedStatementTest {
     }
     
     @Test
-    void assertSetNString() {
-        assertThrows(SQLFeatureNotSupportedException.class, () -> shardingSpherePreparedStatement.setNString(1, ""));
-    }
-    
-    @Test
     void assertSetNClob() {
         assertThrows(SQLFeatureNotSupportedException.class, () -> shardingSpherePreparedStatement.setNClob(1, (NClob) null));
     }

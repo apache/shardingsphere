@@ -24,6 +24,7 @@ import org.apache.shardingsphere.infra.executor.sql.execute.engine.ConnectionMod
 import org.apache.shardingsphere.infra.executor.sql.execute.engine.SQLExecutorExceptionHandler;
 import org.apache.shardingsphere.infra.executor.sql.hook.SPISQLExecutionHook;
 import org.apache.shardingsphere.infra.metadata.database.resource.ResourceMetaData;
+import org.apache.shardingsphere.infra.parameter.NationalCharacterString;
 import org.apache.shardingsphere.infra.spi.type.typed.TypedSPILoader;
 import org.apache.shardingsphere.sql.parser.statement.core.statement.SQLStatement;
 import org.apache.shardingsphere.sql.parser.statement.core.statement.type.dml.SelectStatement;
@@ -38,6 +39,7 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import java.sql.PreparedStatement;
 import java.sql.SQLException;
 import java.sql.Statement;
+import java.util.Arrays;
 import java.util.Collection;
 import java.util.Collections;
 import java.util.Optional;
@@ -52,6 +54,7 @@ import static org.mockito.Mockito.RETURNS_DEEP_STUBS;
 import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockConstruction;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoMoreInteractions;
 import static org.mockito.Mockito.when;
 
@@ -115,6 +118,33 @@ class JDBCExecutorCallbackTest {
         try (MockedConstruction<SPISQLExecutionHook> mocked = mockConstruction(SPISQLExecutionHook.class)) {
             assertTrue(callback.execute(units, false, "foo_process").isEmpty());
             verifyFailure(mocked, resourceMetaData, false, expectedException);
+        }
+    }
+    
+    @Test
+    void assertExecuteWithNationalCharacterStringParameters() throws SQLException {
+        Collection<JDBCExecutionUnit> executionUnits = Collections.singletonList(new JDBCExecutionUnit(
+                new ExecutionUnit("ds", new SQLUnit("SELECT ?", Arrays.asList(new NationalCharacterString("foo"), new NationalCharacterString(null), "bar"))),
+                ConnectionMode.CONNECTION_STRICTLY, preparedStatement));
+        ResourceMetaData resourceMetaData = mock(ResourceMetaData.class, RETURNS_DEEP_STUBS);
+        when(resourceMetaData.getStorageUnits().containsKey("ds")).thenReturn(true);
+        when(resourceMetaData.getStorageUnits().get("ds").getStorageType()).thenReturn(TypedSPILoader.getService(DatabaseType.class, "PostgreSQL"));
+        JDBCExecutorCallback<Object> callback = new JDBCExecutorCallback<Object>(mock(DatabaseType.class), resourceMetaData, mock(SelectStatement.class), true) {
+            
+            @Override
+            protected Object executeSQL(final String sql, final Statement statement, final ConnectionMode connectionMode, final DatabaseType storageType) {
+                return null;
+            }
+            
+            @Override
+            protected Optional<Object> getSaneResult(final SQLStatement sqlStatement, final SQLException ex) {
+                return Optional.empty();
+            }
+        };
+        try (MockedConstruction<SPISQLExecutionHook> mocked = mockConstruction(SPISQLExecutionHook.class)) {
+            callback.execute(executionUnits, true, "foo_process");
+            SPISQLExecutionHook sqlExecutionHook = mocked.constructed().get(0);
+            verify(sqlExecutionHook).start("ds", "SELECT ?", Arrays.asList("foo", null, "bar"), resourceMetaData.getStorageUnits().get("ds").getConnectionProperties(), true);
         }
     }
     

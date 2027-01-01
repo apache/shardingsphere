@@ -45,11 +45,6 @@ public abstract class AbstractUnsupportedOperationPreparedStatement extends Abst
     }
     
     @Override
-    public final void setNString(final int parameterIndex, final String x) throws SQLException {
-        throw new SQLFeatureNotSupportedException("setNString");
-    }
-    
-    @Override
     public final void setNClob(final int parameterIndex, final NClob x) throws SQLException {
         throw new SQLFeatureNotSupportedException("setNClob");
     }

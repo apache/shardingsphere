@@ -22,6 +22,7 @@ import org.apache.shardingsphere.infra.binder.context.segment.insert.keygen.Gene
 import org.apache.shardingsphere.infra.binder.context.segment.insert.values.InsertValueContext;
 import org.apache.shardingsphere.infra.metadata.database.schema.model.ShardingSphereColumn;
 import org.apache.shardingsphere.infra.metadata.database.schema.model.ShardingSphereSchema;
+import org.apache.shardingsphere.infra.parameter.NationalCharacterString;
 import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.assignment.SetAssignmentSegment;
 import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.expr.ExpressionSegment;
 import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.expr.simple.LiteralExpressionSegment;
@@ -113,10 +114,8 @@ public final class GeneratedKeyContextEngine {
     private Optional<Comparable<?>> getGeneratedValue(final List<Object> params, final ExpressionSegment expression) {
         if (expression instanceof ParameterMarkerExpressionSegment) {
             int parameterMarkerIndex = ((ParameterMarkerExpressionSegment) expression).getParameterMarkerIndex();
-            if (params.size() > parameterMarkerIndex && params.get(parameterMarkerIndex) instanceof Comparable<?>) {
-                return Optional.of((Comparable<?>) params.get(parameterMarkerIndex));
-            }
-            return Optional.empty();
+            Object paramValue = params.size() > parameterMarkerIndex ? NationalCharacterString.unwrap(params.get(parameterMarkerIndex)) : null;
+            return paramValue instanceof Comparable<?> ? Optional.of((Comparable<?>) paramValue) : Optional.empty();
         }
         if (expression instanceof LiteralExpressionSegment && null != ((LiteralExpressionSegment) expression).getLiterals()) {
             return Optional.of((Comparable<?>) ((LiteralExpressionSegment) expression).getLiterals());
