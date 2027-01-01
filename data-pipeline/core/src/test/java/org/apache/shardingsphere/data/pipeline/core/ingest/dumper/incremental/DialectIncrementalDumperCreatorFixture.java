@@ -19,6 +19,9 @@ package org.apache.shardingsphere.data.pipeline.core.ingest.dumper.incremental;
 
 import static org.mockito.Mockito.mock;
 
+/**
+ * Dialect incremental dumper creator fixture.
+ */
 public final class DialectIncrementalDumperCreatorFixture implements DialectIncrementalDumperCreator {
     
     @Override

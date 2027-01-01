@@ -17,9 +17,11 @@
 
 package org.apache.shardingsphere.sharding.distsql.handler.query;
 
+import org.apache.shardingsphere.distsql.handler.executor.spi.query.DistSQLQueryExecutor;
 import org.apache.shardingsphere.distsql.statement.DistSQLStatement;
 import org.apache.shardingsphere.infra.algorithm.core.config.AlgorithmConfiguration;
 import org.apache.shardingsphere.infra.merge.result.impl.local.LocalDataQueryResultRow;
+import org.apache.shardingsphere.infra.spi.type.typed.TypedSPILoader;
 import org.apache.shardingsphere.sharding.api.config.ShardingRuleConfiguration;
 import org.apache.shardingsphere.sharding.distsql.statement.ShowShardingKeyGeneratorsStatement;
 import org.apache.shardingsphere.sharding.rule.ShardingRule;
@@ -56,7 +58,7 @@ class ShowShardingKeyGeneratorExecutorTest {
         ruleConfig.getKeyGenerators().put("snowflake", new AlgorithmConfiguration("SNOWFLAKE", new Properties()));
         ruleConfig.getKeyGenerators().put("uuid", new AlgorithmConfiguration("UUID", new Properties()));
         when(rule.getConfiguration()).thenReturn(ruleConfig);
-        ShowShardingKeyGeneratorExecutor executor = new ShowShardingKeyGeneratorExecutor();
+        ShowShardingKeyGeneratorExecutor executor = (ShowShardingKeyGeneratorExecutor) TypedSPILoader.getService(DistSQLQueryExecutor.class, ShowShardingKeyGeneratorsStatement.class);
         executor.setRule(rule);
         Collection<LocalDataQueryResultRow> actual = executor.getRows(new ShowShardingKeyGeneratorsStatement("snowflake", null), null);
         assertThat(actual.size(), is(1));

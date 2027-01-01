@@ -30,6 +30,9 @@ import java.util.Map;
 import java.util.Map.Entry;
 import java.util.Set;
 
+/**
+ * Pipeline logger filter.
+ */
 public final class PipelineLoggerFilter extends Filter<ILoggingEvent> {
     
     private static final Set<String> IGNORED_LOGGER_NAMES = getIgnoredLoggerNames();
@@ -62,13 +65,20 @@ public final class PipelineLoggerFilter extends Filter<ILoggingEvent> {
                 if (Strings.isNullOrEmpty(arg)) {
                     continue;
                 }
-                for (Entry<String, String[]> entry : IGNORED_PROXY_LOG_ARGS.entrySet()) {
-                    if (entry.getKey().equalsIgnoreCase(arg) || Arrays.stream(entry.getValue()).anyMatch(arg::contains)) {
-                        return FilterReply.DENY;
-                    }
+                if (isIgnoredProxyLogArgument(arg)) {
+                    return FilterReply.DENY;
                 }
             }
         }
         return FilterReply.NEUTRAL;
+    }
+    
+    private boolean isIgnoredProxyLogArgument(final String arg) {
+        for (Entry<String, String[]> entry : IGNORED_PROXY_LOG_ARGS.entrySet()) {
+            if (entry.getKey().equalsIgnoreCase(arg) || Arrays.stream(entry.getValue()).anyMatch(arg::contains)) {
+                return true;
+            }
+        }
+        return false;
     }
 }

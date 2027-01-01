@@ -145,6 +145,7 @@ public final class DorisDCLStatementVisitor extends DorisStatementVisitor implem
         } else {
             fillRoleOrPrivileges(result, ctx.roleOrPrivileges());
         }
+        // DORIS CHANGED BEGIN
         result.setLevel(generateGrantLevel(ctx.grantIdentifier()));
         for (UsernameContext each : ctx.userList().username()) {
             result.getUsers().add((UserSegment) visit(each));
@@ -152,6 +153,7 @@ public final class DorisDCLStatementVisitor extends DorisStatementVisitor implem
         if (null != ctx.aclType()) {
             result.setAclObject(ctx.aclType().getText().toUpperCase());
         }
+        // DORIS CHANGED END
         return result;
     }
     
@@ -181,7 +183,6 @@ public final class DorisDCLStatementVisitor extends DorisStatementVisitor implem
     private GrantLevelSegment generateGrantLevel(final GrantIdentifierContext ctx) {
         if (ctx instanceof GrantLevelGlobalContext) {
             return new GrantLevelSegment(ctx.start.getStartIndex(), ctx.stop.getStopIndex(), "*", "*");
-            
         }
         if (ctx instanceof GrantLevelDatabaseGlobalContext) {
             String databaseName = new IdentifierValue(((GrantLevelDatabaseGlobalContext) ctx).databaseName().getText()).getValue();
@@ -447,9 +448,11 @@ public final class DorisDCLStatementVisitor extends DorisStatementVisitor implem
             result.getRoleOrPrivileges().add(new RoleOrPrivilegeSegment(ctx.start.getStartIndex(), ctx.stop.getStopIndex(), null, null, privilege));
             result.setOnUser((UserSegment) visit(ctx.username()));
         }
+        // DORIS CHANGED BEGIN
         if (null != ctx.grantIdentifier()) {
             result.setLevel(generateGrantLevel(ctx.grantIdentifier()));
         }
+        // DORIS CHANGED END
         for (UsernameContext each : ctx.userList().username()) {
             result.getFromUsers().add((UserSegment) visit(each));
         }
@@ -492,11 +495,11 @@ public final class DorisDCLStatementVisitor extends DorisStatementVisitor implem
             result.setType(SSLType.SPECIFIED);
             for (TlsOptionContext each : ctx.tlsOption()) {
                 if (null != each.SUBJECT()) {
-                    result.setX509Subject(each.string_().getText());
+                    result.setX509Subject(each.string().getText());
                 } else if (null != each.ISSUER()) {
-                    result.setX509Issuer(each.string_().getText());
+                    result.setX509Issuer(each.string().getText());
                 } else if (null != each.CIPHER()) {
-                    result.setX509Cipher(each.string_().getText());
+                    result.setX509Cipher(each.string().getText());
                 }
             }
         }
@@ -542,8 +545,8 @@ public final class DorisDCLStatementVisitor extends DorisStatementVisitor implem
         UserSegment result = (UserSegment) visit(ctx.username());
         result.setStartIndex(ctx.start.getStartIndex());
         result.setStopIndex(ctx.stop.getStopIndex());
-        if (null != ctx.string_()) {
-            result.setAuth(((StringLiteralValue) visit(ctx.string_())).getValue());
+        if (null != ctx.string()) {
+            result.setAuth(((StringLiteralValue) visit(ctx.string())).getValue());
             result.setHasPasswordGenerator(false);
             result.setUsesIdentifiedByClause(true);
             result.setDiscardOldPassword(false);
@@ -570,14 +573,14 @@ public final class DorisDCLStatementVisitor extends DorisStatementVisitor implem
             result.setRetainCurrentPassword(false);
         } else if (null != ctx.AS()) {
             result.setPlugin(ctx.textOrIdentifier().getText());
-            result.setAuth(((StringLiteralValue) visit(ctx.string_())).getValue());
+            result.setAuth(((StringLiteralValue) visit(ctx.string())).getValue());
             result.setHasPasswordGenerator(false);
             result.setUsesIdentifiedByClause(true);
             result.setDiscardOldPassword(false);
             result.setRetainCurrentPassword(false);
-        } else if (null != ctx.BY() && null != ctx.string_()) {
+        } else if (null != ctx.BY() && null != ctx.string()) {
             result.setPlugin(ctx.textOrIdentifier().getText());
-            result.setAuth(((StringLiteralValue) visit(ctx.string_())).getValue());
+            result.setAuth(((StringLiteralValue) visit(ctx.string())).getValue());
             result.setHasPasswordGenerator(false);
             result.setUsesIdentifiedByClause(true);
             result.setUsesIdentifiedWithClause(true);
@@ -585,7 +588,7 @@ public final class DorisDCLStatementVisitor extends DorisStatementVisitor implem
             result.setRetainCurrentPassword(false);
         } else {
             result.setPlugin(ctx.textOrIdentifier().getText());
-            result.setAuth(((StringLiteralValue) visit(ctx.string_())).getValue());
+            result.setAuth(((StringLiteralValue) visit(ctx.string())).getValue());
             result.setHasPasswordGenerator(true);
             result.setUsesIdentifiedByClause(true);
             result.setUsesIdentifiedWithClause(true);
@@ -688,15 +691,13 @@ public final class DorisDCLStatementVisitor extends DorisStatementVisitor implem
     }
     
     private void fillPasswordRequire(final PasswordOrLockOptionSegment segment, final AccountLockPasswordExpireOptionContext ctx) {
-        ACLAttributeType aclAttributeType;
         if (null != ctx.DEFAULT()) {
-            aclAttributeType = ACLAttributeType.DEFAULT;
+            segment.setUpdatePasswordRequireCurrent(ACLAttributeType.DEFAULT);
         } else if (null != ctx.OPTIONAL()) {
-            aclAttributeType = ACLAttributeType.NO;
+            segment.setUpdatePasswordRequireCurrent(ACLAttributeType.NO);
         } else {
-            aclAttributeType = ACLAttributeType.YES;
+            segment.setUpdatePasswordRequireCurrent(ACLAttributeType.YES);
         }
-        segment.setUpdatePasswordRequireCurrent(aclAttributeType);
     }
     
     @Override
@@ -707,7 +708,8 @@ public final class DorisDCLStatementVisitor extends DorisStatementVisitor implem
             if (null != ctx.userIdentifierOrText().AT_()) {
                 TextOrIdentifierContext hostContext = ctx.userIdentifierOrText().textOrIdentifier(1);
                 String host = null == hostContext ? "" : hostContext.getStart().getText();
-                host = null == ctx.userIdentifierOrText().textOrIdentifier(2) ? host
+                host = null == ctx.userIdentifierOrText().textOrIdentifier(2)
+                        ? host
                         : ctx.userIdentifierOrText().textOrIdentifier().stream().skip(1).map(ParseTree::getText).collect(Collectors.joining("."));
                 result.setHost(new IdentifierValue(host).getValue());
             }

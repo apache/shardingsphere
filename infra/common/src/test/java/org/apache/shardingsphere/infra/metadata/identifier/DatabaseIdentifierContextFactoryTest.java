@@ -18,7 +18,7 @@
 package org.apache.shardingsphere.infra.metadata.identifier;
 
 import lombok.AccessLevel;
-import lombok.AllArgsConstructor;
+import lombok.RequiredArgsConstructor;
 import org.apache.shardingsphere.database.connector.core.metadata.database.enums.QuoteCharacter;
 import org.apache.shardingsphere.database.connector.core.metadata.identifier.IdentifierCasePolicy;
 import org.apache.shardingsphere.database.connector.core.metadata.identifier.IdentifierScope;
@@ -40,6 +40,7 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
 
+import javax.annotation.Nullable;
 import javax.sql.DataSource;
 import java.io.PrintWriter;
 import java.lang.reflect.Proxy;
@@ -121,9 +122,8 @@ class DatabaseIdentifierContextFactoryTest {
     
     @ParameterizedTest(name = "{0}")
     @MethodSource("createWithResourceMetaDataAndPropsArguments")
-    void assertCreateWithResourceMetaDataAndProps(final String name, final DatabaseType protocolType, final ResourceMetaData resourceMetaData,
-                                                  final ConfigurationProperties props, final LookupMode expectedLookupMode,
-                                                  final String actualIdentifier, final String logicIdentifier, final boolean expectedMatched) {
+    void assertCreateWithResourceMetaDataAndProps(final String name, final DatabaseType protocolType, final ResourceMetaData resourceMetaData, final ConfigurationProperties props,
+                                                  final LookupMode expectedLookupMode, final String actualIdentifier, final String logicIdentifier, final boolean expectedMatched) {
         DatabaseIdentifierContext actual = DatabaseIdentifierContextFactory.create(protocolType, resourceMetaData, props);
         IdentifierCasePolicy actualRule = actual.getMetaDataPolicy(IdentifierScope.TABLE);
         assertThat(actualRule.getLookupMode(QuoteCharacter.NONE), is(expectedLookupMode));
@@ -143,8 +143,7 @@ class DatabaseIdentifierContextFactoryTest {
     @Test
     void assertRefreshWithInsensitivePropsOnlyAffectsMetaDataPolicy() {
         DatabaseIdentifierContext actual = DatabaseIdentifierContextFactory.createDefault();
-        DatabaseIdentifierContextFactory.refresh(actual, ORACLE_DATABASE_TYPE, POSTGRESQL_RESOURCE_META_DATA,
-                createConfigurationProperties(MetadataIdentifierCaseSensitivity.INSENSITIVE));
+        DatabaseIdentifierContextFactory.refresh(actual, ORACLE_DATABASE_TYPE, POSTGRESQL_RESOURCE_META_DATA, createConfigurationProperties(MetadataIdentifierCaseSensitivity.INSENSITIVE));
         assertThat(actual.normalizeProtocol(IdentifierScope.TABLE, new IdentifierValue("Foo")), is("FOO"));
         assertThat(actual.normalizeStorage(IdentifierScope.TABLE, new IdentifierValue("Foo")), is("foo"));
         assertThat(actual.getMetaDataPolicy(IdentifierScope.TABLE).normalizeForLookup("Foo"), is("foo"));
@@ -153,9 +152,8 @@ class DatabaseIdentifierContextFactoryTest {
     
     @ParameterizedTest(name = "{0}")
     @MethodSource("refreshWithResourceMetaDataAndPropsArguments")
-    void assertRefreshWithResourceMetaDataAndProps(final String name, final DatabaseType protocolType, final ResourceMetaData resourceMetaData,
-                                                   final ConfigurationProperties props, final LookupMode expectedLookupMode,
-                                                   final String actualIdentifier, final String logicIdentifier, final boolean expectedMatched) {
+    void assertRefreshWithResourceMetaDataAndProps(final String name, final DatabaseType protocolType, final ResourceMetaData resourceMetaData, final ConfigurationProperties props,
+                                                   final LookupMode expectedLookupMode, final String actualIdentifier, final String logicIdentifier, final boolean expectedMatched) {
         DatabaseIdentifierContext actual = DatabaseIdentifierContextFactory.createDefault();
         DatabaseIdentifierContextFactory.refresh(actual, protocolType, resourceMetaData, props);
         IdentifierCasePolicy actualRule = actual.getMetaDataPolicy(IdentifierScope.TABLE);
@@ -184,8 +182,7 @@ class DatabaseIdentifierContextFactoryTest {
     
     @Test
     void assertCreateUsesProtocolRuleForSchemaWhenProtocolSchemaUnavailable() {
-        DatabaseIdentifierContext actual = DatabaseIdentifierContextFactory.create(
-                MYSQL_DATABASE_TYPE, POSTGRESQL_RESOURCE_META_DATA, new ConfigurationProperties(new Properties()));
+        DatabaseIdentifierContext actual = DatabaseIdentifierContextFactory.create(MYSQL_DATABASE_TYPE, POSTGRESQL_RESOURCE_META_DATA, new ConfigurationProperties(new Properties()));
         assertTrue(actual.getMetaDataPolicy(IdentifierScope.SCHEMA).matches("FOO_SCHEMA", "foo_schema", QuoteCharacter.NONE));
     }
     
@@ -198,8 +195,7 @@ class DatabaseIdentifierContextFactoryTest {
     
     @Test
     void assertCreateUsesProtocolRuleForSchemaWhenStorageSchemaUnavailable() {
-        DatabaseIdentifierContext actual = DatabaseIdentifierContextFactory.create(
-                POSTGRESQL_DATABASE_TYPE, ORACLE_RESOURCE_META_DATA, new ConfigurationProperties(new Properties()));
+        DatabaseIdentifierContext actual = DatabaseIdentifierContextFactory.create(POSTGRESQL_DATABASE_TYPE, ORACLE_RESOURCE_META_DATA, new ConfigurationProperties(new Properties()));
         assertTrue(actual.getMetaDataPolicy(IdentifierScope.SCHEMA).matches("foo_schema", "FOO_SCHEMA", QuoteCharacter.NONE));
     }
     
@@ -241,8 +237,8 @@ class DatabaseIdentifierContextFactoryTest {
     @Test
     void assertRefreshDoesNotUseStorageDataSourceForProtocolPolicy() {
         DatabaseIdentifierContext actual = DatabaseIdentifierContextFactory.createDefault();
-        DatabaseIdentifierContextFactory.refresh(actual, MYSQL_DATABASE_TYPE,
-                createResourceMetaDataWithStorageUnit("jdbc:oracle:thin:@localhost:1521:xe", createDataSourceFailingOnConnection()), new ConfigurationProperties(new Properties()));
+        DatabaseIdentifierContextFactory.refresh(actual, MYSQL_DATABASE_TYPE, createResourceMetaDataWithStorageUnit("jdbc:oracle:thin:@localhost:1521:xe", createDataSourceFailingOnConnection()),
+                new ConfigurationProperties(new Properties()));
         assertTrue(actual.getMetaDataPolicy(IdentifierScope.LOGICAL_TABLE).matches("t_order", "T_ORDER", QuoteCharacter.NONE));
     }
     
@@ -304,158 +300,157 @@ class DatabaseIdentifierContextFactoryTest {
     
     @Test
     void assertCreateEnablesHeterogeneousLookupRegardlessOfStorageUnitIterationOrder() {
-        DatabaseIdentifierContext mysqlFirstActual = DatabaseIdentifierContextFactory.create(
-                MYSQL_DATABASE_TYPE, MYSQL_ORACLE_MIXED_RESOURCE_META_DATA, new ConfigurationProperties(new Properties()));
-        DatabaseIdentifierContext oracleFirstActual = DatabaseIdentifierContextFactory.create(
-                MYSQL_DATABASE_TYPE, ORACLE_MYSQL_MIXED_RESOURCE_META_DATA, new ConfigurationProperties(new Properties()));
+        DatabaseIdentifierContext mysqlFirstActual = DatabaseIdentifierContextFactory.create(MYSQL_DATABASE_TYPE, MYSQL_ORACLE_MIXED_RESOURCE_META_DATA, new ConfigurationProperties(new Properties()));
+        DatabaseIdentifierContext oracleFirstActual = DatabaseIdentifierContextFactory.create(MYSQL_DATABASE_TYPE, ORACLE_MYSQL_MIXED_RESOURCE_META_DATA,
+                new ConfigurationProperties(new Properties()));
         assertTrue(mysqlFirstActual.isHeterogeneousTableLookupEnabled());
         assertTrue(oracleFirstActual.isHeterogeneousTableLookupEnabled());
     }
     
     @ParameterizedTest(name = "{0}")
     @MethodSource("physicalScopes")
-    void assertCreateUsesMySQLStorageRuleForPhysicalScope(final String name, final IdentifierScope identifierScope,
-                                                          final LookupMode expectedLookupMode, final boolean expectedMatched) {
+    void assertCreateUsesMySQLStorageRuleForPhysicalScope(final String name, final IdentifierScope identifierScope, final LookupMode expectedLookupMode, final boolean expectedMatched) {
         DatabaseIdentifierContext actual = DatabaseIdentifierContextFactory.create(MYSQL_DATABASE_TYPE, MYSQL_SENSITIVE_STORAGE_RESOURCE_META_DATA, new ConfigurationProperties(new Properties()));
         IdentifierCasePolicy actualRule = actual.getMetaDataPolicy(identifierScope);
         assertThat(actualRule.getLookupMode(QuoteCharacter.NONE), is(expectedLookupMode));
         assertThat(actualRule.normalizeForDefinition("FooName", QuoteCharacter.NONE), is("FooName"));
-        IdentifierIndex<String> identifierIndex = createIdentifierIndex(actual, identifierScope, "foo_name");
-        assertThat(identifierIndex.find(new IdentifierValue("FOO_NAME")).isPresent(), is(expectedMatched));
+        ShardingSphereMetaDataContainer<String> container = createContainer(actual, identifierScope, "foo_name");
+        assertThat(container.find(new IdentifierValue("FOO_NAME")).isPresent(), is(expectedMatched));
     }
     
     @ParameterizedTest(name = "{0}")
     @MethodSource("physicalScopes")
-    void assertRefreshUsesMySQLStorageRuleForPhysicalScope(final String name, final IdentifierScope identifierScope,
-                                                           final LookupMode expectedLookupMode, final boolean expectedMatched) {
+    void assertRefreshUsesMySQLStorageRuleForPhysicalScope(final String name, final IdentifierScope identifierScope, final LookupMode expectedLookupMode, final boolean expectedMatched) {
         DatabaseIdentifierContext actual = DatabaseIdentifierContextFactory.createDefault();
         DatabaseIdentifierContextFactory.refresh(actual, MYSQL_DATABASE_TYPE, MYSQL_SENSITIVE_STORAGE_RESOURCE_META_DATA, new ConfigurationProperties(new Properties()));
         IdentifierCasePolicy actualRule = actual.getMetaDataPolicy(identifierScope);
         assertThat(actualRule.getLookupMode(QuoteCharacter.NONE), is(expectedLookupMode));
         assertThat(actualRule.normalizeForDefinition("FooName", QuoteCharacter.NONE), is("FooName"));
-        IdentifierIndex<String> identifierIndex = createIdentifierIndex(actual, identifierScope, "foo_name");
-        assertThat(identifierIndex.find(new IdentifierValue("FOO_NAME")).isPresent(), is(expectedMatched));
+        ShardingSphereMetaDataContainer<String> container = createContainer(actual, identifierScope, "foo_name");
+        assertThat(container.find(new IdentifierValue("FOO_NAME")).isPresent(), is(expectedMatched));
     }
     
     @ParameterizedTest(name = "{0}")
     @MethodSource("createWithSupportedDatabaseSchemaLookupArguments")
-    void assertCreateFindSupportedDatabaseSchemaIdentifiers(final String name, final DatabaseType protocolType, final ResourceMetaData resourceMetaData,
-                                                            final String actualSchemaName, final IdentifierValue lookupIdentifier, final String expectedSchemaName) {
+    void assertCreateFindSupportedDatabaseSchemaIdentifiers(final String name, final DatabaseType protocolType, final ResourceMetaData resourceMetaData, final String actualSchemaName,
+                                                            final IdentifierValue lookupIdentifier, final String expectedSchemaName) {
         DatabaseIdentifierContext actual = DatabaseIdentifierContextFactory.create(protocolType, resourceMetaData, new ConfigurationProperties(new Properties()));
-        IdentifierIndex<String> schemaIndex = createIdentifierIndex(actual, IdentifierScope.SCHEMA, actualSchemaName);
-        assertThat(schemaIndex.find(lookupIdentifier), is(getExpectedResult(expectedSchemaName)));
+        ShardingSphereMetaDataContainer<String> schemas = createContainer(actual, IdentifierScope.SCHEMA, actualSchemaName);
+        assertThat(schemas.find(lookupIdentifier), is(getExpectedResult(expectedSchemaName)));
     }
     
     @ParameterizedTest(name = "{0}")
     @MethodSource("createWithSupportedDatabaseTableLookupArguments")
-    void assertCreateFindSupportedDatabaseTableIdentifiers(final String name, final DatabaseType protocolType, final ResourceMetaData resourceMetaData,
-                                                           final String actualTableName, final IdentifierValue lookupIdentifier, final String expectedTableName) {
+    void assertCreateFindSupportedDatabaseTableIdentifiers(final String name, final DatabaseType protocolType, final ResourceMetaData resourceMetaData, final String actualTableName,
+                                                           final IdentifierValue lookupIdentifier, final String expectedTableName) {
         DatabaseIdentifierContext actual = DatabaseIdentifierContextFactory.create(protocolType, resourceMetaData, new ConfigurationProperties(new Properties()));
-        IdentifierIndex<String> tableIndex = createIdentifierIndex(actual, IdentifierScope.TABLE, actualTableName);
-        assertThat(tableIndex.find(lookupIdentifier), is(getExpectedResult(expectedTableName)));
+        ShardingSphereMetaDataContainer<String> tables = createContainer(actual, IdentifierScope.TABLE, actualTableName);
+        assertThat(tables.find(lookupIdentifier), is(getExpectedResult(expectedTableName)));
     }
     
     @ParameterizedTest(name = "{0}")
     @MethodSource("createWithSupportedDatabaseColumnLookupArguments")
-    void assertCreateFindSupportedDatabaseColumnIdentifiers(final String name, final DatabaseType protocolType, final ResourceMetaData resourceMetaData,
-                                                            final String actualColumnName, final IdentifierValue lookupIdentifier, final String expectedColumnName) {
+    void assertCreateFindSupportedDatabaseColumnIdentifiers(final String name, final DatabaseType protocolType, final ResourceMetaData resourceMetaData, final String actualColumnName,
+                                                            final IdentifierValue lookupIdentifier, final String expectedColumnName) {
         DatabaseIdentifierContext actual = DatabaseIdentifierContextFactory.create(protocolType, resourceMetaData, new ConfigurationProperties(new Properties()));
-        IdentifierIndex<String> columnIndex = createIdentifierIndex(actual, IdentifierScope.COLUMN, actualColumnName);
-        assertThat(columnIndex.find(lookupIdentifier), is(getExpectedResult(expectedColumnName)));
+        ShardingSphereMetaDataContainer<String> columns = createContainer(actual, IdentifierScope.COLUMN, actualColumnName);
+        assertThat(columns.find(lookupIdentifier), is(getExpectedResult(expectedColumnName)));
     }
     
     @ParameterizedTest(name = "{0}")
     @MethodSource("refreshWithSupportedDatabaseSchemaLookupArguments")
-    void assertRefreshFindSupportedDatabaseSchemaIdentifiers(final String name, final DatabaseType protocolType, final ResourceMetaData resourceMetaData,
-                                                             final String actualSchemaName, final IdentifierValue lookupIdentifier, final String expectedSchemaName) {
+    void assertRefreshFindSupportedDatabaseSchemaIdentifiers(final String name, final DatabaseType protocolType, final ResourceMetaData resourceMetaData, final String actualSchemaName,
+                                                             final IdentifierValue lookupIdentifier, final String expectedSchemaName) {
         DatabaseIdentifierContext actual = DatabaseIdentifierContextFactory.createDefault();
         DatabaseIdentifierContextFactory.refresh(actual, protocolType, resourceMetaData, new ConfigurationProperties(new Properties()));
-        IdentifierIndex<String> schemaIndex = createIdentifierIndex(actual, IdentifierScope.SCHEMA, actualSchemaName);
-        assertThat(schemaIndex.find(lookupIdentifier), is(getExpectedResult(expectedSchemaName)));
+        ShardingSphereMetaDataContainer<String> schemas = createContainer(actual, IdentifierScope.SCHEMA, actualSchemaName);
+        assertThat(schemas.find(lookupIdentifier), is(getExpectedResult(expectedSchemaName)));
     }
     
     @ParameterizedTest(name = "{0}")
     @MethodSource("refreshWithSupportedDatabaseTableLookupArguments")
-    void assertRefreshFindSupportedDatabaseTableIdentifiers(final String name, final DatabaseType protocolType, final ResourceMetaData resourceMetaData,
-                                                            final String actualTableName, final IdentifierValue lookupIdentifier, final String expectedTableName) {
+    void assertRefreshFindSupportedDatabaseTableIdentifiers(final String name, final DatabaseType protocolType, final ResourceMetaData resourceMetaData, final String actualTableName,
+                                                            final IdentifierValue lookupIdentifier, final String expectedTableName) {
         DatabaseIdentifierContext actual = DatabaseIdentifierContextFactory.createDefault();
         DatabaseIdentifierContextFactory.refresh(actual, protocolType, resourceMetaData, new ConfigurationProperties(new Properties()));
-        IdentifierIndex<String> tableIndex = createIdentifierIndex(actual, IdentifierScope.TABLE, actualTableName);
-        assertThat(tableIndex.find(lookupIdentifier), is(getExpectedResult(expectedTableName)));
+        ShardingSphereMetaDataContainer<String> tables = createContainer(actual, IdentifierScope.TABLE, actualTableName);
+        assertThat(tables.find(lookupIdentifier), is(getExpectedResult(expectedTableName)));
     }
     
     @ParameterizedTest(name = "{0}")
     @MethodSource("refreshWithSupportedDatabaseColumnLookupArguments")
-    void assertRefreshFindSupportedDatabaseColumnIdentifiers(final String name, final DatabaseType protocolType, final ResourceMetaData resourceMetaData,
-                                                             final String actualColumnName, final IdentifierValue lookupIdentifier, final String expectedColumnName) {
+    void assertRefreshFindSupportedDatabaseColumnIdentifiers(final String name, final DatabaseType protocolType, final ResourceMetaData resourceMetaData, final String actualColumnName,
+                                                             final IdentifierValue lookupIdentifier, final String expectedColumnName) {
         DatabaseIdentifierContext actual = DatabaseIdentifierContextFactory.createDefault();
         DatabaseIdentifierContextFactory.refresh(actual, protocolType, resourceMetaData, new ConfigurationProperties(new Properties()));
-        IdentifierIndex<String> columnIndex = createIdentifierIndex(actual, IdentifierScope.COLUMN, actualColumnName);
-        assertThat(columnIndex.find(lookupIdentifier), is(getExpectedResult(expectedColumnName)));
+        ShardingSphereMetaDataContainer<String> columns = createContainer(actual, IdentifierScope.COLUMN, actualColumnName);
+        assertThat(columns.find(lookupIdentifier), is(getExpectedResult(expectedColumnName)));
     }
     
     @ParameterizedTest(name = "{0}")
     @MethodSource("createWithMixedStoredCaseSchemaLookupArguments")
-    void assertCreateFindMixedStoredCaseSchemaIdentifiers(final String name, final DatabaseType protocolType, final ResourceMetaData resourceMetaData,
-                                                          final IdentifierValue lookupIdentifier, final String expectedSchemaName) {
+    void assertCreateFindMixedStoredCaseSchemaIdentifiers(final String name, final DatabaseType protocolType, final ResourceMetaData resourceMetaData, final IdentifierValue lookupIdentifier,
+                                                          final String expectedSchemaName) {
         DatabaseIdentifierContext actual = DatabaseIdentifierContextFactory.create(protocolType, resourceMetaData, new ConfigurationProperties(new Properties()));
-        IdentifierIndex<String> schemaIndex = createIdentifierIndex(actual, IdentifierScope.SCHEMA, "foo_schema", "FOO_SCHEMA");
-        assertThat(schemaIndex.find(lookupIdentifier), is(getExpectedResult(expectedSchemaName)));
+        ShardingSphereMetaDataContainer<String> schemas = createContainer(actual, IdentifierScope.SCHEMA, "foo_schema", "FOO_SCHEMA");
+        assertThat(schemas.find(lookupIdentifier), is(getExpectedResult(expectedSchemaName)));
     }
     
     @ParameterizedTest(name = "{0}")
     @MethodSource("createWithMixedStoredCaseTableLookupArguments")
-    void assertCreateFindMixedStoredCaseTableIdentifiers(final String name, final DatabaseType protocolType, final ResourceMetaData resourceMetaData,
-                                                         final IdentifierValue lookupIdentifier, final String expectedTableName) {
+    void assertCreateFindMixedStoredCaseTableIdentifiers(final String name, final DatabaseType protocolType, final ResourceMetaData resourceMetaData, final IdentifierValue lookupIdentifier,
+                                                         final String expectedTableName) {
         DatabaseIdentifierContext actual = DatabaseIdentifierContextFactory.create(protocolType, resourceMetaData, new ConfigurationProperties(new Properties()));
-        IdentifierIndex<String> tableIndex = createIdentifierIndex(actual, IdentifierScope.TABLE, "foo_tbl", "FOO_TBL");
-        assertThat(tableIndex.find(lookupIdentifier), is(getExpectedResult(expectedTableName)));
+        ShardingSphereMetaDataContainer<String> tables = createContainer(actual, IdentifierScope.TABLE, "foo_tbl", "FOO_TBL");
+        assertThat(tables.find(lookupIdentifier), is(getExpectedResult(expectedTableName)));
     }
     
     @ParameterizedTest(name = "{0}")
     @MethodSource("createWithMixedStoredCaseColumnLookupArguments")
-    void assertCreateFindMixedStoredCaseColumnIdentifiers(final String name, final DatabaseType protocolType, final ResourceMetaData resourceMetaData,
-                                                          final IdentifierValue lookupIdentifier, final String expectedColumnName) {
+    void assertCreateFindMixedStoredCaseColumnIdentifiers(final String name, final DatabaseType protocolType, final ResourceMetaData resourceMetaData, final IdentifierValue lookupIdentifier,
+                                                          final String expectedColumnName) {
         DatabaseIdentifierContext actual = DatabaseIdentifierContextFactory.create(protocolType, resourceMetaData, new ConfigurationProperties(new Properties()));
-        IdentifierIndex<String> columnIndex = createIdentifierIndex(actual, IdentifierScope.COLUMN, "foo_col", "FOO_COL");
-        assertThat(columnIndex.find(lookupIdentifier), is(getExpectedResult(expectedColumnName)));
+        ShardingSphereMetaDataContainer<String> columns = createContainer(actual, IdentifierScope.COLUMN, "foo_col", "FOO_COL");
+        assertThat(columns.find(lookupIdentifier), is(getExpectedResult(expectedColumnName)));
     }
     
     @ParameterizedTest(name = "{0}")
     @MethodSource("refreshWithMixedStoredCaseSchemaLookupArguments")
-    void assertRefreshFindMixedStoredCaseSchemaIdentifiers(final String name, final DatabaseType protocolType, final ResourceMetaData resourceMetaData,
-                                                           final IdentifierValue lookupIdentifier, final String expectedSchemaName) {
+    void assertRefreshFindMixedStoredCaseSchemaIdentifiers(final String name, final DatabaseType protocolType, final ResourceMetaData resourceMetaData, final IdentifierValue lookupIdentifier,
+                                                           final String expectedSchemaName) {
         DatabaseIdentifierContext actual = DatabaseIdentifierContextFactory.createDefault();
         DatabaseIdentifierContextFactory.refresh(actual, protocolType, resourceMetaData, new ConfigurationProperties(new Properties()));
-        IdentifierIndex<String> schemaIndex = createIdentifierIndex(actual, IdentifierScope.SCHEMA, "foo_schema", "FOO_SCHEMA");
-        assertThat(schemaIndex.find(lookupIdentifier), is(getExpectedResult(expectedSchemaName)));
+        ShardingSphereMetaDataContainer<String> schemas = createContainer(actual, IdentifierScope.SCHEMA, "foo_schema", "FOO_SCHEMA");
+        assertThat(schemas.find(lookupIdentifier), is(getExpectedResult(expectedSchemaName)));
     }
     
     @ParameterizedTest(name = "{0}")
     @MethodSource("refreshWithMixedStoredCaseTableLookupArguments")
-    void assertRefreshFindMixedStoredCaseTableIdentifiers(final String name, final DatabaseType protocolType, final ResourceMetaData resourceMetaData,
-                                                          final IdentifierValue lookupIdentifier, final String expectedTableName) {
+    void assertRefreshFindMixedStoredCaseTableIdentifiers(final String name, final DatabaseType protocolType, final ResourceMetaData resourceMetaData, final IdentifierValue lookupIdentifier,
+                                                          final String expectedTableName) {
         DatabaseIdentifierContext actual = DatabaseIdentifierContextFactory.createDefault();
         DatabaseIdentifierContextFactory.refresh(actual, protocolType, resourceMetaData, new ConfigurationProperties(new Properties()));
-        IdentifierIndex<String> tableIndex = createIdentifierIndex(actual, IdentifierScope.TABLE, "foo_tbl", "FOO_TBL");
-        assertThat(tableIndex.find(lookupIdentifier), is(getExpectedResult(expectedTableName)));
+        ShardingSphereMetaDataContainer<String> tables = createContainer(actual, IdentifierScope.TABLE, "foo_tbl", "FOO_TBL");
+        assertThat(tables.find(lookupIdentifier), is(getExpectedResult(expectedTableName)));
     }
     
     @ParameterizedTest(name = "{0}")
     @MethodSource("refreshWithMixedStoredCaseColumnLookupArguments")
-    void assertRefreshFindMixedStoredCaseColumnIdentifiers(final String name, final DatabaseType protocolType, final ResourceMetaData resourceMetaData,
-                                                           final IdentifierValue lookupIdentifier, final String expectedColumnName) {
+    void assertRefreshFindMixedStoredCaseColumnIdentifiers(final String name, final DatabaseType protocolType, final ResourceMetaData resourceMetaData, final IdentifierValue lookupIdentifier,
+                                                           final String expectedColumnName) {
         DatabaseIdentifierContext actual = DatabaseIdentifierContextFactory.createDefault();
         DatabaseIdentifierContextFactory.refresh(actual, protocolType, resourceMetaData, new ConfigurationProperties(new Properties()));
-        IdentifierIndex<String> columnIndex = createIdentifierIndex(actual, IdentifierScope.COLUMN, "foo_col", "FOO_COL");
-        assertThat(columnIndex.find(lookupIdentifier), is(getExpectedResult(expectedColumnName)));
+        ShardingSphereMetaDataContainer<String> columns = createContainer(actual, IdentifierScope.COLUMN, "foo_col", "FOO_COL");
+        assertThat(columns.find(lookupIdentifier), is(getExpectedResult(expectedColumnName)));
     }
     
     private static Stream<Arguments> createWithProtocolTypeAndPropsArguments() {
         return Stream.of(
                 Arguments.of("empty props use insensitive rules", DATABASE_TYPE, new ConfigurationProperties(new Properties()), LookupMode.NORMALIZED, "Foo", "foo", true),
                 Arguments.of("insensitive props normalize identifiers", DATABASE_TYPE,
-                        createConfigurationProperties(MetadataIdentifierCaseSensitivity.INSENSITIVE), LookupMode.NORMALIZED, "Foo", "foo", true));
+                        createConfigurationProperties(MetadataIdentifierCaseSensitivity.INSENSITIVE), LookupMode.NORMALIZED, "Foo", "foo", true),
+                Arguments.of("database mode uses PostgreSQL rules", POSTGRESQL_DATABASE_TYPE, createConfigurationProperties(MetadataIdentifierCaseSensitivity.DATABASE), LookupMode.NORMALIZED, "foo",
+                        "Foo", true));
     }
     
     private static Stream<Arguments> createWithResourceMetaDataAndPropsArguments() {
@@ -463,7 +458,24 @@ class DatabaseIdentifierContextFactoryTest {
                 Arguments.of("null resource metadata and empty props use insensitive rules", DATABASE_TYPE, null, new ConfigurationProperties(new Properties()), LookupMode.NORMALIZED, "Foo", "foo",
                         true),
                 Arguments.of("storage type overrides protocol type for oracle backend", MYSQL_DATABASE_TYPE, createResourceMetaDataWithStorageUrls("jdbc:oracle:thin:@localhost:1521:xe"),
-                        new ConfigurationProperties(new Properties()), LookupMode.NORMALIZED, "T_ORDER", "t_order", true));
+                        new ConfigurationProperties(new Properties()), LookupMode.NORMALIZED, "T_ORDER", "t_order", true),
+                Arguments.of("case-sensitive MySQL storage", MYSQL_DATABASE_TYPE, MYSQL_SENSITIVE_STORAGE_RESOURCE_META_DATA, new ConfigurationProperties(new Properties()), LookupMode.EXACT,
+                        "t_order", "T_ORDER", false));
+    }
+    
+    private static Stream<Arguments> refreshWithResourceMetaDataAndPropsArguments() {
+        return Stream.of(
+                Arguments.of("null resource metadata and empty props refresh to insensitive rules", DATABASE_TYPE, null, new ConfigurationProperties(new Properties()), LookupMode.NORMALIZED, "Foo",
+                        "foo",
+                        true),
+                Arguments.of("refresh uses oracle storage type when protocol type is mysql", MYSQL_DATABASE_TYPE, createResourceMetaDataWithStorageUrls("jdbc:oracle:thin:@localhost:1521:xe"),
+                        new ConfigurationProperties(new Properties()), LookupMode.NORMALIZED, "T_ORDER", "t_order", true),
+                Arguments.of("refresh with case-sensitive MySQL storage", MYSQL_DATABASE_TYPE, MYSQL_SENSITIVE_STORAGE_RESOURCE_META_DATA, new ConfigurationProperties(new Properties()),
+                        LookupMode.EXACT, "t_order", "T_ORDER", false));
+    }
+    
+    private static Stream<Arguments> refreshWithSupportedDatabaseSchemaLookupArguments() {
+        return createWithSupportedDatabaseSchemaLookupArguments();
     }
     
     private static Stream<Arguments> createWithSupportedDatabaseSchemaLookupArguments() {
@@ -477,6 +489,10 @@ class DatabaseIdentifierContextFactoryTest {
                 .flatMap(each -> each);
     }
     
+    private static Stream<Arguments> refreshWithSupportedDatabaseTableLookupArguments() {
+        return createWithSupportedDatabaseTableLookupArguments();
+    }
+    
     private static Stream<Arguments> createWithSupportedDatabaseTableLookupArguments() {
         return Stream.of(
                 createNormalizedLookupArguments("mysql table lower_case_table_names=1", MYSQL_DATABASE_TYPE, MYSQL_INSENSITIVE_RESOURCE_META_DATA, "foo_tbl", "`"),
@@ -485,6 +501,10 @@ class DatabaseIdentifierContextFactoryTest {
                 createLowerCaseLookupArguments("openGauss table", OPEN_GAUSS_DATABASE_TYPE, OPEN_GAUSS_RESOURCE_META_DATA, "foo_tbl", "\""),
                 createUpperCaseLookupArguments("oracle table", ORACLE_DATABASE_TYPE, ORACLE_RESOURCE_META_DATA, "foo_tbl", "\""))
                 .flatMap(each -> each);
+    }
+    
+    private static Stream<Arguments> refreshWithSupportedDatabaseColumnLookupArguments() {
+        return createWithSupportedDatabaseColumnLookupArguments();
     }
     
     private static Stream<Arguments> createWithSupportedDatabaseColumnLookupArguments() {
@@ -497,25 +517,8 @@ class DatabaseIdentifierContextFactoryTest {
                 .flatMap(each -> each);
     }
     
-    private static Stream<Arguments> refreshWithResourceMetaDataAndPropsArguments() {
-        return Stream.of(
-                Arguments.of("null resource metadata and empty props refresh to insensitive rules", DATABASE_TYPE, null, new ConfigurationProperties(new Properties()), LookupMode.NORMALIZED, "Foo",
-                        "foo",
-                        true),
-                Arguments.of("refresh uses oracle storage type when protocol type is mysql", MYSQL_DATABASE_TYPE, createResourceMetaDataWithStorageUrls("jdbc:oracle:thin:@localhost:1521:xe"),
-                        new ConfigurationProperties(new Properties()), LookupMode.NORMALIZED, "T_ORDER", "t_order", true));
-    }
-    
-    private static Stream<Arguments> refreshWithSupportedDatabaseSchemaLookupArguments() {
-        return createWithSupportedDatabaseSchemaLookupArguments();
-    }
-    
-    private static Stream<Arguments> refreshWithSupportedDatabaseTableLookupArguments() {
-        return createWithSupportedDatabaseTableLookupArguments();
-    }
-    
-    private static Stream<Arguments> refreshWithSupportedDatabaseColumnLookupArguments() {
-        return createWithSupportedDatabaseColumnLookupArguments();
+    private static Stream<Arguments> refreshWithMixedStoredCaseSchemaLookupArguments() {
+        return createWithMixedStoredCaseSchemaLookupArguments();
     }
     
     private static Stream<Arguments> createWithMixedStoredCaseSchemaLookupArguments() {
@@ -529,6 +532,10 @@ class DatabaseIdentifierContextFactoryTest {
                 .flatMap(each -> each);
     }
     
+    private static Stream<Arguments> refreshWithMixedStoredCaseTableLookupArguments() {
+        return createWithMixedStoredCaseTableLookupArguments();
+    }
+    
     private static Stream<Arguments> createWithMixedStoredCaseTableLookupArguments() {
         return Stream.of(
                 createNormalizedMixedLookupArguments("mysql table lower_case_table_names=1", MYSQL_DATABASE_TYPE, MYSQL_INSENSITIVE_RESOURCE_META_DATA, "foo_tbl", "`"),
@@ -539,6 +546,10 @@ class DatabaseIdentifierContextFactoryTest {
                 .flatMap(each -> each);
     }
     
+    private static Stream<Arguments> refreshWithMixedStoredCaseColumnLookupArguments() {
+        return createWithMixedStoredCaseColumnLookupArguments();
+    }
+    
     private static Stream<Arguments> createWithMixedStoredCaseColumnLookupArguments() {
         return Stream.of(
                 createNormalizedMixedLookupArguments("mysql column lower_case_table_names=1", MYSQL_DATABASE_TYPE, MYSQL_INSENSITIVE_RESOURCE_META_DATA, "foo_col", "`"),
@@ -547,18 +558,6 @@ class DatabaseIdentifierContextFactoryTest {
                 createLowerCaseMixedLookupArguments("openGauss column", OPEN_GAUSS_DATABASE_TYPE, OPEN_GAUSS_RESOURCE_META_DATA, "foo_col", "\""),
                 createUpperCaseMixedLookupArguments("oracle column", ORACLE_DATABASE_TYPE, ORACLE_RESOURCE_META_DATA, "foo_col", "\""))
                 .flatMap(each -> each);
-    }
-    
-    private static Stream<Arguments> refreshWithMixedStoredCaseSchemaLookupArguments() {
-        return createWithMixedStoredCaseSchemaLookupArguments();
-    }
-    
-    private static Stream<Arguments> refreshWithMixedStoredCaseTableLookupArguments() {
-        return createWithMixedStoredCaseTableLookupArguments();
-    }
-    
-    private static Stream<Arguments> refreshWithMixedStoredCaseColumnLookupArguments() {
-        return createWithMixedStoredCaseColumnLookupArguments();
     }
     
     private static ConfigurationProperties createConfigurationProperties(final MetadataIdentifierCaseSensitivity caseSensitivity) {
@@ -574,8 +573,8 @@ class DatabaseIdentifierContextFactoryTest {
                 Arguments.of("constraint", IdentifierScope.CONSTRAINT, LookupMode.NORMALIZED, true));
     }
     
-    private static IdentifierIndex<String> createIdentifierIndex(final DatabaseIdentifierContext identifierContext, final IdentifierScope identifierScope, final String... actualNames) {
-        IdentifierIndex<String> result = new IdentifierIndex<>(identifierContext, identifierScope);
+    private static ShardingSphereMetaDataContainer<String> createContainer(final DatabaseIdentifierContext identifierContext, final IdentifierScope identifierScope, final String... actualNames) {
+        ShardingSphereMetaDataContainer<String> result = new ShardingSphereMetaDataContainer<>(identifierContext, identifierScope);
         Map<String, String> values = new LinkedHashMap<>(actualNames.length, 1F);
         for (String each : actualNames) {
             values.put(each, each);
@@ -588,70 +587,66 @@ class DatabaseIdentifierContextFactoryTest {
         return null == expectedName ? Optional.empty() : Optional.of(expectedName);
     }
     
-    private static Stream<Arguments> createNormalizedLookupArguments(final String databaseName, final DatabaseType protocolType, final ResourceMetaData resourceMetaData,
-                                                                     final String lowerActualName, final String quoteCharacter) {
+    private static Stream<Arguments> createNormalizedLookupArguments(final String databaseName, final DatabaseType protocolType, final ResourceMetaData resourceMetaData, final String lowerActualName,
+                                                                     final String quoteCharacter) {
         String upperActualName = lowerActualName.toUpperCase(Locale.ENGLISH);
         return Stream.of(
-                createLookupArgument(databaseName + " finds lower actual by unquoted lower lookup",
-                        protocolType, resourceMetaData, lowerActualName, lowerActualName, false, quoteCharacter, lowerActualName),
-                createLookupArgument(databaseName + " finds lower actual by unquoted upper lookup",
-                        protocolType, resourceMetaData, lowerActualName, upperActualName, false, quoteCharacter, lowerActualName),
-                createLookupArgument(databaseName + " finds lower actual by quoted lower lookup",
-                        protocolType, resourceMetaData, lowerActualName, lowerActualName, true, quoteCharacter, lowerActualName),
-                createLookupArgument(databaseName + " finds lower actual by quoted upper lookup",
-                        protocolType, resourceMetaData, lowerActualName, upperActualName, true, quoteCharacter, lowerActualName),
-                createLookupArgument(databaseName + " finds upper actual by unquoted lower lookup",
-                        protocolType, resourceMetaData, upperActualName, lowerActualName, false, quoteCharacter, upperActualName),
-                createLookupArgument(databaseName + " finds upper actual by unquoted upper lookup",
-                        protocolType, resourceMetaData, upperActualName, upperActualName, false, quoteCharacter, upperActualName),
-                createLookupArgument(databaseName + " finds upper actual by quoted lower lookup",
-                        protocolType, resourceMetaData, upperActualName, lowerActualName, true, quoteCharacter, upperActualName),
-                createLookupArgument(databaseName + " finds upper actual by quoted upper lookup",
-                        protocolType, resourceMetaData, upperActualName, upperActualName, true, quoteCharacter, upperActualName));
+                createLookupArgument(databaseName + " finds lower actual by unquoted lower lookup", protocolType, resourceMetaData, lowerActualName, lowerActualName, false, quoteCharacter,
+                        lowerActualName),
+                createLookupArgument(databaseName + " finds lower actual by unquoted upper lookup", protocolType, resourceMetaData, lowerActualName, upperActualName, false, quoteCharacter,
+                        lowerActualName),
+                createLookupArgument(databaseName + " finds lower actual by quoted lower lookup", protocolType, resourceMetaData, lowerActualName, lowerActualName, true, quoteCharacter,
+                        lowerActualName),
+                createLookupArgument(databaseName + " finds lower actual by quoted upper lookup", protocolType, resourceMetaData, lowerActualName, upperActualName, true, quoteCharacter,
+                        lowerActualName),
+                createLookupArgument(databaseName + " finds upper actual by unquoted lower lookup", protocolType, resourceMetaData, upperActualName, lowerActualName, false, quoteCharacter,
+                        upperActualName),
+                createLookupArgument(databaseName + " finds upper actual by unquoted upper lookup", protocolType, resourceMetaData, upperActualName, upperActualName, false, quoteCharacter,
+                        upperActualName),
+                createLookupArgument(databaseName + " finds upper actual by quoted lower lookup", protocolType, resourceMetaData, upperActualName, lowerActualName, true, quoteCharacter,
+                        upperActualName),
+                createLookupArgument(databaseName + " finds upper actual by quoted upper lookup", protocolType, resourceMetaData, upperActualName, upperActualName, true, quoteCharacter,
+                        upperActualName));
     }
     
-    private static Stream<Arguments> createLowerCaseLookupArguments(final String databaseName, final DatabaseType protocolType, final ResourceMetaData resourceMetaData,
-                                                                    final String lowerActualName, final String quoteCharacter) {
+    private static Stream<Arguments> createLowerCaseLookupArguments(final String databaseName, final DatabaseType protocolType, final ResourceMetaData resourceMetaData, final String lowerActualName,
+                                                                    final String quoteCharacter) {
         String upperActualName = lowerActualName.toUpperCase(Locale.ENGLISH);
         return Stream.of(
-                createLookupArgument(databaseName + " finds lower actual by unquoted lower lookup",
-                        protocolType, resourceMetaData, lowerActualName, lowerActualName, false, quoteCharacter, lowerActualName),
-                createLookupArgument(databaseName + " finds lower actual by unquoted upper lookup",
-                        protocolType, resourceMetaData, lowerActualName, upperActualName, false, quoteCharacter, lowerActualName),
-                createLookupArgument(databaseName + " finds lower actual by quoted lower lookup",
-                        protocolType, resourceMetaData, lowerActualName, lowerActualName, true, quoteCharacter, lowerActualName),
-                createLookupArgument(databaseName + " does not find lower actual by quoted upper lookup",
-                        protocolType, resourceMetaData, lowerActualName, upperActualName, true, quoteCharacter, null),
-                createLookupArgument(databaseName + " does not find upper actual by unquoted lower lookup",
-                        protocolType, resourceMetaData, upperActualName, lowerActualName, false, quoteCharacter, null),
-                createLookupArgument(databaseName + " does not find upper actual by unquoted upper lookup",
-                        protocolType, resourceMetaData, upperActualName, upperActualName, false, quoteCharacter, null),
-                createLookupArgument(databaseName + " does not find upper actual by quoted lower lookup",
-                        protocolType, resourceMetaData, upperActualName, lowerActualName, true, quoteCharacter, null),
-                createLookupArgument(databaseName + " finds upper actual by quoted upper lookup",
-                        protocolType, resourceMetaData, upperActualName, upperActualName, true, quoteCharacter, upperActualName));
+                createLookupArgument(databaseName + " finds lower actual by unquoted lower lookup", protocolType, resourceMetaData, lowerActualName, lowerActualName, false, quoteCharacter,
+                        lowerActualName),
+                createLookupArgument(databaseName + " finds lower actual by unquoted upper lookup", protocolType, resourceMetaData, lowerActualName, upperActualName, false, quoteCharacter,
+                        lowerActualName),
+                createLookupArgument(databaseName + " finds lower actual by quoted lower lookup", protocolType, resourceMetaData, lowerActualName, lowerActualName, true, quoteCharacter,
+                        lowerActualName),
+                createLookupArgument(databaseName + " does not find lower actual by quoted upper lookup", protocolType, resourceMetaData, lowerActualName, upperActualName, true, quoteCharacter, null),
+                createLookupArgument(databaseName + " does not find upper actual by unquoted lower lookup", protocolType, resourceMetaData, upperActualName, lowerActualName, false, quoteCharacter,
+                        null),
+                createLookupArgument(databaseName + " does not find upper actual by unquoted upper lookup", protocolType, resourceMetaData, upperActualName, upperActualName, false, quoteCharacter,
+                        null),
+                createLookupArgument(databaseName + " does not find upper actual by quoted lower lookup", protocolType, resourceMetaData, upperActualName, lowerActualName, true, quoteCharacter, null),
+                createLookupArgument(databaseName + " finds upper actual by quoted upper lookup", protocolType, resourceMetaData, upperActualName, upperActualName, true, quoteCharacter,
+                        upperActualName));
     }
     
-    private static Stream<Arguments> createUpperCaseLookupArguments(final String databaseName, final DatabaseType protocolType, final ResourceMetaData resourceMetaData,
-                                                                    final String lowerActualName, final String quoteCharacter) {
+    private static Stream<Arguments> createUpperCaseLookupArguments(final String databaseName, final DatabaseType protocolType, final ResourceMetaData resourceMetaData, final String lowerActualName,
+                                                                    final String quoteCharacter) {
         String upperActualName = lowerActualName.toUpperCase(Locale.ENGLISH);
         return Stream.of(
-                createLookupArgument(databaseName + " does not find lower actual by unquoted lower lookup",
-                        protocolType, resourceMetaData, lowerActualName, lowerActualName, false, quoteCharacter, null),
-                createLookupArgument(databaseName + " does not find lower actual by unquoted upper lookup",
-                        protocolType, resourceMetaData, lowerActualName, upperActualName, false, quoteCharacter, null),
-                createLookupArgument(databaseName + " finds lower actual by quoted lower lookup",
-                        protocolType, resourceMetaData, lowerActualName, lowerActualName, true, quoteCharacter, lowerActualName),
-                createLookupArgument(databaseName + " does not find lower actual by quoted upper lookup",
-                        protocolType, resourceMetaData, lowerActualName, upperActualName, true, quoteCharacter, null),
-                createLookupArgument(databaseName + " finds upper actual by unquoted lower lookup",
-                        protocolType, resourceMetaData, upperActualName, lowerActualName, false, quoteCharacter, upperActualName),
-                createLookupArgument(databaseName + " finds upper actual by unquoted upper lookup",
-                        protocolType, resourceMetaData, upperActualName, upperActualName, false, quoteCharacter, upperActualName),
-                createLookupArgument(databaseName + " does not find upper actual by quoted lower lookup",
-                        protocolType, resourceMetaData, upperActualName, lowerActualName, true, quoteCharacter, null),
-                createLookupArgument(databaseName + " finds upper actual by quoted upper lookup",
-                        protocolType, resourceMetaData, upperActualName, upperActualName, true, quoteCharacter, upperActualName));
+                createLookupArgument(databaseName + " does not find lower actual by unquoted lower lookup", protocolType, resourceMetaData, lowerActualName, lowerActualName, false, quoteCharacter,
+                        null),
+                createLookupArgument(databaseName + " does not find lower actual by unquoted upper lookup", protocolType, resourceMetaData, lowerActualName, upperActualName, false, quoteCharacter,
+                        null),
+                createLookupArgument(databaseName + " finds lower actual by quoted lower lookup", protocolType, resourceMetaData, lowerActualName, lowerActualName, true, quoteCharacter,
+                        lowerActualName),
+                createLookupArgument(databaseName + " does not find lower actual by quoted upper lookup", protocolType, resourceMetaData, lowerActualName, upperActualName, true, quoteCharacter, null),
+                createLookupArgument(databaseName + " finds upper actual by unquoted lower lookup", protocolType, resourceMetaData, upperActualName, lowerActualName, false, quoteCharacter,
+                        upperActualName),
+                createLookupArgument(databaseName + " finds upper actual by unquoted upper lookup", protocolType, resourceMetaData, upperActualName, upperActualName, false, quoteCharacter,
+                        upperActualName),
+                createLookupArgument(databaseName + " does not find upper actual by quoted lower lookup", protocolType, resourceMetaData, upperActualName, lowerActualName, true, quoteCharacter, null),
+                createLookupArgument(databaseName + " finds upper actual by quoted upper lookup", protocolType, resourceMetaData, upperActualName, upperActualName, true, quoteCharacter,
+                        upperActualName));
     }
     
     private static Stream<Arguments> createNormalizedMixedLookupArguments(final String databaseName, final DatabaseType protocolType, final ResourceMetaData resourceMetaData,
@@ -684,13 +679,13 @@ class DatabaseIdentifierContextFactoryTest {
                 createMixedLookupArgument(databaseName + " finds upper actual by unquoted upper lookup", protocolType, resourceMetaData, upperActualName, false, quoteCharacter, upperActualName));
     }
     
-    private static Arguments createLookupArgument(final String name, final DatabaseType protocolType, final ResourceMetaData resourceMetaData, final String actualName,
-                                                  final String lookupName, final boolean quoted, final String quoteCharacter, final String expectedName) {
+    private static Arguments createLookupArgument(final String name, final DatabaseType protocolType, final ResourceMetaData resourceMetaData, final String actualName, final String lookupName,
+                                                  final boolean quoted, final String quoteCharacter, final String expectedName) {
         return Arguments.of(name, protocolType, resourceMetaData, actualName, createIdentifierValue(lookupName, quoted, quoteCharacter), expectedName);
     }
     
-    private static Arguments createMixedLookupArgument(final String name, final DatabaseType protocolType, final ResourceMetaData resourceMetaData,
-                                                       final String lookupName, final boolean quoted, final String quoteCharacter, final String expectedName) {
+    private static Arguments createMixedLookupArgument(final String name, final DatabaseType protocolType, final ResourceMetaData resourceMetaData, final String lookupName, final boolean quoted,
+                                                       final String quoteCharacter, final String expectedName) {
         return Arguments.of(name, protocolType, resourceMetaData, createIdentifierValue(lookupName, quoted, quoteCharacter), expectedName);
     }
     
@@ -782,7 +777,7 @@ class DatabaseIdentifierContextFactoryTest {
         }
     }
     
-    @AllArgsConstructor(access = AccessLevel.PRIVATE)
+    @RequiredArgsConstructor(access = AccessLevel.PRIVATE)
     private static final class LowerCaseTableNamesDataSource implements DataSource {
         
         private final int lowerCaseTableNames;
@@ -815,6 +810,7 @@ class DatabaseIdentifierContextFactoryTest {
             });
         }
         
+        @Nullable
         private Object getDefaultValue(final Class<?> returnType) {
             if (!returnType.isPrimitive()) {
                 return null;

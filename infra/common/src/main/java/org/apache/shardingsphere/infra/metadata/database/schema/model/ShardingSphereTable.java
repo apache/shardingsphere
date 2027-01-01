@@ -26,8 +26,7 @@ import org.apache.shardingsphere.database.connector.core.metadata.database.enums
 import org.apache.shardingsphere.database.connector.core.metadata.identifier.IdentifierScope;
 import org.apache.shardingsphere.infra.metadata.identifier.DatabaseIdentifierContext;
 import org.apache.shardingsphere.infra.metadata.identifier.DatabaseIdentifierContextFactory;
-import org.apache.shardingsphere.infra.metadata.identifier.IdentifierIndex;
-import org.apache.shardingsphere.infra.metadata.identifier.ShardingSphereIdentifier;
+import org.apache.shardingsphere.infra.metadata.identifier.ShardingSphereMetaDataContainer;
 import org.apache.shardingsphere.sql.parser.statement.core.value.identifier.IdentifierValue;
 
 import java.util.ArrayList;
@@ -50,7 +49,7 @@ public final class ShardingSphereTable {
     
     private final String name;
     
-    private final List<ShardingSphereIdentifier> columnNames = new ArrayList<>();
+    private final List<String> columnNames = new ArrayList<>();
     
     private final List<String> primaryKeyColumns = new ArrayList<>();
     
@@ -59,13 +58,13 @@ public final class ShardingSphereTable {
     private final Map<String, Integer> visibleColumnAndIndexMap = new CaseInsensitiveMap<>();
     
     @Getter(AccessLevel.NONE)
-    private IdentifierIndex<ShardingSphereColumn> columnIndex;
+    private ShardingSphereMetaDataContainer<ShardingSphereColumn> columns;
     
     @Getter(AccessLevel.NONE)
-    private IdentifierIndex<ShardingSphereIndex> indexIdentifierIndex;
+    private ShardingSphereMetaDataContainer<ShardingSphereIndex> indexes;
     
     @Getter(AccessLevel.NONE)
-    private IdentifierIndex<ShardingSphereConstraint> constraintIdentifierIndex;
+    private ShardingSphereMetaDataContainer<ShardingSphereConstraint> constraints;
     
     private final TableType type;
     
@@ -79,8 +78,8 @@ public final class ShardingSphereTable {
      * @param indexes indexes
      * @param constraints constraints
      */
-    public ShardingSphereTable(final String name, final Collection<ShardingSphereColumn> columns,
-                               final Collection<ShardingSphereIndex> indexes, final Collection<ShardingSphereConstraint> constraints) {
+    public ShardingSphereTable(final String name, final Collection<ShardingSphereColumn> columns, final Collection<ShardingSphereIndex> indexes,
+                               final Collection<ShardingSphereConstraint> constraints) {
         this(name, columns, indexes, constraints, TableType.TABLE);
     }
     
@@ -90,22 +89,22 @@ public final class ShardingSphereTable {
      * <p>TODO(haoran): Replace this fallback with explicit identifier context injection after all table creation paths migrate.</p>
      *
      * @param name table name
-     * @param columns columns
-     * @param indexes indexes
-     * @param constraints constraints
+     * @param initialColumns columns
+     * @param initialIndexes indexes
+     * @param initialConstraints constraints
      * @param type table type
      */
-    public ShardingSphereTable(final String name, final Collection<ShardingSphereColumn> columns,
-                               final Collection<ShardingSphereIndex> indexes, final Collection<ShardingSphereConstraint> constraints, final TableType type) {
+    public ShardingSphereTable(final String name, final Collection<ShardingSphereColumn> initialColumns, final Collection<ShardingSphereIndex> initialIndexes,
+                               final Collection<ShardingSphereConstraint> initialConstraints, final TableType type) {
         this.name = name;
         DatabaseIdentifierContext identifierContext = DatabaseIdentifierContextFactory.createDefault();
-        columnIndex = new IdentifierIndex<>(identifierContext, IdentifierScope.COLUMN);
-        indexIdentifierIndex = new IdentifierIndex<>(identifierContext, IdentifierScope.INDEX);
-        constraintIdentifierIndex = new IdentifierIndex<>(identifierContext, IdentifierScope.CONSTRAINT);
+        columns = new ShardingSphereMetaDataContainer<>(identifierContext, IdentifierScope.COLUMN);
+        indexes = new ShardingSphereMetaDataContainer<>(identifierContext, IdentifierScope.INDEX);
+        constraints = new ShardingSphereMetaDataContainer<>(identifierContext, IdentifierScope.CONSTRAINT);
         this.type = type;
-        columnIndex.rebuild(createColumns(columns));
-        indexIdentifierIndex.rebuild(createIndexes(indexes));
-        constraintIdentifierIndex.rebuild(createConstraints(constraints));
+        columns.rebuild(createColumns(initialColumns));
+        indexes.rebuild(createIndexes(initialIndexes));
+        constraints.rebuild(createConstraints(initialConstraints));
     }
     
     private Map<String, ShardingSphereColumn> createColumns(final Collection<ShardingSphereColumn> columns) {
@@ -116,7 +115,7 @@ public final class ShardingSphereTable {
                 continue;
             }
             result.put(each.getName(), each);
-            columnNames.add(new ShardingSphereIdentifier(each.getName()));
+            columnNames.add(each.getName());
             if (each.isPrimaryKey()) {
                 primaryKeyColumns.add(each.getName());
             }
@@ -129,9 +128,7 @@ public final class ShardingSphereTable {
     }
     
     private Map<String, ShardingSphereIndex> createIndexes(final Collection<ShardingSphereIndex> indexes) {
-        return indexes.stream()
-                .collect(Collectors.toMap(ShardingSphereIndex::getName, each -> each, (oldValue, currentValue) -> currentValue,
-                        () -> new LinkedHashMap<>(indexes.size(), 1F)));
+        return indexes.stream().collect(Collectors.toMap(ShardingSphereIndex::getName, each -> each, (oldValue, currentValue) -> currentValue, () -> new LinkedHashMap<>(indexes.size(), 1F)));
     }
     
     private Map<String, ShardingSphereConstraint> createConstraints(final Collection<ShardingSphereConstraint> constraints) {
@@ -150,7 +147,7 @@ public final class ShardingSphereTable {
         if (null == columnName || null == columnName.getValue()) {
             return Optional.empty();
         }
-        return columnIndex.find(columnName);
+        return columns.find(columnName);
     }
     
     /**
@@ -199,7 +196,7 @@ public final class ShardingSphereTable {
      * @return columns
      */
     public Collection<ShardingSphereColumn> getAllColumns() {
-        return columnIndex.getAll();
+        return columns.getAll();
     }
     
     /**
@@ -209,10 +206,10 @@ public final class ShardingSphereTable {
      * @return found column names
      */
     public Collection<String> findColumnNamesIfNotExistedFrom(final Collection<String> columnNames) {
-        if (columnNames.size() == columnIndex.size()) {
+        if (columnNames.size() == columns.size()) {
             return Collections.emptyList();
         }
-        Collection<String> result = new LinkedHashSet<>(columnIndex.getAllNames());
+        Collection<String> result = new LinkedHashSet<>(columns.getAllNames());
         for (String each : columnNames) {
             ShardingSphereColumn column = getColumn(each);
             if (null != column) {
@@ -232,7 +229,7 @@ public final class ShardingSphereTable {
         if (null == indexName || null == indexName.getValue()) {
             return Optional.empty();
         }
-        return indexIdentifierIndex.find(indexName);
+        return indexes.find(indexName);
     }
     
     /**
@@ -285,27 +282,7 @@ public final class ShardingSphereTable {
         if (null == constraintName || null == constraintName.getValue()) {
             return Optional.empty();
         }
-        return constraintIdentifierIndex.find(constraintName);
-    }
-    
-    /**
-     * Get constraint.
-     *
-     * @param constraintName constraint name
-     * @return constraint
-     */
-    public ShardingSphereConstraint getConstraint(final String constraintName) {
-        return null == constraintName ? null : getConstraint(new IdentifierValue(constraintName, QuoteCharacter.NONE));
-    }
-    
-    /**
-     * Get constraint.
-     *
-     * @param constraintName constraint name
-     * @return constraint
-     */
-    private ShardingSphereConstraint getConstraint(final IdentifierValue constraintName) {
-        return findConstraint(constraintName).orElse(null);
+        return constraints.find(constraintName);
     }
     
     /**
@@ -334,7 +311,7 @@ public final class ShardingSphereTable {
      * @return indexes
      */
     public Collection<ShardingSphereIndex> getAllIndexes() {
-        return indexIdentifierIndex.getAll();
+        return indexes.getAll();
     }
     
     /**
@@ -343,7 +320,7 @@ public final class ShardingSphereTable {
      * @param index index
      */
     public void putIndex(final ShardingSphereIndex index) {
-        indexIdentifierIndex.put(index.getName(), index);
+        indexes.put(index.getName(), index);
     }
     
     /**
@@ -359,7 +336,7 @@ public final class ShardingSphereTable {
         if (null == index) {
             return;
         }
-        indexIdentifierIndex.remove(index.getName());
+        indexes.remove(index.getName());
     }
     
     /**
@@ -368,7 +345,7 @@ public final class ShardingSphereTable {
      * @return constraint
      */
     public Collection<ShardingSphereConstraint> getAllConstraints() {
-        return constraintIdentifierIndex.getAll();
+        return constraints.getAll();
     }
     
     /**
@@ -377,19 +354,18 @@ public final class ShardingSphereTable {
      * @param identifierContext database identifier context
      */
     public void refreshIdentifierContext(final DatabaseIdentifierContext identifierContext) {
-        Collection<ShardingSphereColumn> columns = new LinkedList<>(columnIndex.getAll());
-        columnIndex = new IdentifierIndex<>(identifierContext, IdentifierScope.COLUMN);
-        columnIndex.rebuild(createColumnMap(columns));
-        Collection<ShardingSphereIndex> indexes = new LinkedList<>(indexIdentifierIndex.getAll());
-        indexIdentifierIndex = new IdentifierIndex<>(identifierContext, IdentifierScope.INDEX);
-        indexIdentifierIndex.rebuild(createIndexes(indexes));
-        Collection<ShardingSphereConstraint> constraints = new LinkedList<>(constraintIdentifierIndex.getAll());
-        constraintIdentifierIndex = new IdentifierIndex<>(identifierContext, IdentifierScope.CONSTRAINT);
-        constraintIdentifierIndex.rebuild(createConstraints(constraints));
+        Collection<ShardingSphereColumn> currentColumns = new LinkedList<>(columns.getAll());
+        columns = new ShardingSphereMetaDataContainer<>(identifierContext, IdentifierScope.COLUMN);
+        columns.rebuild(createColumnMap(currentColumns));
+        Collection<ShardingSphereIndex> currentIndexes = new LinkedList<>(indexes.getAll());
+        indexes = new ShardingSphereMetaDataContainer<>(identifierContext, IdentifierScope.INDEX);
+        indexes.rebuild(createIndexes(currentIndexes));
+        Collection<ShardingSphereConstraint> currentConstraints = new LinkedList<>(constraints.getAll());
+        constraints = new ShardingSphereMetaDataContainer<>(identifierContext, IdentifierScope.CONSTRAINT);
+        constraints.rebuild(createConstraints(currentConstraints));
     }
     
     private Map<String, ShardingSphereColumn> createColumnMap(final Collection<ShardingSphereColumn> columns) {
-        return columns.stream()
-                .collect(Collectors.toMap(ShardingSphereColumn::getName, each -> each, (oldValue, currentValue) -> oldValue, () -> new LinkedHashMap<>(columns.size(), 1F)));
+        return columns.stream().collect(Collectors.toMap(ShardingSphereColumn::getName, each -> each, (oldValue, currentValue) -> oldValue, () -> new LinkedHashMap<>(columns.size(), 1F)));
     }
 }

@@ -301,8 +301,8 @@ class SubqueryExtractorTest {
     
     @ParameterizedTest(name = "{0}")
     @MethodSource("provideExpressionSubqueries")
-    void assertExtractSubquerySegmentsFromExpression(final String name, final SelectStatement selectStatement, final boolean needRecursive,
-                                                     final List<SubquerySegment> expected, final List<SubqueryType> expectedTypes) {
+    void assertExtractSubquerySegmentsFromExpression(final String name, final SelectStatement selectStatement, final boolean needRecursive, final List<SubquerySegment> expected,
+                                                     final List<SubqueryType> expectedTypes) {
         Collection<SubquerySegment> actual = SubqueryExtractor.extractSubquerySegments(selectStatement, needRecursive);
         assertThat(actual.size(), is(expected.size()));
         Iterator<SubquerySegment> actualIterator = actual.iterator();

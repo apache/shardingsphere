@@ -132,8 +132,7 @@ class MySQLComStmtExecutePacketTest {
     
     @ParameterizedTest(name = "{0}")
     @MethodSource("stringParameterTypesBoundToBlobColumnsArguments")
-    void assertReadParametersWithStringTypeBoundToBlobColumn(final String name, final MySQLBinaryColumnType parameterType,
-                                                             final MySQLBinaryColumnType parameterColumnType) throws SQLException {
+    void assertReadParametersWithStringTypeBoundToBlobColumn(final String name, final MySQLBinaryColumnType parameterType, final MySQLBinaryColumnType parameterColumnType) throws SQLException {
         byte[] data = createPacketData(parameterType, new byte[]{(byte) 0xac, (byte) 0xed, (byte) 0xff});
         MySQLPacketPayload payload = new MySQLPacketPayload(Unpooled.wrappedBuffer(data), StandardCharsets.UTF_8);
         MySQLComStmtExecutePacket actual = new MySQLComStmtExecutePacket(payload, 1);
@@ -256,21 +255,21 @@ class MySQLComStmtExecutePacketTest {
     }
     
     private byte[] createPacketData(final MySQLBinaryColumnType parameterType, final byte[] value) {
-        List<Byte> result = new ArrayList<>();
+        List<Byte> packetBytes = new ArrayList<>();
         byte[] fixedPrefix = {0x01, 0x00, 0x00, 0x00, 0x09, 0x01, 0x00, 0x00, 0x00, 0x00, 0x01};
         for (byte each : fixedPrefix) {
-            result.add(each);
+            packetBytes.add(each);
         }
-        result.add((byte) parameterType.getValue());
-        result.add((byte) 0x00);
-        result.add((byte) value.length);
+        packetBytes.add((byte) parameterType.getValue());
+        packetBytes.add((byte) 0x00);
+        packetBytes.add((byte) value.length);
         for (byte each : value) {
-            result.add(each);
+            packetBytes.add(each);
         }
-        byte[] bytes = new byte[result.size()];
-        for (int i = 0; i < result.size(); i++) {
-            bytes[i] = result.get(i);
+        byte[] result = new byte[packetBytes.size()];
+        for (int i = 0; i < packetBytes.size(); i++) {
+            result[i] = packetBytes.get(i);
         }
-        return bytes;
+        return result;
     }
 }

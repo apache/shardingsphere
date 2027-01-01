@@ -41,13 +41,13 @@ public final class OpenGaussSelectAdminExecutorFactory {
      * @return created instance
      */
     public static Optional<DatabaseAdminExecutor> newInstance(final SelectStatementContext selectStatementContext, final String sql, final List<Object> parameters) {
-        Optional<DatabaseAdminExecutor> systemTableQueryExecutor = OpenGaussSystemTableQueryExecutorFactory.newInstance(selectStatementContext, sql, parameters);
-        if (systemTableQueryExecutor.isPresent()) {
-            return systemTableQueryExecutor;
+        Optional<DatabaseAdminExecutor> result = OpenGaussSystemTableQueryExecutorFactory.newInstance(selectStatementContext, sql, parameters);
+        if (result.isPresent()) {
+            return result;
         }
-        Optional<DatabaseAdminExecutor> systemFunctionQueryExecutor = OpenGaussSystemFunctionQueryExecutorFactory.newInstance(selectStatementContext);
-        if (systemFunctionQueryExecutor.isPresent()) {
-            return systemFunctionQueryExecutor;
+        result = OpenGaussSystemFunctionQueryExecutorFactory.newInstance(selectStatementContext);
+        if (result.isPresent()) {
+            return result;
         }
         return PostgreSQLSelectAdminExecutorFactory.newInstance(selectStatementContext, sql, parameters);
     }

@@ -39,8 +39,8 @@ public final class ExplainStatementConverter implements SQLStatementConverter<Ex
     
     @Override
     public SqlNode convert(final ExplainStatement explainStatement) {
-        return new SqlExplain(SqlParserPos.ZERO, convertSQLStatement(explainStatement), SqlExplainLevel.ALL_ATTRIBUTES.symbol(SqlParserPos.ZERO),
-                SqlExplain.Depth.TYPE.symbol(SqlParserPos.ZERO), SqlExplainFormat.TEXT.symbol(SqlParserPos.ZERO), 0);
+        return new SqlExplain(SqlParserPos.ZERO, convertSQLStatement(explainStatement), SqlExplainLevel.ALL_ATTRIBUTES.symbol(SqlParserPos.ZERO), SqlExplain.Depth.TYPE.symbol(SqlParserPos.ZERO),
+                SqlExplainFormat.TEXT.symbol(SqlParserPos.ZERO), 0);
     }
     
     private SqlNode convertSQLStatement(final ExplainStatement explainStatement) {

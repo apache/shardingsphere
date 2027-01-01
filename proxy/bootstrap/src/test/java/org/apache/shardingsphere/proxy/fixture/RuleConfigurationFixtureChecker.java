@@ -25,6 +25,9 @@ import javax.sql.DataSource;
 import java.util.Collection;
 import java.util.Map;
 
+/**
+ * Rule configuration fixture checker.
+ */
 public final class RuleConfigurationFixtureChecker implements DatabaseRuleConfigurationChecker<MockedRuleConfiguration> {
     
     @Override

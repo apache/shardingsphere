@@ -21,6 +21,6 @@ import Symbol, RALStatement;
 
 execute
     : (showGlobalClockRule
-    | alterGlobalClockRule
-    ) SEMI_? EOF
+      | alterGlobalClockRule
+      ) SEMI_? EOF
     ;

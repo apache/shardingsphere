@@ -133,9 +133,9 @@ class MySQLAuthenticationEngineTest {
     }
     
     private void assertBadHandshakeError(final MySQLErrPacket mock, final Context mockContext) {
-        List<?> arguments = mockContext.arguments();
-        assertThat(arguments.get(0), is(MySQLVendorError.ER_HANDSHAKE_ERROR));
-        assertThat(arguments.get(1), is(new Object[0]));
+        List<?> args = mockContext.arguments();
+        assertThat(args.get(0), is(MySQLVendorError.ER_HANDSHAKE_ERROR));
+        assertThat(args.get(1), is(new Object[0]));
     }
     
     @Test
@@ -205,9 +205,7 @@ class MySQLAuthenticationEngineTest {
         Authenticator authenticator = mock(Authenticator.class);
         when(authenticator.authenticate(eq(user), any(Object[].class))).thenReturn(true);
         when(authenticator.getAuthenticationMethodName()).thenReturn(MySQLAuthenticationMethod.NATIVE.getMethodName());
-        try (
-                MockedConstruction<AuthenticatorFactory> ignored = mockConstruction(AuthenticatorFactory.class,
-                        (mock, mockContext) -> when(mock.newInstance(user)).thenReturn(authenticator))) {
+        try (MockedConstruction<AuthenticatorFactory> ignored = mockConstruction(AuthenticatorFactory.class, (mock, mockContext) -> when(mock.newInstance(user)).thenReturn(authenticator))) {
             authenticationEngine.authenticate(channelHandlerContext, payload);
         }
         assertThat(getAuthResponse(), is(authResponse));
@@ -258,9 +256,9 @@ class MySQLAuthenticationEngineTest {
         }
     }
     
-    private void assertAuthenticationErrorPacket(final List<?> arguments) {
-        assertThat(arguments.get(0), is(MySQLVendorError.ER_ACCESS_DENIED_ERROR));
-        assertThat(arguments.get(1), is(new String[]{"root", "127.0.0.1", "YES"}));
+    private void assertAuthenticationErrorPacket(final List<?> args) {
+        assertThat(args.get(0), is(MySQLVendorError.ER_ACCESS_DENIED_ERROR));
+        assertThat(args.get(1), is(new String[]{"root", "127.0.0.1", "YES"}));
     }
     
     @Test
@@ -278,9 +276,9 @@ class MySQLAuthenticationEngineTest {
         }
     }
     
-    private void assertDatabaseAccessDeniedErrorPacket(final List<?> arguments) {
-        assertThat(arguments.get(0), is(MySQLVendorError.ER_DBACCESS_DENIED_ERROR));
-        assertThat(arguments.get(1), is(new String[]{"root", "127.0.0.1", "foo_db"}));
+    private void assertDatabaseAccessDeniedErrorPacket(final List<?> args) {
+        assertThat(args.get(0), is(MySQLVendorError.ER_DBACCESS_DENIED_ERROR));
+        assertThat(args.get(1), is(new String[]{"root", "127.0.0.1", "foo_db"}));
     }
     
     @Test
@@ -296,9 +294,9 @@ class MySQLAuthenticationEngineTest {
         }
     }
     
-    private void assertInvalidDatabaseErrorPacket(final List<?> arguments) {
-        assertThat(arguments.get(0), is(MySQLVendorError.ER_BAD_DB_ERROR));
-        assertThat(arguments.get(1), is(new String[]{"invalid_db"}));
+    private void assertInvalidDatabaseErrorPacket(final List<?> args) {
+        assertThat(args.get(0), is(MySQLVendorError.ER_BAD_DB_ERROR));
+        assertThat(args.get(1), is(new String[]{"invalid_db"}));
     }
     
     @Test
@@ -322,7 +320,7 @@ class MySQLAuthenticationEngineTest {
         setAuthenticationResult();
         MySQLPacketPayload payload = mock(MySQLPacketPayload.class);
         when(payload.readStringEOFByBytes()).thenReturn(authResponse);
-        final ChannelHandlerContext context = mockDomainSocketChannelHandlerContext();
+        ChannelHandlerContext context = mockDomainSocketChannelHandlerContext();
         AuthorityRule rule = mock(AuthorityRule.class);
         ShardingSphereUser user = new ShardingSphereUser("root", "", "local_host");
         when(rule.findUser(user.getGrantee())).thenReturn(Optional.of(user));
@@ -368,6 +366,19 @@ class MySQLAuthenticationEngineTest {
         return result;
     }
     
+    private Channel getChannel() {
+        Channel result = mock(Channel.class);
+        doReturn(getRemoteAddress()).when(result).remoteAddress();
+        mockAttributes(result);
+        return result;
+    }
+    
+    private SocketAddress getRemoteAddress() {
+        SocketAddress result = mock(SocketAddress.class);
+        when(result.toString()).thenReturn("127.0.0.1");
+        return result;
+    }
+    
     private ChannelHandlerContext mockDomainSocketChannelHandlerContext() {
         EpollDomainSocketChannel channel = mock(EpollDomainSocketChannel.class, RETURNS_DEEP_STUBS);
         Channel parentChannel = mock(Channel.class);
@@ -381,22 +392,9 @@ class MySQLAuthenticationEngineTest {
         return result;
     }
     
-    private Channel getChannel() {
-        Channel result = mock(Channel.class);
-        doReturn(getRemoteAddress()).when(result).remoteAddress();
-        mockAttributes(result);
-        return result;
-    }
-    
     private void mockAttributes(final Channel channel) {
         DefaultAttributeMap attributes = new DefaultAttributeMap();
         when(channel.attr(any())).thenAnswer(invocation -> attributes.attr(invocation.getArgument(0)));
-    }
-    
-    private SocketAddress getRemoteAddress() {
-        SocketAddress result = mock(SocketAddress.class);
-        when(result.toString()).thenReturn("127.0.0.1");
-        return result;
     }
     
     @SneakyThrows(ReflectiveOperationException.class)

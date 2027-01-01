@@ -57,8 +57,8 @@ public final class DeleteStatementBinder implements SQLStatementBinder<DeleteSta
         return copy(sqlStatement, boundWith, boundTable, boundWhere, boundOrderBy, boundReturning);
     }
     
-    private DeleteStatement copy(final DeleteStatement sqlStatement, final WithSegment boundWith, final TableSegment boundTable, final WhereSegment boundWhere,
-                                 final OrderBySegment boundOrderBy, final ReturningSegment boundReturning) {
+    private DeleteStatement copy(final DeleteStatement sqlStatement, final WithSegment boundWith, final TableSegment boundTable, final WhereSegment boundWhere, final OrderBySegment boundOrderBy,
+                                 final ReturningSegment boundReturning) {
         DeleteStatement result = DeleteStatement.builder().databaseType(sqlStatement.getDatabaseType()).with(boundWith).table(boundTable)
                 .where(boundWhere).orderBy(boundOrderBy).limit(sqlStatement.getLimit().orElse(null)).errorLogging(sqlStatement.getErrorLogging().orElse(null))
                 .output(sqlStatement.getOutput().orElse(null)).returning(boundReturning).build();

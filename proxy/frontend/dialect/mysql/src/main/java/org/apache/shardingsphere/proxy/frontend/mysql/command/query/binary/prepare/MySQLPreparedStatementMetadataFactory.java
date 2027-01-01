@@ -80,8 +80,8 @@ public final class MySQLPreparedStatementMetadataFactory {
     @Nullable
     static PreparedStatement load(final ConnectionSession connectionSession, final MySQLServerPreparedStatement preparedStatement, final boolean mysqlOnly) throws SQLException {
         ShardingSphereMetaData metaData = ProxyContext.getInstance().getContextManager().getMetaDataContexts().getMetaData();
-        QueryContext queryContext = new QueryContext(preparedStatement.getSqlStatementContext(), preparedStatement.getSql(),
-                Collections.emptyList(), preparedStatement.getHintValueContext(), connectionSession.getConnectionContext(), metaData);
+        QueryContext queryContext = new QueryContext(preparedStatement.getSqlStatementContext(), preparedStatement.getSql(), Collections.emptyList(), preparedStatement.getHintValueContext(),
+                connectionSession.getConnectionContext(), metaData);
         Collection<ExecutionUnit> executionUnits = mysqlOnly
                 ? createMetadataExecutionUnits(queryContext, metaData)
                 : new KernelProcessor().generateExecutionContext(queryContext, metaData.getGlobalRuleMetaData(), metaData.getProps()).getExecutionUnits();
@@ -91,10 +91,8 @@ public final class MySQLPreparedStatementMetadataFactory {
             return null;
         }
         ProxyDatabaseConnectionManager databaseConnectionManager = connectionSession.getDatabaseConnectionManager();
-        List<Connection> connections = databaseConnectionManager.getConnections(
-                queryContext.getUsedDatabase().getName(), executionUnit.getDataSourceName(), 0, 1, ConnectionMode.CONNECTION_STRICTLY);
-        ShardingSpherePreconditions.checkNotEmpty(connections,
-                () -> new PreparedStatementMetadataResolutionException("no backend connection was acquired"));
+        List<Connection> connections = databaseConnectionManager.getConnections(queryContext.getUsedDatabase().getName(), executionUnit.getDataSourceName(), 0, 1, ConnectionMode.CONNECTION_STRICTLY);
+        ShardingSpherePreconditions.checkNotEmpty(connections, () -> new PreparedStatementMetadataResolutionException("no backend connection was acquired"));
         Connection connection = connections.iterator().next();
         return mysqlOnly ? createNativePreparedStatement(connection, executionUnit.getSqlUnit().getSql()) : connection.prepareStatement(executionUnit.getSqlUnit().getSql());
     }

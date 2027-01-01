@@ -27,6 +27,9 @@ import java.util.Collections;
 import java.util.List;
 import java.util.Optional;
 
+/**
+ * Cluster persist repository fixture.
+ */
 public final class ClusterPersistRepositoryFixture implements ClusterPersistRepository {
     
     @Override

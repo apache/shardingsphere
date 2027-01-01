@@ -18,14 +18,16 @@
 package org.apache.shardingsphere.data.pipeline.core.ingest.dumper.mapper;
 
 import lombok.ToString;
+import org.apache.shardingsphere.database.connector.core.metadata.identifier.IdentifierScope;
+import org.apache.shardingsphere.infra.annotation.HighFrequencyInvocation;
 import org.apache.shardingsphere.infra.metadata.database.schema.QualifiedTable;
-import org.apache.shardingsphere.infra.metadata.identifier.ShardingSphereIdentifier;
+import org.apache.shardingsphere.infra.metadata.identifier.DatabaseIdentifierContextFactory;
+import org.apache.shardingsphere.infra.metadata.identifier.ShardingSphereMetaDataContainer;
+import org.jspecify.annotations.Nullable;
 
 import java.util.Collection;
-import java.util.Collections;
 import java.util.HashMap;
 import java.util.Map;
-import java.util.Map.Entry;
 import java.util.stream.Collectors;
 
 /**
@@ -34,47 +36,32 @@ import java.util.stream.Collectors;
 @ToString
 public final class TableAndSchemaNameMapper {
     
-    private final Map<ShardingSphereIdentifier, String> mapping;
+    private final ShardingSphereMetaDataContainer<QualifiedTable> tables = new ShardingSphereMetaDataContainer<>(DatabaseIdentifierContextFactory.createDefault(), IdentifierScope.TABLE);
     
-    public TableAndSchemaNameMapper(final Map<String, String> tableSchemaMap) {
-        mapping = null == tableSchemaMap ? Collections.emptyMap() : getLogicTableNameMap(tableSchemaMap);
+    public TableAndSchemaNameMapper(@Nullable final Map<String, String> tableSchemaMap) {
+        if (null != tableSchemaMap) {
+            Map<String, QualifiedTable> qualifiedTables = new HashMap<>(tableSchemaMap.size(), 1F);
+            tableSchemaMap.forEach((tableName, schemaName) -> qualifiedTables.put(tableName, new QualifiedTable(schemaName, tableName)));
+            tables.rebuild(qualifiedTables);
+        }
     }
     
     public TableAndSchemaNameMapper(final Collection<String> tableNames) {
-        Map<String, String> tableNameSchemaMap = tableNames.stream().map(each -> each.split("\\.")).filter(split -> split.length > 1).collect(Collectors.toMap(split -> split[1], split -> split[0]));
-        mapping = getLogicTableNameMap(tableNameSchemaMap);
-    }
-    
-    private Map<ShardingSphereIdentifier, String> getLogicTableNameMap(final Map<String, String> tableSchemaMap) {
-        Map<ShardingSphereIdentifier, String> result = new HashMap<>(tableSchemaMap.size(), 1F);
-        for (Entry<String, String> entry : tableSchemaMap.entrySet()) {
-            String tableName = entry.getKey();
-            String schemaName = entry.getValue();
-            if (null != schemaName) {
-                result.put(new ShardingSphereIdentifier(tableName), schemaName);
-            }
-        }
-        return result;
+        tables.rebuild(tableNames.stream().map(each -> each.split("\\.")).filter(split -> split.length > 1)
+                .collect(Collectors.toMap(split -> split[1], split -> new QualifiedTable(split[0], split[1]))));
     }
     
     /**
-     * Get schema name.
+     * Get the schema name by exact table name or a unique case-insensitive match.
      *
      * @param logicTableName logic table name
-     * @return schema name
+     * @return schema name, or {@code null} if unavailable
      */
-    public String getSchemaName(final String logicTableName) {
-        return mapping.get(new ShardingSphereIdentifier(logicTableName));
-    }
-    
-    /**
-     * Get schema name.
-     *
-     * @param logicTableName logic table name
-     * @return schema name
-     */
-    public String getSchemaName(final ShardingSphereIdentifier logicTableName) {
-        return mapping.get(logicTableName);
+    @HighFrequencyInvocation
+    @Nullable
+    public String getSchemaName(@Nullable final String logicTableName) {
+        QualifiedTable table = null == logicTableName ? null : tables.get(logicTableName);
+        return null == table ? null : table.getSchemaName();
     }
     
     /**
@@ -83,6 +70,6 @@ public final class TableAndSchemaNameMapper {
      * @return qualified tables
      */
     public Collection<QualifiedTable> getQualifiedTables() {
-        return mapping.entrySet().stream().map(entry -> new QualifiedTable(entry.getValue(), entry.getKey().getValue())).collect(Collectors.toList());
+        return tables.getAll().stream().filter(each -> null != each.getSchemaName()).collect(Collectors.toList());
     }
 }

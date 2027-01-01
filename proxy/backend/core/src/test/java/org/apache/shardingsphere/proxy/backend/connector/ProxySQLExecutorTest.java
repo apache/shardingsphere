@@ -228,17 +228,15 @@ class ProxySQLExecutorTest {
     void assertConstructorUseDefaultSchemaWhenSchemaMissing() {
         when(connectionSession.getCurrentDatabaseName()).thenReturn("foo_db");
         when(database.getDefaultSchemaName()).thenReturn("foo_default_schema");
-        try (
-                MockedConstruction<SQLFederationEngine> ignored = mockConstruction(SQLFederationEngine.class,
-                        (mock, context) -> assertThat(context.arguments().get(1), is("foo_default_schema")))) {
+        try (MockedConstruction<SQLFederationEngine> ignored = mockConstruction(SQLFederationEngine.class, (mock, context) -> assertThat(context.arguments().get(1), is("foo_default_schema")))) {
             assertNotNull(createProxySQLExecutor("foo_schema", false).getSqlFederationEngine());
         }
     }
     
     @ParameterizedTest(name = "{0}")
     @MethodSource("checkExecutePrerequisitesScenarios")
-    void assertCheckExecutePrerequisites(final String name, final SQLStatement sqlStatement,
-                                         final TransactionType transactionType, final boolean inTransaction, final boolean hasTable, final boolean expectedThrowException) {
+    void assertCheckExecutePrerequisites(final String name, final SQLStatement sqlStatement, final TransactionType transactionType, final boolean inTransaction, final boolean hasTable,
+                                         final boolean expectedThrowException) {
         when(transactionRule.getDefaultType()).thenReturn(transactionType);
         when(connectionSession.getTransactionStatus().isInTransaction()).thenReturn(inTransaction);
         ProxySQLExecutor proxySQLExecutor = createProxySQLExecutor("foo_schema", true);
@@ -320,7 +318,6 @@ class ProxySQLExecutorTest {
         } else {
             verify(transactionHook, never()).beforeExecuteSQL(any(), any(), anyCollection(), any(), any());
         }
-        
     }
     
     private Stream<Arguments> executeScenarios() {
@@ -460,8 +457,8 @@ class ProxySQLExecutorTest {
         Collection<ExecutionUnit> executionUnits = Arrays.asList(executionUnit, new ExecutionUnit("foo_ds_1", new SQLUnit("SELECT 1", Collections.emptyList())));
         when(executionContext.getExecutionUnits()).thenReturn(executionUnits);
         JDBCExecutionUnit jdbcExecutionUnit = new JDBCExecutionUnit(executionUnit, ConnectionMode.CONNECTION_STRICTLY, statement);
-        ExecutionGroupContext<JDBCExecutionUnit> executionGroupContext = new ExecutionGroupContext<>(
-                Collections.singletonList(new ExecutionGroup<>(Collections.singletonList(jdbcExecutionUnit))), mock(ExecutionGroupReportContext.class));
+        ExecutionGroupContext<JDBCExecutionUnit> executionGroupContext = new ExecutionGroupContext<>(Collections.singletonList(new ExecutionGroup<>(Collections.singletonList(jdbcExecutionUnit))),
+                mock(ExecutionGroupReportContext.class));
         DialectJDBCResultMetadataChecker checker = mock(DialectJDBCResultMetadataChecker.class);
         SQLException expected = new SQLException("expected");
         doThrow(expected).when(checker).check(executionUnits, statement, "SELECT 1");
@@ -476,8 +473,8 @@ class ProxySQLExecutorTest {
     }
     
     @ParameterizedTest(name = "{0}")
-    @MethodSource("executeFallbackScenarios")
-    void assertExecuteFallback(final String name, final boolean hasRawExecutionRule, final SQLStatement sqlStatement, final boolean hasSaneResult) throws SQLException {
+    @MethodSource("prepareFailureScenarios")
+    void assertExecuteWhenPrepareFailed(final String name, final boolean hasRawExecutionRule, final SQLStatement sqlStatement) throws SQLException {
         when(connectionSession.getUsedDatabaseName()).thenReturn("foo_db");
         when(database.getRuleMetaData().getRules()).thenReturn(createRules(hasRawExecutionRule));
         ProxySQLExecutor proxySQLExecutor = createProxySQLExecutor("foo_schema", true);
@@ -488,56 +485,35 @@ class ProxySQLExecutorTest {
         SQLException expectedException = new SQLException("mock prepare failure");
         try (MockedStatic<DatabaseTypedSPILoader> mockedDatabaseTypedSPILoader = mockStatic(DatabaseTypedSPILoader.class, CALLS_REAL_METHODS)) {
             mockedDatabaseTypedSPILoader.when(() -> DatabaseTypedSPILoader.findService(DialectSaneQueryResultEngine.class, fixtureDatabaseType)).thenReturn(Optional.of(saneQueryResultEngine));
-            if (hasSaneResult) {
-                ExecuteResult saneExecuteResult = mock(ExecuteResult.class);
-                when(saneQueryResultEngine.getSaneQueryResult(sqlStatement, expectedException)).thenReturn(Optional.of(saneExecuteResult));
-                if (hasRawExecutionRule) {
-                    try (
-                            MockedConstruction<RawExecutionPrepareEngine> ignored = mockConstruction(RawExecutionPrepareEngine.class,
-                                    (mock, context) -> when(mock.prepare(anyString(), eq(executionContext), anyCollection(), any(ExecutionGroupReportContext.class)))
-                                            .thenThrow(expectedException))) {
-                        assertThat(proxySQLExecutor.execute(executionContext), is(Collections.singletonList(saneExecuteResult)));
-                    }
-                    return;
-                }
-                try (
-                        MockedConstruction<DriverExecutionPrepareEngine> ignored = mockConstruction(DriverExecutionPrepareEngine.class,
-                                (mock, context) -> when(mock.prepare(anyString(), eq(executionContext), anyCollection(), any(ExecutionGroupReportContext.class)))
-                                        .thenThrow(expectedException))) {
-                    assertThat(proxySQLExecutor.execute(executionContext), is(Collections.singletonList(saneExecuteResult)));
-                }
-                return;
-            }
-            when(saneQueryResultEngine.getSaneQueryResult(sqlStatement, expectedException)).thenReturn(Optional.empty());
+            when(saneQueryResultEngine.getSaneQueryResult(sqlStatement, expectedException)).thenReturn(Optional.of(mock(ExecuteResult.class)));
             if (hasRawExecutionRule) {
                 try (
                         MockedConstruction<RawExecutionPrepareEngine> ignored = mockConstruction(RawExecutionPrepareEngine.class,
                                 (mock, context) -> when(mock.prepare(anyString(), eq(executionContext), anyCollection(), any(ExecutionGroupReportContext.class)))
                                         .thenThrow(expectedException))) {
-                    SQLException actual = assertThrows(SQLException.class, () -> proxySQLExecutor.execute(executionContext));
-                    assertThat(actual, is(expectedException));
+                    assertThat(assertThrows(SQLException.class, () -> proxySQLExecutor.execute(executionContext)), sameInstance(expectedException));
                 }
-                return;
-            }
-            try (
-                    MockedConstruction<DriverExecutionPrepareEngine> ignored = mockConstruction(DriverExecutionPrepareEngine.class,
-                            (mock, context) -> when(mock.prepare(anyString(), eq(executionContext), anyCollection(), any(ExecutionGroupReportContext.class)))
-                                    .thenThrow(expectedException))) {
-                assertThat(assertThrows(SQLException.class, () -> proxySQLExecutor.execute(executionContext)), is(expectedException));
+            } else {
+                try (
+                        MockedConstruction<DriverExecutionPrepareEngine> ignored = mockConstruction(DriverExecutionPrepareEngine.class,
+                                (mock, context) -> when(mock.prepare(anyString(), eq(executionContext), anyCollection(), any(ExecutionGroupReportContext.class)))
+                                        .thenThrow(expectedException))) {
+                    assertThat(assertThrows(SQLException.class, () -> proxySQLExecutor.execute(executionContext)), sameInstance(expectedException));
+                }
             }
         }
     }
     
-    private Stream<Arguments> executeFallbackScenarios() {
+    private Stream<Arguments> prepareFailureScenarios() {
         return Stream.of(
-                Arguments.of("raw-prepare-failed-with-sane-result", true, createCreateTableStatement(mysqlDatabaseType), true),
-                Arguments.of("driver-prepare-failed-with-sane-result", false, createInsertStatement(postgresqlDatabaseType), true),
-                Arguments.of("driver-prepare-failed-throws-original", false, createInsertStatement(postgresqlDatabaseType), false));
+                Arguments.of("raw-prepare-failed", true, createCreateTableStatement(mysqlDatabaseType)),
+                Arguments.of("driver-prepare-failed-insert", false, createInsertStatement(postgresqlDatabaseType)),
+                Arguments.of("driver-prepare-failed-truncate", false, createTruncateStatement(mysqlDatabaseType)));
     }
     
     @Test
     void assertCheckExecutePrerequisitesWithMetaDataRefreshInXATransaction() {
-        final DatabaseType databaseType = mock(DatabaseType.class);
+        DatabaseType databaseType = mock(DatabaseType.class);
         DialectDatabaseMetaData dialectDatabaseMetaData = mock(DialectDatabaseMetaData.class);
         when(dialectDatabaseMetaData.getTransactionOption()).thenReturn(
                 new DialectTransactionOption(false, DDLCommitPolicy.NO_ADDITIONAL_COMMIT, false, true, true, false, false, Collections.emptyList()));
@@ -689,10 +665,7 @@ class ProxySQLExecutorTest {
     }
     
     private CreateTableStatement createCreateTableStatement(final DatabaseType databaseType) {
-        return CreateTableStatement.builder()
-                .databaseType(databaseType)
-                .table(new SimpleTableSegment(new TableNameSegment(0, 0, new IdentifierValue("t_order"))))
-                .build();
+        return CreateTableStatement.builder().databaseType(databaseType).table(new SimpleTableSegment(new TableNameSegment(0, 0, new IdentifierValue("t_order")))).build();
     }
     
     private TruncateStatement createTruncateStatement(final DatabaseType databaseType) {

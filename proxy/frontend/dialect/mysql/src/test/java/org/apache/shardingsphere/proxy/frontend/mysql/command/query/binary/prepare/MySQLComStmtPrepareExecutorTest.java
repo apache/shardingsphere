@@ -93,6 +93,7 @@ import static org.hamcrest.Matchers.is;
 import static org.hamcrest.Matchers.isA;
 import static org.hamcrest.Matchers.sameInstance;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyBoolean;
@@ -470,8 +471,8 @@ class MySQLComStmtPrepareExecutorTest {
         ContextManager contextManager = mockContextManager();
         when(ProxyContext.getInstance().getContextManager()).thenReturn(contextManager);
         MySQLColumnDefinition41Packet expectedProjectionPacket = new MySQLColumnDefinition41Packet(MySQLCharacterSets.UTF8MB4_UNICODE_CI.getId(),
-                MySQLColumnDefinitionFlag.UNSIGNED.getValue() + MySQLColumnDefinitionFlag.NOT_NULL.getValue(), "foo_db", "", "", "bitwise_not", "bitwise_not", 20,
-                MySQLBinaryColumnType.LONGLONG, 0, false);
+                MySQLColumnDefinitionFlag.UNSIGNED.getValue() + MySQLColumnDefinitionFlag.NOT_NULL.getValue(), "foo_db", "", "", "bitwise_not", "bitwise_not", 20, MySQLBinaryColumnType.LONGLONG, 0,
+                false);
         when(MySQLProjectionMetadataResolver.resolveProjectionPackets(eq(connectionSession), any(MySQLServerPreparedStatement.class), any(SelectStatementContext.class), anyInt(), anyBoolean(),
                 anyCollection())).thenReturn(Collections.singleton(expectedProjectionPacket));
         Iterator<DatabasePacket> actualIterator = new MySQLComStmtPrepareExecutor(packet, connectionSession).execute().iterator();
@@ -545,10 +546,15 @@ class MySQLComStmtPrepareExecutorTest {
         int connectionId = 2;
         when(connectionSession.getConnectionId()).thenReturn(connectionId);
         when(connectionSession.getCurrentDatabaseName()).thenReturn("foo_db");
-        MySQLStatementIdGenerator.getInstance().registerConnection(connectionId);
         ContextManager contextManager = mockContextManager();
         when(ProxyContext.getInstance().getContextManager()).thenReturn(contextManager);
-        assertThrows(TooManyPlaceholdersException.class, () -> new MySQLComStmtPrepareExecutor(packet, connectionSession).execute());
+        MySQLStatementIdGenerator.getInstance().registerConnection(connectionId);
+        try {
+            assertThrows(TooManyPlaceholdersException.class, () -> new MySQLComStmtPrepareExecutor(packet, connectionSession).execute());
+            assertNull(connectionSession.getServerPreparedStatementRegistry().getPreparedStatement(1));
+        } finally {
+            MySQLStatementIdGenerator.getInstance().unregisterConnection(connectionId);
+        }
     }
     
     private String createTooManyPlaceholdersSQL() {
@@ -609,9 +615,7 @@ class MySQLComStmtPrepareExecutorTest {
         when(tablesContext.getTableNames()).thenReturn(Collections.singleton("user"));
         when(sqlStatementContext.getTablesContext()).thenReturn(tablesContext);
         MySQLStatementIdGenerator.getInstance().registerConnection(connectionId);
-        try (
-                MockedConstruction<SQLBindEngine> ignored = mockConstruction(SQLBindEngine.class,
-                        (mock, context) -> when(mock.bind(any(UpdateStatement.class))).thenReturn(sqlStatementContext))) {
+        try (MockedConstruction<SQLBindEngine> ignored = mockConstruction(SQLBindEngine.class, (mock, context) -> when(mock.bind(any(UpdateStatement.class))).thenReturn(sqlStatementContext))) {
             Iterator<DatabasePacket> actualIterator = new MySQLComStmtPrepareExecutor(packet, connectionSession).execute().iterator();
             assertThat(actualIterator.next(), isA(MySQLComStmtPrepareOKPacket.class));
             assertThat(actualIterator.next(), isA(MySQLColumnDefinition41Packet.class));

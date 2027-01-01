@@ -97,11 +97,10 @@ public final class SelectStatement extends DMLStatement {
     private final SQLStatementAttributes attributes;
     
     @Builder
-    private SelectStatement(final DatabaseType databaseType, final ProjectionsSegment projections, final TableSegment from, final WhereSegment where,
-                            final HierarchicalQuerySegment hierarchicalQuery, final GroupBySegment groupBy, final HavingSegment having, final OrderBySegment orderBy,
-                            final CombineSegment combine, final WithSegment with, final SubqueryType subqueryType, final LimitSegment limit, final LockSegment lock,
-                            final WindowSegment window, final TableSegment into, final ModelSegment model, final OutfileSegment outfile,
-                            final boolean intoVariables, final WithTableHintSegment withTableHint, @Nullable final Collection<InsertValuesSegment> values) {
+    private SelectStatement(final DatabaseType databaseType, final ProjectionsSegment projections, final TableSegment from, final WhereSegment where, final HierarchicalQuerySegment hierarchicalQuery,
+                            final GroupBySegment groupBy, final HavingSegment having, final OrderBySegment orderBy, final CombineSegment combine, final WithSegment with,
+                            final SubqueryType subqueryType, final LimitSegment limit, final LockSegment lock, final WindowSegment window, final TableSegment into, final ModelSegment model,
+                            final OutfileSegment outfile, final boolean intoVariables, final WithTableHintSegment withTableHint, @Nullable final Collection<InsertValuesSegment> values) {
         super(databaseType);
         this.projections = projections;
         this.from = from;

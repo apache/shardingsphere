@@ -29,8 +29,8 @@ public final class ReadwriteSplittingActualDataSourceNotFoundException extends R
     
     private static final long serialVersionUID = 1284608200400804784L;
     
-    public ReadwriteSplittingActualDataSourceNotFoundException(final ReadwriteSplittingDataSourceType dataSourceType,
-                                                               final String dataSourceName, final ReadwriteSplittingRuleExceptionIdentifier exceptionIdentifier) {
+    public ReadwriteSplittingActualDataSourceNotFoundException(final ReadwriteSplittingDataSourceType dataSourceType, final String dataSourceName,
+                                                               final ReadwriteSplittingRuleExceptionIdentifier exceptionIdentifier) {
         super(XOpenSQLState.NOT_FOUND, 3, "Can not find readwrite-splitting %s data source '%s' in %s.", dataSourceType, dataSourceName, exceptionIdentifier);
     }
 }

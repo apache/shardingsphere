@@ -74,8 +74,8 @@ public final class BroadcastWorkflowPlanningService {
         }
         if (!request.getTable().isEmpty() && !request.getTables().isEmpty()) {
             result.getIssues().add(new WorkflowIssue(WorkflowIssueCode.RULE_INPUT_CONFLICT, "error", WorkflowLifecycle.STEP_INTAKING,
-                    "Broadcast workflow accepts table or tables, but not both in the same request.",
-                    "Choose one target input mode and start a new plan without plan_id.", false, Map.of("conflicting_inputs", List.of("table", "tables"))));
+                    "Broadcast workflow accepts table or tables, but not both in the same request.", "Choose one target input mode and start a new plan without plan_id.", false,
+                    Map.of("conflicting_inputs", List.of("table", "tables"))));
             return workflowSessionContext.persist(result, WorkflowLifecycle.STEP_FAILED, WorkflowLifecycle.STATUS_FAILED);
         }
         if (!ensurePlanningContext(mergedRequest, clarifiedIntent, result)) {
@@ -97,16 +97,15 @@ public final class BroadcastWorkflowPlanningService {
         if (result.getTable().isEmpty() && !result.getTables().isEmpty()) {
             result.setTable(result.getTables().iterator().next());
         }
-        return planningSupport.prepareSnapshot(snapshot, BroadcastFeatureDefinition.WORKFLOW_KIND, result, null,
-                planningSupport.createOperationIntent(result, WorkflowLifecycle.OPERATION_CREATE),
+        return planningSupport.prepareSnapshot(snapshot, BroadcastFeatureDefinition.WORKFLOW_KIND, result, null, planningSupport.createOperationIntent(result, WorkflowLifecycle.OPERATION_CREATE),
                 "Broadcast workflow plan.", INTERACTION_STEPS, VALIDATION_LAYERS);
     }
     
     private boolean ensurePlanningContext(final BroadcastWorkflowRequest request, final ClarifiedIntent clarifiedIntent, final WorkflowContextSnapshot snapshot) {
         if (request.getDatabase().isEmpty()) {
             clarifiedIntent.getClarificationMessages().add("Please provide logical database first.");
-            snapshot.getIssues().add(new WorkflowIssue(WorkflowIssueCode.DATABASE_REQUIRED, "error", WorkflowLifecycle.STEP_INTAKING,
-                    "Database is required before planning broadcast rule DistSQL.", "Provide the logical database name.", true, Map.of()));
+            snapshot.getIssues().add(new WorkflowIssue(WorkflowIssueCode.DATABASE_REQUIRED, "error", WorkflowLifecycle.STEP_INTAKING, "Database is required before planning broadcast rule DistSQL.",
+                    "Provide the logical database name.", true, Map.of()));
             snapshot.setStatus(WorkflowLifecycle.STATUS_CLARIFYING);
             return false;
         }
@@ -117,9 +116,8 @@ public final class BroadcastWorkflowPlanningService {
         }
         if (request.getTargetTables().isEmpty()) {
             clarifiedIntent.getClarificationMessages().add("Please provide one or more logical table names for broadcast rule planning.");
-            snapshot.getIssues().add(new WorkflowIssue(WorkflowIssueCode.RULE_INPUT_REQUIRED, "error", WorkflowLifecycle.STEP_INTAKING,
-                    "Broadcast rule DistSQL requires at least one logical table.", "Provide tables as a comma-separated list or table as a single value.", true,
-                    Map.of("missing_inputs", List.of(BroadcastFeatureDefinition.TABLES_FIELD))));
+            snapshot.getIssues().add(new WorkflowIssue(WorkflowIssueCode.RULE_INPUT_REQUIRED, "error", WorkflowLifecycle.STEP_INTAKING, "Broadcast rule DistSQL requires at least one logical table.",
+                    "Provide tables as a comma-separated list or table as a single value.", true, Map.of("missing_inputs", List.of(BroadcastFeatureDefinition.TABLES_FIELD))));
             snapshot.setStatus(WorkflowLifecycle.STATUS_CLARIFYING);
             return false;
         }
@@ -131,20 +129,11 @@ public final class BroadcastWorkflowPlanningService {
         boolean dropWorkflow = WorkflowLifecycle.OPERATION_DROP.equalsIgnoreCase(clarifiedIntent.getOperationType());
         boolean result = true;
         for (String each : request.getTargetTables()) {
-            boolean ruleExists = broadcastRules.stream().anyMatch(rule -> queryFacade.isSameIdentifier(
-                    request.getDatabase(), IdentifierScope.TABLE, each, WorkflowRuleValueUtils.getRuleValue(rule, "broadcast_table")));
+            boolean ruleExists = broadcastRules.stream().anyMatch(rule -> queryFacade.isSameIdentifier(request.getDatabase(), IdentifierScope.TABLE, each,
+                    WorkflowRuleValueUtils.getRuleValue(rule, "broadcast_table")));
             result = dropWorkflow ? ensureDropState(each, ruleExists, snapshot) && result : ensureCreateState(each, ruleExists, snapshot) && result;
         }
         return result;
-    }
-    
-    private boolean ensureCreateState(final String tableName, final boolean ruleExists, final WorkflowContextSnapshot snapshot) {
-        if (!ruleExists) {
-            return true;
-        }
-        snapshot.getIssues().add(new WorkflowIssue(WorkflowIssueCode.RULE_STATE_MISMATCH, "error", WorkflowLifecycle.STEP_DISCOVERING,
-                String.format("Broadcast rule already contains table `%s`.", tableName), "Remove existing table from the create request or choose drop.", false, Map.of("table", tableName)));
-        return false;
     }
     
     private boolean ensureDropState(final String tableName, final boolean ruleExists, final WorkflowContextSnapshot snapshot) {
@@ -153,6 +142,15 @@ public final class BroadcastWorkflowPlanningService {
         }
         snapshot.getIssues().add(new WorkflowIssue(WorkflowIssueCode.DROP_TARGET_RULE_NOT_FOUND, "error", WorkflowLifecycle.STEP_DISCOVERING,
                 String.format("Broadcast rule does not contain table `%s`.", tableName), "Confirm target table or skip the drop request.", false, Map.of("table", tableName)));
+        return false;
+    }
+    
+    private boolean ensureCreateState(final String tableName, final boolean ruleExists, final WorkflowContextSnapshot snapshot) {
+        if (!ruleExists) {
+            return true;
+        }
+        snapshot.getIssues().add(new WorkflowIssue(WorkflowIssueCode.RULE_STATE_MISMATCH, "error", WorkflowLifecycle.STEP_DISCOVERING,
+                String.format("Broadcast rule already contains table `%s`.", tableName), "Remove existing table from the create request or choose drop.", false, Map.of("table", tableName)));
         return false;
     }
 }

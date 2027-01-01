@@ -78,15 +78,15 @@ class EncryptRuleConfigurationToDistSQLConverterTest {
                 Collections.singletonMap("test", shardingSphereAlgorithmConfig));
     }
     
-    private EncryptTableRuleConfiguration createEncryptTableRuleConfiguration(final EncryptColumnRuleConfiguration encryptColumnRuleConfig1,
-                                                                              final EncryptColumnRuleConfiguration encryptColumnRuleConfig2) {
-        return new EncryptTableRuleConfiguration("foo_tbl", new LinkedList<>(Arrays.asList(encryptColumnRuleConfig1, encryptColumnRuleConfig2)));
-    }
-    
     private EncryptColumnRuleConfiguration createEncryptColumnRuleConfiguration() {
         EncryptColumnRuleConfiguration result = new EncryptColumnRuleConfiguration("bar_col", new EncryptColumnItemRuleConfiguration("bar_col_cipher", "test"));
         result.setAssistedQuery(new EncryptColumnItemRuleConfiguration("bar_col_assisted", "bar_assist_query_encryptor"));
         result.setLikeQuery(new EncryptColumnItemRuleConfiguration("bar_col_like", "bar_like_encryptor"));
         return result;
+    }
+    
+    private EncryptTableRuleConfiguration createEncryptTableRuleConfiguration(final EncryptColumnRuleConfiguration encryptColumnRuleConfig1,
+                                                                              final EncryptColumnRuleConfiguration encryptColumnRuleConfig2) {
+        return new EncryptTableRuleConfiguration("foo_tbl", new LinkedList<>(Arrays.asList(encryptColumnRuleConfig1, encryptColumnRuleConfig2)));
     }
 }

@@ -199,11 +199,26 @@ public final class MySQLBinlogClient {
     private void registerSlave() {
         responseCallback = new DefaultPromise<>(eventLoopGroup.next());
         InetSocketAddress localAddress = (InetSocketAddress) channel.localAddress();
-        MySQLComRegisterSlaveCommandPacket packet = new MySQLComRegisterSlaveCommandPacket(
-                connectInfo.getServerId(), localAddress.getHostName(), connectInfo.getUsername(), connectInfo.getPassword(), localAddress.getPort());
+        MySQLComRegisterSlaveCommandPacket packet = new MySQLComRegisterSlaveCommandPacket(connectInfo.getServerId(), localAddress.getHostName(), connectInfo.getUsername(), connectInfo.getPassword(),
+                localAddress.getPort());
         resetSequenceID();
         channel.writeAndFlush(packet);
         waitExpectedResponse(MySQLOKPacket.class);
+    }
+    
+    private void dumpBinlog(final String binlogFileName, final long binlogPosition, final int checksumLength) {
+        responseCallback = null;
+        channel.pipeline().remove(MySQLCommandPacketDecoder.class);
+        channel.pipeline().remove(MySQLCommandResponseHandler.class);
+        String tableKey = String.join(":", connectInfo.getHost(), String.valueOf(connectInfo.getPort()));
+        channel.pipeline().addLast(new MySQLBinlogEventPacketDecoder(checksumLength, GlobalTableMapEventMapping.getTableMapEventMap(tableKey), decodeWithTX));
+        channel.pipeline().addLast(new MySQLBinlogEventHandler(new PlaceholderBinlogEvent(binlogFileName, binlogPosition, 0L)));
+        resetSequenceID();
+        channel.writeAndFlush(new MySQLComBinlogDumpCommandPacket((int) binlogPosition, connectInfo.getServerId(), binlogFileName));
+    }
+    
+    private void resetSequenceID() {
+        channel.attr(MySQLConstants.SEQUENCE_ID_ATTRIBUTE_KEY).get().set(0);
     }
     
     private int queryChecksumLength() {
@@ -220,21 +235,6 @@ public final class MySQLBinlogClient {
             default:
                 throw new UnsupportedSQLOperationException(checksumType);
         }
-    }
-    
-    private void dumpBinlog(final String binlogFileName, final long binlogPosition, final int checksumLength) {
-        responseCallback = null;
-        channel.pipeline().remove(MySQLCommandPacketDecoder.class);
-        channel.pipeline().remove(MySQLCommandResponseHandler.class);
-        String tableKey = String.join(":", connectInfo.getHost(), String.valueOf(connectInfo.getPort()));
-        channel.pipeline().addLast(new MySQLBinlogEventPacketDecoder(checksumLength, GlobalTableMapEventMapping.getTableMapEventMap(tableKey), decodeWithTX));
-        channel.pipeline().addLast(new MySQLBinlogEventHandler(new PlaceholderBinlogEvent(binlogFileName, binlogPosition, 0L)));
-        resetSequenceID();
-        channel.writeAndFlush(new MySQLComBinlogDumpCommandPacket((int) binlogPosition, connectInfo.getServerId(), binlogFileName));
-    }
-    
-    private void resetSequenceID() {
-        channel.attr(MySQLConstants.SEQUENCE_ID_ATTRIBUTE_KEY).get().set(0);
     }
     
     /**
@@ -300,7 +300,7 @@ public final class MySQLBinlogClient {
         return Optional.of(future);
     }
     
-    private class MySQLCommandResponseHandler extends ChannelInboundHandlerAdapter {
+    private final class MySQLCommandResponseHandler extends ChannelInboundHandlerAdapter {
         
         @Override
         public void channelRead(final ChannelHandlerContext ctx, final Object msg) {
@@ -318,7 +318,7 @@ public final class MySQLBinlogClient {
         }
     }
     
-    private class MySQLBinlogEventHandler extends ChannelInboundHandlerAdapter {
+    private final class MySQLBinlogEventHandler extends ChannelInboundHandlerAdapter {
         
         private final AtomicReference<MySQLBaseBinlogEvent> lastBinlogEvent;
         
@@ -363,13 +363,6 @@ public final class MySQLBinlogClient {
             tryReconnect();
         }
         
-        @Override
-        public void exceptionCaught(final ChannelHandlerContext ctx, final Throwable cause) {
-            log.error("MySQLBinlogEventHandler protocol resolution error, channel: {}, lastBinlogEvent: {}", ctx.channel(), JsonEngine.marshal(lastBinlogEvent.get()), cause);
-            continuousFailureCount.incrementAndGet();
-            closeChannel(false);
-        }
-        
         private void tryReconnect() {
             if (reconnectRequested.compareAndSet(false, true)) {
                 CompletableFuture.runAsync(this::reconnect).whenComplete((result, ex) -> reconnectRequested.set(false));
@@ -412,6 +405,13 @@ public final class MySQLBinlogClient {
                     ThreadUtils.sleep(Duration.ofMillis(1000L << reconnectTimes));
                 }
             }
+        }
+        
+        @Override
+        public void exceptionCaught(final ChannelHandlerContext ctx, final Throwable cause) {
+            log.error("MySQLBinlogEventHandler protocol resolution error, channel: {}, lastBinlogEvent: {}", ctx.channel(), JsonEngine.marshal(lastBinlogEvent.get()), cause);
+            continuousFailureCount.incrementAndGet();
+            closeChannel(false);
         }
     }
 }

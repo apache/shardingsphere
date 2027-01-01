@@ -23,9 +23,10 @@ import org.apache.shardingsphere.database.connector.core.metadata.identifier.Ide
 import org.apache.shardingsphere.database.connector.core.type.DatabaseType;
 import org.apache.shardingsphere.infra.metadata.identifier.DatabaseIdentifierContext;
 import org.apache.shardingsphere.infra.metadata.identifier.DatabaseIdentifierContextFactory;
-import org.apache.shardingsphere.infra.metadata.identifier.IdentifierIndex;
+import org.apache.shardingsphere.infra.metadata.identifier.ShardingSphereMetaDataContainer;
 import org.apache.shardingsphere.sql.parser.statement.core.value.identifier.IdentifierValue;
 
+import javax.annotation.Nullable;
 import java.util.Collection;
 import java.util.Collections;
 import java.util.LinkedHashMap;
@@ -48,11 +49,11 @@ public final class ShardingSphereSchema {
     
     private DatabaseIdentifierContext identifierContext;
     
-    private IdentifierIndex<ShardingSphereTable> tableIndex;
+    private ShardingSphereMetaDataContainer<ShardingSphereTable> tables;
     
-    private IdentifierIndex<ShardingSphereTable> logicalTableIndex;
+    private ShardingSphereMetaDataContainer<ShardingSphereTable> logicalTables;
     
-    private IdentifierIndex<ShardingSphereView> viewIndex;
+    private ShardingSphereMetaDataContainer<ShardingSphereView> views;
     
     /**
      * Construct schema with the temporary default identifier context.
@@ -66,11 +67,11 @@ public final class ShardingSphereSchema {
         this.name = name;
         this.protocolType = protocolType;
         identifierContext = DatabaseIdentifierContextFactory.createDefault();
-        tableIndex = new IdentifierIndex<>(identifierContext, IdentifierScope.TABLE);
-        logicalTableIndex = null;
-        viewIndex = new IdentifierIndex<>(identifierContext, IdentifierScope.VIEW);
-        tableIndex.rebuild(Collections.emptyMap());
-        viewIndex.rebuild(Collections.emptyMap());
+        tables = new ShardingSphereMetaDataContainer<>(identifierContext, IdentifierScope.TABLE);
+        logicalTables = null;
+        views = new ShardingSphereMetaDataContainer<>(identifierContext, IdentifierScope.VIEW);
+        tables.rebuild(Collections.emptyMap());
+        views.rebuild(Collections.emptyMap());
     }
     
     /**
@@ -80,16 +81,16 @@ public final class ShardingSphereSchema {
      *
      * @param name schema name
      * @param protocolType protocol type
-     * @param tables tables
-     * @param views views
+     * @param initialTables tables
+     * @param initialViews views
      */
-    public ShardingSphereSchema(final String name, final DatabaseType protocolType, final Collection<ShardingSphereTable> tables, final Collection<ShardingSphereView> views) {
+    public ShardingSphereSchema(final String name, final DatabaseType protocolType, final Collection<ShardingSphereTable> initialTables, final Collection<ShardingSphereView> initialViews) {
         this(name, protocolType);
-        Map<String, ShardingSphereTable> tableMap = createTableMap(tables);
-        Map<String, ShardingSphereView> viewMap = createViewMap(views);
+        Map<String, ShardingSphereTable> tableMap = createTableMap(initialTables);
+        Map<String, ShardingSphereView> viewMap = createViewMap(initialViews);
         tableMap.values().forEach(this::refreshTableIdentifierContext);
-        tableIndex.rebuild(tableMap);
-        viewIndex.rebuild(viewMap);
+        tables.rebuild(tableMap);
+        views.rebuild(viewMap);
     }
     
     /**
@@ -98,7 +99,7 @@ public final class ShardingSphereSchema {
      * @return all tables
      */
     public Collection<ShardingSphereTable> getAllTables() {
-        return tableIndex.getAll();
+        return tables.getAll();
     }
     
     /**
@@ -108,14 +109,14 @@ public final class ShardingSphereSchema {
      * @return table
      */
     private Optional<ShardingSphereTable> findTable(final IdentifierValue tableName) {
-        Optional<ShardingSphereTable> physicalMatchedTable = tableIndex.find(tableName);
-        if (physicalMatchedTable.isPresent()) {
-            return physicalMatchedTable;
+        Optional<ShardingSphereTable> result = tables.find(tableName);
+        if (result.isPresent()) {
+            return result;
         }
-        if (null == logicalTableIndex) {
+        if (null == logicalTables) {
             return Optional.empty();
         }
-        return logicalTableIndex.find(tableName);
+        return logicalTables.find(tableName);
     }
     
     /**
@@ -165,9 +166,9 @@ public final class ShardingSphereSchema {
      */
     public void putTable(final ShardingSphereTable table) {
         refreshTableIdentifierContext(table);
-        tableIndex.put(table.getName(), table);
-        if (null != logicalTableIndex) {
-            logicalTableIndex.put(table.getName(), table);
+        tables.put(table.getName(), table);
+        if (null != logicalTables) {
+            logicalTables.put(table.getName(), table);
         }
     }
     
@@ -177,17 +178,17 @@ public final class ShardingSphereSchema {
      * @param tableName table name
      */
     public void removeTable(final String tableName) {
-        if (null != tableIndex.remove(tableName)) {
-            if (null != logicalTableIndex) {
-                logicalTableIndex.remove(tableName);
+        if (null != tables.remove(tableName)) {
+            if (null != logicalTables) {
+                logicalTables.remove(tableName);
             }
             return;
         }
         Optional<ShardingSphereTable> table = findTable(new IdentifierValue(tableName, QuoteCharacter.NONE));
         if (table.isPresent()) {
-            tableIndex.remove(table.get().getName());
-            if (null != logicalTableIndex) {
-                logicalTableIndex.remove(table.get().getName());
+            tables.remove(table.get().getName());
+            if (null != logicalTables) {
+                logicalTables.remove(table.get().getName());
             }
         }
     }
@@ -198,7 +199,7 @@ public final class ShardingSphereSchema {
      * @return all views
      */
     public Collection<ShardingSphereView> getAllViews() {
-        return viewIndex.getAll();
+        return views.getAll();
     }
     
     /**
@@ -208,7 +209,7 @@ public final class ShardingSphereSchema {
      * @return view
      */
     private Optional<ShardingSphereView> findView(final IdentifierValue viewName) {
-        return viewIndex.find(viewName);
+        return views.find(viewName);
     }
     
     /**
@@ -257,7 +258,7 @@ public final class ShardingSphereSchema {
      * @param view view
      */
     public void putView(final ShardingSphereView view) {
-        viewIndex.put(view.getName(), view);
+        views.put(view.getName(), view);
     }
     
     /**
@@ -266,14 +267,14 @@ public final class ShardingSphereSchema {
      * @param viewName view name
      */
     public void removeView(final String viewName) {
-        if (null != viewIndex.remove(viewName)) {
+        if (null != views.remove(viewName)) {
             return;
         }
         ShardingSphereView view = getView(viewName);
         if (null == view) {
             return;
         }
-        viewIndex.remove(view.getName());
+        views.remove(view.getName());
     }
     
     /**
@@ -283,18 +284,26 @@ public final class ShardingSphereSchema {
      */
     public void refreshIdentifierContext(final DatabaseIdentifierContext identifierContext) {
         this.identifierContext = identifierContext;
-        Collection<ShardingSphereTable> tables = new LinkedList<>(tableIndex.getAll());
-        tableIndex = new IdentifierIndex<>(identifierContext, IdentifierScope.TABLE);
-        logicalTableIndex = createLogicalTableIndex(identifierContext);
-        tables.forEach(this::refreshTableIdentifierContext);
-        Map<String, ShardingSphereTable> tableMap = createTableMap(tables);
-        tableIndex.rebuild(tableMap);
-        if (null != logicalTableIndex) {
-            logicalTableIndex.rebuild(tableMap);
+        Collection<ShardingSphereTable> currentTables = new LinkedList<>(tables.getAll());
+        tables = new ShardingSphereMetaDataContainer<>(identifierContext, IdentifierScope.TABLE);
+        logicalTables = createLogicalTableContainer(identifierContext);
+        currentTables.forEach(this::refreshTableIdentifierContext);
+        Map<String, ShardingSphereTable> tableMap = createTableMap(currentTables);
+        tables.rebuild(tableMap);
+        if (null != logicalTables) {
+            logicalTables.rebuild(tableMap);
         }
-        Collection<ShardingSphereView> views = new LinkedList<>(viewIndex.getAll());
-        viewIndex = new IdentifierIndex<>(identifierContext, IdentifierScope.VIEW);
-        viewIndex.rebuild(createViewMap(views));
+        Collection<ShardingSphereView> currentViews = new LinkedList<>(views.getAll());
+        views = new ShardingSphereMetaDataContainer<>(identifierContext, IdentifierScope.VIEW);
+        views.rebuild(createViewMap(currentViews));
+    }
+    
+    @Nullable
+    private ShardingSphereMetaDataContainer<ShardingSphereTable> createLogicalTableContainer(final DatabaseIdentifierContext context) {
+        if (!context.isHeterogeneousTableLookupEnabled()) {
+            return null;
+        }
+        return new ShardingSphereMetaDataContainer<>(context, IdentifierScope.LOGICAL_TABLE);
     }
     
     /**
@@ -354,7 +363,7 @@ public final class ShardingSphereSchema {
      * @return empty schema or not
      */
     public boolean isEmpty() {
-        return tableIndex.isEmpty() && viewIndex.isEmpty();
+        return tables.isEmpty() && views.isEmpty();
     }
     
     private void refreshTableIdentifierContext(final ShardingSphereTable table) {
@@ -362,19 +371,10 @@ public final class ShardingSphereSchema {
     }
     
     private Map<String, ShardingSphereTable> createTableMap(final Collection<ShardingSphereTable> tables) {
-        return tables.stream().collect(Collectors.toMap(ShardingSphereTable::getName, each -> each, (oldValue, currentValue) -> currentValue,
-                () -> new LinkedHashMap<>(tables.size(), 1F)));
+        return tables.stream().collect(Collectors.toMap(ShardingSphereTable::getName, each -> each, (oldValue, currentValue) -> currentValue, () -> new LinkedHashMap<>(tables.size(), 1F)));
     }
     
     private Map<String, ShardingSphereView> createViewMap(final Collection<ShardingSphereView> views) {
-        return views.stream().collect(Collectors.toMap(ShardingSphereView::getName, each -> each, (oldValue, currentValue) -> currentValue,
-                () -> new LinkedHashMap<>(views.size(), 1F)));
-    }
-    
-    private IdentifierIndex<ShardingSphereTable> createLogicalTableIndex(final DatabaseIdentifierContext context) {
-        if (!context.isHeterogeneousTableLookupEnabled()) {
-            return null;
-        }
-        return new IdentifierIndex<>(context, IdentifierScope.LOGICAL_TABLE);
+        return views.stream().collect(Collectors.toMap(ShardingSphereView::getName, each -> each, (oldValue, currentValue) -> currentValue, () -> new LinkedHashMap<>(views.size(), 1F)));
     }
 }

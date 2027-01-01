@@ -195,8 +195,8 @@ class EncryptOpenQuerySupportedCheckerTest {
     void assertIsCheckWithBetweenSubqueryOpenQuery() {
         SelectStatement selectStatement = mockSQLServerSelectWithSimpleFrom();
         SubquerySegment subquerySegment = mockSubqueryWithOpenQueryFrom();
-        BetweenExpression betweenExpr = new BetweenExpression(0, 80, new LiteralExpressionSegment(0, 2, "id"), new SubqueryExpressionSegment(subquerySegment),
-                new LiteralExpressionSegment(0, 3, 100), false);
+        BetweenExpression betweenExpr = new BetweenExpression(0, 80, new LiteralExpressionSegment(0, 2, "id"), new SubqueryExpressionSegment(subquerySegment), new LiteralExpressionSegment(0, 3, 100),
+                false);
         when(selectStatement.getWhere()).thenReturn(Optional.of(new WhereSegment(0, 80, betweenExpr)));
         assertTrue(new EncryptOpenQuerySupportedChecker().isCheck(createSQLStatementContext(selectStatement)));
     }

@@ -133,6 +133,11 @@ public final class FirebirdDateTimeUtils {
         return this;
     }
     
+    /**
+     * Get the encoded time in tenths of a millisecond since midnight.
+     *
+     * @return encoded time in tenths of a millisecond since midnight
+     */
     public int getEncodedTime() {
         return hour * FRACTIONS_PER_HOUR + minute * FRACTIONS_PER_MINUTE + second * FRACTIONS_PER_SECOND + fractions;
     }

@@ -63,7 +63,7 @@ class ConnectionThreadExecutorGroupTest {
             taskStartedLatch.countDown();
             try {
                 blockTaskLatch.await();
-            } catch (final InterruptedException ex) {
+            } catch (final InterruptedException ignored) {
                 Thread.currentThread().interrupt();
             }
         });

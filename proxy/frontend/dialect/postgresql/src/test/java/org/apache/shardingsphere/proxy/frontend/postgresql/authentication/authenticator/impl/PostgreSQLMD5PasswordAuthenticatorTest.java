@@ -17,11 +17,8 @@
 
 package org.apache.shardingsphere.proxy.frontend.postgresql.authentication.authenticator.impl;
 
-import lombok.SneakyThrows;
-import org.apache.shardingsphere.database.protocol.postgresql.packet.handshake.PostgreSQLRandomGenerator;
 import org.apache.shardingsphere.infra.metadata.user.ShardingSphereUser;
 import org.junit.jupiter.api.Test;
-import org.mockito.internal.configuration.plugins.Plugins;
 
 import static org.hamcrest.MatcherAssert.assertThat;
 import static org.hamcrest.Matchers.is;
@@ -42,15 +39,9 @@ class PostgreSQLMD5PasswordAuthenticatorTest {
     @Test
     void assertAuthenticate() {
         ShardingSphereUser user = new ShardingSphereUser(username, password, "");
-        byte[] md5Salt = PostgreSQLRandomGenerator.getInstance().generateRandomBytes(4);
-        String md5Digest = md5Encode(md5Salt);
+        byte[] md5Salt = {1, 2, 3, 4};
+        String md5Digest = "md5c3527e1bfdc3c9396211d0f95821e382";
         assertTrue(new PostgreSQLMD5PasswordAuthenticator().authenticate(user, new Object[]{md5Digest, md5Salt}));
         assertFalse(new PostgreSQLMD5PasswordAuthenticator().authenticate(user, new Object[]{"wrong", md5Salt}));
-    }
-    
-    @SneakyThrows(ReflectiveOperationException.class)
-    private String md5Encode(final byte[] md5Salt) {
-        return (String) Plugins.getMemberAccessor().invoke(PostgreSQLMD5PasswordAuthenticator.class.getDeclaredMethod("md5Encode", String.class, String.class, byte[].class),
-                new PostgreSQLMD5PasswordAuthenticator(), username, password, md5Salt);
     }
 }

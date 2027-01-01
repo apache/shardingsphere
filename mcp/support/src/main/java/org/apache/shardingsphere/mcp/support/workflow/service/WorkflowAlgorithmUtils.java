@@ -163,8 +163,8 @@ public final class WorkflowAlgorithmUtils {
         }
     }
     
-    private static boolean hasSecretReference(final Map<String, String> properties) {
-        return properties.values().stream().anyMatch(each -> SecretReferenceValue.isPlaceholder(Objects.toString(each, "")));
+    private static boolean hasSecretReference(final Map<String, String> props) {
+        return props.values().stream().anyMatch(each -> SecretReferenceValue.isPlaceholder(Objects.toString(each, "")));
     }
     
     private static Map<String, String> parsePropertyString(final String value) {
@@ -172,12 +172,12 @@ public final class WorkflowAlgorithmUtils {
         if (actualValue.isEmpty() || "{}".equals(actualValue)) {
             return Map.of();
         }
-        if (isJSONPropertyMap(actualValue)) {
-            if (!hasSingleJSONObject(actualValue)) {
+        if (isJsonPropertyMap(actualValue)) {
+            if (!hasSingleJsonObject(actualValue)) {
                 return Map.of();
             }
             try {
-                return parseJSONPropertyString(actualValue);
+                return parseJsonPropertyString(actualValue);
             } catch (final JsonException ignored) {
                 return Map.of();
             }
@@ -185,15 +185,11 @@ public final class WorkflowAlgorithmUtils {
         return parseLegacyPropertyString(actualValue);
     }
     
-    private static Map<String, String> parseJSONPropertyString(final String value) {
-        return createPropertyMap(JsonEngine.unmarshal(value, JSON_PROPERTY_MAP_TYPE));
-    }
-    
-    private static boolean isJSONPropertyMap(final String value) {
+    private static boolean isJsonPropertyMap(final String value) {
         return value.startsWith("{") && value.substring(1).trim().startsWith("\"");
     }
     
-    private static boolean hasSingleJSONObject(final String value) {
+    private static boolean hasSingleJsonObject(final String value) {
         int objectDepth = 0;
         boolean inString = false;
         boolean escaped = false;
@@ -216,6 +212,10 @@ public final class WorkflowAlgorithmUtils {
             }
         }
         return false;
+    }
+    
+    private static Map<String, String> parseJsonPropertyString(final String value) {
+        return createPropertyMap(JsonEngine.unmarshal(value, JSON_PROPERTY_MAP_TYPE));
     }
     
     private static Map<String, String> parseLegacyPropertyString(final String value) {
@@ -253,16 +253,16 @@ public final class WorkflowAlgorithmUtils {
     }
     
     private static String stripQuotes(final String value) {
-        String actualValue = trimToEmpty(value);
-        if (2 > actualValue.length()) {
-            return actualValue;
+        String result = trimToEmpty(value);
+        if (result.length() < 2) {
+            return result;
         }
-        char first = actualValue.charAt(0);
-        char last = actualValue.charAt(actualValue.length() - 1);
+        char first = result.charAt(0);
+        char last = result.charAt(result.length() - 1);
         if ('\'' == first && '\'' == last || '"' == first && '"' == last) {
-            return actualValue.substring(1, actualValue.length() - 1);
+            return result.substring(1, result.length() - 1);
         }
-        return actualValue;
+        return result;
     }
     
     private static String trimToEmpty(final String value) {

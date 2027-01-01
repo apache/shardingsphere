@@ -73,8 +73,7 @@ class SchemaTableMetaDataAggregatorTest {
     @Test
     void assertAggregateWithViolationThrowsException() {
         SchemaTableMetaDataAggregator aggregator = new SchemaTableMetaDataAggregator(true);
-        Map<String, Collection<TableMetaData>> input = Collections.singletonMap("foo_tbl",
-                Arrays.asList(createTableMetaData("foo_tbl_a", "foo_col_a"), createTableMetaData("foo_tbl_b", "foo_col_b")));
+        Map<String, Collection<TableMetaData>> input = Collections.singletonMap("foo_tbl", Arrays.asList(createTableMetaData("foo_tbl_a", "foo_col_a"), createTableMetaData("foo_tbl_b", "foo_col_b")));
         RuleAndStorageMetaDataMismatchedException actual = assertThrows(RuleAndStorageMetaDataMismatchedException.class, () -> aggregator.aggregate(input));
         assertTrue(actual.getMessage().contains("foo_tbl"));
         assertTrue(actual.getMessage().contains("foo_tbl_b"));
@@ -118,8 +117,8 @@ class SchemaTableMetaDataAggregatorTest {
     @Test
     void assertAggregateWithSameStructureAndIdentityComparedCollection() {
         SchemaTableMetaDataAggregator aggregator = new SchemaTableMetaDataAggregator(true);
-        TableMetaData firstTableMetaData = createTableMetaData("foo_tbl",
-                Collections.unmodifiableCollection(Arrays.asList(createIndexMetaData("foo_idx_a"), createIndexMetaData("foo_idx_b"))), Collections.emptyList());
+        TableMetaData firstTableMetaData = createTableMetaData("foo_tbl", Collections.unmodifiableCollection(Arrays.asList(createIndexMetaData("foo_idx_a"), createIndexMetaData("foo_idx_b"))),
+                Collections.emptyList());
         TableMetaData secondTableMetaData = createTableMetaData("foo_tbl", Arrays.asList(createIndexMetaData("foo_idx_a"), createIndexMetaData("foo_idx_b")), Collections.emptyList());
         Collection<TableMetaData> actual = aggregator.aggregate(Collections.singletonMap("foo_tbl", Arrays.asList(firstTableMetaData, secondTableMetaData)));
         assertThat(actual.size(), is(1));

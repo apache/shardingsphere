@@ -80,7 +80,8 @@ public final class PipelineDataSourceConfigurationUtils {
         }
         if (pipelineDataSourceConfig instanceof StandardPipelineDataSourceConfiguration) {
             StorageUnit storageUnit = storageUnits.get(dataSourceName);
-            return null == storageUnit ? pipelineDataSourceConfig
+            return null == storageUnit
+                    ? pipelineDataSourceConfig
                     : transformStandardPipelineDataSourceConfiguration(jobId, dataSourceName, (StandardPipelineDataSourceConfiguration) pipelineDataSourceConfig, storageUnit);
         }
         return transformPipelineDataSourceConfiguration(jobId, pipelineDataSourceConfig, storageUnits);
@@ -129,9 +130,9 @@ public final class PipelineDataSourceConfigurationUtils {
                 continue;
             }
             DataSourcePoolProperties jobPoolProps = entry.getValue();
-            getChangedMaxPoolSize(jobPoolProps, livePoolProps).ifPresent(maxPoolSize -> {
+            getChangedMaxPoolSize(jobPoolProps, livePoolProps).ifPresent(optional -> {
                 Map<String, Object> props = jobPoolProps.getAllLocalProperties();
-                updateMaxPoolSize(jobId, entry.getKey(), jobPoolProps, props, maxPoolSize);
+                updateMaxPoolSize(jobId, entry.getKey(), jobPoolProps, props, optional);
                 entry.setValue(new DataSourcePoolProperties(jobPoolProps.getPoolClassName(), props));
             });
         }

@@ -37,7 +37,6 @@ class YamlRuntimeDatabaseConfigurationsSwapperTest {
     void assertSwapToObject() {
         Map<String, RuntimeDatabaseConfiguration> actual = swapper.swapToObject(Map.of(
                 "logic_db", createYamlRuntimeDatabaseConfiguration("jdbc:mysql://localhost:3306/logic_db", "demo", "", "com.mysql.cj.jdbc.Driver")));
-        
         assertThat(actual.get("logic_db").getJdbcUrl(), is("jdbc:mysql://localhost:3306/logic_db"));
     }
     
@@ -45,24 +44,20 @@ class YamlRuntimeDatabaseConfigurationsSwapperTest {
     void assertSwapToObjectWithPasswordMissing() {
         Map<String, RuntimeDatabaseConfiguration> actual = swapper.swapToObject(Map.of(
                 "logic_db", createYamlRuntimeDatabaseConfiguration("jdbc:mysql://localhost:3306/logic_db", "demo", null, "com.mysql.cj.jdbc.Driver")));
-        
         assertThat(actual.get("logic_db").getPassword(), is(""));
     }
     
     @Test
     void assertSwapToObjectWithNullRuntimeConfiguration() {
         Map<String, RuntimeDatabaseConfiguration> actual = swapper.swapToObject(null);
-        
         assertTrue(actual.isEmpty());
     }
     
     @Test
     void assertSwapToObjectWithNullRuntimeDatabaseConfiguration() {
-        Map<String, YamlRuntimeDatabaseConfiguration> yamlRuntimeConfiguration = new LinkedHashMap<>(1, 1F);
-        yamlRuntimeConfiguration.put("logic_db", null);
-        
-        IllegalArgumentException actual = assertThrows(IllegalArgumentException.class, () -> swapper.swapToObject(yamlRuntimeConfiguration));
-        
+        Map<String, YamlRuntimeDatabaseConfiguration> yamlRuntimeConfig = new LinkedHashMap<>(1, 1F);
+        yamlRuntimeConfig.put("logic_db", null);
+        IllegalArgumentException actual = assertThrows(IllegalArgumentException.class, () -> swapper.swapToObject(yamlRuntimeConfig));
         assertThat(actual.getMessage(), is("MCP runtime database configuration cannot be null."));
     }
     
@@ -70,7 +65,6 @@ class YamlRuntimeDatabaseConfigurationsSwapperTest {
     void assertSwapToYamlConfiguration() {
         Map<String, YamlRuntimeDatabaseConfiguration> actual = swapper.swapToYamlConfiguration(Map.of(
                 "logic_db", new RuntimeDatabaseConfiguration("jdbc:mysql://localhost:3306/logic_db", "demo", "", "com.mysql.cj.jdbc.Driver")));
-        
         assertThat(actual.get("logic_db").getDriverClassName(), is("com.mysql.cj.jdbc.Driver"));
     }
     
@@ -78,9 +72,7 @@ class YamlRuntimeDatabaseConfigurationsSwapperTest {
     void assertSwapToYamlConfigurationWithNullRuntimeDatabaseConfiguration() {
         Map<String, RuntimeDatabaseConfiguration> runtimeDatabases = new LinkedHashMap<>(1, 1F);
         runtimeDatabases.put("logic_db", null);
-        
         IllegalArgumentException actual = assertThrows(IllegalArgumentException.class, () -> swapper.swapToYamlConfiguration(runtimeDatabases));
-        
         assertThat(actual.getMessage(), is("Runtime database configuration cannot be null."));
     }
     

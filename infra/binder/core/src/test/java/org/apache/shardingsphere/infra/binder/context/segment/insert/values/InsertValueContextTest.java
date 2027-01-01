@@ -25,13 +25,10 @@ import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.expr.simp
 import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.item.ExpressionProjectionSegment;
 import org.apache.shardingsphere.sql.parser.statement.core.value.identifier.IdentifierValue;
 import org.junit.jupiter.api.Test;
-import org.mockito.internal.configuration.plugins.Plugins;
 
-import java.lang.reflect.InvocationTargetException;
 import java.util.Arrays;
 import java.util.Collection;
 import java.util.Collections;
-import java.util.List;
 import java.util.Optional;
 
 import static org.hamcrest.MatcherAssert.assertThat;
@@ -41,12 +38,10 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 class InsertValueContextTest {
     
     @Test
-    void assertInstanceConstructedOk() throws NoSuchMethodException, InvocationTargetException, IllegalAccessException {
-        InsertValueContext insertValueContext = new InsertValueContext(Collections.emptyList(), Collections.emptyList(), 0);
-        assertThat(insertValueContext.getValueExpressions(), is(
-                Plugins.getMemberAccessor().invoke(InsertValueContext.class.getDeclaredMethod("getValueExpressions", Collection.class), insertValueContext, Collections.emptyList())));
-        assertThat(insertValueContext.getParameters(), is(
-                Plugins.getMemberAccessor().invoke(InsertValueContext.class.getDeclaredMethod("getParameters", List.class, int.class), insertValueContext, Collections.emptyList(), 0)));
+    void assertInstanceConstructedOk() {
+        InsertValueContext actual = new InsertValueContext(Collections.emptyList(), Collections.emptyList(), 0);
+        assertThat(actual.getValueExpressions(), is(Collections.emptyList()));
+        assertThat(actual.getParameters(), is(Collections.emptyList()));
     }
     
     @Test
@@ -74,8 +69,8 @@ class InsertValueContextTest {
     @Test
     void assertGetLiteralValueWhenParameterIsNull() {
         Collection<ExpressionSegment> assignments = makeParameterMarkerExpressionSegment();
-        int parametersOffset = 0;
-        InsertValueContext insertValueContext = new InsertValueContext(assignments, Collections.singletonList(null), parametersOffset);
+        int paramsOffset = 0;
+        InsertValueContext insertValueContext = new InsertValueContext(assignments, Collections.singletonList(null), paramsOffset);
         Optional<Object> literalValue = insertValueContext.getLiteralValue(0);
         assertThat(false, is(literalValue.isPresent()));
     }

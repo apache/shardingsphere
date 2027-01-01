@@ -76,8 +76,8 @@ class FirebirdBatchRegistryTest {
         ByteBuf batchBlr = createBatchBlr();
         registry.registerRejectedBatchFormat(CONNECTION_ID, 1, batchBlr);
         batchBlr.release();
-        registry.registerBatchStatement(CONNECTION_ID, 1, new FirebirdBatchStatement(1,
-                Collections.singletonList(new FirebirdBatchColumnDescriptor(FirebirdBinaryColumnType.LEGACY_TEXT, 3, 0, 0)), 1024));
+        registry.registerBatchStatement(CONNECTION_ID, 1, new FirebirdBatchStatement(1, Collections.singletonList(new FirebirdBatchColumnDescriptor(FirebirdBinaryColumnType.LEGACY_TEXT, 3, 0, 0)),
+                1024));
         assertThat(registry.getMessageFormat(CONNECTION_ID, 1).get(0).getType(), is(FirebirdBinaryColumnType.LEGACY_TEXT));
         registry.unregisterBatchStatement(CONNECTION_ID, 1);
         assertNull(registry.getMessageFormat(CONNECTION_ID, 1));

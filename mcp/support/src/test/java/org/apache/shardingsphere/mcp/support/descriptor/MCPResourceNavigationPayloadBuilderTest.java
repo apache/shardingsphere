@@ -47,8 +47,7 @@ class MCPResourceNavigationPayloadBuilderTest {
     @MethodSource("resourceKinds")
     void assertCreateWithParent(final String name, final String parentUriTemplate, final String expectedResourceKind) {
         MCPResourceDescriptor descriptor = createDescriptor("shardingsphere://databases/{database}");
-        Map<String, Object> actual = MCPResourceNavigationPayloadBuilder.create(
-                descriptor, new MCPResourceURIVariables(Map.of("database", "foo_db")), parentUriTemplate);
+        Map<String, Object> actual = MCPResourceNavigationPayloadBuilder.create(descriptor, new MCPResourceURIVariables(Map.of("database", "foo_db")), parentUriTemplate);
         Map<?, ?> actualParent = (Map<?, ?>) actual.get(MCPPayloadFieldNames.PARENT_RESOURCE);
         assertThat(actualParent.get("resource_kind"), is(expectedResourceKind));
         assertThat(actualParent.get("source_field"), is(MCPPayloadFieldNames.PARENT_RESOURCE));
@@ -65,7 +64,8 @@ class MCPResourceNavigationPayloadBuilderTest {
     private static Stream<Arguments> resourceKinds() {
         return Stream.of(
                 Arguments.of("workflow", "shardingsphere://workflows/{database}", "workflow-plan"),
-                Arguments.of("resource", "shardingsphere://unknown/{database}", "resource"));
+                Arguments.of("resource", "shardingsphere://unknown/{database}", "resource"),
+                Arguments.of("expanded workflow URI", "shardingsphere://workflows/plan-1", "workflow-plan"));
     }
     
     private MCPResourceDescriptor createDescriptor(final String uriTemplate) {

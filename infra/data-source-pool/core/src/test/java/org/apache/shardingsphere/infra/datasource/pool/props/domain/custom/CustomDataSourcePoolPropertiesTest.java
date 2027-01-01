@@ -37,8 +37,8 @@ class CustomDataSourcePoolPropertiesTest {
     
     @ParameterizedTest(name = "{0}")
     @MethodSource("getPropertiesArguments")
-    void assertGetProperties(final String name, final Map<String, Object> props, final Collection<String> standardPropertyKeys,
-                             final Collection<String> transientFieldNames, final Map<String, String> propertySynonyms, final Map<String, Object> expected) {
+    void assertGetProperties(final String name, final Map<String, Object> props, final Collection<String> standardPropertyKeys, final Collection<String> transientFieldNames,
+                             final Map<String, String> propertySynonyms, final Map<String, Object> expected) {
         assertThat(new CustomDataSourcePoolProperties(props, standardPropertyKeys, transientFieldNames, propertySynonyms).getProperties(), is(expected));
     }
     

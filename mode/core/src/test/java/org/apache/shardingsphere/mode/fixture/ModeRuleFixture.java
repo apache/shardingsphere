@@ -22,6 +22,9 @@ import org.apache.shardingsphere.infra.rule.scope.DatabaseRule;
 
 import static org.mockito.Mockito.mock;
 
+/**
+ * Mode rule fixture.
+ */
 public final class ModeRuleFixture implements DatabaseRule {
     
     @Override

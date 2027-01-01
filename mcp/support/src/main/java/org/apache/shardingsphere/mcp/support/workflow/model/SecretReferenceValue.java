@@ -89,6 +89,11 @@ public final class SecretReferenceValue {
         return String.format("<SECRET_VALUE_%s_%s>", normalizeForManualPlaceholder(algorithmRole), normalizeForManualPlaceholder(propertyKey));
     }
     
+    private static String normalizeForManualPlaceholder(final String value) {
+        String result = MANUAL_PLACEHOLDER_SEPARATOR_PATTERN.matcher(normalize(value).toUpperCase(Locale.ENGLISH)).replaceAll("_");
+        return result.isEmpty() ? "VALUE" : result;
+    }
+    
     /**
      * Convert to safe summary.
      *
@@ -109,10 +114,5 @@ public final class SecretReferenceValue {
     
     private static String normalize(final String value) {
         return null == value ? "" : value.trim();
-    }
-    
-    private static String normalizeForManualPlaceholder(final String value) {
-        String result = MANUAL_PLACEHOLDER_SEPARATOR_PATTERN.matcher(normalize(value).toUpperCase(Locale.ENGLISH)).replaceAll("_");
-        return result.isEmpty() ? "VALUE" : result;
     }
 }

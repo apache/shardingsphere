@@ -60,9 +60,18 @@ public final class BroadcastTableTransactionTestCase extends BaseTransactionTest
         commit();
     }
     
-    private void init() throws SQLException {
+    private void rollback() throws SQLException {
         try (Connection connection = getDataSource().getConnection()) {
+            connection.setAutoCommit(false);
             executeWithLog(connection, "DELETE FROM t_address;");
+            assertTableRowCount(connection, T_ADDRESS, 0);
+            try (Statement statement = connection.createStatement()) {
+                assertThat(statement.executeUpdate("INSERT INTO t_address (id, code, address) VALUES (1, '1', 'nanjing');"), is(1));
+            }
+            assertTableRowCount(connection, T_ADDRESS, 1);
+            connection.rollback();
+        }
+        try (Connection connection = getDataSource().getConnection()) {
             assertTableRowCount(connection, T_ADDRESS, 0);
         }
     }
@@ -83,18 +92,9 @@ public final class BroadcastTableTransactionTestCase extends BaseTransactionTest
         }
     }
     
-    private void rollback() throws SQLException {
+    private void init() throws SQLException {
         try (Connection connection = getDataSource().getConnection()) {
-            connection.setAutoCommit(false);
             executeWithLog(connection, "DELETE FROM t_address;");
-            assertTableRowCount(connection, T_ADDRESS, 0);
-            try (Statement statement = connection.createStatement()) {
-                assertThat(statement.executeUpdate("INSERT INTO t_address (id, code, address) VALUES (1, '1', 'nanjing');"), is(1));
-            }
-            assertTableRowCount(connection, T_ADDRESS, 1);
-            connection.rollback();
-        }
-        try (Connection connection = getDataSource().getConnection()) {
             assertTableRowCount(connection, T_ADDRESS, 0);
         }
     }

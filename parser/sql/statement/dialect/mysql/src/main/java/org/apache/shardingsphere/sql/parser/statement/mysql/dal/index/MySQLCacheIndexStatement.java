@@ -38,8 +38,8 @@ public final class MySQLCacheIndexStatement extends DALStatement {
     
     private final PartitionDefinitionSegment partitionDefinition;
     
-    public MySQLCacheIndexStatement(final DatabaseType databaseType,
-                                    final IdentifierValue name, final Collection<CacheTableIndexSegment> tableIndexes, final PartitionDefinitionSegment partitionDefinition) {
+    public MySQLCacheIndexStatement(final DatabaseType databaseType, final IdentifierValue name, final Collection<CacheTableIndexSegment> tableIndexes,
+                                    final PartitionDefinitionSegment partitionDefinition) {
         super(databaseType);
         this.name = name;
         this.tableIndexes = tableIndexes;

@@ -45,8 +45,7 @@ public final class OracleCreateObjectTypeStatement extends CreateTypeStatement {
     
     private final Collection<TypeDefinitionSegment> typeDefinitions;
     
-    public OracleCreateObjectTypeStatement(final DatabaseType databaseType,
-                                           final boolean isReplace, final boolean isEditionable, final boolean isFinal, final boolean isInstantiable,
+    public OracleCreateObjectTypeStatement(final DatabaseType databaseType, final boolean isReplace, final boolean isEditionable, final boolean isFinal, final boolean isInstantiable,
                                            final boolean isPersistable, final TypeSegment typeSegment, final Collection<TypeDefinitionSegment> typeDefinitions) {
         super(databaseType);
         this.isReplace = isReplace;

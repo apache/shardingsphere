@@ -52,8 +52,8 @@ public final class PostgreSQLAggregatedBatchedStatementsCommandExecutor implemen
     public Collection<DatabasePacket> execute() throws SQLException {
         PostgreSQLServerPreparedStatement preparedStatement = getPreparedStatement();
         List<List<Object>> parameterSets = readParameterSets(preparedStatement.getParameterTypes());
-        List<Object> sampleParameters = parameterSets.isEmpty() ? Collections.emptyList() : parameterSets.iterator().next();
-        PostgreSQLPreparedStatementParameterTypeResolver.resolveParameterTypes(connectionSession, preparedStatement, sampleParameters);
+        List<Object> sampleParams = parameterSets.isEmpty() ? Collections.emptyList() : parameterSets.iterator().next();
+        PostgreSQLPreparedStatementParameterTypeResolver.resolveParameterTypes(connectionSession, preparedStatement, sampleParams);
         PostgreSQLBatchedStatementsExecutor executor = new PostgreSQLBatchedStatementsExecutor(connectionSession, preparedStatement, parameterSets);
         Collection<DatabasePacket> result = new ArrayList<>(packets.size());
         int totalInserted = executor.executeBatch();

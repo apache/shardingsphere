@@ -54,8 +54,8 @@ public final class InventoryPositionExactCalculator {
      * @return positions
      * @throws SplitPipelineJobByUniqueKeyException if an error occurs while splitting table by unique key
      */
-    public static <T> List<IngestPosition> getPositions(final QualifiedTable qualifiedTable, final String uniqueKey, final int shardingSize,
-                                                        final PipelineDataSource dataSource, final DataTypePositionHandler<T> positionHandler) {
+    public static <T> List<IngestPosition> getPositions(final QualifiedTable qualifiedTable, final String uniqueKey, final int shardingSize, final PipelineDataSource dataSource,
+                                                        final DataTypePositionHandler<T> positionHandler) {
         List<IngestPosition> result = new LinkedList<>();
         UniqueKeyIngestPosition<T> firstPosition = getFirstPosition(qualifiedTable, uniqueKey, shardingSize, dataSource, positionHandler);
         result.add(firstPosition);
@@ -63,13 +63,11 @@ public final class InventoryPositionExactCalculator {
         return result;
     }
     
-    private static <T> UniqueKeyIngestPosition<T> getFirstPosition(final QualifiedTable qualifiedTable, final String uniqueKey, final int shardingSize,
-                                                                   final PipelineDataSource dataSource, final DataTypePositionHandler<T> positionHandler) {
+    private static <T> UniqueKeyIngestPosition<T> getFirstPosition(final QualifiedTable qualifiedTable, final String uniqueKey, final int shardingSize, final PipelineDataSource dataSource,
+                                                                   final DataTypePositionHandler<T> positionHandler) {
         String firstQuerySQL = new PipelinePrepareSQLBuilder(dataSource.getDatabaseType())
                 .buildSplitByUniqueKeyRangedSQL(qualifiedTable.getSchemaName(), qualifiedTable.getTableName(), uniqueKey, false);
-        try (
-                Connection connection = dataSource.getConnection();
-                PreparedStatement preparedStatement = connection.prepareStatement(firstQuerySQL)) {
+        try (Connection connection = dataSource.getConnection(); PreparedStatement preparedStatement = connection.prepareStatement(firstQuerySQL)) {
             preparedStatement.setLong(1, shardingSize);
             try (ResultSet resultSet = preparedStatement.executeQuery()) {
                 if (!resultSet.next()) {
@@ -90,17 +88,14 @@ public final class InventoryPositionExactCalculator {
         }
     }
     
-    private static <T> List<IngestPosition> getLeftPositions(final QualifiedTable qualifiedTable, final String uniqueKey,
-                                                             final int shardingSize, final UniqueKeyIngestPosition<T> firstPosition,
+    private static <T> List<IngestPosition> getLeftPositions(final QualifiedTable qualifiedTable, final String uniqueKey, final int shardingSize, final UniqueKeyIngestPosition<T> firstPosition,
                                                              final PipelineDataSource dataSource, final DataTypePositionHandler<T> positionHandler) {
         List<IngestPosition> result = new LinkedList<>();
         T lowerBound = firstPosition.getUpperBound();
         long recordsCount = 0;
         String laterQuerySQL = new PipelinePrepareSQLBuilder(dataSource.getDatabaseType())
                 .buildSplitByUniqueKeyRangedSQL(qualifiedTable.getSchemaName(), qualifiedTable.getTableName(), uniqueKey, true);
-        try (
-                Connection connection = dataSource.getConnection();
-                PreparedStatement preparedStatement = connection.prepareStatement(laterQuerySQL)) {
+        try (Connection connection = dataSource.getConnection(); PreparedStatement preparedStatement = connection.prepareStatement(laterQuerySQL)) {
             for (int i = 0; i < Integer.MAX_VALUE; i++) {
                 positionHandler.setPreparedStatementValue(preparedStatement, 1, lowerBound);
                 preparedStatement.setLong(2, shardingSize);

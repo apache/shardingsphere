@@ -41,8 +41,8 @@ public final class DeleteMultiTableSegmentBinder {
      * @param tableBinderContexts table binder contexts
      * @return bound delete multi table segment
      */
-    public static DeleteMultiTableSegment bind(final DeleteMultiTableSegment segment,
-                                               final SQLStatementBinderContext binderContext, final Multimap<CaseInsensitiveString, TableSegmentBinderContext> tableBinderContexts) {
+    public static DeleteMultiTableSegment bind(final DeleteMultiTableSegment segment, final SQLStatementBinderContext binderContext,
+                                               final Multimap<CaseInsensitiveString, TableSegmentBinderContext> tableBinderContexts) {
         DeleteMultiTableSegment result = new DeleteMultiTableSegment();
         result.setStartIndex(segment.getStartIndex());
         result.setStopIndex(segment.getStopIndex());

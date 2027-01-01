@@ -52,8 +52,8 @@ public final class PostgreSQLCopyStatementBinder implements SQLStatementBinder<P
         return copy(sqlStatement, boundTable.orElse(null), boundColumns, boundPrepareStatementQuery.orElse(null));
     }
     
-    private PostgreSQLCopyStatement copy(final PostgreSQLCopyStatement sqlStatement,
-                                         final SimpleTableSegment boundTable, final Collection<ColumnSegment> boundColumns, final PrepareStatementQuerySegment boundPrepareStatementQuery) {
+    private PostgreSQLCopyStatement copy(final PostgreSQLCopyStatement sqlStatement, final SimpleTableSegment boundTable, final Collection<ColumnSegment> boundColumns,
+                                         final PrepareStatementQuerySegment boundPrepareStatementQuery) {
         PostgreSQLCopyStatement result = new PostgreSQLCopyStatement(sqlStatement.getDatabaseType(), boundTable, boundColumns, boundPrepareStatementQuery);
         SQLStatementCopyUtils.copyAttributes(sqlStatement, result);
         return result;

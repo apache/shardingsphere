@@ -63,9 +63,10 @@ class MySQLConnectionPropertiesParserTest {
     private static final class NewConstructorTestCaseArgumentsProvider implements ArgumentsProvider {
         
         @Override
-        public Stream<? extends Arguments> provideArguments(final ParameterDeclarations parameters, final ExtensionContext context) {
+        public Stream<? extends Arguments> provideArguments(final ParameterDeclarations params, final ExtensionContext context) {
             return Stream.of(
                     Arguments.of("simple", "jdbc:mysql://127.0.0.1/foo_ds", "127.0.0.1", 3306, "foo_ds", null, new Properties()),
+                    Arguments.of("custom_port", "jdbc:mysql://127.0.0.1:8888/foo_ds", "127.0.0.1", 8888, "foo_ds", null, new Properties()),
                     Arguments.of("complex", "jdbc:mysql:loadbalance://127.0.0.1:9999,127.0.0.2:9999/foo_ds?useSSL=false", "127.0.0.1", 9999, "foo_ds", null,
                             PropertiesBuilder.build(new Property("useSSL", Boolean.FALSE.toString()))));
         }

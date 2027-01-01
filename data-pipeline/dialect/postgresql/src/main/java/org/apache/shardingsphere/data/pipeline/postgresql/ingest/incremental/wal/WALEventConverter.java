@@ -37,6 +37,7 @@ import org.apache.shardingsphere.database.connector.core.metadata.identifier.Ide
 import org.apache.shardingsphere.database.connector.core.metadata.identifier.IdentifierNormalizeEngine;
 import org.apache.shardingsphere.database.connector.core.metadata.identifier.IdentifierScope;
 import org.apache.shardingsphere.database.connector.core.metadata.identifier.LookupMode;
+import org.apache.shardingsphere.infra.annotation.HighFrequencyInvocation;
 import org.apache.shardingsphere.infra.exception.generic.UnsupportedSQLOperationException;
 import org.apache.shardingsphere.infra.metadata.identifier.ShardingSphereIdentifier;
 
@@ -71,10 +72,8 @@ public final class WALEventConverter {
     public WALEventConverter(final IncrementalDumperContext dumperContext, final PipelineTableMetaDataLoader metaDataLoader) {
         this.dumperContext = dumperContext;
         this.metaDataLoader = metaDataLoader;
-        schemaIdentifierCasePolicy = IdentifierNormalizeEngine.resolvePolicy(
-                dumperContext.getCommonContext().getDataSourceConfig().getDatabaseType(), null, IdentifierScope.SCHEMA);
-        tableIdentifierCasePolicy = IdentifierNormalizeEngine.resolvePolicy(
-                dumperContext.getCommonContext().getDataSourceConfig().getDatabaseType(), null, IdentifierScope.TABLE);
+        schemaIdentifierCasePolicy = IdentifierNormalizeEngine.resolvePolicy(dumperContext.getCommonContext().getDataSourceConfig().getDatabaseType(), null, IdentifierScope.SCHEMA);
+        tableIdentifierCasePolicy = IdentifierNormalizeEngine.resolvePolicy(dumperContext.getCommonContext().getDataSourceConfig().getDatabaseType(), null, IdentifierScope.TABLE);
         Map<ShardingSphereIdentifier, ShardingSphereIdentifier> tableNameMap = dumperContext.getCommonContext().getTableNameMapper().getTableNameMap();
         quotedTableNameMap = new HashMap<>(tableNameMap.size(), 1F);
         unquotedTableNameMap = new HashMap<>(tableNameMap.size(), 1F);
@@ -94,6 +93,7 @@ public final class WALEventConverter {
      * @return record
      * @throws UnsupportedSQLOperationException unsupported SQL operation exception
      */
+    @HighFrequencyInvocation
     public Record convert(final AbstractWALEvent event) {
         if (!(event instanceof AbstractRowEvent)) {
             return createPlaceholderRecord(event);
@@ -105,7 +105,7 @@ public final class WALEventConverter {
         if (null == logicTableName) {
             return createPlaceholderRecord(event);
         }
-        String expectedSchemaName = dumperContext.getCommonContext().getTableAndSchemaNameMapper().getSchemaName(logicTableName);
+        String expectedSchemaName = dumperContext.getCommonContext().getTableAndSchemaNameMapper().getSchemaName(logicTableName.getValue());
         if (isDifferentSchemaName(rowEvent, expectedSchemaName)) {
             return createPlaceholderRecord(event);
         }
@@ -120,6 +120,10 @@ public final class WALEventConverter {
             return handleDeleteRowEvent(deleteRowEvent, tableMetaData, logicTableName);
         }
         throw new UnsupportedSQLOperationException("");
+    }
+    
+    private PlaceholderRecord createPlaceholderRecord(final AbstractWALEvent event) {
+        return new PlaceholderRecord(new WALPosition(event.getLogSequenceNumber()));
     }
     
     private ShardingSphereIdentifier getLogicTableName(final String actualTableName, final QuoteCharacter quoteCharacter) {
@@ -139,17 +143,12 @@ public final class WALEventConverter {
         if (!isConcreteSchemaName(actualSchemaName)) {
             return false;
         }
-        // The mapper stores a canonical schema name, while the WAL decoders preserve the event identifier's quote characters.
         QuoteCharacter quoteCharacter = QuoteCharacter.getQuoteCharacter(actualSchemaName);
         return !schemaIdentifierCasePolicy.matches(expectedSchemaName, quoteCharacter.unwrap(actualSchemaName), quoteCharacter);
     }
     
     private static boolean isConcreteSchemaName(final String schemaName) {
         return null != schemaName && !schemaName.isEmpty() && !"*".equals(schemaName);
-    }
-    
-    private PlaceholderRecord createPlaceholderRecord(final AbstractWALEvent event) {
-        return new PlaceholderRecord(new WALPosition(event.getLogSequenceNumber()));
     }
     
     private DataRecord handleWriteRowEvent(final WriteRowEvent writeRowEvent, final PipelineTableMetaData tableMetaData, final ShardingSphereIdentifier logicTableName) {

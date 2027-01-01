@@ -149,8 +149,8 @@ class YamlDatabaseConfigurationImportExecutorTest {
             dataSource.setUrl(entry.getValue().getConnectionPropertySynonyms().getStandardProperties().get("url").toString());
             dataSources.put(entry.getKey(), dataSource);
         }
-        ShardingSphereDatabase database = new ShardingSphereDatabase("foo_db", protocolType, new ResourceMetaData(dataSources),
-                new RuleMetaData(Collections.emptyList()), Collections.emptyList(), props);
+        ShardingSphereDatabase database = new ShardingSphereDatabase("foo_db", protocolType, new ResourceMetaData(dataSources), new RuleMetaData(Collections.emptyList()), Collections.emptyList(),
+                props);
         return createMetaDataContexts(Collections.singleton(database));
     }
     

@@ -17,10 +17,12 @@
 
 package org.apache.shardingsphere.sharding.distsql.handler.update;
 
+import org.apache.shardingsphere.distsql.handler.executor.spi.update.rule.database.DatabaseRuleDefinitionExecutor;
 import org.apache.shardingsphere.distsql.segment.AlgorithmSegment;
 import org.apache.shardingsphere.infra.algorithm.core.exception.InvalidAlgorithmDefinitionException;
 import org.apache.shardingsphere.infra.algorithm.core.exception.MissingRequiredAlgorithmException;
 import org.apache.shardingsphere.infra.metadata.database.ShardingSphereDatabase;
+import org.apache.shardingsphere.infra.spi.type.typed.TypedSPILoader;
 import org.apache.shardingsphere.infra.util.props.PropertiesBuilder;
 import org.apache.shardingsphere.infra.util.props.PropertiesBuilder.Property;
 import org.apache.shardingsphere.sharding.api.config.ShardingRuleConfiguration;
@@ -42,7 +44,8 @@ import static org.mockito.Mockito.when;
 
 class AlterDefaultShardingStrategyExecutorTest {
     
-    private final AlterDefaultShardingStrategyExecutor executor = new AlterDefaultShardingStrategyExecutor();
+    private final AlterDefaultShardingStrategyExecutor executor =
+            (AlterDefaultShardingStrategyExecutor) TypedSPILoader.getService(DatabaseRuleDefinitionExecutor.class, AlterDefaultShardingStrategyStatement.class);
     
     @BeforeEach
     void setUp() {
@@ -56,8 +59,7 @@ class AlterDefaultShardingStrategyExecutorTest {
         ShardingRule rule = mock(ShardingRule.class);
         when(rule.getConfiguration()).thenReturn(new ShardingRuleConfiguration());
         executor.setRule(rule);
-        assertThrows(InvalidAlgorithmDefinitionException.class,
-                () -> executor.checkBeforeUpdate(new AlterDefaultShardingStrategyStatement("TABLE", "invalidType", null, null)));
+        assertThrows(InvalidAlgorithmDefinitionException.class, () -> executor.checkBeforeUpdate(new AlterDefaultShardingStrategyStatement("TABLE", "invalidType", null, null)));
     }
     
     @Test

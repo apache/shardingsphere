@@ -53,8 +53,8 @@ import java.util.stream.Collectors;
 public final class SingleRuleConfigurationDecorator implements RuleConfigurationDecorator<SingleRuleConfiguration> {
     
     @Override
-    public SingleRuleConfiguration decorate(final String databaseName, final Map<String, DataSource> dataSources,
-                                            final Collection<ShardingSphereRule> builtRules, final SingleRuleConfiguration ruleConfig) {
+    public SingleRuleConfiguration decorate(final String databaseName, final Map<String, DataSource> dataSources, final Collection<ShardingSphereRule> builtRules,
+                                            final SingleRuleConfiguration ruleConfig) {
         return new SingleRuleConfiguration(decorateTables(databaseName, dataSources, new LinkedList<>(builtRules), ruleConfig.getTables()), ruleConfig.getDefaultDataSource().orElse(null));
     }
     
@@ -63,9 +63,9 @@ public final class SingleRuleConfigurationDecorator implements RuleConfiguration
         if (tables.isEmpty() && builtRules.isEmpty()) {
             return Collections.emptyList();
         }
-        Collection<String> splitTables = SingleTableLoadUtils.splitTableLines(tables);
-        if (!isExpandRequired(splitTables)) {
-            return splitTables;
+        Collection<String> result = SingleTableLoadUtils.splitTableLines(tables);
+        if (!isExpandRequired(result)) {
+            return result;
         }
         Map<String, DataSource> aggregatedDataSources = PhysicalDataSourceAggregator.getAggregatedDataSources(dataSources, builtRules);
         DatabaseType databaseType = dataSources.isEmpty() ? DatabaseTypeEngine.getDefaultStorageType() : DatabaseTypeEngine.getStorageType(dataSources.values().iterator().next());
@@ -73,13 +73,13 @@ public final class SingleRuleConfigurationDecorator implements RuleConfiguration
         Map<String, DatabaseType> storageTypes = aggregatedDataSources.entrySet().stream().collect(Collectors.toMap(Entry::getKey, each -> DatabaseTypeEngine.getStorageType(each.getValue())));
         Map<String, Collection<DataNode>> actualDataNodes = SingleTableDataNodeLoader.load(databaseName, aggregatedDataSources, Collections.emptySet(), excludedTables, storageTypes);
         boolean isSchemaAvailable = new DatabaseTypeRegistry(databaseType).getDialectDatabaseMetaData().getSchemaOption().isSchemaAvailable();
-        if (splitTables.contains(SingleTableConstants.ALL_TABLES) || splitTables.contains(SingleTableConstants.ALL_SCHEMA_TABLES)) {
+        if (result.contains(SingleTableConstants.ALL_TABLES) || result.contains(SingleTableConstants.ALL_SCHEMA_TABLES)) {
             return loadAllTables(isSchemaAvailable, actualDataNodes);
         }
         String defaultSchemaName = dataSources.isEmpty()
                 ? DefaultSchemaNameResolver.resolveProtocol(databaseType, databaseName)
                 : DefaultSchemaNameResolver.resolveStorage(databaseType, dataSources.values().iterator().next(), databaseName);
-        Collection<DataNode> configuredDataNodes = SingleTableLoadUtils.convertToDataNodesWithDefaultSchemaName(defaultSchemaName, databaseType, splitTables);
+        Collection<DataNode> configuredDataNodes = SingleTableLoadUtils.convertToDataNodesWithDefaultSchemaName(defaultSchemaName, databaseType, result);
         return loadSpecifiedTables(isSchemaAvailable, actualDataNodes, builtRules, configuredDataNodes);
     }
     
@@ -109,14 +109,14 @@ public final class SingleRuleConfigurationDecorator implements RuleConfiguration
         return String.format("%s.%s", dataSourceName, tableName);
     }
     
-    private Collection<String> loadSpecifiedTables(final boolean isSchemaAvailable, final Map<String, Collection<DataNode>> actualDataNodes,
-                                                   final Collection<ShardingSphereRule> builtRules, final Collection<DataNode> configuredDataNodes) {
+    private Collection<String> loadSpecifiedTables(final boolean isSchemaAvailable, final Map<String, Collection<DataNode>> actualDataNodes, final Collection<ShardingSphereRule> builtRules,
+                                                   final Collection<DataNode> configuredDataNodes) {
         DataNodeClassification dataNodeClassification = classifyDataNodes(configuredDataNodes);
         if (dataNodeClassification.expandDataSources.isEmpty() && dataNodeClassification.expandDataSourceSchemas.isEmpty()) {
             return loadSpecifiedTablesWithoutExpand(isSchemaAvailable, actualDataNodes, configuredDataNodes);
         }
-        return loadSpecifiedTablesWithExpand(isSchemaAvailable, actualDataNodes, SingleTableLoadUtils.getFeatureRequiredSingleTables(builtRules),
-                dataNodeClassification.getExpandDataSources(), dataNodeClassification.getExpandDataSourceSchemas(), dataNodeClassification.getExpectedDataNodes());
+        return loadSpecifiedTablesWithExpand(isSchemaAvailable, actualDataNodes, SingleTableLoadUtils.getFeatureRequiredSingleTables(builtRules), dataNodeClassification.getExpandDataSources(),
+                dataNodeClassification.getExpandDataSourceSchemas(), dataNodeClassification.getExpectedDataNodes());
     }
     
     private DataNodeClassification classifyDataNodes(final Collection<DataNode> configuredDataNodes) {
@@ -129,8 +129,8 @@ public final class SingleRuleConfigurationDecorator implements RuleConfiguration
         return new DataNodeClassification(expandDataSources, expandDataSourceSchemas, expectedDataNodes);
     }
     
-    private void categorizeDataNode(final DataNode dataNode, final Collection<String> expandDataSources,
-                                    final Map<String, Set<String>> expandDataSourceSchemas, final Map<String, DataNode> expectedDataNodes) {
+    private void categorizeDataNode(final DataNode dataNode, final Collection<String> expandDataSources, final Map<String, Set<String>> expandDataSourceSchemas,
+                                    final Map<String, DataNode> expectedDataNodes) {
         if (SingleTableConstants.ASTERISK.equals(dataNode.getTableName())) {
             if (SingleTableConstants.ASTERISK.equals(dataNode.getSchemaName())) {
                 expandDataSources.add(dataNode.getDataSourceName());
@@ -140,6 +140,20 @@ public final class SingleRuleConfigurationDecorator implements RuleConfiguration
         } else {
             expectedDataNodes.put(dataNode.getTableName(), dataNode);
         }
+    }
+    
+    private Collection<String> loadSpecifiedTablesWithoutExpand(final boolean isSchemaAvailable, final Map<String, Collection<DataNode>> actualDataNodes,
+                                                                final Collection<DataNode> configuredDataNodes) {
+        Collection<String> result = new LinkedHashSet<>(configuredDataNodes.size(), 1F);
+        for (DataNode each : configuredDataNodes) {
+            ShardingSpherePreconditions.checkContainsKey(actualDataNodes, each.getTableName(), () -> new SingleTableNotFoundException(getTableNodeString(isSchemaAvailable, each)));
+            DataNode actualDataNode = actualDataNodes.get(each.getTableName()).iterator().next();
+            String tableNodeStr = getTableNodeString(isSchemaAvailable, actualDataNode);
+            ShardingSpherePreconditions.checkState(isMatchedDataNode(isSchemaAvailable, actualDataNode, each), () -> new InvalidSingleRuleConfigurationException(
+                    String.format("Single table '%s' is found that does not match %s", tableNodeStr, getTableNodeString(isSchemaAvailable, each))));
+            result.add(tableNodeStr);
+        }
+        return result;
     }
     
     private Collection<String> loadSpecifiedTablesWithExpand(final boolean isSchemaAvailable, final Map<String, Collection<DataNode>> actualDataNodes,
@@ -172,20 +186,6 @@ public final class SingleRuleConfigurationDecorator implements RuleConfiguration
         return result;
     }
     
-    private Collection<String> loadSpecifiedTablesWithoutExpand(final boolean isSchemaAvailable, final Map<String, Collection<DataNode>> actualDataNodes,
-                                                                final Collection<DataNode> configuredDataNodes) {
-        Collection<String> result = new LinkedHashSet<>(configuredDataNodes.size(), 1F);
-        for (DataNode each : configuredDataNodes) {
-            ShardingSpherePreconditions.checkContainsKey(actualDataNodes, each.getTableName(), () -> new SingleTableNotFoundException(getTableNodeString(isSchemaAvailable, each)));
-            DataNode actualDataNode = actualDataNodes.get(each.getTableName()).iterator().next();
-            String tableNodeStr = getTableNodeString(isSchemaAvailable, actualDataNode);
-            ShardingSpherePreconditions.checkState(isMatchedDataNode(isSchemaAvailable, actualDataNode, each), () -> new InvalidSingleRuleConfigurationException(
-                    String.format("Single table '%s' is found that does not match %s", tableNodeStr, getTableNodeString(isSchemaAvailable, each))));
-            result.add(tableNodeStr);
-        }
-        return result;
-    }
-    
     private boolean isMatchedDataNode(final boolean isSchemaAvailable, final DataNode actualDataNode, final DataNode configuredDataNode) {
         if (isSchemaAvailable || !SingleTableConstants.ASTERISK.equals(configuredDataNode.getSchemaName())) {
             return actualDataNode.equals(configuredDataNode);
@@ -200,7 +200,7 @@ public final class SingleRuleConfigurationDecorator implements RuleConfiguration
     
     @RequiredArgsConstructor
     @Getter
-    private static class DataNodeClassification {
+    private static final class DataNodeClassification {
         
         private final Collection<String> expandDataSources;
         

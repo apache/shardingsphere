@@ -41,9 +41,9 @@ public final class ExecuteQueryCallbackFactory {
      */
     public ExecuteQueryCallback newInstance(final ShardingSphereDatabase database, final QueryContext queryContext) {
         return JDBCDriverType.STATEMENT == type
-                ? new StatementExecuteQueryCallback(database.getProtocolType(), database.getResourceMetaData(),
-                        queryContext.getSqlStatementContext().getSqlStatement(), SQLExecutorExceptionHandler.isExceptionThrown())
-                : new PreparedStatementExecuteQueryCallback(database.getProtocolType(), database.getResourceMetaData(),
-                        queryContext.getSqlStatementContext().getSqlStatement(), SQLExecutorExceptionHandler.isExceptionThrown());
+                ? new StatementExecuteQueryCallback(database.getProtocolType(), database.getResourceMetaData(), queryContext.getSqlStatementContext().getSqlStatement(),
+                        SQLExecutorExceptionHandler.isExceptionThrown())
+                : new PreparedStatementExecuteQueryCallback(database.getProtocolType(), database.getResourceMetaData(), queryContext.getSqlStatementContext().getSqlStatement(),
+                        SQLExecutorExceptionHandler.isExceptionThrown());
     }
 }

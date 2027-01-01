@@ -19,6 +19,9 @@ package org.apache.shardingsphere.infra.util.reflection.fixture;
 
 import lombok.Getter;
 
+/**
+ * Reflection fixture.
+ */
 @Getter
 public final class ReflectionFixture {
     

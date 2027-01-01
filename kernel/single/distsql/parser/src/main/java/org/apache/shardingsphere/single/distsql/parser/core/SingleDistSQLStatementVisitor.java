@@ -87,14 +87,6 @@ public final class SingleDistSQLStatementVisitor extends SingleDistSQLStatementB
         return new LoadSingleTableStatement(tables);
     }
     
-    @Override
-    public ASTNode visitUnloadSingleTable(final UnloadSingleTableContext ctx) {
-        if (null != ctx.ALL() || null != ctx.ASTERISK_()) {
-            return new UnloadSingleTableStatement(true, Collections.emptyList());
-        }
-        return new UnloadSingleTableStatement(false, ctx.tableNames().tableName().stream().map(IdentifierValueUtils::getValue).collect(Collectors.toSet()));
-    }
-    
     private SingleTableSegment getSingleTableSegment(final TableIdentifierContext ctx) {
         if (ctx instanceof AllTablesFromStorageUnitContext) {
             return new SingleTableSegment(IdentifierValueUtils.getValue(((AllTablesFromStorageUnitContext) ctx).storageUnitName()), "*");
@@ -109,8 +101,8 @@ public final class SingleDistSQLStatementVisitor extends SingleDistSQLStatementB
         }
         if (ctx instanceof TableFromSchemaContext) {
             TableFromSchemaContext tableContext = (TableFromSchemaContext) ctx;
-            return new SingleTableSegment(
-                    IdentifierValueUtils.getValue(tableContext.storageUnitName()), IdentifierValueUtils.getValue(tableContext.schemaName()), IdentifierValueUtils.getValue(tableContext.tableName()));
+            return new SingleTableSegment(IdentifierValueUtils.getValue(tableContext.storageUnitName()), IdentifierValueUtils.getValue(tableContext.schemaName()),
+                    IdentifierValueUtils.getValue(tableContext.tableName()));
         }
         if (ctx instanceof AllTablesContext) {
             return new SingleTableSegment("*", "*");
@@ -122,14 +114,22 @@ public final class SingleDistSQLStatementVisitor extends SingleDistSQLStatementB
     }
     
     @Override
+    public ASTNode visitUnloadSingleTable(final UnloadSingleTableContext ctx) {
+        if (null != ctx.ALL() || null != ctx.ASTERISK_()) {
+            return new UnloadSingleTableStatement(true, Collections.emptyList());
+        }
+        return new UnloadSingleTableStatement(false, ctx.tableNames().tableName().stream().map(IdentifierValueUtils::getValue).collect(Collectors.toSet()));
+    }
+    
+    @Override
     public ASTNode visitShowUnloadedSingleTables(final ShowUnloadedSingleTablesContext ctx) {
         return null == ctx.fromClause() ? new ShowUnloadedSingleTablesStatement(null, null, null) : visitShowUnloadedSingleTablesWithFromClause(ctx.FROM(), ctx.fromClause());
     }
     
     private ASTNode visitShowUnloadedSingleTablesWithFromClause(final TerminalNode fromCtx, final FromClauseContext ctx) {
         FromDatabaseSegment fromDatabase = null == ctx.databaseName() ? null : new FromDatabaseSegment(fromCtx.getSymbol().getStartIndex(), (DatabaseSegment) visit(ctx.databaseName()));
-        return new ShowUnloadedSingleTablesStatement(fromDatabase,
-                null == ctx.storageUnitName() ? null : IdentifierValueUtils.getValue(ctx.storageUnitName()), null == ctx.schemaName() ? null : IdentifierValueUtils.getValue(ctx.schemaName()));
+        return new ShowUnloadedSingleTablesStatement(fromDatabase, null == ctx.storageUnitName() ? null : IdentifierValueUtils.getValue(ctx.storageUnitName()),
+                null == ctx.schemaName() ? null : IdentifierValueUtils.getValue(ctx.schemaName()));
     }
     
     @Override

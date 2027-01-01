@@ -29,6 +29,9 @@ import org.apache.shardingsphere.data.pipeline.core.task.PipelineTask;
 
 import java.util.Collection;
 
+/**
+ * Transmission job item context fixture.
+ */
 public final class FixtureTransmissionJobItemContext implements TransmissionJobItemContext {
     
     @Override

@@ -26,6 +26,9 @@ import org.apache.shardingsphere.sql.parser.statement.core.statement.SQLStatemen
 import java.util.Arrays;
 import java.util.List;
 
+/**
+ * SQL Server statement parsing example.
+ */
 public final class SQLServerParserStatementExample {
     
     private static final String DML_SELECT_SQL = "SELECT t.id, t.name, t.age FROM table1 AS t ORDER BY t.id DESC;";
@@ -51,6 +54,11 @@ public final class SQLServerParserStatementExample {
     }
     
     // CHECKSTYLE:OFF
+    /**
+     * Parse sample SQL Server statements.
+     *
+     * @param args command line arguments
+     */
     public static void main(String[] args) {
         // CHECKSTYLE:ON
         SQLSERVER_PARSER_STATEMENT_LIST.forEach(sql -> {

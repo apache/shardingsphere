@@ -154,9 +154,6 @@ public enum PostgreSQLCommand {
         return getPostgreSQLCommand(sqlStatementClass);
     }
     
-    /*
-     * Refer to <a href="https://bugs.openjdk.java.net/browse/JDK-8161372">JDK-8161372</a>.
-     */
     private static Optional<PostgreSQLCommand> getPostgreSQLCommand(final Class<? extends SQLStatement> sqlStatementClass) {
         CachedResult result = COMPUTED_STATEMENTS.get(sqlStatementClass);
         return null == result ? COMPUTED_STATEMENTS.computeIfAbsent(sqlStatementClass, PostgreSQLCommand::compute).get() : result.get();

@@ -30,8 +30,7 @@ class ReadwriteSplittingStatusDistSQLPlanningServiceTest {
     @Test
     void assertPlanStatus() {
         ReadwriteSplittingStatusWorkflowRequest request = createRequest("enable");
-        assertThat(new ReadwriteSplittingStatusDistSQLPlanningService().planStatus(request).getSql(),
-                is("ALTER READWRITE_SPLITTING RULE `readwrite_ds` ENABLE `read_ds_0` FROM `logic_db`"));
+        assertThat(new ReadwriteSplittingStatusDistSQLPlanningService().planStatus(request).getSql(), is("ALTER READWRITE_SPLITTING RULE `readwrite_ds` ENABLE `read_ds_0` FROM `logic_db`"));
     }
     
     @Test

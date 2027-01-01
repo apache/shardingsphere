@@ -29,7 +29,7 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 class FirebirdBinaryColumnTypeTest {
     
     @Test
-    void assertValueOfJDBCAndBLR() {
+    void assertValueOfJdbcAndBLR() {
         assertThat(FirebirdBinaryColumnType.valueOfJDBCType(Types.TINYINT), is(FirebirdBinaryColumnType.SHORT));
         assertThat(FirebirdBinaryColumnType.valueOfJDBCType(Types.SMALLINT), is(FirebirdBinaryColumnType.SHORT));
         assertThat(FirebirdBinaryColumnType.valueOfJDBCType(Types.INTEGER), is(FirebirdBinaryColumnType.LONG));
@@ -79,7 +79,7 @@ class FirebirdBinaryColumnTypeTest {
     }
     
     @Test
-    void assertValueOfJDBCIllegalArgument() {
+    void assertValueOfJdbcIllegalArgument() {
         assertThrows(IllegalArgumentException.class, () -> FirebirdBinaryColumnType.valueOfJDBCType(9999));
     }
     

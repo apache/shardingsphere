@@ -21,11 +21,11 @@ import Symbol, RALStatement, RDLStatement, RQLStatement;
 
 execute
     : (createReadwriteSplittingRule
-    | alterReadwriteSplittingRule
-    | dropReadwriteSplittingRule
-    | showReadwriteSplittingRules
-    | alterReadwriteSplittingStorageUnitStatus
-    | showStatusFromReadwriteSplittingRules
-    | countReadwriteSplittingRule
-    ) SEMI_? EOF
+      | alterReadwriteSplittingRule
+      | dropReadwriteSplittingRule
+      | showReadwriteSplittingRules
+      | alterReadwriteSplittingStorageUnitStatus
+      | showStatusFromReadwriteSplittingRules
+      | countReadwriteSplittingRule
+      ) SEMI_? EOF
     ;

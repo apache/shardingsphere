@@ -35,8 +35,8 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class BroadcastMetaDataReviseEntryTest {
     
-    private final BroadcastMetaDataReviseEntry reviseEntry = (BroadcastMetaDataReviseEntry) OrderedSPILoader.getServicesByClass(
-            MetaDataReviseEntry.class, Collections.singleton(BroadcastRule.class)).get(BroadcastRule.class);
+    private final BroadcastMetaDataReviseEntry reviseEntry = (BroadcastMetaDataReviseEntry) OrderedSPILoader.getServicesByClass(MetaDataReviseEntry.class,
+            Collections.singleton(BroadcastRule.class)).get(BroadcastRule.class);
     
     @Test
     void assertGetSchemaTableAggregationReviser() throws ReflectiveOperationException {

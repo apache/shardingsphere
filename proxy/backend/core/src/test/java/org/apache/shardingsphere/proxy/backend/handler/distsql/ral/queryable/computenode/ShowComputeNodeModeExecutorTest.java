@@ -63,6 +63,14 @@ class ShowComputeNodeModeExecutorTest {
         assertThat(row.getCell(3), is("{\"key\":\"value1,value2\"}"));
     }
     
+    private ComputeNodeInstanceContext createInstanceContext() {
+        ComputeNodeInstanceContext result = mock(ComputeNodeInstanceContext.class, RETURNS_DEEP_STUBS);
+        when(result.getInstance().getMetaData().getId()).thenReturn("127.0.0.1@3309");
+        when(result.getModeConfiguration()).thenReturn(new ModeConfiguration("Cluster",
+                new ClusterPersistRepositoryConfiguration("ZooKeeper", "governance_ds", "127.0.0.1:2181", PropertiesBuilder.build(new Property("key", "value1,value2")))));
+        return result;
+    }
+    
     @Test
     void assertExecuteWithNullRepository() {
         ContextManager contextManager = mock(ContextManager.class, RETURNS_DEEP_STUBS);
@@ -74,13 +82,5 @@ class ShowComputeNodeModeExecutorTest {
         assertThat(row.getCell(1), is("Standalone"));
         assertThat(row.getCell(2), is(""));
         assertThat(row.getCell(3), is(""));
-    }
-    
-    private ComputeNodeInstanceContext createInstanceContext() {
-        ComputeNodeInstanceContext result = mock(ComputeNodeInstanceContext.class, RETURNS_DEEP_STUBS);
-        when(result.getInstance().getMetaData().getId()).thenReturn("127.0.0.1@3309");
-        when(result.getModeConfiguration()).thenReturn(new ModeConfiguration("Cluster",
-                new ClusterPersistRepositoryConfiguration("ZooKeeper", "governance_ds", "127.0.0.1:2181", PropertiesBuilder.build(new Property("key", "value1,value2")))));
-        return result;
     }
 }

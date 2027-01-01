@@ -25,7 +25,6 @@ import org.apache.shardingsphere.database.protocol.mysql.constant.MySQLBinaryCol
 import org.apache.shardingsphere.database.protocol.mysql.constant.MySQLCharacterSets;
 import org.apache.shardingsphere.database.protocol.mysql.packet.MySQLPacket;
 import org.apache.shardingsphere.database.protocol.mysql.packet.command.query.MySQLColumnDefinition41Packet;
-import org.apache.shardingsphere.database.protocol.mysql.packet.command.query.MySQLColumnDefinitionFlag;
 import org.apache.shardingsphere.driver.jdbc.core.resultset.ShardingSphereResultSetMetaData;
 import org.apache.shardingsphere.driver.jdbc.core.resultset.ShardingSphereResultSetUtils;
 import org.apache.shardingsphere.infra.annotation.HighFrequencyInvocation;
@@ -39,6 +38,7 @@ import org.apache.shardingsphere.proxy.backend.response.header.query.QueryHeader
 import org.apache.shardingsphere.proxy.backend.response.header.query.QueryHeaderBuilderEngine;
 import org.apache.shardingsphere.proxy.backend.session.ConnectionSession;
 import org.apache.shardingsphere.proxy.frontend.mysql.command.query.binary.MySQLServerPreparedStatement;
+import org.apache.shardingsphere.proxy.frontend.mysql.command.query.builder.ResponsePacketBuilder;
 import org.apache.shardingsphere.sqlfederation.rule.SQLFederationRule;
 
 import java.sql.PreparedStatement;
@@ -56,10 +56,6 @@ import java.util.List;
  */
 @NoArgsConstructor(access = AccessLevel.PRIVATE)
 public final class MySQLProjectionMetadataResolver {
-    
-    private static final String BINARY_COLUMN_TYPE_KEYWORD = "BINARY";
-    
-    private static final String BLOB_COLUMN_TYPE_KEYWORD = "BLOB";
     
     private static final Collection<Integer> BINARY_TYPES = new HashSet<>(Arrays.asList(Types.BINARY, Types.VARBINARY, Types.LONGVARBINARY));
     
@@ -157,38 +153,7 @@ public final class MySQLProjectionMetadataResolver {
     
     private static MySQLColumnDefinition41Packet createMySQLColumnDefinition41Packet(final QueryHeader queryHeader, final int characterSet, final MySQLBinaryColumnType columnType) {
         int actualCharacterSet = BINARY_TYPES.contains(queryHeader.getColumnType()) ? MySQLCharacterSets.BINARY.getId() : characterSet;
-        int decimals = (int) queryHeader.getProtocolAttributes().getOrDefault(MySQLQueryHeaderBuilder.DECIMALS, queryHeader.getDecimals());
-        return new MySQLColumnDefinition41Packet(actualCharacterSet, getColumnDefinitionFlag(queryHeader), queryHeader.getSchema(), queryHeader.getTable(), queryHeader.getTable(),
-                queryHeader.getColumnLabel(), queryHeader.getColumnName(), queryHeader.getColumnLength(), columnType, decimals, false);
-    }
-    
-    private static int getColumnDefinitionFlag(final QueryHeader queryHeader) {
-        int result = 0;
-        boolean characterLargeObject = isCharacterLargeObject(queryHeader.getColumnType());
-        if (queryHeader.isPrimaryKey()) {
-            result += MySQLColumnDefinitionFlag.PRIMARY_KEY.getValue();
-        }
-        if (queryHeader.isNotNull()) {
-            result += MySQLColumnDefinitionFlag.NOT_NULL.getValue();
-        }
-        if (!queryHeader.isSigned() && !characterLargeObject) {
-            result += MySQLColumnDefinitionFlag.UNSIGNED.getValue();
-        }
-        if (queryHeader.isAutoIncrement()) {
-            result += MySQLColumnDefinitionFlag.AUTO_INCREMENT.getValue();
-        }
-        if (!characterLargeObject
-                && (queryHeader.getColumnTypeName().contains(BINARY_COLUMN_TYPE_KEYWORD) || queryHeader.getColumnTypeName().contains(BLOB_COLUMN_TYPE_KEYWORD))) {
-            result += MySQLColumnDefinitionFlag.BINARY_COLLATION.getValue();
-        }
-        if (BINARY_TYPES.contains(queryHeader.getColumnType()) || characterLargeObject) {
-            result += MySQLColumnDefinitionFlag.BLOB.getValue();
-        }
-        return result;
-    }
-    
-    private static boolean isCharacterLargeObject(final int jdbcType) {
-        return Types.CLOB == jdbcType || Types.NCLOB == jdbcType;
+        return ResponsePacketBuilder.buildColumnDefinitionPacket(queryHeader, actualCharacterSet, columnType);
     }
     
     private static Collection<MySQLPacket> replaceLocalYearPackets(final SelectStatementContext selectStatementContext, final ShardingSphereResultSetMetaData resultSetMetaData,

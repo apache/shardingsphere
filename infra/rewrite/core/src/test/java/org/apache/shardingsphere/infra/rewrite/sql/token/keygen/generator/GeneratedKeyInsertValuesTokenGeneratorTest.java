@@ -95,13 +95,13 @@ class GeneratedKeyInsertValuesTokenGeneratorTest {
         when(sqlStatementContext.getGroupedParameters()).thenReturn(parameterGroups);
         GeneratedKeyInsertValuesTokenGenerator generator = new GeneratedKeyInsertValuesTokenGenerator();
         generator.setPreviousSQLTokens(getPreviousSQLTokens());
-        SQLToken sqlToken = generator.generateSQLToken(sqlStatementContext);
-        assertThat(sqlToken, isA(InsertValuesToken.class));
-        assertThat(((InsertValuesToken) sqlToken).getInsertValues().get(0).getValues().get(0), isA(DerivedParameterMarkerExpressionSegment.class));
+        SQLToken actual = generator.generateSQLToken(sqlStatementContext);
+        assertThat(actual, isA(InsertValuesToken.class));
+        assertThat(((InsertValuesToken) actual).getInsertValues().get(0).getValues().get(0), isA(DerivedParameterMarkerExpressionSegment.class));
         parameterGroups.get(0).clear();
-        ((InsertValuesToken) sqlToken).getInsertValues().get(0).getValues().clear();
-        sqlToken = generator.generateSQLToken(sqlStatementContext);
-        assertThat(((InsertValuesToken) sqlToken).getInsertValues().get(0).getValues().get(0), isA(DerivedLiteralExpressionSegment.class));
+        ((InsertValuesToken) actual).getInsertValues().get(0).getValues().clear();
+        actual = generator.generateSQLToken(sqlStatementContext);
+        assertThat(((InsertValuesToken) actual).getInsertValues().get(0).getValues().get(0), isA(DerivedLiteralExpressionSegment.class));
     }
     
     private GeneratedKeyContext createGeneratedKeyContext() {

@@ -187,38 +187,40 @@ public final class SQLServerDDLStatementVisitor extends SQLServerStatementVisito
         boolean isNotNull = ctx.columnDefinitionOption().stream().anyMatch(each -> null != each.NOT() && null != each.NULL());
         ColumnDefinitionSegment result = new ColumnDefinitionSegment(ctx.getStart().getStartIndex(), ctx.getStop().getStopIndex(), column, dataType, isPrimaryKey, isNotNull, getText(ctx));
         for (ColumnDefinitionOptionContext each : ctx.columnDefinitionOption()) {
-            for (ColumnConstraintContext columnConstraint : each.columnConstraint()) {
-                if (null != columnConstraint.columnForeignKeyConstraint()) {
-                    result.getReferencedTables().add((SimpleTableSegment) visit(columnConstraint.columnForeignKeyConstraint().tableName()));
-                }
-            }
+            appendReferencedTables(result, each.columnConstraint());
         }
-        for (ColumnConstraintContext each : ctx.columnConstraints().columnConstraint()) {
-            if (null != each.columnForeignKeyConstraint()) {
-                result.getReferencedTables().add((SimpleTableSegment) visit(each.columnForeignKeyConstraint().tableName()));
-            }
-        }
+        appendReferencedTables(result, ctx.columnConstraints().columnConstraint());
         return result;
+    }
+    
+    private boolean isPrimaryKey(final ColumnDefinitionContext ctx) {
+        for (ColumnDefinitionOptionContext each : ctx.columnDefinitionOption()) {
+            if (hasPrimaryKey(each.columnConstraint())) {
+                return true;
+            }
+        }
+        return hasPrimaryKey(ctx.columnConstraints().columnConstraint());
+    }
+    
+    private boolean hasPrimaryKey(final Collection<ColumnConstraintContext> constraints) {
+        for (ColumnConstraintContext each : constraints) {
+            if (null != each.primaryKeyConstraint() && null != each.primaryKeyConstraint().primaryKey()) {
+                return true;
+            }
+        }
+        return false;
     }
     
     private String getText(final ParserRuleContext ctx) {
         return ctx.start.getInputStream().getText(new Interval(ctx.start.getStartIndex(), ctx.stop.getStopIndex()));
     }
     
-    private boolean isPrimaryKey(final ColumnDefinitionContext ctx) {
-        for (ColumnDefinitionOptionContext each : ctx.columnDefinitionOption()) {
-            for (ColumnConstraintContext columnConstraint : each.columnConstraint()) {
-                if (null != columnConstraint.primaryKeyConstraint() && null != columnConstraint.primaryKeyConstraint().primaryKey()) {
-                    return true;
-                }
+    private void appendReferencedTables(final ColumnDefinitionSegment column, final Collection<ColumnConstraintContext> constraints) {
+        for (ColumnConstraintContext each : constraints) {
+            if (null != each.columnForeignKeyConstraint()) {
+                column.getReferencedTables().add((SimpleTableSegment) visit(each.columnForeignKeyConstraint().tableName()));
             }
         }
-        for (ColumnConstraintContext each : ctx.columnConstraints().columnConstraint()) {
-            if (null != each.primaryKeyConstraint() && null != each.primaryKeyConstraint().primaryKey()) {
-                return true;
-            }
-        }
-        return false;
     }
     
     @SuppressWarnings("unchecked")
@@ -246,24 +248,28 @@ public final class SQLServerDDLStatementVisitor extends SQLServerStatementVisito
     @Override
     public ASTNode visitAlterTable(final AlterTableContext ctx) {
         AlterTableStatement.AlterTableStatementBuilder result = AlterTableStatement.builder().databaseType(getDatabaseType()).table((SimpleTableSegment) visit(ctx.tableName()));
-        for (AlterDefinitionClauseContext alterDefinitionClauseContext : ctx.alterDefinitionClause()) {
-            for (AlterDefinitionSegment each : ((CollectionValue<AlterDefinitionSegment>) visit(alterDefinitionClauseContext)).getValue()) {
-                if (each instanceof AddColumnDefinitionSegment) {
-                    result.addColumnDefinition((AddColumnDefinitionSegment) each);
-                } else if (each instanceof ModifyColumnDefinitionSegment) {
-                    result.modifyColumnDefinition((ModifyColumnDefinitionSegment) each);
-                } else if (each instanceof DropColumnDefinitionSegment) {
-                    result.dropColumnDefinition((DropColumnDefinitionSegment) each);
-                } else if (each instanceof AddConstraintDefinitionSegment) {
-                    result.addConstraintDefinition((AddConstraintDefinitionSegment) each);
-                } else if (each instanceof ModifyConstraintDefinitionSegment) {
-                    result.modifyConstraintDefinition((ModifyConstraintDefinitionSegment) each);
-                } else if (each instanceof DropConstraintDefinitionSegment) {
-                    result.dropConstraintDefinition((DropConstraintDefinitionSegment) each);
-                }
-            }
+        for (AlterDefinitionClauseContext each : ctx.alterDefinitionClause()) {
+            appendAlterDefinitions(result, ((CollectionValue<AlterDefinitionSegment>) visit(each)).getValue());
         }
         return result.build();
+    }
+    
+    private void appendAlterDefinitions(final AlterTableStatement.AlterTableStatementBuilder builder, final Collection<AlterDefinitionSegment> definitions) {
+        for (AlterDefinitionSegment each : definitions) {
+            if (each instanceof AddColumnDefinitionSegment) {
+                builder.addColumnDefinition((AddColumnDefinitionSegment) each);
+            } else if (each instanceof ModifyColumnDefinitionSegment) {
+                builder.modifyColumnDefinition((ModifyColumnDefinitionSegment) each);
+            } else if (each instanceof DropColumnDefinitionSegment) {
+                builder.dropColumnDefinition((DropColumnDefinitionSegment) each);
+            } else if (each instanceof AddConstraintDefinitionSegment) {
+                builder.addConstraintDefinition((AddConstraintDefinitionSegment) each);
+            } else if (each instanceof ModifyConstraintDefinitionSegment) {
+                builder.modifyConstraintDefinition((ModifyConstraintDefinitionSegment) each);
+            } else if (each instanceof DropConstraintDefinitionSegment) {
+                builder.dropConstraintDefinition((DropConstraintDefinitionSegment) each);
+            }
+        }
     }
     
     @SuppressWarnings("unchecked")
@@ -294,9 +300,8 @@ public final class SQLServerDDLStatementVisitor extends SQLServerStatementVisito
         if (null != ctx.alterColumnAddOptions()) {
             for (AlterColumnAddOptionContext each : ctx.alterColumnAddOptions().alterColumnAddOption()) {
                 if (null != each.columnDefinition()) {
-                    AddColumnDefinitionSegment addColumnDefinition = new AddColumnDefinitionSegment(
-                            each.columnDefinition().getStart().getStartIndex(), each.columnDefinition().getStop().getStopIndex(),
-                            Collections.singletonList((ColumnDefinitionSegment) visit(each.columnDefinition())));
+                    AddColumnDefinitionSegment addColumnDefinition = new AddColumnDefinitionSegment(each.columnDefinition().getStart().getStartIndex(),
+                            each.columnDefinition().getStop().getStopIndex(), Collections.singletonList((ColumnDefinitionSegment) visit(each.columnDefinition())));
                     result.getValue().add(addColumnDefinition);
                 }
             }
@@ -524,16 +529,8 @@ public final class SQLServerDDLStatementVisitor extends SQLServerStatementVisito
     public ASTNode visitVariableTableColumnDefinition(final VariableTableColumnDefinitionContext ctx) {
         ColumnSegment column = (ColumnSegment) visit(ctx.columnName());
         DataTypeSegment dataType = null == ctx.dataType() ? null : (DataTypeSegment) visit(ctx.dataType());
-        return new ColumnDefinitionSegment(ctx.getStart().getStartIndex(), ctx.getStop().getStopIndex(), column, dataType,
-                isVariableTableColumnPrimaryKey(ctx), isVariableTableColumnNotNull(ctx), getText(ctx));
-    }
-    
-    private boolean isVariableTableColumnNotNull(final VariableTableColumnDefinitionContext ctx) {
-        if (null == ctx.variableTableColumnConstraint()) {
-            return false;
-        }
-        VariableTableColumnConstraintContext constraint = ctx.variableTableColumnConstraint();
-        return null != constraint.NOT() && null != constraint.NULL();
+        return new ColumnDefinitionSegment(ctx.getStart().getStartIndex(), ctx.getStop().getStopIndex(), column, dataType, isVariableTableColumnPrimaryKey(ctx), isVariableTableColumnNotNull(ctx),
+                getText(ctx));
     }
     
     private boolean isVariableTableColumnPrimaryKey(final VariableTableColumnDefinitionContext ctx) {
@@ -542,5 +539,13 @@ public final class SQLServerDDLStatementVisitor extends SQLServerStatementVisito
         }
         VariableTableColumnConstraintContext constraint = ctx.variableTableColumnConstraint();
         return null != constraint.PRIMARY() && null != constraint.KEY();
+    }
+    
+    private boolean isVariableTableColumnNotNull(final VariableTableColumnDefinitionContext ctx) {
+        if (null == ctx.variableTableColumnConstraint()) {
+            return false;
+        }
+        VariableTableColumnConstraintContext constraint = ctx.variableTableColumnConstraint();
+        return null != constraint.NOT() && null != constraint.NULL();
     }
 }

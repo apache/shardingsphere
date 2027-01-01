@@ -44,17 +44,25 @@ class ShardingStrategyResourceHandlerTest {
     
     @ParameterizedTest(name = "{0}")
     @MethodSource("assertHandleArguments")
-    void assertHandle(final String name, final Supplier<ShardingStrategyResourceHandler> handlerSupplier, final MCPResourceURIVariables uriVariables,
-                      final List<Map<String, Object>> rows, final String expectedSelfUri) {
-        try (
-                MockedConstruction<ShardingInspectionService> ignored = mockConstruction(
-                        ShardingInspectionService.class, (mock, context) -> stubInspectionService(mock, rows))) {
+    void assertHandle(final String name, final Supplier<ShardingStrategyResourceHandler> handlerSupplier, final MCPResourceURIVariables uriVariables, final List<Map<String, Object>> rows,
+                      final String expectedSelfUri) {
+        try (MockedConstruction<ShardingInspectionService> ignored = mockConstruction(ShardingInspectionService.class, (mock, context) -> stubInspectionService(mock, rows))) {
             MCPFeatureRequestContext requestContext = mock(MCPFeatureRequestContext.class);
             when(requestContext.getQueryFacade()).thenReturn(mock(MCPFeatureQueryFacade.class));
             MCPSuccessPayload actual = handlerSupplier.get().handle(requestContext, uriVariables);
             assertThat(((List<?>) actual.toPayload().get("items")).size(), is(rows.size()));
             assertThat(((Map<?, ?>) actual.toPayload().get("self_resource")).get("uri"), is(expectedSelfUri));
         }
+    }
+    
+    private static void stubInspectionService(final ShardingInspectionService inspectionService, final List<Map<String, Object>> rows) {
+        when(inspectionService.queryDefaultStrategy(any(), eq("logic_db"))).thenReturn(rows);
+        when(inspectionService.queryKeyGenerators(any(), eq("logic_db"))).thenReturn(rows);
+        when(inspectionService.queryKeyGenerator(any(), eq("logic_db"), eq("snowflake_generator"))).thenReturn(rows);
+        when(inspectionService.queryKeyGenerateStrategies(any(), eq("logic_db"))).thenReturn(rows);
+        when(inspectionService.queryKeyGenerateStrategy(any(), eq("logic_db"), eq("order_key_strategy"))).thenReturn(rows);
+        when(inspectionService.queryUnusedKeyGenerators(any(), eq("logic_db"))).thenReturn(rows);
+        when(inspectionService.queryTableRulesUsedKeyGenerator(any(), eq("logic_db"), eq("snowflake_generator"))).thenReturn(rows);
     }
     
     private static Stream<Arguments> assertHandleArguments() {
@@ -79,18 +87,8 @@ class ShardingStrategyResourceHandlerTest {
                         "shardingsphere://features/sharding/databases/logic_db/key-generators/snowflake_generator/table-rules"));
     }
     
-    private static Arguments createArguments(final String name, final Supplier<ShardingStrategyResourceHandler> handlerSupplier,
-                                             final Map<String, String> uriVariables, final List<Map<String, Object>> rows, final String expectedSelfUri) {
+    private static Arguments createArguments(final String name, final Supplier<ShardingStrategyResourceHandler> handlerSupplier, final Map<String, String> uriVariables,
+                                             final List<Map<String, Object>> rows, final String expectedSelfUri) {
         return Arguments.of(name, handlerSupplier, new MCPResourceURIVariables(uriVariables), rows, expectedSelfUri);
-    }
-    
-    private static void stubInspectionService(final ShardingInspectionService inspectionService, final List<Map<String, Object>> rows) {
-        when(inspectionService.queryDefaultStrategy(any(), eq("logic_db"))).thenReturn(rows);
-        when(inspectionService.queryKeyGenerators(any(), eq("logic_db"))).thenReturn(rows);
-        when(inspectionService.queryKeyGenerator(any(), eq("logic_db"), eq("snowflake_generator"))).thenReturn(rows);
-        when(inspectionService.queryKeyGenerateStrategies(any(), eq("logic_db"))).thenReturn(rows);
-        when(inspectionService.queryKeyGenerateStrategy(any(), eq("logic_db"), eq("order_key_strategy"))).thenReturn(rows);
-        when(inspectionService.queryUnusedKeyGenerators(any(), eq("logic_db"))).thenReturn(rows);
-        when(inspectionService.queryTableRulesUsedKeyGenerator(any(), eq("logic_db"), eq("snowflake_generator"))).thenReturn(rows);
     }
 }

@@ -36,41 +36,39 @@ class MCPToolArgumentsTest {
     
     @ParameterizedTest(name = "{0}")
     @MethodSource("getObjectTypesCases")
-    void assertGetObjectTypes(final String name, final Map<String, Object> rawArguments, final Set<SupportedMCPMetadataObjectType> supportedObjectTypes,
+    void assertGetObjectTypes(final String name, final Map<String, Object> rawArgs, final Set<SupportedMCPMetadataObjectType> supportedObjectTypes,
                               final Set<SupportedMCPMetadataObjectType> expectedObjectTypes) {
-        assertThat(new MCPToolArguments(rawArguments).getObjectTypes(supportedObjectTypes), is(expectedObjectTypes));
+        assertThat(new MCPToolArguments(rawArgs).getObjectTypes(supportedObjectTypes), is(expectedObjectTypes));
     }
     
     @ParameterizedTest(name = "{0}")
     @MethodSource("invalidObjectTypesCases")
-    void assertGetObjectTypesWithInvalidArgument(final String name, final Map<String, Object> rawArguments, final Set<SupportedMCPMetadataObjectType> supportedObjectTypes,
-                                                 final String expectedMessage) {
-        assertThat(assertThrows(MCPInvalidRequestException.class, () -> new MCPToolArguments(rawArguments).getObjectTypes(supportedObjectTypes)).getMessage(), is(expectedMessage));
+    void assertGetObjectTypesWithInvalidArgument(final String name, final Map<String, Object> rawArgs, final Set<SupportedMCPMetadataObjectType> supportedObjectTypes, final String expectedMessage) {
+        assertThat(assertThrows(MCPInvalidRequestException.class, () -> new MCPToolArguments(rawArgs).getObjectTypes(supportedObjectTypes)).getMessage(), is(expectedMessage));
     }
     
     @ParameterizedTest(name = "{0}")
     @MethodSource("getStringArgumentCases")
-    void assertGetStringArgument(final String name, final Map<String, Object> rawArguments, final String expectedValue) {
-        assertThat(new MCPToolArguments(rawArguments).getStringArgument("name"), is(expectedValue));
+    void assertGetStringArgument(final String name, final Map<String, Object> rawArgs, final String expectedValue) {
+        assertThat(new MCPToolArguments(rawArgs).getStringArgument("name"), is(expectedValue));
     }
     
     @ParameterizedTest(name = "{0}")
     @MethodSource("getBoundedIntegerArgumentCases")
-    void assertGetBoundedIntegerArgument(final String name, final Map<String, Object> rawArguments, final int expectedValue) {
-        assertThat(new MCPToolArguments(rawArguments).getIntegerArgument("limit", 10, 0, 100), is(expectedValue));
+    void assertGetBoundedIntegerArgument(final String name, final Map<String, Object> rawArgs, final int expectedValue) {
+        assertThat(new MCPToolArguments(rawArgs).getIntegerArgument("limit", 10, 0, 100), is(expectedValue));
     }
     
     @ParameterizedTest(name = "{0}")
     @MethodSource("invalidBoundedIntegerArgumentCases")
-    void assertGetBoundedIntegerArgumentWithInvalidArgument(final String name, final Map<String, Object> rawArguments, final String expectedMessage) {
-        assertThat(assertThrows(MCPInvalidRequestException.class, () -> new MCPToolArguments(rawArguments).getIntegerArgument("limit", 10, 0, 100)).getMessage(),
-                is(expectedMessage));
+    void assertGetBoundedIntegerArgumentWithInvalidArgument(final String name, final Map<String, Object> rawArgs, final String expectedMessage) {
+        assertThat(assertThrows(MCPInvalidRequestException.class, () -> new MCPToolArguments(rawArgs).getIntegerArgument("limit", 10, 0, 100)).getMessage(), is(expectedMessage));
     }
     
     @ParameterizedTest(name = "{0}")
     @MethodSource("getStringCollectionArgumentCases")
-    void assertGetStringCollectionArgument(final String name, final Map<String, Object> rawArguments, final List<String> expectedValues) {
-        assertThat(new MCPToolArguments(rawArguments).getStringCollectionArgument("steps"), is(expectedValues));
+    void assertGetStringCollectionArgument(final String name, final Map<String, Object> rawArgs, final List<String> expectedValues) {
+        assertThat(new MCPToolArguments(rawArgs).getStringCollectionArgument("steps"), is(expectedValues));
     }
     
     private static Stream<Arguments> getObjectTypesCases() {
@@ -115,7 +113,8 @@ class MCPToolArgumentsTest {
     private static Stream<Arguments> getStringCollectionArgumentCases() {
         return Stream.of(
                 Arguments.of("missing collection", Map.of(), List.of()),
-                Arguments.of("normalized collection", Map.of("steps", List.of(" rule_distsql ", "", "logical_metadata")), List.of("rule_distsql", "logical_metadata")));
+                Arguments.of("normalized collection", Map.of("steps", List.of(" rule_distsql ", "", "logical_metadata")), List.of("rule_distsql", "logical_metadata")),
+                Arguments.of("empty collection", Map.of("steps", List.of()), List.of()));
     }
     
 }

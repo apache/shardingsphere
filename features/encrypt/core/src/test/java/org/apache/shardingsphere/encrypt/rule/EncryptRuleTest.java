@@ -118,8 +118,8 @@ class EncryptRuleTest {
         Map<String, AlgorithmConfiguration> toBeUpdatedEncryptors = new HashMap<>(createEncryptRuleConfiguration().getEncryptors());
         toBeUpdatedEncryptors.put("invalid_encryptor", new AlgorithmConfiguration("CORE.QUERY_ASSISTED.FIXTURE", new Properties()));
         EncryptColumnRuleConfiguration columnRuleConfig = new EncryptColumnRuleConfiguration("foo_col", new EncryptColumnItemRuleConfiguration("foo_cipher", "invalid_encryptor"));
-        EncryptRuleConfiguration toBeUpdatedRuleConfig = new EncryptRuleConfiguration(
-                Collections.singleton(new EncryptTableRuleConfiguration("foo_tbl", Collections.singleton(columnRuleConfig))), toBeUpdatedEncryptors);
+        EncryptRuleConfiguration toBeUpdatedRuleConfig = new EncryptRuleConfiguration(Collections.singleton(new EncryptTableRuleConfiguration("foo_tbl", Collections.singleton(columnRuleConfig))),
+                toBeUpdatedEncryptors);
         assertThrows(MismatchedEncryptAlgorithmTypeException.class, () -> encryptRule.partialUpdate(toBeUpdatedRuleConfig));
         assertRuleStateUnchanged(encryptRule);
     }
@@ -133,8 +133,8 @@ class EncryptRuleTest {
         assertFalse(encryptRule.partialUpdate(addedEncryptorRuleConfig));
         encryptRule.updateConfiguration(addedEncryptorRuleConfig);
         EncryptColumnRuleConfiguration columnRuleConfig = new EncryptColumnRuleConfiguration("foo_col", new EncryptColumnItemRuleConfiguration("foo_cipher", "foo_encryptor"));
-        EncryptRuleConfiguration addedTableRuleConfig = new EncryptRuleConfiguration(
-                Collections.singleton(new EncryptTableRuleConfiguration("foo_tbl", Collections.singleton(columnRuleConfig))), toBeUpdatedEncryptors);
+        EncryptRuleConfiguration addedTableRuleConfig = new EncryptRuleConfiguration(Collections.singleton(new EncryptTableRuleConfiguration("foo_tbl", Collections.singleton(columnRuleConfig))),
+                toBeUpdatedEncryptors);
         assertTrue(encryptRule.partialUpdate(addedTableRuleConfig));
         assertTrue(encryptRule.findEncryptor("foo_tbl", "foo_col", EncryptColumnItemType.CIPHER).isPresent());
     }
@@ -178,7 +178,7 @@ class EncryptRuleTest {
     private static final class TestCaseArgumentsProvider implements ArgumentsProvider {
         
         @Override
-        public Stream<? extends Arguments> provideArguments(final ParameterDeclarations parameters, final ExtensionContext context) {
+        public Stream<? extends Arguments> provideArguments(final ParameterDeclarations params, final ExtensionContext context) {
             return Stream.of(
                     Arguments.of("Encryptor", "assisted_encryptor", "assisted_encryptor", "like_encryptor"),
                     Arguments.of("AssistedQueryEncryptor", "standard_encryptor", "like_encryptor", "like_encryptor"),

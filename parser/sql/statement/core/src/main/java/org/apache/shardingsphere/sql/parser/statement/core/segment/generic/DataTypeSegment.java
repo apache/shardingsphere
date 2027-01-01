@@ -23,6 +23,9 @@ import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.expr.Expr
 
 import java.util.Optional;
 
+/**
+ * SQL data type segment.
+ */
 @Getter
 @Setter
 public final class DataTypeSegment implements ExpressionSegment {

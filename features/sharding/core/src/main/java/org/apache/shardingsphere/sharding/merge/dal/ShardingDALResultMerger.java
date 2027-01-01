@@ -47,8 +47,8 @@ public final class ShardingDALResultMerger implements ResultMerger {
     public MergedResult merge(final List<QueryResult> queryResults, final SQLStatementContext sqlStatementContext,
                               final ShardingSphereDatabase database, final ConnectionContext connectionContext) throws SQLException {
         ShardingSphereSchema schema = getSchema(sqlStatementContext, database);
-        Optional<DialectShardingDALResultMerger> dialectResultMerger = DatabaseTypedSPILoader.findService(
-                DialectShardingDALResultMerger.class, sqlStatementContext.getSqlStatement().getDatabaseType());
+        Optional<DialectShardingDALResultMerger> dialectResultMerger = DatabaseTypedSPILoader.findService(DialectShardingDALResultMerger.class,
+                sqlStatementContext.getSqlStatement().getDatabaseType());
         if (dialectResultMerger.isPresent()) {
             Optional<MergedResult> mergedResult = dialectResultMerger.get().merge(databaseName, rule, sqlStatementContext, schema, queryResults);
             if (mergedResult.isPresent()) {

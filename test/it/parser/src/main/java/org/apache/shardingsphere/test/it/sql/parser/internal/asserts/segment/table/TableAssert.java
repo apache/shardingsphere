@@ -186,10 +186,8 @@ public final class TableAssert {
             String actualIndexName = actualIndexNameIterator.next();
             assertThat(assertContext.getText("Index hint name assertion error: "), actualIndexName, is(expectedIndexName.getName()));
             if (indexPosition < actual.getIndexStartIndices().size() && indexPosition < actual.getIndexStopIndices().size()) {
-                assertThat(assertContext.getText("Index hint name start index assertion error: "),
-                        actual.getIndexStartIndices().get(indexPosition), is(expectedIndexName.getStartIndex()));
-                assertThat(assertContext.getText("Index hint name stop index assertion error: "),
-                        actual.getIndexStopIndices().get(indexPosition), is(expectedIndexName.getStopIndex()));
+                assertThat(assertContext.getText("Index hint name start index assertion error: "), actual.getIndexStartIndices().get(indexPosition), is(expectedIndexName.getStartIndex()));
+                assertThat(assertContext.getText("Index hint name stop index assertion error: "), actual.getIndexStopIndices().get(indexPosition), is(expectedIndexName.getStopIndex()));
             }
             indexPosition++;
         }
@@ -222,8 +220,7 @@ public final class TableAssert {
         }
         if (!expected.getColumnAliases().isEmpty()) {
             assertTrue(actual.getAliasSegment().isPresent(), assertContext.getText("Subquery table alias should exist."));
-            assertThat(assertContext.getText("Subquery table column aliases size assertion error: "),
-                    actual.getAliasSegment().get().getColumnAliases().size(), is(expected.getColumnAliases().size()));
+            assertThat(assertContext.getText("Subquery table column aliases size assertion error: "), actual.getAliasSegment().get().getColumnAliases().size(), is(expected.getColumnAliases().size()));
             Iterator<String> expectedIterator = expected.getColumnAliases().iterator();
             actual.getAliasSegment().get().getColumnAliases()
                     .forEach(each -> assertThat(assertContext.getText("Subquery table column alias assertion error: "), each.getValue(), is(expectedIterator.next())));
@@ -255,8 +252,7 @@ public final class TableAssert {
      * @param expectedTables expected simple tables
      */
     public static void assertIs(final SQLCaseAssertContext assertContext, final List<SimpleTableSegment> actualTables, final List<ExpectedSimpleTable> expectedTables) {
-        assertThat(assertContext.getText("tables size should be the same."),
-                actualTables.size(), is(expectedTables.size()));
+        assertThat(assertContext.getText("tables size should be the same."), actualTables.size(), is(expectedTables.size()));
         for (int i = 0; i < actualTables.size(); i++) {
             assertIs(assertContext, actualTables.get(i), expectedTables.get(i));
         }
@@ -286,55 +282,6 @@ public final class TableAssert {
         assertColumns(assertContext, actual.getRightQueryPartitionListSegments(), expected.getRightQueryPartitionColumns(), "Right query partition");
     }
     
-    private static void assertUsingAlias(final SQLCaseAssertContext assertContext, final JoinTableSegment actual, final ExpectedJoinTable expected) {
-        if (null == expected.getUsingAlias()) {
-            assertFalse(actual.getUsingAliasSegment().isPresent(), assertContext.getText("USING alias should not exist."));
-            return;
-        }
-        assertTrue(actual.getUsingAliasSegment().isPresent(), assertContext.getText("USING alias should exist."));
-        assertThat(actual.getUsingAliasSegment().get().getIdentifier().getValue(), is(expected.getUsingAlias()));
-        assertThat(actual.getUsingAliasSegment().get().getStartIndex(), is(expected.getUsingAliasStartIndex()));
-        assertThat(actual.getUsingAliasSegment().get().getStopIndex(), is(expected.getUsingAliasStopIndex()));
-    }
-    
-    private static void assertPivot(final SQLCaseAssertContext assertContext, final PivotSegment actual, final ExpectedPivot expected) {
-        if (null == expected) {
-            return;
-        }
-        assertNotNull(actual, assertContext.getText("Actual pivot should exist."));
-        SQLSegmentAssert.assertIs(assertContext, actual, expected);
-        assertThat(assertContext.getText("Pivot unpivot assertion error: "), actual.isUnPivot(), is(expected.isUnpivot()));
-        assertThat(assertContext.getText("Pivot XML assertion error: "), actual.isXml(), is(expected.isXml()));
-        assertColumns(assertContext, actual.getPivotAggregationColumns(), expected.getAggregationColumns(), "Pivot aggregation");
-        assertColumns(assertContext, actual.getPivotForColumns(), expected.getForColumns(), "Pivot for");
-        assertColumns(assertContext, actual.getPivotInColumns(), expected.getInColumns(), "Pivot in");
-        if (null != actual.getUnpivotColumns()) {
-            assertColumns(assertContext, actual.getUnpivotColumns(), expected.getUnpivotColumns(), "Unpivot");
-        }
-    }
-    
-    private static void assertColumns(final SQLCaseAssertContext assertContext, final Collection<? extends ExpressionSegment> actual, final Collection<ExpectedColumn> expected,
-                                      final String segmentName) {
-        if (expected.isEmpty()) {
-            return;
-        }
-        assertThat(assertContext.getText(segmentName + " columns size assertion error: "), actual.size(), is(expected.size()));
-        Iterator<? extends ExpressionSegment> actualIterator = actual.iterator();
-        for (ExpectedColumn each : expected) {
-            ExpressionSegment actualExpression = actualIterator.next();
-            assertThat(assertContext.getText(segmentName + " column expression assertion error: "), actualExpression, isA(ColumnSegment.class));
-            ColumnAssert.assertIs(assertContext, (ColumnSegment) actualExpression, each);
-        }
-    }
-    
-    private static void assertJoinType(final SQLCaseAssertContext assertContext, final String actual, final String expected) {
-        if (Strings.isNullOrEmpty(expected)) {
-            assertTrue(Strings.isNullOrEmpty(actual), assertContext.getText("Actual join-type should not exist."));
-        } else {
-            assertThat(assertContext.getText("Actual join-type should exist."), actual, is(expected));
-        }
-    }
-    
     private static void assertTableFunction(final SQLCaseAssertContext assertContext, final ExpressionSegment actual, final ExpectedTableFunction expected) {
         if (actual instanceof XmlTableFunctionSegment) {
             XmlTableFunctionSegment actualXmlTableFunction = (XmlTableFunctionSegment) actual;
@@ -361,6 +308,60 @@ public final class TableAssert {
         }
     }
     
+    private static void assertTableNameSegment(final SQLCaseAssertContext assertContext, final SimpleTableSegment actual, final ExpectedSimpleTable expected) {
+        IdentifierValueAssert.assertIs(assertContext, actual.getTableName().getIdentifier(), expected, "Table");
+        TableBoundAssert.assertIs(assertContext, actual.getTableName().getTableBoundInfo().orElse(null), expected.getTableBound());
+    }
+    
+    private static void assertPivot(final SQLCaseAssertContext assertContext, final PivotSegment actual, final ExpectedPivot expected) {
+        if (null == expected) {
+            return;
+        }
+        assertNotNull(actual, assertContext.getText("Actual pivot should exist."));
+        SQLSegmentAssert.assertIs(assertContext, actual, expected);
+        assertThat(assertContext.getText("Pivot unpivot assertion error: "), actual.isUnPivot(), is(expected.isUnpivot()));
+        assertThat(assertContext.getText("Pivot XML assertion error: "), actual.isXml(), is(expected.isXml()));
+        assertColumns(assertContext, actual.getPivotAggregationColumns(), expected.getAggregationColumns(), "Pivot aggregation");
+        assertColumns(assertContext, actual.getPivotForColumns(), expected.getForColumns(), "Pivot for");
+        assertColumns(assertContext, actual.getPivotInColumns(), expected.getInColumns(), "Pivot in");
+        if (null != actual.getUnpivotColumns()) {
+            assertColumns(assertContext, actual.getUnpivotColumns(), expected.getUnpivotColumns(), "Unpivot");
+        }
+    }
+    
+    private static void assertJoinType(final SQLCaseAssertContext assertContext, final String actual, final String expected) {
+        if (Strings.isNullOrEmpty(expected)) {
+            assertTrue(Strings.isNullOrEmpty(actual), assertContext.getText("Actual join-type should not exist."));
+        } else {
+            assertThat(assertContext.getText("Actual join-type should exist."), actual, is(expected));
+        }
+    }
+    
+    private static void assertUsingAlias(final SQLCaseAssertContext assertContext, final JoinTableSegment actual, final ExpectedJoinTable expected) {
+        if (null == expected.getUsingAlias()) {
+            assertFalse(actual.getUsingAliasSegment().isPresent(), assertContext.getText("USING alias should not exist."));
+            return;
+        }
+        assertTrue(actual.getUsingAliasSegment().isPresent(), assertContext.getText("USING alias should exist."));
+        assertThat(actual.getUsingAliasSegment().get().getIdentifier().getValue(), is(expected.getUsingAlias()));
+        assertThat(actual.getUsingAliasSegment().get().getStartIndex(), is(expected.getUsingAliasStartIndex()));
+        assertThat(actual.getUsingAliasSegment().get().getStopIndex(), is(expected.getUsingAliasStopIndex()));
+    }
+    
+    private static void assertColumns(final SQLCaseAssertContext assertContext, final Collection<? extends ExpressionSegment> actual, final Collection<ExpectedColumn> expected,
+                                      final String segmentName) {
+        if (expected.isEmpty()) {
+            return;
+        }
+        assertThat(assertContext.getText(segmentName + " columns size assertion error: "), actual.size(), is(expected.size()));
+        Iterator<? extends ExpressionSegment> actualIterator = actual.iterator();
+        for (ExpectedColumn each : expected) {
+            ExpressionSegment actualExpression = actualIterator.next();
+            assertThat(assertContext.getText(segmentName + " column expression assertion error: "), actualExpression, isA(ColumnSegment.class));
+            ColumnAssert.assertIs(assertContext, (ColumnSegment) actualExpression, each);
+        }
+    }
+    
     private static void assertXmlTableColumns(final SQLCaseAssertContext assertContext, final Collection<XmlTableColumnSegment> actual, final List<ExpectedXmlTableColumn> expected) {
         if (expected.isEmpty()) {
             return;
@@ -375,10 +376,5 @@ public final class TableAssert {
             ExpressionAssert.assertExpression(assertContext, each.getDefaultExpr(), expectedColumn.getDefaultExpr());
             SQLSegmentAssert.assertIs(assertContext, each, expectedColumn);
         }
-    }
-    
-    private static void assertTableNameSegment(final SQLCaseAssertContext assertContext, final SimpleTableSegment actual, final ExpectedSimpleTable expected) {
-        IdentifierValueAssert.assertIs(assertContext, actual.getTableName().getIdentifier(), expected, "Table");
-        TableBoundAssert.assertIs(assertContext, actual.getTableName().getTableBoundInfo().orElse(null), expected.getTableBound());
     }
 }

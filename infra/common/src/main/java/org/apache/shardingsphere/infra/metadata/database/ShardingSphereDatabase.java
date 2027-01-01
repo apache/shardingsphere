@@ -33,7 +33,7 @@ import org.apache.shardingsphere.infra.metadata.database.rule.RuleMetaData;
 import org.apache.shardingsphere.infra.metadata.database.schema.model.ShardingSphereSchema;
 import org.apache.shardingsphere.infra.metadata.identifier.DatabaseIdentifierContext;
 import org.apache.shardingsphere.infra.metadata.identifier.DatabaseIdentifierContextFactory;
-import org.apache.shardingsphere.infra.metadata.identifier.IdentifierIndex;
+import org.apache.shardingsphere.infra.metadata.identifier.ShardingSphereMetaDataContainer;
 import org.apache.shardingsphere.infra.rule.ShardingSphereRule;
 import org.apache.shardingsphere.infra.rule.attribute.datanode.MutableDataNodeRuleAttribute;
 import org.apache.shardingsphere.infra.rule.attribute.datasource.DataSourceMapperRuleAttribute;
@@ -66,7 +66,7 @@ public final class ShardingSphereDatabase {
     private final DatabaseIdentifierContext identifierContext;
     
     @Getter(AccessLevel.NONE)
-    private final IdentifierIndex<ShardingSphereSchema> schemaIndex;
+    private final ShardingSphereMetaDataContainer<ShardingSphereSchema> schemas;
     
     /**
      * Construct database with protocol-aware identifier rules.
@@ -78,22 +78,22 @@ public final class ShardingSphereDatabase {
      * @param schemas schemas
      * @param props configuration properties
      */
-    public ShardingSphereDatabase(final String name, final DatabaseType protocolType, final ResourceMetaData resourceMetaData,
-                                  final RuleMetaData ruleMetaData, final Collection<ShardingSphereSchema> schemas, final ConfigurationProperties props) {
+    public ShardingSphereDatabase(final String name, final DatabaseType protocolType, final ResourceMetaData resourceMetaData, final RuleMetaData ruleMetaData,
+                                  final Collection<ShardingSphereSchema> schemas, final ConfigurationProperties props) {
         this(name, protocolType, resourceMetaData, ruleMetaData, schemas, DatabaseIdentifierContextFactory.create(protocolType, resourceMetaData, props));
     }
     
-    private ShardingSphereDatabase(final String name, final DatabaseType protocolType, final ResourceMetaData resourceMetaData,
-                                   final RuleMetaData ruleMetaData, final Collection<ShardingSphereSchema> schemas, final DatabaseIdentifierContext identifierContext) {
+    private ShardingSphereDatabase(final String name, final DatabaseType protocolType, final ResourceMetaData resourceMetaData, final RuleMetaData ruleMetaData,
+                                   final Collection<ShardingSphereSchema> initialSchemas, final DatabaseIdentifierContext identifierContext) {
         this.name = name;
         this.protocolType = protocolType;
         this.resourceMetaData = resourceMetaData;
         this.ruleMetaData = ruleMetaData;
         this.identifierContext = identifierContext;
-        schemaIndex = new IdentifierIndex<>(identifierContext, IdentifierScope.SCHEMA);
-        Map<String, ShardingSphereSchema> schemaMap = createSchemaMap(schemas);
+        schemas = new ShardingSphereMetaDataContainer<>(identifierContext, IdentifierScope.SCHEMA);
+        Map<String, ShardingSphereSchema> schemaMap = createSchemaMap(initialSchemas);
         schemaMap.values().forEach(this::refreshSchemaIdentifierContext);
-        schemaIndex.rebuild(schemaMap);
+        schemas.rebuild(schemaMap);
     }
     
     /**
@@ -102,7 +102,7 @@ public final class ShardingSphereDatabase {
      * @return all schemas
      */
     public Collection<ShardingSphereSchema> getAllSchemas() {
-        return schemaIndex.getAll();
+        return schemas.getAll();
     }
     
     /**
@@ -112,7 +112,7 @@ public final class ShardingSphereDatabase {
      * @return schema
      */
     private Optional<ShardingSphereSchema> findSchema(final IdentifierValue schemaName) {
-        return schemaIndex.find(schemaName);
+        return schemas.find(schemaName);
     }
     
     /**
@@ -162,7 +162,7 @@ public final class ShardingSphereDatabase {
      */
     public void addSchema(final ShardingSphereSchema schema) {
         refreshSchemaIdentifierContext(schema);
-        schemaIndex.put(schema.getName(), schema);
+        schemas.put(schema.getName(), schema);
     }
     
     /**
@@ -175,7 +175,17 @@ public final class ShardingSphereDatabase {
         if (null == schema) {
             return;
         }
-        schemaIndex.remove(schema.getName());
+        schemas.remove(schema.getName());
+    }
+    
+    /**
+     * Drop schema by its exact stored name.
+     *
+     * @param schemaName actual schema name
+     * @return removed schema
+     */
+    public Optional<ShardingSphereSchema> dropSchemaByActualName(final String schemaName) {
+        return Optional.ofNullable(schemas.remove(schemaName));
     }
     
     /**
@@ -266,12 +276,12 @@ public final class ShardingSphereDatabase {
      */
     public synchronized void refreshIdentifierContext(final ConfigurationProperties props) {
         DatabaseIdentifierContextFactory.refresh(identifierContext, protocolType, resourceMetaData, props);
-        Map<String, ShardingSphereSchema> schemaMap = new LinkedHashMap<>(schemaIndex.size(), 1F);
-        schemaIndex.getAll().forEach(each -> {
+        Map<String, ShardingSphereSchema> schemaMap = new LinkedHashMap<>(schemas.size(), 1F);
+        schemas.getAll().forEach(each -> {
             refreshSchemaIdentifierContext(each);
             schemaMap.put(each.getName(), each);
         });
-        schemaIndex.rebuild(schemaMap);
+        schemas.rebuild(schemaMap);
     }
     
     /**
@@ -296,8 +306,7 @@ public final class ShardingSphereDatabase {
     }
     
     private Map<String, ShardingSphereSchema> createSchemaMap(final Collection<ShardingSphereSchema> schemas) {
-        return schemas.stream().collect(Collectors.toMap(ShardingSphereSchema::getName, each -> each, (oldValue, currentValue) -> currentValue,
-                () -> new LinkedHashMap<>(schemas.size(), 1F)));
+        return schemas.stream().collect(Collectors.toMap(ShardingSphereSchema::getName, each -> each, (oldValue, currentValue) -> currentValue, () -> new LinkedHashMap<>(schemas.size(), 1F)));
     }
     
     /**

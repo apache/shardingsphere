@@ -21,6 +21,7 @@ import com.google.common.base.Strings;
 import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
 
+import javax.annotation.Nullable;
 import java.util.Optional;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
@@ -71,13 +72,7 @@ public final class URLArgumentLine {
         return rightTrim(result);
     }
     
-    private String rightTrim(final StringBuffer buffer) {
-        while (buffer.length() > 0 && Character.isWhitespace(buffer.charAt(buffer.length() - 1))) {
-            buffer.deleteCharAt(buffer.length() - 1);
-        }
-        return buffer.toString();
-    }
-    
+    @Nullable
     private String getArgumentValue(final String argName, final URLArgumentPlaceholderType type) {
         if (URLArgumentPlaceholderType.ENVIRONMENT == type) {
             return System.getenv(argName);
@@ -86,5 +81,12 @@ public final class URLArgumentLine {
             return System.getProperty(argName);
         }
         return null;
+    }
+    
+    private String rightTrim(final StringBuffer buffer) {
+        while (buffer.length() > 0 && Character.isWhitespace(buffer.charAt(buffer.length() - 1))) {
+            buffer.deleteCharAt(buffer.length() - 1);
+        }
+        return buffer.toString();
     }
 }

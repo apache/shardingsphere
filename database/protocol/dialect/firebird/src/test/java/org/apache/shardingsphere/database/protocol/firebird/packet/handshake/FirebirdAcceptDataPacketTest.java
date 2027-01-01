@@ -41,8 +41,8 @@ class FirebirdAcceptDataPacketTest {
     
     @ParameterizedTest(name = "{0}")
     @MethodSource("writeArguments")
-    void assertWrite(final String name, final byte[] salt, final String publicKey, final FirebirdAuthenticationMethod plugin,
-                     final int authenticated, final String keys, final int expectedPayloadLength, final boolean expectedPayloadData) {
+    void assertWrite(final String name, final byte[] salt, final String publicKey, final FirebirdAuthenticationMethod plugin, final int authenticated, final String keys,
+                     final int expectedPayloadLength, final boolean expectedPayloadData) {
         new FirebirdAcceptDataPacket(salt, publicKey, plugin, authenticated, keys).write((PacketPayload) payload);
         InOrder order = inOrder(payload);
         order.verify(payload).writeInt4(expectedPayloadLength);

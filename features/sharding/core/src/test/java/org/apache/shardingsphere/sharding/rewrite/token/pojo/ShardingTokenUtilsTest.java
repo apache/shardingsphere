@@ -63,8 +63,7 @@ class ShardingTokenUtilsTest {
     
     private static ShardingRule mockShardingRule() {
         ShardingRule result = mock(ShardingRule.class);
-        when(result.getLogicAndActualTablesFromBindingTable("foo_db", "foo_tbl", "foo_tbl_0", Arrays.asList("foo_tbl", "bar_tbl")))
-                .thenReturn(Collections.singletonMap("bar_tbl", "bar_tbl_0"));
+        when(result.getLogicAndActualTablesFromBindingTable("foo_db", "foo_tbl", "foo_tbl_0", Arrays.asList("foo_tbl", "bar_tbl"))).thenReturn(Collections.singletonMap("bar_tbl", "bar_tbl_0"));
         return result;
     }
 }

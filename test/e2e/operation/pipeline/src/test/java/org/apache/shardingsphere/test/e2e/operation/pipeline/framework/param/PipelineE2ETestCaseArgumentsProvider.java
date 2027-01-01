@@ -38,7 +38,7 @@ import java.util.stream.Stream;
 public final class PipelineE2ETestCaseArgumentsProvider implements ArgumentsProvider {
     
     @Override
-    public Stream<? extends Arguments> provideArguments(final ParameterDeclarations parameters, final ExtensionContext context) {
+    public Stream<? extends Arguments> provideArguments(final ParameterDeclarations params, final ExtensionContext context) {
         Collection<Arguments> result = new LinkedList<>();
         PipelineE2ESettings settings = context.getRequiredTestClass().getAnnotation(PipelineE2ESettings.class);
         Preconditions.checkNotNull(settings, "Annotation PipelineE2ESettings is required.");
@@ -56,8 +56,7 @@ public final class PipelineE2ETestCaseArgumentsProvider implements ArgumentsProv
                 : databaseImages.stream().flatMap(each -> provideArguments(databaseType, each, databaseSettings.tableStructures(), databaseSettings.storageContainerCount()).stream()).toList();
     }
     
-    private Collection<Arguments> provideArguments(final DatabaseType databaseType, final String databaseContainerImage,
-                                                   final String[] tableStructures, final int storageContainerCount) {
+    private Collection<Arguments> provideArguments(final DatabaseType databaseType, final String databaseContainerImage, final String[] tableStructures, final int storageContainerCount) {
         return Arrays.stream(tableStructures).map(each -> Arguments.of(new PipelineTestParameter(databaseType, databaseContainerImage, each, storageContainerCount))).toList();
     }
 }

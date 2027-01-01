@@ -44,7 +44,7 @@ public final class FirebirdAcceptDataPacket extends FirebirdPacket {
     
     @Override
     protected void write(final FirebirdPacketPayload payload) {
-        if (salt.length != 0 && !publicKey.isEmpty()) {
+        if (0 != salt.length && !publicKey.isEmpty()) {
             int length = salt.length + publicKey.length() + 4;
             payload.writeInt4(length);
             payload.writeInt2LE(salt.length);

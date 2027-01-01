@@ -43,10 +43,58 @@ public final class WorkflowSQLUtils {
     private static final Pattern UNQUOTED_IDENTIFIER_PATTERN = Pattern.compile("[A-Za-z_][A-Za-z0-9_$]*");
     
     private static final Set<String> DIST_SQL_RESERVED_IDENTIFIERS = Set.of(
-            "address_random_replace", "aes", "algorithm", "alter", "and", "assisted_query", "assisted_query_algorithm", "assisted_query_column", "by", "cipher", "column", "columns", "count",
-            "create", "delete", "drop", "encrypt", "encrypt_algorithm", "exists", "false", "from", "generic_table_random_replace", "group", "if", "index", "insert", "keep_first_n_last_m",
-            "keep_from_x_to_y", "key", "like_query", "like_query_algorithm", "like_query_column", "mask", "mask_after_special_chars", "mask_before_special_chars", "mask_first_n_last_m",
-            "mask_from_x_to_y", "md5", "name", "not", "order", "plugins", "properties", "rule", "rules", "select", "show", "table", "true", "type", "update", "where");
+            "address_random_replace",
+            "aes",
+            "algorithm",
+            "alter",
+            "and",
+            "assisted_query",
+            "assisted_query_algorithm",
+            "assisted_query_column",
+            "by",
+            "cipher",
+            "column",
+            "columns",
+            "count",
+            "create",
+            "delete",
+            "drop",
+            "encrypt",
+            "encrypt_algorithm",
+            "exists",
+            "false",
+            "from",
+            "generic_table_random_replace",
+            "group",
+            "if",
+            "index",
+            "insert",
+            "keep_first_n_last_m",
+            "keep_from_x_to_y",
+            "key",
+            "like_query",
+            "like_query_algorithm",
+            "like_query_column",
+            "mask",
+            "mask_after_special_chars",
+            "mask_before_special_chars",
+            "mask_first_n_last_m",
+            "mask_from_x_to_y",
+            "md5",
+            "name",
+            "not",
+            "order",
+            "plugins",
+            "properties",
+            "rule",
+            "rules",
+            "select",
+            "show",
+            "table",
+            "true",
+            "type",
+            "update",
+            "where");
     
     private static final char BACK_QUOTE = '`';
     
@@ -132,11 +180,15 @@ public final class WorkflowSQLUtils {
      * @param existingIdentifier existing identifier
      * @return whether the identifier references the existing identifier
      */
-    public static boolean isSameIdentifier(final DatabaseIdentifierContext identifierContext, final IdentifierScope identifierScope,
-                                           final String identifier, final String existingIdentifier) {
+    public static boolean isSameIdentifier(final DatabaseIdentifierContext identifierContext, final IdentifierScope identifierScope, final String identifier, final String existingIdentifier) {
         String actualIdentifier = normalizeIdentifier(identifier);
         String actualExistingIdentifier = normalizeIdentifier(existingIdentifier);
         return identifierContext.matchesMetaData(identifierScope, actualExistingIdentifier, new IdentifierValue(actualIdentifier, getQuoteCharacter(identifier)));
+    }
+    
+    private static QuoteCharacter getQuoteCharacter(final String identifier) {
+        String actualIdentifier = trimToEmpty(identifier);
+        return isDelimitedIdentifier(actualIdentifier) ? QuoteCharacter.getQuoteCharacter(actualIdentifier) : QuoteCharacter.NONE;
     }
     
     static boolean requiresExactIdentifierMatch(final String identifier) {
@@ -177,19 +229,18 @@ public final class WorkflowSQLUtils {
         return createAlgorithmFragmentWithType(trimToEmpty(algorithmType), properties);
     }
     
-    private static String createAlgorithmFragmentWithType(final String algorithmType, final Map<String, String> properties) {
+    private static String createAlgorithmFragmentWithType(final String algorithmType, final Map<String, String> props) {
         if (algorithmType.isEmpty()) {
             return "";
         }
-        Properties actualProperties = WorkflowAlgorithmUtils.createProperties(properties);
-        return actualProperties.isEmpty()
+        Properties actualProps = WorkflowAlgorithmUtils.createProperties(props);
+        return actualProps.isEmpty()
                 ? String.format("TYPE(NAME='%s')", escapeLiteral(algorithmType))
-                : String.format("TYPE(NAME='%s', PROPERTIES(%s))", escapeLiteral(algorithmType), createPropertiesFragment(actualProperties));
+                : String.format("TYPE(NAME='%s', PROPERTIES(%s))", escapeLiteral(algorithmType), createPropertiesFragment(actualProps));
     }
     
     private static String createPropertiesFragment(final Properties props) {
-        return new TreeMap<>(props).entrySet().stream()
-                .map(entry -> String.format("'%s'='%s'", escapeLiteral(String.valueOf(entry.getKey())), escapeLiteral(String.valueOf(entry.getValue()))))
+        return new TreeMap<>(props).entrySet().stream().map(entry -> String.format("'%s'='%s'", escapeLiteral(String.valueOf(entry.getKey())), escapeLiteral(String.valueOf(entry.getValue()))))
                 .collect(Collectors.joining(", "));
     }
     
@@ -211,11 +262,6 @@ public final class WorkflowSQLUtils {
     
     private static boolean isSpecialSQLIdentifier(final String identifier) {
         return !UNQUOTED_IDENTIFIER_PATTERN.matcher(identifier).matches();
-    }
-    
-    private static QuoteCharacter getQuoteCharacter(final String identifier) {
-        String actualIdentifier = trimToEmpty(identifier);
-        return isDelimitedIdentifier(actualIdentifier) ? QuoteCharacter.getQuoteCharacter(actualIdentifier) : QuoteCharacter.NONE;
     }
     
     private static String wrapIdentifier(final QuoteCharacter quoteCharacter, final String value) {

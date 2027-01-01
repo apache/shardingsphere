@@ -42,8 +42,7 @@ class SingleRuleConfigurationToDistSQLConverterTest {
     @Test
     void assertConvert() {
         SingleRuleConfiguration ruleConfig = new SingleRuleConfiguration(Arrays.asList("foo_tbl", "bar_tbl"), "foo_ds");
-        assertThat(converter.convert(ruleConfig),
-                is("LOAD SINGLE TABLE foo_tbl,bar_tbl;" + System.lineSeparator() + System.lineSeparator() + "SET DEFAULT SINGLE TABLE STORAGE UNIT = foo_ds;"));
+        assertThat(converter.convert(ruleConfig), is("LOAD SINGLE TABLE foo_tbl,bar_tbl;" + System.lineSeparator() + System.lineSeparator() + "SET DEFAULT SINGLE TABLE STORAGE UNIT = foo_ds;"));
     }
     
     @Test

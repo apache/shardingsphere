@@ -67,8 +67,7 @@ class ShadowAlgorithmCompletionHandlerTest {
                 Map.of("type", "")));
         MCPFeatureRequestContext handlerContext = mock(MCPFeatureRequestContext.class);
         when(handlerContext.getQueryFacade()).thenReturn(queryFacade);
-        MCPCompletionHandlerResult actual = new ShadowAlgorithmCompletionHandler().complete(handlerContext,
-                createRequestContext(ShadowFeatureDefinition.PLAN_RULE_PROMPT_NAME));
+        MCPCompletionHandlerResult actual = new ShadowAlgorithmCompletionHandler().complete(handlerContext, createRequestContext(ShadowFeatureDefinition.PLAN_RULE_PROMPT_NAME));
         Collection<MCPCompletionCandidate> actualCandidates = actual.getCandidates();
         assertThat(actualCandidates.size(), is(1));
         MCPCompletionCandidate actualCandidate = actualCandidates.iterator().next();
@@ -83,15 +82,13 @@ class ShadowAlgorithmCompletionHandlerTest {
         when(queryFacade.queryWithAnyDatabase("SHOW SHADOW ALGORITHM PLUGINS")).thenReturn(List.of(Map.of("type", "VALUE_MATCH"), Map.of("type", "SQL_HINT")));
         MCPFeatureRequestContext handlerContext = mock(MCPFeatureRequestContext.class);
         when(handlerContext.getQueryFacade()).thenReturn(queryFacade);
-        MCPCompletionHandlerResult actual = new ShadowAlgorithmCompletionHandler().complete(handlerContext,
-                createRequestContext(ShadowFeatureDefinition.PLAN_DEFAULT_ALGORITHM_PROMPT_NAME));
+        MCPCompletionHandlerResult actual = new ShadowAlgorithmCompletionHandler().complete(handlerContext, createRequestContext(ShadowFeatureDefinition.PLAN_DEFAULT_ALGORITHM_PROMPT_NAME));
         assertThat(actual.getCandidates().stream().map(MCPCompletionCandidate::getValue).toList(), is(List.of("SQL_HINT")));
     }
     
     private MCPCompletionRequest createRequestContext(final String reference) {
         String referenceType = reference.startsWith("shardingsphere://") ? "resource" : "prompt";
-        return new MCPCompletionRequest(
-                new MCPCompletionTargetDescriptor(referenceType, reference, List.of(ShadowFeatureDefinition.ALGORITHM_TYPE_FIELD), 50, Map.of()),
+        return new MCPCompletionRequest(new MCPCompletionTargetDescriptor(referenceType, reference, List.of(ShadowFeatureDefinition.ALGORITHM_TYPE_FIELD), 50, Map.of()),
                 ShadowFeatureDefinition.ALGORITHM_TYPE_FIELD, Map.of("database", "logic_db"));
     }
 }

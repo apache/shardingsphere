@@ -37,7 +37,7 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 class FirebirdBinaryRowBuilderTest {
     
     @Test
-    void assertBuildPreservesCellOrderAndData() {
+    void assertBuild() {
         byte[] expectedData = new byte[]{1, 2};
         QueryResponseRow row = new QueryResponseRow(Arrays.asList(new QueryResponseCell(Types.BLOB, expectedData), new QueryResponseCell(Types.INTEGER, null)));
         BinaryRow actual = FirebirdBinaryRowBuilder.build(row);

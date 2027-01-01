@@ -19,5 +19,8 @@ package org.apache.shardingsphere.infra.spi.fixture.multiton.impl;
 
 import org.apache.shardingsphere.infra.spi.fixture.multiton.MultitonSPIFixture;
 
+/**
+ * Multiton SPI fixture.
+ */
 public final class MultitonSPIFixtureImpl implements MultitonSPIFixture {
 }

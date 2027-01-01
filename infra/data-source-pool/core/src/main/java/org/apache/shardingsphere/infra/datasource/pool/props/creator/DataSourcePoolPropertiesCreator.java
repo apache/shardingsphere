@@ -31,6 +31,7 @@ import org.apache.shardingsphere.infra.datasource.pool.props.domain.synonym.Conn
 import org.apache.shardingsphere.infra.datasource.pool.props.domain.synonym.PoolPropertySynonyms;
 import org.apache.shardingsphere.infra.spi.type.typed.TypedSPILoader;
 
+import javax.annotation.Nullable;
 import javax.sql.DataSource;
 import java.util.LinkedHashMap;
 import java.util.Map;
@@ -117,8 +118,7 @@ public final class DataSourcePoolPropertiesCreator {
     
     private static ConnectionConfiguration getConnectionConfiguration(final ConnectionPropertySynonyms connectionPropSynonyms) {
         Map<String, Object> standardProps = connectionPropSynonyms.getStandardProperties();
-        return new ConnectionConfiguration(
-                (String) standardProps.get("dataSourceClassName"), (String) standardProps.get("driverClassName"), (String) standardProps.get("url"),
+        return new ConnectionConfiguration((String) standardProps.get("dataSourceClassName"), (String) standardProps.get("driverClassName"), (String) standardProps.get("url"),
                 (String) standardProps.get("username"), (String) standardProps.get("password"));
     }
     
@@ -135,24 +135,26 @@ public final class DataSourcePoolPropertiesCreator {
         return new PoolConfiguration(connectionTimeoutMilliseconds, idleTimeoutMilliseconds, maxLifetimeMilliseconds, maxPoolSize, minPoolSize, readOnly, newCustomProps);
     }
     
+    @Nullable
     private static Long toLong(final Map<String, Object> props, final String name) {
         if (!props.containsKey(name)) {
             return null;
         }
         try {
             return Long.parseLong(String.valueOf(props.get(name)));
-        } catch (final NumberFormatException ex) {
+        } catch (final NumberFormatException ignored) {
             return null;
         }
     }
     
+    @Nullable
     private static Integer toInt(final Map<String, Object> props, final String name) {
         if (!props.containsKey(name)) {
             return null;
         }
         try {
             return Integer.parseInt(String.valueOf(props.get(name)));
-        } catch (final NumberFormatException ex) {
+        } catch (final NumberFormatException ignored) {
             return null;
         }
     }

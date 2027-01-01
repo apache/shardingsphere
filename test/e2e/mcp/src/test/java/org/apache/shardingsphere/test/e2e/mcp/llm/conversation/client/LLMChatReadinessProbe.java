@@ -18,7 +18,7 @@
 package org.apache.shardingsphere.test.e2e.mcp.llm.conversation.client;
 
 import lombok.AccessLevel;
-import lombok.AllArgsConstructor;
+import lombok.RequiredArgsConstructor;
 import org.apache.shardingsphere.test.e2e.mcp.llm.config.LLME2EConfiguration;
 import org.apache.shardingsphere.test.e2e.mcp.support.runtime.ReadinessProbe;
 import org.apache.shardingsphere.test.e2e.mcp.support.runtime.ReadinessProbe.ReadinessResult;
@@ -28,7 +28,7 @@ import java.net.http.HttpResponse;
 import java.util.List;
 import java.util.Objects;
 
-@AllArgsConstructor(access = AccessLevel.PACKAGE)
+@RequiredArgsConstructor(access = AccessLevel.PACKAGE)
 final class LLMChatReadinessProbe {
     
     private static final long INITIAL_READINESS_INTERVAL_MILLIS = 250L;
@@ -91,8 +91,6 @@ final class LLMChatReadinessProbe {
     private String createReadinessFailureMessage(final Exception cause, final int attemptCount, final long elapsedMillis) {
         String result = String.format("Model service is not ready for `%s` after %d readiness attempt(s), elapsedMillis=%d, timeoutSeconds=%d.",
                 config.getModelName(), attemptCount, elapsedMillis, config.getReadyTimeoutSeconds());
-        return null == cause || null == cause.getMessage() || cause.getMessage().isBlank()
-                ? result
-                : result + " Last readiness failure: " + cause.getMessage();
+        return null == cause || null == cause.getMessage() || cause.getMessage().isBlank() ? result : result + " Last readiness failure: " + cause.getMessage();
     }
 }

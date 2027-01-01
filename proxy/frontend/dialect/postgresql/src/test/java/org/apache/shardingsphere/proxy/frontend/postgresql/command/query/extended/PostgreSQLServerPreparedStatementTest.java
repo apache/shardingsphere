@@ -56,7 +56,7 @@ class PostgreSQLServerPreparedStatementTest {
     }
     
     private PostgreSQLServerPreparedStatement createPreparedStatement() {
-        return new PostgreSQLServerPreparedStatement(
-                "INSERT INTO t VALUES ($1, $2)", mock(), new HintValueContext(), Arrays.asList(PostgreSQLBinaryColumnType.INT4, PostgreSQLBinaryColumnType.VARCHAR), Arrays.asList(1, 0));
+        return new PostgreSQLServerPreparedStatement("INSERT INTO t VALUES ($1, $2)", mock(), new HintValueContext(),
+                Arrays.asList(PostgreSQLBinaryColumnType.INT4, PostgreSQLBinaryColumnType.VARCHAR), Arrays.asList(1, 0));
     }
 }

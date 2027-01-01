@@ -49,8 +49,8 @@ public final class GlobalRulesBuilder {
      * @return built rules
      */
     @SuppressWarnings({"unchecked", "rawtypes"})
-    public static Collection<ShardingSphereRule> buildRules(final Collection<RuleConfiguration> globalRuleConfigs,
-                                                            final Collection<ShardingSphereDatabase> databases, final ConfigurationProperties props) {
+    public static Collection<ShardingSphereRule> buildRules(final Collection<RuleConfiguration> globalRuleConfigs, final Collection<ShardingSphereDatabase> databases,
+                                                            final ConfigurationProperties props) {
         Map<RuleConfiguration, GlobalRuleBuilder> ruleBuilderMap = getRuleBuilderMap(globalRuleConfigs);
         RuleConfigurationValidator.validate(ruleBuilderMap.keySet());
         Collection<ShardingSphereRule> result = new LinkedList<>();
@@ -70,10 +70,9 @@ public final class GlobalRulesBuilder {
     
     @SuppressWarnings("rawtypes")
     private static Map<RuleConfiguration, GlobalRuleBuilder> getMissedDefaultRuleBuilderMap(final Map<RuleConfiguration, GlobalRuleBuilder> builders) {
-        Map<GlobalRuleBuilder, DefaultGlobalRuleConfigurationBuilder> defaultBuilders = OrderedSPILoader.getServices(
-                DefaultGlobalRuleConfigurationBuilder.class, getMissedDefaultRuleBuilders(builders.values()));
-        return defaultBuilders.entrySet().stream().collect(
-                Collectors.toMap(entry -> entry.getValue().build(), Entry::getKey, (oldValue, currentValue) -> currentValue, LinkedHashMap::new));
+        Map<GlobalRuleBuilder, DefaultGlobalRuleConfigurationBuilder> defaultBuilders = OrderedSPILoader.getServices(DefaultGlobalRuleConfigurationBuilder.class,
+                getMissedDefaultRuleBuilders(builders.values()));
+        return defaultBuilders.entrySet().stream().collect(Collectors.toMap(entry -> entry.getValue().build(), Entry::getKey, (oldValue, currentValue) -> currentValue, LinkedHashMap::new));
     }
     
     @SuppressWarnings({"unchecked", "rawtypes"})

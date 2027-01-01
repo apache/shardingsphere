@@ -82,9 +82,9 @@ public interface SQLE2EIT {
         }
         
         private void setEnvironmentEngine(final ExtensionContext extensionContext, final E2ETestParameter testParam) {
-            SQLE2EEnvironmentEngine environmentEngine = new SQLE2EEnvironmentEngine(
-                    testParam.getKey(), testParam.getScenario(), testParam.getDatabaseType(), testParam.getMode(), Adapter.valueOf(testParam.getAdapter().toUpperCase()));
-            ((SQLE2EIT) extensionContext.getRequiredTestInstance()).setEnvironmentEngine(environmentEngine);
+            SQLE2EEnvironmentEngine envEngine = new SQLE2EEnvironmentEngine(testParam.getKey(), testParam.getScenario(), testParam.getDatabaseType(), testParam.getMode(),
+                    Adapter.valueOf(testParam.getAdapter().toUpperCase()));
+            ((SQLE2EIT) extensionContext.getRequiredTestInstance()).setEnvironmentEngine(envEngine);
         }
         
         private static void releaseEnvironment() {

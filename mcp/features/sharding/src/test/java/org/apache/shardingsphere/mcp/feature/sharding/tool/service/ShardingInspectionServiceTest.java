@@ -58,8 +58,7 @@ class ShardingInspectionServiceTest {
     @Test
     void assertQueryAlgorithmPluginsWithUnavailableDistSQL() {
         MCPFeatureQueryFacade queryFacade = mock(MCPFeatureQueryFacade.class);
-        MCPQueryFailedException expected = new MCPQueryFailedException(
-                "syntax error near 'SHARDING ALGORITHM PLUGINS'", new SQLSyntaxErrorException("syntax error"));
+        MCPQueryFailedException expected = new MCPQueryFailedException("syntax error near 'SHARDING ALGORITHM PLUGINS'", new SQLSyntaxErrorException("syntax error"));
         when(queryFacade.queryWithAnyDatabase("SHOW SHARDING ALGORITHM PLUGINS")).thenThrow(expected);
         MCPQueryFailedException actual = assertThrows(MCPQueryFailedException.class, () -> new ShardingInspectionService().queryAlgorithmPlugins(queryFacade));
         assertThat(actual, is(expected));
@@ -76,8 +75,7 @@ class ShardingInspectionServiceTest {
     @Test
     void assertQueryKeyGenerateAlgorithmPluginsWithUnavailableDistSQL() {
         MCPFeatureQueryFacade queryFacade = mock(MCPFeatureQueryFacade.class);
-        MCPQueryFailedException expected = new MCPQueryFailedException(
-                "syntax error near 'KEY GENERATE ALGORITHM PLUGINS'", new SQLSyntaxErrorException("syntax error"));
+        MCPQueryFailedException expected = new MCPQueryFailedException("syntax error near 'KEY GENERATE ALGORITHM PLUGINS'", new SQLSyntaxErrorException("syntax error"));
         when(queryFacade.queryWithAnyDatabase("SHOW KEY GENERATE ALGORITHM PLUGINS")).thenThrow(expected);
         MCPQueryFailedException actual = assertThrows(MCPQueryFailedException.class, () -> new ShardingInspectionService().queryKeyGenerateAlgorithmPlugins(queryFacade));
         assertThat(actual, is(expected));

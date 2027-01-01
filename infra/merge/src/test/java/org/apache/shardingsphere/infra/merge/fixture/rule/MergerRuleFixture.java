@@ -22,6 +22,9 @@ import org.apache.shardingsphere.infra.rule.ShardingSphereRule;
 
 import static org.mockito.Mockito.mock;
 
+/**
+ * Merger rule fixture.
+ */
 public final class MergerRuleFixture implements ShardingSphereRule {
     
     @Override

@@ -17,7 +17,8 @@
 
 package org.apache.shardingsphere.data.pipeline.core.metadata.model;
 
-import org.apache.shardingsphere.infra.metadata.identifier.ShardingSphereIdentifier;
+import org.apache.shardingsphere.database.connector.core.metadata.identifier.IdentifierCasePolicyFactory;
+import org.apache.shardingsphere.infra.metadata.identifier.DatabaseIdentifierContext;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
@@ -32,12 +33,14 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class PipelineTableMetaDataTest {
     
+    private final DatabaseIdentifierContext identifierContext = new DatabaseIdentifierContext(IdentifierCasePolicyFactory.newLowerCasePolicySet());
+    
     private PipelineTableMetaData pipelineTableMetaData;
     
     @BeforeEach
     void setUp() {
         PipelineColumnMetaData column = new PipelineColumnMetaData(1, "test", Types.INTEGER, "INTEGER", true, true, true);
-        pipelineTableMetaData = new PipelineTableMetaData("test_data", Collections.singletonMap(new ShardingSphereIdentifier("test"), column), Collections.emptySet());
+        pipelineTableMetaData = new PipelineTableMetaData("test_data", Collections.singletonMap("test", column), Collections.emptySet(), identifierContext);
     }
     
     @Test
@@ -57,6 +60,18 @@ class PipelineTableMetaDataTest {
         assertThat(actual.getName(), is("test"));
         assertThat(actual.getDataType(), is(Types.INTEGER));
         assertTrue(actual.isPrimaryKey());
+    }
+    
+    @Test
+    void assertGetColumnMetaDataWithUnquotedName() {
+        assertThat(pipelineTableMetaData.getColumnMetaData("TEST").getName(), is("test"));
+    }
+    
+    @Test
+    void assertGetColumnMetaDataWithMixedCaseColumnOnly() {
+        PipelineColumnMetaData column = new PipelineColumnMetaData(1, "Amount", Types.INTEGER, "INTEGER", false, false, false);
+        PipelineTableMetaData table = new PipelineTableMetaData("t_order", Collections.singletonMap("Amount", column), Collections.emptyList(), identifierContext);
+        assertNull(table.getColumnMetaData("amount"));
     }
     
     @Test

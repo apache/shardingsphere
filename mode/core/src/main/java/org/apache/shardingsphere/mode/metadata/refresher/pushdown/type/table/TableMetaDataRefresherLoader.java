@@ -52,9 +52,8 @@ public final class TableMetaDataRefresherLoader {
      * @return loaded table meta data
      * @throws SQLException SQL exception
      */
-    public ShardingSphereTable loadCreatedTable(final ShardingSphereDatabase database, final String logicDataSourceName, final String schemaName,
-                                                final IdentifierValue tableIdentifierValue, final ConfigurationProperties props,
-                                                final Collection<ShardingSphereSchema> revisionCandidateSchemas) throws SQLException {
+    public ShardingSphereTable loadCreatedTable(final ShardingSphereDatabase database, final String logicDataSourceName, final String schemaName, final IdentifierValue tableIdentifierValue,
+                                                final ConfigurationProperties props, final Collection<ShardingSphereSchema> revisionCandidateSchemas) throws SQLException {
         return loadTable(database, logicDataSourceName, schemaName, tableIdentifierValue, props, false, revisionCandidateSchemas);
     }
     
@@ -74,9 +73,8 @@ public final class TableMetaDataRefresherLoader {
         return loadTable(database, logicDataSourceName, schemaName, tableIdentifierValue, props, true, database.getAllSchemas());
     }
     
-    private ShardingSphereTable loadTable(final ShardingSphereDatabase database, final String logicDataSourceName, final String schemaName,
-                                          final IdentifierValue tableIdentifierValue, final ConfigurationProperties props, final boolean fallbackWhenMissing,
-                                          final Collection<ShardingSphereSchema> revisionCandidateSchemas) throws SQLException {
+    private ShardingSphereTable loadTable(final ShardingSphereDatabase database, final String logicDataSourceName, final String schemaName, final IdentifierValue tableIdentifierValue,
+                                          final ConfigurationProperties props, final boolean fallbackWhenMissing, final Collection<ShardingSphereSchema> revisionCandidateSchemas) throws SQLException {
         String candidateTableName = TableRefreshUtils.getTableLoadCandidateName(database, tableIdentifierValue);
         RuleMetaData ruleMetaData = new RuleMetaData(new LinkedList<>(database.getRuleMetaData().getRules()));
         boolean singleTable = TableRefreshUtils.isSingleTable(candidateTableName, database);

@@ -28,68 +28,68 @@ class PostgreSQLBinaryProtocolValueFactoryTest {
     
     @Test
     void assertGetStringBinaryProtocolValueByVarchar() {
-        PostgreSQLBinaryProtocolValue binaryProtocolValue = PostgreSQLBinaryProtocolValueFactory.getBinaryProtocolValue(PostgreSQLBinaryColumnType.VARCHAR);
-        assertThat(binaryProtocolValue, isA(PostgreSQLStringBinaryProtocolValue.class));
+        PostgreSQLBinaryProtocolValue actual = PostgreSQLBinaryProtocolValueFactory.getBinaryProtocolValue(PostgreSQLBinaryColumnType.VARCHAR);
+        assertThat(actual, isA(PostgreSQLStringBinaryProtocolValue.class));
     }
     
     @Test
     void assertGetStringBinaryProtocolValueByChar() {
-        PostgreSQLBinaryProtocolValue binaryProtocolValue = PostgreSQLBinaryProtocolValueFactory.getBinaryProtocolValue(PostgreSQLBinaryColumnType.CHAR);
-        assertThat(binaryProtocolValue, isA(PostgreSQLStringBinaryProtocolValue.class));
+        PostgreSQLBinaryProtocolValue actual = PostgreSQLBinaryProtocolValueFactory.getBinaryProtocolValue(PostgreSQLBinaryColumnType.CHAR);
+        assertThat(actual, isA(PostgreSQLStringBinaryProtocolValue.class));
     }
     
     @Test
     void assertGetInt8BinaryProtocolValue() {
-        PostgreSQLBinaryProtocolValue binaryProtocolValue = PostgreSQLBinaryProtocolValueFactory.getBinaryProtocolValue(PostgreSQLBinaryColumnType.INT8);
-        assertThat(binaryProtocolValue, isA(PostgreSQLInt8BinaryProtocolValue.class));
+        PostgreSQLBinaryProtocolValue actual = PostgreSQLBinaryProtocolValueFactory.getBinaryProtocolValue(PostgreSQLBinaryColumnType.INT8);
+        assertThat(actual, isA(PostgreSQLInt8BinaryProtocolValue.class));
     }
     
     @Test
     void assertGetInt4BinaryProtocolValue() {
-        PostgreSQLBinaryProtocolValue binaryProtocolValue = PostgreSQLBinaryProtocolValueFactory.getBinaryProtocolValue(PostgreSQLBinaryColumnType.INT4);
-        assertThat(binaryProtocolValue, isA(PostgreSQLInt4BinaryProtocolValue.class));
+        PostgreSQLBinaryProtocolValue actual = PostgreSQLBinaryProtocolValueFactory.getBinaryProtocolValue(PostgreSQLBinaryColumnType.INT4);
+        assertThat(actual, isA(PostgreSQLInt4BinaryProtocolValue.class));
     }
     
     @Test
     void assertGetInt2BinaryProtocolValue() {
-        PostgreSQLBinaryProtocolValue binaryProtocolValue = PostgreSQLBinaryProtocolValueFactory.getBinaryProtocolValue(PostgreSQLBinaryColumnType.INT2);
-        assertThat(binaryProtocolValue, isA(PostgreSQLInt2BinaryProtocolValue.class));
+        PostgreSQLBinaryProtocolValue actual = PostgreSQLBinaryProtocolValueFactory.getBinaryProtocolValue(PostgreSQLBinaryColumnType.INT2);
+        assertThat(actual, isA(PostgreSQLInt2BinaryProtocolValue.class));
     }
     
     @Test
     void assertGetDoubleBinaryProtocolValue() {
-        PostgreSQLBinaryProtocolValue binaryProtocolValue = PostgreSQLBinaryProtocolValueFactory.getBinaryProtocolValue(PostgreSQLBinaryColumnType.FLOAT8);
-        assertThat(binaryProtocolValue, isA(PostgreSQLDoubleBinaryProtocolValue.class));
+        PostgreSQLBinaryProtocolValue actual = PostgreSQLBinaryProtocolValueFactory.getBinaryProtocolValue(PostgreSQLBinaryColumnType.FLOAT8);
+        assertThat(actual, isA(PostgreSQLDoubleBinaryProtocolValue.class));
     }
     
     @Test
     void assertGetFloatBinaryProtocolValue() {
-        PostgreSQLBinaryProtocolValue binaryProtocolValue = PostgreSQLBinaryProtocolValueFactory.getBinaryProtocolValue(PostgreSQLBinaryColumnType.FLOAT4);
-        assertThat(binaryProtocolValue, isA(PostgreSQLFloatBinaryProtocolValue.class));
+        PostgreSQLBinaryProtocolValue actual = PostgreSQLBinaryProtocolValueFactory.getBinaryProtocolValue(PostgreSQLBinaryColumnType.FLOAT4);
+        assertThat(actual, isA(PostgreSQLFloatBinaryProtocolValue.class));
     }
     
     @Test
     void assertGetNumericBinaryProtocolValue() {
-        PostgreSQLBinaryProtocolValue binaryProtocolValue = PostgreSQLBinaryProtocolValueFactory.getBinaryProtocolValue(PostgreSQLBinaryColumnType.NUMERIC);
-        assertThat(binaryProtocolValue, isA(PostgreSQLNumericBinaryProtocolValue.class));
+        PostgreSQLBinaryProtocolValue actual = PostgreSQLBinaryProtocolValueFactory.getBinaryProtocolValue(PostgreSQLBinaryColumnType.NUMERIC);
+        assertThat(actual, isA(PostgreSQLNumericBinaryProtocolValue.class));
     }
     
     @Test
     void assertGetDateBinaryProtocolValue() {
-        PostgreSQLBinaryProtocolValue binaryProtocolValue = PostgreSQLBinaryProtocolValueFactory.getBinaryProtocolValue(PostgreSQLBinaryColumnType.DATE);
-        assertThat(binaryProtocolValue, isA(PostgreSQLDateBinaryProtocolValue.class));
+        PostgreSQLBinaryProtocolValue actual = PostgreSQLBinaryProtocolValueFactory.getBinaryProtocolValue(PostgreSQLBinaryColumnType.DATE);
+        assertThat(actual, isA(PostgreSQLDateBinaryProtocolValue.class));
     }
     
     @Test
     void assertGetTimeBinaryProtocolValue() {
-        PostgreSQLBinaryProtocolValue binaryProtocolValue = PostgreSQLBinaryProtocolValueFactory.getBinaryProtocolValue(PostgreSQLBinaryColumnType.TIMESTAMP);
-        assertThat(binaryProtocolValue, isA(PostgreSQLTimeBinaryProtocolValue.class));
+        PostgreSQLBinaryProtocolValue actual = PostgreSQLBinaryProtocolValueFactory.getBinaryProtocolValue(PostgreSQLBinaryColumnType.TIMESTAMP);
+        assertThat(actual, isA(PostgreSQLTimeBinaryProtocolValue.class));
     }
     
     @Test
     void assertGetBoolBinaryProtocolValue() {
-        PostgreSQLBinaryProtocolValue binaryProtocolValue = PostgreSQLBinaryProtocolValueFactory.getBinaryProtocolValue(PostgreSQLBinaryColumnType.BOOL);
-        assertThat(binaryProtocolValue, isA(PostgreSQLBoolBinaryProtocolValue.class));
+        PostgreSQLBinaryProtocolValue actual = PostgreSQLBinaryProtocolValueFactory.getBinaryProtocolValue(PostgreSQLBinaryColumnType.BOOL);
+        assertThat(actual, isA(PostgreSQLBoolBinaryProtocolValue.class));
     }
     
     @Test

@@ -55,8 +55,8 @@ class PlanReadwriteSplittingStatusToolHandlerTest {
     @Test
     void assertHandle() {
         try (
-                MockedConstruction<ReadwriteSplittingStatusWorkflowPlanningService> mocked = mockConstruction(
-                        ReadwriteSplittingStatusWorkflowPlanningService.class, (mock, context) -> when(mock.plan(any(), any(), any())).thenReturn(createSnapshot()))) {
+                MockedConstruction<ReadwriteSplittingStatusWorkflowPlanningService> mocked = mockConstruction(ReadwriteSplittingStatusWorkflowPlanningService.class,
+                        (mock, context) -> when(mock.plan(any(), any(), any())).thenReturn(createSnapshot()))) {
             WorkflowContextFixture fixture = createWorkflowContextFixture();
             MCPSuccessPayload actual = new PlanReadwriteSplittingStatusToolHandler().handle(fixture.requestContext, Map.of(
                     "database", "logic_db",
@@ -104,16 +104,6 @@ class PlanReadwriteSplittingStatusToolHandlerTest {
         return result;
     }
     
-    private String findResourceKind(final List<?> resources, final String uri) {
-        for (Object each : resources) {
-            Map<?, ?> resource = (Map<?, ?>) each;
-            if (uri.equals(resource.get("uri"))) {
-                return (String) resource.get("resource_kind");
-            }
-        }
-        return "";
-    }
-    
     private WorkflowContextFixture createWorkflowContextFixture() {
         MCPFeatureRequestContext result = mock(MCPFeatureRequestContext.class);
         WorkflowSessionContext workflowSessionContext = new TestWorkflowSessionContext();
@@ -125,7 +115,16 @@ class PlanReadwriteSplittingStatusToolHandlerTest {
         return new WorkflowContextFixture(result, workflowSessionContext, queryFacade);
     }
     
-    private record WorkflowContextFixture(MCPFeatureRequestContext requestContext, WorkflowSessionContext workflowSessionContext,
-                                          MCPFeatureQueryFacade queryFacade) {
+    private String findResourceKind(final List<?> resources, final String uri) {
+        for (Object each : resources) {
+            Map<?, ?> resource = (Map<?, ?>) each;
+            if (uri.equals(resource.get("uri"))) {
+                return (String) resource.get("resource_kind");
+            }
+        }
+        return "";
+    }
+    
+    private record WorkflowContextFixture(MCPFeatureRequestContext requestContext, WorkflowSessionContext workflowSessionContext, MCPFeatureQueryFacade queryFacade) {
     }
 }

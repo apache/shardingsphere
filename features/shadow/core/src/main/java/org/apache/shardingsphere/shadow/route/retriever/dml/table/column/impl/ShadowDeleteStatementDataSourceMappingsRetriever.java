@@ -39,12 +39,12 @@ public final class ShadowDeleteStatementDataSourceMappingsRetriever extends Shad
     
     private final DeleteStatementContext sqlStatementContext;
     
-    private final List<Object> parameters;
+    private final List<Object> params;
     
     public ShadowDeleteStatementDataSourceMappingsRetriever(final DeleteStatementContext sqlStatementContext, final List<Object> parameters) {
         super(ShadowOperationType.DELETE);
         this.sqlStatementContext = sqlStatementContext;
-        this.parameters = parameters;
+        params = parameters;
     }
     
     @Override
@@ -52,7 +52,7 @@ public final class ShadowDeleteStatementDataSourceMappingsRetriever extends Shad
         Collection<ShadowColumnCondition> result = new LinkedList<>();
         for (ExpressionSegment each : getWhereSegment()) {
             String tableName = sqlStatementContext.getTablesContext().getTableNames().iterator().next();
-            ShadowExtractor.extractValues(each, parameters).map(values -> new ShadowColumnCondition(tableName, shadowColumnName, values)).ifPresent(result::add);
+            ShadowExtractor.extractValues(each, params).map(optional -> new ShadowColumnCondition(tableName, shadowColumnName, optional)).ifPresent(result::add);
         }
         return result;
     }

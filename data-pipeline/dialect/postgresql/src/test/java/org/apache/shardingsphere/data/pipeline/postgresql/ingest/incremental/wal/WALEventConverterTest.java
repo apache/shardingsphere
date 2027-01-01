@@ -31,7 +31,6 @@ import org.apache.shardingsphere.data.pipeline.core.ingest.record.PlaceholderRec
 import org.apache.shardingsphere.data.pipeline.core.ingest.record.Record;
 import org.apache.shardingsphere.data.pipeline.core.metadata.loader.PipelineTableMetaDataLoader;
 import org.apache.shardingsphere.data.pipeline.core.metadata.loader.StandardPipelineTableMetaDataLoader;
-import org.apache.shardingsphere.data.pipeline.core.metadata.model.PipelineColumnMetaData;
 import org.apache.shardingsphere.data.pipeline.core.metadata.model.PipelineTableMetaData;
 import org.apache.shardingsphere.data.pipeline.postgresql.ingest.incremental.wal.decode.PostgreSQLLogSequenceNumber;
 import org.apache.shardingsphere.data.pipeline.postgresql.ingest.incremental.wal.event.AbstractRowEvent;
@@ -54,23 +53,20 @@ import org.junit.jupiter.params.provider.MethodSource;
 import org.postgresql.replication.LogSequenceNumber;
 
 import java.sql.Connection;
+import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.Statement;
-import java.sql.Types;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.HashMap;
-import java.util.LinkedList;
-import java.util.List;
 import java.util.Map;
-import java.util.function.Function;
-import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
 import static org.hamcrest.MatcherAssert.assertThat;
 import static org.hamcrest.Matchers.is;
 import static org.hamcrest.Matchers.isA;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.mockito.Mockito.RETURNS_DEEP_STUBS;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
@@ -92,9 +88,10 @@ class WALEventConverterTest {
     void setUp() throws SQLException {
         IncrementalDumperContext dumperContext = mockDumperContext();
         dataSourceManager = new PipelineDataSourceManager();
-        walEventConverter = new WALEventConverter(dumperContext, new StandardPipelineTableMetaDataLoader(dataSourceManager.getDataSource(dumperContext.getCommonContext().getDataSourceConfig())));
+        PipelineTableMetaDataLoader metaDataLoader = new StandardPipelineTableMetaDataLoader(dataSourceManager.getDataSource(dumperContext.getCommonContext().getDataSourceConfig()));
+        walEventConverter = new WALEventConverter(dumperContext, metaDataLoader);
         initTableData(dumperContext);
-        pipelineTableMetaData = new PipelineTableMetaData("t_order", mockOrderColumnsMetaDataMap(), Collections.emptyList());
+        pipelineTableMetaData = metaDataLoader.getTableMetaData(null, "t_order");
     }
     
     private IncrementalDumperContext mockDumperContext() {
@@ -102,8 +99,7 @@ class WALEventConverterTest {
         poolProps.put("url", "jdbc:h2:mem:test;DB_CLOSE_DELAY=-1;DATABASE_TO_UPPER=false;MODE=PostgreSQL");
         poolProps.put("username", "root");
         poolProps.put("password", "root");
-        DumperCommonContext commonContext = new DumperCommonContext(null,
-                new StandardPipelineDataSourceConfiguration(poolProps),
+        DumperCommonContext commonContext = new DumperCommonContext(null, new StandardPipelineDataSourceConfiguration(poolProps),
                 new ActualAndLogicTableNameMapper(Collections.singletonMap(new ShardingSphereIdentifier("t_order"), new ShardingSphereIdentifier("t_order"))),
                 new TableAndSchemaNameMapper(Collections.emptyMap()));
         return new IncrementalDumperContext(commonContext, null, false);
@@ -119,18 +115,6 @@ class WALEventConverterTest {
             statement.execute("CREATE TABLE t_order (order_id INT PRIMARY KEY, user_id INT, status VARCHAR(12))");
             statement.execute("INSERT INTO t_order (order_id, user_id, status) VALUES (101, 1, 'OK'), (102, 1, 'OK')");
         }
-    }
-    
-    private Map<ShardingSphereIdentifier, PipelineColumnMetaData> mockOrderColumnsMetaDataMap() {
-        return mockOrderColumnsMetaDataList().stream().collect(Collectors.toMap(metaData -> new ShardingSphereIdentifier(metaData.getName()), Function.identity()));
-    }
-    
-    private List<PipelineColumnMetaData> mockOrderColumnsMetaDataList() {
-        List<PipelineColumnMetaData> result = new LinkedList<>();
-        result.add(new PipelineColumnMetaData(1, "order_id", Types.INTEGER, "INT", false, true, true));
-        result.add(new PipelineColumnMetaData(1, "user_id", Types.INTEGER, "INT", false, false, false));
-        result.add(new PipelineColumnMetaData(1, "status", Types.VARCHAR, "VARCHAR", false, false, false));
-        return result;
     }
     
     @AfterEach
@@ -154,53 +138,111 @@ class WALEventConverterTest {
     }
     
     @Test
+    void assertConvertWriteRowEventWithCaseDistinctColumns() throws SQLException {
+        PipelineDataSource dataSource = mock(PipelineDataSource.class, RETURNS_DEEP_STUBS);
+        when(dataSource.getDatabaseType()).thenReturn(databaseType);
+        Connection connection = dataSource.getConnection();
+        ResultSet tables = connection.getMetaData().getTables(null, "public", "t_order", null);
+        when(tables.next()).thenReturn(true, false);
+        when(tables.getString("TABLE_NAME")).thenReturn("t_order");
+        ResultSet columns = connection.getMetaData().getColumns(null, "public", "t_order", "%");
+        when(columns.next()).thenReturn(true, true, true, false);
+        when(columns.getString("TABLE_SCHEM")).thenReturn("public");
+        when(columns.getString("TABLE_NAME")).thenReturn("t_order");
+        when(columns.getString("COLUMN_NAME")).thenReturn("id", "amount", "Amount");
+        when(columns.getInt("ORDINAL_POSITION")).thenReturn(1, 2, 3);
+        WALEventConverter converter = createSchemaAwareWALEventConverter("public", new StandardPipelineTableMetaDataLoader(dataSource));
+        WriteRowEvent event = new WriteRowEvent();
+        event.setSchemaName("public");
+        event.setTableName("t_order");
+        event.setAfterRow(Arrays.asList(1, 100, 200));
+        DataRecord actual = (DataRecord) converter.convert(event);
+        assertThat(actual.getColumnCount(), is(3));
+        assertThat(actual.getColumn(1).getName(), is("amount"));
+        assertThat(actual.getColumn(1).getValue(), is(100));
+        assertThat(actual.getColumn(2).getName(), is("Amount"));
+        assertThat(actual.getColumn(2).getValue(), is(200));
+    }
+    
+    @Test
     void assertConvertBeginTXEvent() {
         BeginTXEvent beginTXEvent = new BeginTXEvent(100L, null);
         beginTXEvent.setLogSequenceNumber(new PostgreSQLLogSequenceNumber(logSequenceNumber));
-        Record record = walEventConverter.convert(beginTXEvent);
-        assertThat(record, isA(PlaceholderRecord.class));
-        assertThat(((WALPosition) record.getPosition()).getLogSequenceNumber().asString(), is(logSequenceNumber.asString()));
+        Record actual = walEventConverter.convert(beginTXEvent);
+        assertThat(actual, isA(PlaceholderRecord.class));
+        assertThat(((WALPosition) actual.getPosition()).getLogSequenceNumber().asString(), is(logSequenceNumber.asString()));
     }
     
     @Test
     void assertConvertCommitTXEvent() {
         CommitTXEvent commitTXEvent = new CommitTXEvent(1L, 3468L);
         commitTXEvent.setLogSequenceNumber(new PostgreSQLLogSequenceNumber(logSequenceNumber));
-        Record record = walEventConverter.convert(commitTXEvent);
-        assertThat(record, isA(PlaceholderRecord.class));
-        assertThat(((WALPosition) record.getPosition()).getLogSequenceNumber().asString(), is(logSequenceNumber.asString()));
+        Record actual = walEventConverter.convert(commitTXEvent);
+        assertThat(actual, isA(PlaceholderRecord.class));
+        assertThat(((WALPosition) actual.getPosition()).getLogSequenceNumber().asString(), is(logSequenceNumber.asString()));
     }
     
     @Test
     void assertConvertWriteRowEvent() {
-        Record record = walEventConverter.convert(mockWriteRowEvent());
-        assertThat(record, isA(DataRecord.class));
-        assertThat(((DataRecord) record).getType(), is(PipelineSQLOperationType.INSERT));
+        Record actual = walEventConverter.convert(mockWriteRowEvent());
+        assertThat(actual, isA(DataRecord.class));
+        assertThat(((DataRecord) actual).getType(), is(PipelineSQLOperationType.INSERT));
+    }
+    
+    private AbstractRowEvent mockWriteRowEvent() {
+        WriteRowEvent result = new WriteRowEvent();
+        result.setSchemaName("");
+        result.setTableName("t_order");
+        result.setAfterRow(Arrays.asList("id", "user_id"));
+        return result;
     }
     
     @Test
     void assertConvertUpdateRowEvent() {
-        Record record = walEventConverter.convert(mockUpdateRowEvent());
-        assertThat(record, isA(DataRecord.class));
-        assertThat(((DataRecord) record).getType(), is(PipelineSQLOperationType.UPDATE));
+        Record actual = walEventConverter.convert(mockUpdateRowEvent());
+        assertThat(actual, isA(DataRecord.class));
+        assertThat(((DataRecord) actual).getType(), is(PipelineSQLOperationType.UPDATE));
+    }
+    
+    private AbstractRowEvent mockUpdateRowEvent() {
+        UpdateRowEvent result = new UpdateRowEvent();
+        result.setSchemaName("");
+        result.setTableName("t_order");
+        result.setAfterRow(Arrays.asList("id", "user_id"));
+        return result;
     }
     
     @Test
     void assertConvertDeleteRowEvent() {
-        Record record = walEventConverter.convert(mockDeleteRowEvent());
-        assertThat(record, isA(DataRecord.class));
-        assertThat(((DataRecord) record).getType(), is(PipelineSQLOperationType.DELETE));
+        Record actual = walEventConverter.convert(mockDeleteRowEvent());
+        assertThat(actual, isA(DataRecord.class));
+        assertThat(((DataRecord) actual).getType(), is(PipelineSQLOperationType.DELETE));
+    }
+    
+    private AbstractRowEvent mockDeleteRowEvent() {
+        DeleteRowEvent result = new DeleteRowEvent();
+        result.setSchemaName("");
+        result.setTableName("t_order");
+        result.setPrimaryKeys(Collections.singletonList("id"));
+        return result;
     }
     
     @Test
     void assertConvertPlaceholderEvent() {
-        Record record = walEventConverter.convert(new PlaceholderEvent());
-        assertThat(record, isA(PlaceholderRecord.class));
+        Record actual = walEventConverter.convert(new PlaceholderEvent());
+        assertThat(actual, isA(PlaceholderRecord.class));
     }
     
     @Test
     void assertUnknownTable() {
         assertThat(walEventConverter.convert(mockUnknownTableEvent()), isA(PlaceholderRecord.class));
+    }
+    
+    private AbstractRowEvent mockUnknownTableEvent() {
+        WriteRowEvent result = new WriteRowEvent();
+        result.setSchemaName("");
+        result.setTableName("t_other");
+        return result;
     }
     
     @Test
@@ -303,36 +345,5 @@ class WALEventConverterTest {
         event.setSchemaName("");
         event.setTableName("t_order");
         assertThrows(UnsupportedSQLOperationException.class, () -> walEventConverter.convert(event));
-    }
-    
-    private AbstractRowEvent mockWriteRowEvent() {
-        WriteRowEvent result = new WriteRowEvent();
-        result.setSchemaName("");
-        result.setTableName("t_order");
-        result.setAfterRow(Arrays.asList("id", "user_id"));
-        return result;
-    }
-    
-    private AbstractRowEvent mockUpdateRowEvent() {
-        UpdateRowEvent result = new UpdateRowEvent();
-        result.setSchemaName("");
-        result.setTableName("t_order");
-        result.setAfterRow(Arrays.asList("id", "user_id"));
-        return result;
-    }
-    
-    private AbstractRowEvent mockDeleteRowEvent() {
-        DeleteRowEvent result = new DeleteRowEvent();
-        result.setSchemaName("");
-        result.setTableName("t_order");
-        result.setPrimaryKeys(Collections.singletonList("id"));
-        return result;
-    }
-    
-    private AbstractRowEvent mockUnknownTableEvent() {
-        WriteRowEvent result = new WriteRowEvent();
-        result.setSchemaName("");
-        result.setTableName("t_other");
-        return result;
     }
 }

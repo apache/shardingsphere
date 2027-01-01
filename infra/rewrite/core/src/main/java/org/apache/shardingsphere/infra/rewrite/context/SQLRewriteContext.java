@@ -76,6 +76,13 @@ public final class SQLRewriteContext {
         return containsInsertValues(sqlStatementContext);
     }
     
+    private boolean containsInsertValues(final SQLStatementContext sqlStatementContext) {
+        if (!(sqlStatementContext instanceof InsertStatementContext)) {
+            return false;
+        }
+        return null == ((InsertStatementContext) sqlStatementContext).getInsertSelectContext();
+    }
+    
     private GroupedParameterBuilder buildGroupedParameterBuilder(final SQLStatementContext sqlStatementContext) {
         List<List<Object>> groupedParams = new ArrayList<>();
         List<Object> beforeGenericParams = new ArrayList<>();
@@ -90,9 +97,9 @@ public final class SQLRewriteContext {
             }
             appendOnConflictTargetParameters(insertStatementContext, afterGenericParams);
             afterGenericParams.addAll(insertStatementContext.getOnDuplicateKeyUpdateParameters());
-            insertStatementContext.getSqlStatement().getWhere().ifPresent(where -> appendSegmentParameters(insertStatementContext, where, afterGenericParams));
+            insertStatementContext.getSqlStatement().getWhere().ifPresent(optional -> appendSegmentParameters(insertStatementContext, optional, afterGenericParams));
             if (!parameters.isEmpty()) {
-                insertStatementContext.getSqlStatement().getReturning().ifPresent(returning -> appendSegmentParameters(insertStatementContext, returning, afterGenericParams));
+                insertStatementContext.getSqlStatement().getReturning().ifPresent(optional -> appendSegmentParameters(insertStatementContext, optional, afterGenericParams));
             }
         }
         return new GroupedParameterBuilder(groupedParams, beforeGenericParams, afterGenericParams);
@@ -129,13 +136,6 @@ public final class SQLRewriteContext {
                 afterGenericParams.add(parameters.get(each.getParameterIndex()));
             }
         }
-    }
-    
-    private boolean containsInsertValues(final SQLStatementContext sqlStatementContext) {
-        if (!(sqlStatementContext instanceof InsertStatementContext)) {
-            return false;
-        }
-        return null == ((InsertStatementContext) sqlStatementContext).getInsertSelectContext();
     }
     
     /**

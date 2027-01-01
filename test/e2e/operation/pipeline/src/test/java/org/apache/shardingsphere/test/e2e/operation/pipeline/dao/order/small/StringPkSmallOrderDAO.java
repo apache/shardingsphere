@@ -49,8 +49,8 @@ public final class StringPkSmallOrderDAO {
     
     public StringPkSmallOrderDAO(final DataSource dataSource, final DatabaseType databaseType, final QualifiedTable qualifiedTable) {
         this.dataSource = dataSource;
-        this.sqlBuilder = DatabaseTypedSPILoader.getService(StringPkSmallOrderSQLBuilder.class, databaseType);
-        this.qualifiedTableName = qualifiedTable.format();
+        sqlBuilder = DatabaseTypedSPILoader.getService(StringPkSmallOrderSQLBuilder.class, databaseType);
+        qualifiedTableName = qualifiedTable.format();
     }
     
     /**

@@ -37,6 +37,7 @@ migrationJobId ::=
 | result                        | check result                        |
 | check_failed_tables           | tables that failed the check        |
 | ignored_tables                | ignored tables                      |
+| status                        | check job status                    |
 | active                        | whether the check job is active     |
 | inventory_finished_percentage | inventory check finished percentage |
 | inventory_remaining_seconds   | inventory check remaining time      |

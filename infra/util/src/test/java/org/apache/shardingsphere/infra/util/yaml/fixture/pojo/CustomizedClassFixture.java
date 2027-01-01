@@ -17,5 +17,8 @@
 
 package org.apache.shardingsphere.infra.util.yaml.fixture.pojo;
 
+/**
+ * Customized class fixture.
+ */
 public final class CustomizedClassFixture {
 }

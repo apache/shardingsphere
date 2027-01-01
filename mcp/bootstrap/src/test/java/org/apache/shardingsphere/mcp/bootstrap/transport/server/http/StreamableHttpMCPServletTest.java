@@ -39,15 +39,15 @@ import org.apache.shardingsphere.mcp.core.session.MCPSessionManager;
 import org.apache.shardingsphere.test.infra.framework.extension.log.LogCaptureAssertion;
 import org.apache.shardingsphere.test.infra.framework.extension.log.LogCaptureExtension;
 import org.apache.shardingsphere.test.infra.framework.extension.log.LogCaptureSettings;
-import org.junit.jupiter.api.AfterEach;
-import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
 import org.mockito.ArgumentCaptor;
+import org.mockito.Mock;
 import org.mockito.MockedConstruction;
+import org.mockito.junit.jupiter.MockitoExtension;
 import reactor.core.publisher.Mono;
 
 import java.io.IOException;
@@ -84,22 +84,12 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
-@ExtendWith(LogCaptureExtension.class)
+@ExtendWith({LogCaptureExtension.class, MockitoExtension.class})
 @LogCaptureSettings(suppressOutput = true)
 class StreamableHttpMCPServletTest {
     
+    @Mock
     private MockedConstruction<HttpServletStreamableServerTransportProvider> mockedDelegates;
-    
-    @BeforeEach
-    void setUp() {
-        mockedDelegates = mockConstruction(HttpServletStreamableServerTransportProvider.class,
-                (mock, context) -> when(mock.closeGracefully()).thenReturn(Mono.empty()));
-    }
-    
-    @AfterEach
-    void tearDown() {
-        mockedDelegates.close();
-    }
     
     @Test
     void assertProtocolVersions() {
@@ -120,8 +110,8 @@ class StreamableHttpMCPServletTest {
         actual.setSessionFactory(sessionFactory);
         ArgumentCaptor<McpStreamableServerSession.Factory> actualFactory = ArgumentCaptor.forClass(McpStreamableServerSession.Factory.class);
         verify(getDelegate()).setSessionFactory(actualFactory.capture());
-        McpSchema.InitializeRequest expectedInitializeRequest = new McpSchema.InitializeRequest(MCPTransportConstants.PROTOCOL_VERSION,
-                new McpSchema.ClientCapabilities(Map.of(), null, null, null), new McpSchema.Implementation("foo_client", "1.0.0"));
+        McpSchema.InitializeRequest expectedInitializeRequest = new McpSchema.InitializeRequest(MCPTransportConstants.PROTOCOL_VERSION, new McpSchema.ClientCapabilities(Map.of(), null, null, null),
+                new McpSchema.Implementation("foo_client", "1.0.0"));
         assertThat(actualFactory.getValue().startSession(expectedInitializeRequest), is(expectedInit));
         verify(sessionFactory).startSession(expectedInitializeRequest);
         verify(sessionManager, never()).createSession(any());
@@ -141,8 +131,8 @@ class StreamableHttpMCPServletTest {
         actual.setSessionFactory(sessionFactory);
         ArgumentCaptor<McpStreamableServerSession.Factory> actualFactory = ArgumentCaptor.forClass(McpStreamableServerSession.Factory.class);
         verify(getDelegate()).setSessionFactory(actualFactory.capture());
-        McpSchema.InitializeRequest actualInitializeRequest = new McpSchema.InitializeRequest(requestedProtocolVersion,
-                new McpSchema.ClientCapabilities(Map.of(), null, null, null), new McpSchema.Implementation("foo_client", "1.0.0"));
+        McpSchema.InitializeRequest actualInitializeRequest = new McpSchema.InitializeRequest(requestedProtocolVersion, new McpSchema.ClientCapabilities(Map.of(), null, null, null),
+                new McpSchema.Implementation("foo_client", "1.0.0"));
         actualFactory.getValue().startSession(actualInitializeRequest);
         ArgumentCaptor<McpSchema.InitializeRequest> negotiatedRequest = ArgumentCaptor.forClass(McpSchema.InitializeRequest.class);
         verify(sessionFactory).startSession(negotiatedRequest.capture());
@@ -156,7 +146,8 @@ class StreamableHttpMCPServletTest {
     private static Stream<Arguments> unsupportedProtocolVersions() {
         return Stream.of(
                 Arguments.of("legacy protocol version", ProtocolVersions.MCP_2025_06_18),
-                Arguments.of("unsupported protocol version", "2024-11-05"));
+                Arguments.of("unsupported protocol version", "2024-11-05"),
+                Arguments.of("malformed protocol version", "invalid"));
     }
     
     @ParameterizedTest(name = "{0}")
@@ -167,16 +158,14 @@ class StreamableHttpMCPServletTest {
         actual.setSessionFactory(sessionFactory);
         ArgumentCaptor<McpStreamableServerSession.Factory> actualFactory = ArgumentCaptor.forClass(McpStreamableServerSession.Factory.class);
         verify(getDelegate()).setSessionFactory(actualFactory.capture());
-        McpSchema.InitializeRequest initializeRequest = new McpSchema.InitializeRequest(requestedProtocolVersion,
-                new McpSchema.ClientCapabilities(Map.of(), null, null, null), new McpSchema.Implementation("foo_client", "1.0.0"));
+        McpSchema.InitializeRequest initializeRequest = new McpSchema.InitializeRequest(requestedProtocolVersion, new McpSchema.ClientCapabilities(Map.of(), null, null, null),
+                new McpSchema.Implementation("foo_client", "1.0.0"));
         assertThrows(IllegalArgumentException.class, () -> actualFactory.getValue().startSession(initializeRequest));
         verify(sessionFactory, never()).startSession(any());
     }
     
     private static Stream<Arguments> missingProtocolVersions() {
-        return Stream.of(
-                Arguments.of("null protocol version", null),
-                Arguments.of("blank protocol version", "  "));
+        return Stream.of(Arguments.of("null protocol version", null), Arguments.of("blank protocol version", " "), Arguments.of("empty protocol version", ""));
     }
     
     @Test
@@ -245,10 +234,7 @@ class StreamableHttpMCPServletTest {
     }
     
     private static Stream<Arguments> requestMethods() {
-        return Stream.of(
-                Arguments.of("get request", "GET"),
-                Arguments.of("post request", "POST"),
-                Arguments.of("delete request", "DELETE"));
+        return Stream.of(Arguments.of("get request", "GET"), Arguments.of("post request", "POST"), Arguments.of("delete request", "DELETE"));
     }
     
     @Test
@@ -358,8 +344,7 @@ class StreamableHttpMCPServletTest {
         when(request.getHeader("X-Test-ATTR-Region")).thenReturn("ap-south");
         HttpServletResponse response = mock(HttpServletResponse.class);
         when(response.getStatus()).thenReturn(HttpServletResponse.SC_OK);
-        HttpTransportConfiguration config = new HttpTransportConfiguration("127.0.0.1", 18088, "/mcp",
-                new SessionAttributionSourceConfiguration("X-Test-Subject", "X-Test-Source", "X-Test-Attr-"));
+        HttpTransportConfiguration config = new HttpTransportConfiguration("127.0.0.1", 18088, "/mcp", new SessionAttributionSourceConfiguration("X-Test-Subject", "X-Test-Source", "X-Test-Attr-"));
         StreamableHttpMCPServlet actual = createServlet(sessionManager, config);
         doAnswer(invocation -> {
             ((HttpServletResponse) invocation.getArgument(1)).setHeader(HttpHeaders.MCP_SESSION_ID, "session-id");
@@ -577,6 +562,7 @@ class StreamableHttpMCPServletTest {
         sessionManager.addSessionCloseListener(actualClosedSessionIds::add);
         sessionManager.createSession(new MCPSessionIdentity("session-id", "", "", Map.of()));
         StreamableHttpMCPServlet actual = createServlet(sessionManager);
+        when(getDelegate().closeGracefully()).thenReturn(Mono.empty());
         assertDoesNotThrow(() -> actual.closeGracefully().block());
         assertDoesNotThrow(() -> actual.closeGracefully().block());
         verify(getDelegate()).closeGracefully();
@@ -595,6 +581,7 @@ class StreamableHttpMCPServletTest {
             when(request.getHeaderNames()).thenReturn(Collections.emptyEnumeration());
             HttpServletResponse response = mock(HttpServletResponse.class);
             StreamableHttpMCPServlet actual = createServlet(new MCPSessionManager(Map.of()));
+            when(getDelegate().closeGracefully()).thenReturn(Mono.empty());
             doAnswer(invocation -> {
                 requestEntered.countDown();
                 assertTrue(releaseRequest.await(5L, TimeUnit.SECONDS));
@@ -626,6 +613,7 @@ class StreamableHttpMCPServletTest {
     @Test
     void assertRejectRequestAfterClose() throws ServletException, IOException {
         StreamableHttpMCPServlet actual = createServlet(new MCPSessionManager(Map.of()));
+        when(getDelegate().closeGracefully()).thenReturn(Mono.empty());
         actual.closeGracefully().block();
         HttpServletRequest request = mock(HttpServletRequest.class);
         HttpServletResponse response = mock(HttpServletResponse.class);
@@ -641,6 +629,7 @@ class StreamableHttpMCPServletTest {
         sessionManager.addSessionCloseListener(actualClosedSessionIds::add);
         sessionManager.createSession(new MCPSessionIdentity("session-id", "", "", Map.of()));
         StreamableHttpMCPServlet actual = createServlet(sessionManager);
+        when(getDelegate().closeGracefully()).thenReturn(Mono.empty());
         actual.destroy();
         verify(getDelegate()).closeGracefully();
         assertThat(actualClosedSessionIds, is(List.of("session-id")));

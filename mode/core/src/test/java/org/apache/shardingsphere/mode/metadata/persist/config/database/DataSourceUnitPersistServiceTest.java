@@ -47,7 +47,6 @@ class DataSourceUnitPersistServiceTest {
     @BeforeEach
     void setUp() {
         persistService = new DataSourceUnitPersistService(repository);
-        
     }
     
     @Test

@@ -69,7 +69,7 @@ public final class MCPErrorConverter {
      */
     public static MCPErrorPayload convert(final Throwable cause) {
         if (cause instanceof SQLException) {
-            return createError(cause, getJDBCErrorMessage(MCPJDBCExceptionClassifier.classify(cause)));
+            return createError(cause, getJdbcErrorMessage(MCPJDBCExceptionClassifier.classify(cause)));
         }
         for (ErrorMapping each : ERROR_MAPPINGS) {
             if (each.matches(cause)) {
@@ -79,19 +79,19 @@ public final class MCPErrorConverter {
         return createError(cause, "Service is temporarily unavailable.");
     }
     
-    private static String getJDBCErrorMessage(final MCPJDBCErrorCategory category) {
+    private static MCPErrorPayload createError(final Throwable cause, final String defaultMessage) {
+        String causeMessage = Objects.toString(cause.getMessage(), "").trim();
+        String message = MCPQueryRecoveryPayloadFactory.isQueryFailure(cause) || causeMessage.isEmpty() ? defaultMessage : causeMessage;
+        return new MCPErrorPayload(message, MCPRecoveryPayloadFactory.create(cause));
+    }
+    
+    private static String getJdbcErrorMessage(final MCPJDBCErrorCategory category) {
         return switch (category) {
             case SYNTAX -> "Invalid request.";
             case TIMEOUT -> "MCP operation timeout.";
             case FEATURE_NOT_SUPPORTED -> "Unsupported MCP operation.";
             default -> "MCP query failed.";
         };
-    }
-    
-    private static MCPErrorPayload createError(final Throwable cause, final String defaultMessage) {
-        String causeMessage = Objects.toString(cause.getMessage(), "").trim();
-        String message = MCPQueryRecoveryPayloadFactory.isQueryFailure(cause) || causeMessage.isEmpty() ? defaultMessage : causeMessage;
-        return new MCPErrorPayload(message, MCPRecoveryPayloadFactory.create(cause));
     }
     
     private record ErrorMapping(Class<? extends Throwable> causeType, String defaultMessage) {

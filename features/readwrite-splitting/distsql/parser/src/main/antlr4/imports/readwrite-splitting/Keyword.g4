@@ -48,7 +48,7 @@ SHOW
     ;
 
 RULE
-    :  R U L E
+    : R U L E
     ;
 
 FROM
@@ -100,12 +100,12 @@ ENABLE
     ;
 
 DISABLE
-   : D I S A B L E
-   ;
+    : D I S A B L E
+    ;
 
 READ
-   : R E A D
-   ;
+    : R E A D
+    ;
 
 IF
     : I F

@@ -211,8 +211,10 @@ class ShardingOrderByTokenGeneratorTest {
     private Collection<OrderByItem> createOrderByItems() {
         OrderByItem indexOrderByItem = new OrderByItem(new IndexOrderByItemSegment(0, 0, 5, OrderDirection.ASC, NullsOrderType.FIRST));
         indexOrderByItem.setIndex(5);
-        return Arrays.asList(new OrderByItem(new ColumnOrderByItemSegment(new ColumnSegment(0, 0, new IdentifierValue("foo_col")), OrderDirection.ASC, NullsOrderType.FIRST)),
-                new OrderByItem(new ExpressionOrderByItemSegment(0, 0, "foo_expr", OrderDirection.ASC, NullsOrderType.FIRST)), indexOrderByItem);
+        return Arrays.asList(
+                new OrderByItem(new ColumnOrderByItemSegment(new ColumnSegment(0, 0, new IdentifierValue("foo_col")), OrderDirection.ASC, NullsOrderType.FIRST)),
+                new OrderByItem(new ExpressionOrderByItemSegment(0, 0, "foo_expr", OrderDirection.ASC, NullsOrderType.FIRST)),
+                indexOrderByItem);
     }
     
     private OrderByItem createColumnOrderByItem(final String owner, final String column) {

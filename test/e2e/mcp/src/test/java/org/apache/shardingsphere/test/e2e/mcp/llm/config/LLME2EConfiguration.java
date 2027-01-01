@@ -97,15 +97,15 @@ public final class LLME2EConfiguration {
     }
     
     private static int readInteger(final Properties props, final String propertyName, final int defaultValue) {
-        String result = readString(props, propertyName, String.valueOf(defaultValue));
+        String value = readString(props, propertyName, String.valueOf(defaultValue));
         try {
-            int parsedValue = Integer.parseInt(result);
-            if (parsedValue <= 0) {
-                throw new IllegalStateException(String.format("MCP LLM E2E property `%s` must be a positive integer, but was `%s`.", propertyName, result));
+            int result = Integer.parseInt(value);
+            if (result <= 0) {
+                throw new IllegalStateException(String.format("MCP LLM E2E property `%s` must be a positive integer, but was `%s`.", propertyName, value));
             }
-            return parsedValue;
+            return result;
         } catch (final NumberFormatException ex) {
-            throw new IllegalStateException(String.format("MCP LLM E2E property `%s` must be a positive integer, but was `%s`.", propertyName, result), ex);
+            throw new IllegalStateException(String.format("MCP LLM E2E property `%s` must be a positive integer, but was `%s`.", propertyName, value), ex);
         }
     }
     

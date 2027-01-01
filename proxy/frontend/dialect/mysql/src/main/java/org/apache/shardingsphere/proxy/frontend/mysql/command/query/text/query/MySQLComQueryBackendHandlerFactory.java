@@ -87,24 +87,9 @@ final class MySQLComQueryBackendHandlerFactory {
         if (!originalSQLBytes.isPresent() || !requiresBinaryLiteralInspection(sql)) {
             return Optional.empty();
         }
-        ExtractionResult extractionResult = MySQLComQueryBinaryParameterExtractor.extract(
-                originalSQLBytes.get(), connectionSession.getAttributeMap().attr(CommonConstants.CHARSET_ATTRIBUTE_KEY).get());
+        ExtractionResult extractionResult = MySQLComQueryBinaryParameterExtractor.extract(originalSQLBytes.get(),
+                connectionSession.getAttributeMap().attr(CommonConstants.CHARSET_ATTRIBUTE_KEY).get());
         return extractionResult.getBinaryLiteralValues().isEmpty() ? Optional.empty() : Optional.of(extractionResult);
-    }
-    
-    private static ProxyBackendHandler createSingleStatementHandler(final DatabaseType databaseType, final String sql, final SQLStatement sqlStatement,
-                                                                    final List<Object> binaryLiteralValues, final MySQLComQueryPacket packet,
-                                                                    final ConnectionSession connectionSession) throws SQLException {
-        if (binaryLiteralValues.isEmpty()) {
-            return ProxyBackendHandlerFactory.newInstance(databaseType, sql, sqlStatement, connectionSession, packet.getHintValueContext());
-        }
-        ShardingSphereMetaData metaData = ProxyContext.getInstance().getContextManager().getMetaDataContexts().getMetaData();
-        SQLStatementContext sqlStatementContext = new SQLBindEngine(metaData, connectionSession.getCurrentDatabaseName(), packet.getHintValueContext()).bind(sqlStatement);
-        if (sqlStatementContext instanceof ParameterAware) {
-            ((ParameterAware) sqlStatementContext).bindParameters(binaryLiteralValues);
-        }
-        QueryContext queryContext = new QueryContext(sqlStatementContext, sql, binaryLiteralValues, packet.getHintValueContext(), connectionSession.getConnectionContext(), metaData, true);
-        return ProxyBackendHandlerFactory.newInstance(databaseType, queryContext, connectionSession, true);
     }
     
     private static boolean requiresBinaryLiteralInspection(final String sql) {
@@ -125,6 +110,20 @@ final class MySQLComQueryBackendHandlerFactory {
     private static boolean isMultiStatementsEnabled(final ConnectionSession connectionSession) {
         return connectionSession.getAttributeMap().hasAttr(MySQLConstants.OPTION_MULTI_STATEMENTS_ATTRIBUTE_KEY)
                 && MySQLComSetOptionPacket.MYSQL_OPTION_MULTI_STATEMENTS_ON == connectionSession.getAttributeMap().attr(MySQLConstants.OPTION_MULTI_STATEMENTS_ATTRIBUTE_KEY).get();
+    }
+    
+    private static ProxyBackendHandler createSingleStatementHandler(final DatabaseType databaseType, final String sql, final SQLStatement sqlStatement, final List<Object> binaryLiteralValues,
+                                                                    final MySQLComQueryPacket packet, final ConnectionSession connectionSession) throws SQLException {
+        if (binaryLiteralValues.isEmpty()) {
+            return ProxyBackendHandlerFactory.newInstance(databaseType, sql, sqlStatement, connectionSession, packet.getHintValueContext());
+        }
+        ShardingSphereMetaData metaData = ProxyContext.getInstance().getContextManager().getMetaDataContexts().getMetaData();
+        SQLStatementContext sqlStatementContext = new SQLBindEngine(metaData, connectionSession.getCurrentDatabaseName(), packet.getHintValueContext()).bind(sqlStatement);
+        if (sqlStatementContext instanceof ParameterAware) {
+            ((ParameterAware) sqlStatementContext).bindParameters(binaryLiteralValues);
+        }
+        QueryContext queryContext = new QueryContext(sqlStatementContext, sql, binaryLiteralValues, packet.getHintValueContext(), connectionSession.getConnectionContext(), metaData, true);
+        return ProxyBackendHandlerFactory.newInstance(databaseType, queryContext, connectionSession, true);
     }
     
     private static boolean isSuitableMultiStatementsSQLStatement(final SQLStatement sqlStatement) {

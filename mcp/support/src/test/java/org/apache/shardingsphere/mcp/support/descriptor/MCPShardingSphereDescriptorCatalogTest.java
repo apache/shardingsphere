@@ -36,6 +36,10 @@ class MCPShardingSphereDescriptorCatalogTest {
         assertThat(actual.getResourceMetadata(), is(resourceMetadata));
     }
     
+    private ShardingSphereMCPResourceMetadata createResourceMetadata() {
+        return new ShardingSphereMCPResourceMetadata("shardingsphere://test", List.of(), "detail", "database", "", List.of(), List.of(), List.of());
+    }
+    
     @Test
     void assertGetPromptTemplateBindings() {
         Collection<MCPPromptTemplateBinding> promptTemplateBindings = List.of(new MCPPromptTemplateBinding("test_prompt", "META-INF/test.md"));
@@ -63,9 +67,5 @@ class MCPShardingSphereDescriptorCatalogTest {
         Collection<MCPToolRuntimeDescriptor> toolRuntimeDescriptors = List.of(new MCPToolRuntimeDescriptor("database_gateway_test_tool", "plan"));
         MCPShardingSphereDescriptorCatalog actual = new MCPShardingSphereDescriptorCatalog(List.of(), List.of(), List.of(), List.of(), toolRuntimeDescriptors);
         assertThat(actual.getToolRuntimeDescriptors(), is(toolRuntimeDescriptors));
-    }
-    
-    private ShardingSphereMCPResourceMetadata createResourceMetadata() {
-        return new ShardingSphereMCPResourceMetadata("shardingsphere://test", List.of(), "detail", "database", "", List.of(), List.of(), List.of());
     }
 }

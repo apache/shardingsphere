@@ -92,8 +92,8 @@ public final class MySQLComStmtPrepareParameterMarkerExtractor {
         }
     }
     
-    private static void collectColumnsForInsertValue(final InsertValueContext insertValueContext, final ShardingSphereTable table,
-                                                     final List<String> insertColumnNames, final List<ShardingSphereColumn> columns) {
+    private static void collectColumnsForInsertValue(final InsertValueContext insertValueContext, final ShardingSphereTable table, final List<String> insertColumnNames,
+                                                     final List<ShardingSphereColumn> columns) {
         List<ExpressionSegment> valueExpressions = insertValueContext.getValueExpressions();
         for (int index = 0; index < valueExpressions.size(); index++) {
             if (index < insertColumnNames.size()) {
@@ -102,11 +102,10 @@ public final class MySQLComStmtPrepareParameterMarkerExtractor {
         }
     }
     
-    private static void collectColumnsForOnDuplicateUpdate(final OnDuplicateUpdateContext onDuplicateUpdateContext, final ShardingSphereSchema schema,
-                                                           final SQLStatementContext sqlStatementContext, final List<ShardingSphereColumn> columns) {
+    private static void collectColumnsForOnDuplicateUpdate(final OnDuplicateUpdateContext onDuplicateUpdateContext, final ShardingSphereSchema schema, final SQLStatementContext sqlStatementContext,
+                                                           final List<ShardingSphereColumn> columns) {
         for (int index = 0; index < onDuplicateUpdateContext.getValueExpressions().size(); index++) {
-            setParameterMarkerColumns(columns,
-                    onDuplicateUpdateContext.getValueExpressions().get(index), resolveColumn(schema, sqlStatementContext, onDuplicateUpdateContext.getColumns().get(index)));
+            setParameterMarkerColumns(columns, onDuplicateUpdateContext.getValueExpressions().get(index), resolveColumn(schema, sqlStatementContext, onDuplicateUpdateContext.getColumns().get(index)));
         }
     }
     
@@ -122,8 +121,8 @@ public final class MySQLComStmtPrepareParameterMarkerExtractor {
         }
     }
     
-    private static void collectColumnsForWhereExpression(final ExpressionSegment expression,
-                                                         final SQLStatementContext sqlStatementContext, final ShardingSphereSchema schema, final List<ShardingSphereColumn> columns) {
+    private static void collectColumnsForWhereExpression(final ExpressionSegment expression, final SQLStatementContext sqlStatementContext, final ShardingSphereSchema schema,
+                                                         final List<ShardingSphereColumn> columns) {
         if (expression instanceof BinaryOperationExpression) {
             BinaryOperationExpression binaryExpression = (BinaryOperationExpression) expression;
             collectColumnsForWhereExpression(binaryExpression.getLeft(), sqlStatementContext, schema, columns);

@@ -66,19 +66,6 @@ class ShardingDropTableSupportedCheckerTest {
         when(rule.getShardingTables()).thenReturn(shardingTables);
     }
     
-    @Test
-    void assertCheck() {
-        DropTableStatement sqlStatement = new DropTableStatement(
-                databaseType, Collections.singleton(new SimpleTableSegment(new TableNameSegment(0, 0, new IdentifierValue("t_order_item")))), false, false);
-        SQLStatementContext sqlStatementContext = new CommonSQLStatementContext(sqlStatement);
-        ShardingSphereDatabase database = mock(ShardingSphereDatabase.class, RETURNS_DEEP_STUBS);
-        ShardingSphereSchema schema = mock(ShardingSphereSchema.class);
-        when(schema.containsTable("t_order_item")).thenReturn(true);
-        when(schema.containsTable(new IdentifierValue("t_order_item"))).thenReturn(true);
-        ShardingDropTableSupportedChecker checker = new ShardingDropTableSupportedChecker();
-        assertDoesNotThrow(() -> checker.check(rule, database, schema, sqlStatementContext));
-    }
-    
     private ShardingTable createShardingTable(final String tableName) {
         ShardingTable result = mock(ShardingTable.class);
         when(result.getLogicTable()).thenReturn(tableName);
@@ -91,5 +78,18 @@ class ShardingDropTableSupportedCheckerTest {
         dataNodes.add(dataNode2);
         when(result.getActualDataNodes()).thenReturn(dataNodes);
         return result;
+    }
+    
+    @Test
+    void assertCheck() {
+        DropTableStatement sqlStatement = new DropTableStatement(databaseType, Collections.singleton(new SimpleTableSegment(new TableNameSegment(0, 0, new IdentifierValue("t_order_item")))), false,
+                false);
+        SQLStatementContext sqlStatementContext = new CommonSQLStatementContext(sqlStatement);
+        ShardingSphereDatabase database = mock(ShardingSphereDatabase.class, RETURNS_DEEP_STUBS);
+        ShardingSphereSchema schema = mock(ShardingSphereSchema.class);
+        when(schema.containsTable("t_order_item")).thenReturn(true);
+        when(schema.containsTable(new IdentifierValue("t_order_item"))).thenReturn(true);
+        ShardingDropTableSupportedChecker checker = new ShardingDropTableSupportedChecker();
+        assertDoesNotThrow(() -> checker.check(rule, database, schema, sqlStatementContext));
     }
 }

@@ -19,5 +19,8 @@ package org.apache.shardingsphere.proxy.backend.handler.distsql.fixture;
 
 import org.apache.shardingsphere.distsql.statement.type.rdl.rule.database.type.CreateRuleStatement;
 
+/**
+ * Create fixture rule statement.
+ */
 public final class CreateFixtureRuleStatement extends CreateRuleStatement {
 }

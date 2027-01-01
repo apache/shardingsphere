@@ -125,7 +125,8 @@ class FirebirdBatchCommandPacketTest {
         data.writeByte(0).writeInt(42);
         List<FirebirdBatchColumnDescriptor> descriptors = Arrays.asList(
                 new FirebirdBatchColumnDescriptor(FirebirdBinaryColumnType.TEXT, 3, 4, 0),
-                new FirebirdBatchColumnDescriptor(FirebirdBinaryColumnType.VARYING, 5, 4, 6), longDescriptor());
+                new FirebirdBatchColumnDescriptor(FirebirdBinaryColumnType.VARYING, 5, 4, 6),
+                longDescriptor());
         assertThat(createBatchSendMessagePacket(data).readParameterValues(descriptors), is(Collections.singletonList(Arrays.asList("abc", "def", 42))));
     }
     

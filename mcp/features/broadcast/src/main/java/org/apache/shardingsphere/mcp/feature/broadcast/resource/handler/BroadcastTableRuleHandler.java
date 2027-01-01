@@ -58,7 +58,7 @@ public final class BroadcastTableRuleHandler implements MCPResourceHandler<MCPFe
         queryFacade.checkDatabaseCapability(database);
         List<Map<String, Object>> items = ruleInspectionService.queryBroadcastRules(queryFacade, database).stream()
                 .filter(each -> queryFacade.isSameIdentifier(database, IdentifierScope.TABLE, table, WorkflowRuleValueUtils.getRuleValue(each, "broadcast_table"))).toList();
-        return new MCPItemsPayload(items, MCPResourceNavigationPayloadBuilder.create(
-                MCPDescriptorCatalogIndex.getRequiredResourceDescriptor(getResourceUriTemplate()), uriVariables, BroadcastFeatureDefinition.RULES_RESOURCE_URI));
+        return new MCPItemsPayload(items, MCPResourceNavigationPayloadBuilder.create(MCPDescriptorCatalogIndex.getRequiredResourceDescriptor(getResourceUriTemplate()), uriVariables,
+                BroadcastFeatureDefinition.RULES_RESOURCE_URI));
     }
 }

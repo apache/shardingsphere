@@ -19,6 +19,9 @@ package org.apache.shardingsphere.infra.rule.builder.fixture;
 
 import org.apache.shardingsphere.infra.rule.builder.database.DefaultDatabaseRuleConfigurationBuilder;
 
+/**
+ * Database rule configuration builder fixture.
+ */
 public final class FixtureDatabaseRuleConfigurationBuilder implements DefaultDatabaseRuleConfigurationBuilder<FixtureDatabaseRuleConfiguration, FixtureDatabaseRuleBuilder> {
     
     @Override

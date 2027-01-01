@@ -48,8 +48,8 @@ class SystemSchemaUtilsTest {
     
     @ParameterizedTest(name = "{0}")
     @MethodSource("containsSystemSchemaArguments")
-    void assertContainsSystemSchema(final String name, final DatabaseType databaseType, final Collection<String> schemaNames,
-                                    final String databaseName, final boolean complete, final boolean expectedContainsSystemSchema) {
+    void assertContainsSystemSchema(final String name, final DatabaseType databaseType, final Collection<String> schemaNames, final String databaseName, final boolean complete,
+                                    final boolean expectedContainsSystemSchema) {
         assertThat(SystemSchemaUtils.containsSystemSchema(databaseType, schemaNames, mockDatabase(databaseName, complete, databaseType)), is(expectedContainsSystemSchema));
     }
     

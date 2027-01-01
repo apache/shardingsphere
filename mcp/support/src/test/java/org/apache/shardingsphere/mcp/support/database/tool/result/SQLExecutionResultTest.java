@@ -32,8 +32,7 @@ class SQLExecutionResultTest {
     @Test
     void assertResultSet() {
         SQLExecutionColumnDefinition column = new SQLExecutionColumnDefinition("order_id", "INTEGER", "int4", false);
-        SQLExecutionResult actual = SQLExecutionResult.resultSet(SupportedMCPStatement.QUERY, "SELECT", List.of(column), List.of(List.of(1)), true,
-                10, 5000, "SELECT order_id FROM orders");
+        SQLExecutionResult actual = SQLExecutionResult.resultSet(SupportedMCPStatement.QUERY, "SELECT", List.of(column), List.of(List.of(1)), true, 10, 5000, "SELECT order_id FROM orders");
         assertThat(actual.getResultKind(), is(SQLExecutionResultKind.RESULT_SET));
         assertThat(actual.getStatementClass(), is(SupportedMCPStatement.QUERY));
         assertThat(actual.getStatementType(), is("SELECT"));
@@ -48,8 +47,7 @@ class SQLExecutionResultTest {
     
     @Test
     void assertUpdateCount() {
-        SQLExecutionResult actual = SQLExecutionResult.updateCount(SupportedMCPStatement.DML, "UPDATE", 2, 100, 3000,
-                "UPDATE orders SET status = 'DONE'");
+        SQLExecutionResult actual = SQLExecutionResult.updateCount(SupportedMCPStatement.DML, "UPDATE", 2, 100, 3000, "UPDATE orders SET status = 'DONE'");
         assertThat(actual.getResultKind(), is(SQLExecutionResultKind.UPDATE_COUNT));
         assertThat(actual.getStatementClass(), is(SupportedMCPStatement.DML));
         assertThat(actual.getStatementType(), is("UPDATE"));

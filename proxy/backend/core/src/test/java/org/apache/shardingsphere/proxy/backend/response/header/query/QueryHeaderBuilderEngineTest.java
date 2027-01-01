@@ -90,7 +90,7 @@ class QueryHeaderBuilderEngineTest {
     }
     
     @Test
-    void assertBuildWithJDBCResultSet() throws SQLException {
+    void assertBuildWithJdbcResultSet() throws SQLException {
         SQLStatementContext sqlStatementContext = mock(SQLStatementContext.class);
         ShardingSphereResultSetMetaData resultSetMetaData = mock(ShardingSphereResultSetMetaData.class);
         when(resultSetMetaData.getColumnName(1)).thenReturn("col_name");
@@ -120,8 +120,7 @@ class QueryHeaderBuilderEngineTest {
         when(sqlStatementContext.getProjectionsContext()).thenReturn(projectionsContext);
         try (MockedStatic<DatabaseTypedSPILoader> spiLoader = mockStatic(DatabaseTypedSPILoader.class)) {
             spiLoader.when(() -> DatabaseTypedSPILoader.getService(QueryHeaderBuilder.class, databaseType)).thenReturn(mock(QueryHeaderBuilder.class));
-            assertThrows(ColumnIndexOutOfRangeException.class,
-                    () -> new QueryHeaderBuilderEngine(databaseType).build(sqlStatementContext, mock(ShardingSphereResultSetMetaData.class), mock(), 2));
+            assertThrows(ColumnIndexOutOfRangeException.class, () -> new QueryHeaderBuilderEngine(databaseType).build(sqlStatementContext, mock(ShardingSphereResultSetMetaData.class), mock(), 2));
         }
     }
     

@@ -28,19 +28,20 @@ import java.util.stream.Stream;
 
 import static org.hamcrest.MatcherAssert.assertThat;
 import static org.hamcrest.Matchers.is;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class WorkflowPlanningArgumentsTest {
     
     @ParameterizedTest(name = "{0}")
     @MethodSource("getStringArgumentCases")
-    void assertGetStringArgument(final String name, final Map<String, Object> rawArguments, final String expectedValue) {
-        assertThat(new WorkflowPlanningArguments(rawArguments).getStringArgument("name"), is(expectedValue));
+    void assertGetStringArgument(final String name, final Map<String, Object> rawArgs, final String expectedValue) {
+        assertThat(new WorkflowPlanningArguments(rawArgs).getStringArgument("name"), is(expectedValue));
     }
     
     @ParameterizedTest(name = "{0}")
     @MethodSource("getBooleanArgumentCases")
-    void assertGetBooleanArgument(final String name, final Map<String, Object> rawArguments, final Boolean expectedValue) {
-        assertThat(new WorkflowPlanningArguments(rawArguments).getBooleanArgument("enabled"), is(expectedValue));
+    void assertGetBooleanArgument(final String name, final Map<String, Object> rawArgs, final Boolean expectedValue) {
+        assertThat(new WorkflowPlanningArguments(rawArgs).getBooleanArgument("enabled"), is(expectedValue));
     }
     
     @Test
@@ -59,20 +60,20 @@ class WorkflowPlanningArgumentsTest {
     
     @ParameterizedTest(name = "{0}")
     @MethodSource("getMapArgumentCases")
-    void assertGetMapArgument(final String name, final Map<String, Object> rawArguments, final Map<String, String> expectedValue) {
-        assertThat(new WorkflowPlanningArguments(rawArguments).getMapArgument("props"), is(expectedValue));
+    void assertGetMapArgument(final String name, final Map<String, Object> rawArgs, final Map<String, String> expectedValue) {
+        assertThat(new WorkflowPlanningArguments(rawArgs).getMapArgument("props"), is(expectedValue));
     }
     
     @ParameterizedTest(name = "{0}")
     @MethodSource("getAlgorithmPropertyMapArgumentCases")
-    void assertGetAlgorithmPropertyMapArgument(final String name, final Map<String, Object> rawArguments, final Map<String, String> expectedValue) {
-        assertThat(new WorkflowPlanningArguments(rawArguments).getAlgorithmPropertyMapArgument("props", "primary"), is(expectedValue));
+    void assertGetAlgorithmPropertyMapArgument(final String name, final Map<String, Object> rawArgs, final Map<String, String> expectedValue) {
+        assertThat(new WorkflowPlanningArguments(rawArgs).getAlgorithmPropertyMapArgument("props", "primary"), is(expectedValue));
     }
     
     @ParameterizedTest(name = "{0}")
     @MethodSource("getSecretReferenceMapArgumentCases")
-    void assertGetSecretReferenceMapArgument(final String name, final Map<String, Object> rawArguments, final boolean expectedMalformed) {
-        assertThat(new WorkflowPlanningArguments(rawArguments).getSecretReferenceMapArgument("props").get("aes-key-value").isMalformed(), is(expectedMalformed));
+    void assertGetSecretReferenceMapArgument(final String name, final Map<String, Object> rawArgs, final boolean expectedMalformed) {
+        assertTrue(new WorkflowPlanningArguments(rawArgs).getSecretReferenceMapArgument("props").get("aes-key-value").isMalformed() == expectedMalformed);
     }
     
     private static Stream<Arguments> getStringArgumentCases() {
@@ -83,29 +84,28 @@ class WorkflowPlanningArgumentsTest {
     }
     
     private static Stream<Arguments> getBooleanArgumentCases() {
-        return Stream.of(
-                Arguments.of("missing boolean", Map.of(), null),
-                Arguments.of("true boolean", Map.of("enabled", true), true),
-                Arguments.of("false boolean", Map.of("enabled", false), false));
+        return Stream.of(Arguments.of("missing boolean", Map.of(), null), Arguments.of("true boolean", Map.of("enabled", true), true), Arguments.of("false boolean", Map.of("enabled", false), false));
     }
     
     private static Stream<Arguments> getMapArgumentCases() {
         return Stream.of(
                 Arguments.of("missing map", Map.of(), Map.of()),
-                Arguments.of("map argument", Map.of("props", Map.of("aes-key-value", "123456", "digest-algorithm-name", "SHA-1")),
-                        Map.of("aes-key-value", "123456", "digest-algorithm-name", "SHA-1")));
+                Arguments.of("map argument", Map.of("props", Map.of("aes-key-value", "123456", "digest-algorithm-name", "SHA-1")), Map.of("aes-key-value", "123456", "digest-algorithm-name", "SHA-1")),
+                Arguments.of("empty map", Map.of("props", Map.of()), Map.of()));
     }
     
     private static Stream<Arguments> getAlgorithmPropertyMapArgumentCases() {
         return Stream.of(
                 Arguments.of("secret reference object", Map.of("props", Map.of("aes-key-value", Map.of("secret_ref", "placeholder://secret-value-1"))),
                         Map.of("aes-key-value", "secret_reference:primary.aes-key-value")),
-                Arguments.of("literal map argument", Map.of("props", Map.of("digest-algorithm-name", "SHA-256")), Map.of("digest-algorithm-name", "SHA-256")));
+                Arguments.of("literal map argument", Map.of("props", Map.of("digest-algorithm-name", "SHA-256")), Map.of("digest-algorithm-name", "SHA-256")),
+                Arguments.of("missing properties", Map.of(), Map.of()));
     }
     
     private static Stream<Arguments> getSecretReferenceMapArgumentCases() {
         return Stream.of(
                 Arguments.of("valid secret reference", Map.of("props", Map.of("aes-key-value", Map.of("secret_ref", "placeholder://secret-value-1"))), false),
-                Arguments.of("malformed secret reference", Map.of("props", Map.of("aes-key-value", Map.of("label", "placeholder"))), true));
+                Arguments.of("malformed secret reference", Map.of("props", Map.of("aes-key-value", Map.of("label", "placeholder"))), true),
+                Arguments.of("empty secret reference", Map.of("props", Map.of("aes-key-value", Map.of("secret_ref", ""))), true));
     }
 }
