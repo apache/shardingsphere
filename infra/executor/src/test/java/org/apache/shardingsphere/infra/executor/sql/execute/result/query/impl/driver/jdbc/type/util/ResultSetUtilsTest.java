@@ -90,6 +90,26 @@ class ResultSetUtilsTest {
     }
     
     @ParameterizedTest(name = "{0}")
+    @MethodSource("dateTimeArguments")
+    void assertConvertDateTimeValue(final String name, final Object value, final Class<?> type, final Object expected) throws SQLException {
+        assertThat(ResultSetUtils.convertValue(value, type), is(expected));
+    }
+    
+    private static Stream<Arguments> dateTimeArguments() {
+        LocalDateTime localDateTime = LocalDateTime.of(2021, Month.DECEMBER, 23, 19, 30, 45, 123456000);
+        Timestamp timestamp = Timestamp.valueOf(localDateTime);
+        java.sql.Date expectedDate = java.sql.Date.valueOf("2021-12-23");
+        Time expectedTime = new Time(Time.valueOf("19:30:45").getTime() + 123);
+        return Stream.of(
+                Arguments.of("local-date-time-to-sql-date", localDateTime, java.sql.Date.class, expectedDate),
+                Arguments.of("local-date-time-to-time", localDateTime, Time.class, expectedTime),
+                Arguments.of("local-date-time-to-local-date", localDateTime, LocalDate.class, localDateTime.toLocalDate()),
+                Arguments.of("local-date-time-to-local-time", localDateTime, LocalTime.class, localDateTime.toLocalTime()),
+                Arguments.of("timestamp-to-sql-date", timestamp, java.sql.Date.class, expectedDate),
+                Arguments.of("timestamp-to-time", timestamp, Time.class, expectedTime));
+    }
+    
+    @ParameterizedTest(name = "{0}")
     @MethodSource("localTimeArguments")
     void assertConvertTimeValue(final String name, final LocalTime value, final Class<?> type, final Object expected) throws SQLException {
         Object actual = ResultSetUtils.convertTimeValue(value, type);

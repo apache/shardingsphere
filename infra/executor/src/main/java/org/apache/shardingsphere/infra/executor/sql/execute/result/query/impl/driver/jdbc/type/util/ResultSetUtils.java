@@ -115,9 +115,21 @@ public final class ResultSetUtils {
         }
     }
     
-    private static Object convertLocalDateTimeValue(final LocalDateTime value, final Class<?> convertType) {
+    private static Object convertLocalDateTimeValue(final LocalDateTime value, final Class<?> convertType) throws SQLFeatureNotSupportedException {
         if (Timestamp.class.equals(convertType)) {
             return Timestamp.valueOf(value);
+        }
+        if (java.sql.Date.class.equals(convertType)) {
+            return java.sql.Date.valueOf(value.toLocalDate());
+        }
+        if (Time.class.equals(convertType)) {
+            return convertTimeValue(value.toLocalTime(), convertType);
+        }
+        if (LocalDate.class.equals(convertType)) {
+            return value.toLocalDate();
+        }
+        if (LocalTime.class.equals(convertType)) {
+            return value.toLocalTime();
         }
         if (String.class.equals(convertType)) {
             return value.toString();
@@ -138,7 +150,10 @@ public final class ResultSetUtils {
         return value;
     }
     
-    private static Object convertTimestampValue(final Timestamp value, final Class<?> convertType) {
+    private static Object convertTimestampValue(final Timestamp value, final Class<?> convertType) throws SQLFeatureNotSupportedException {
+        if (java.sql.Date.class.equals(convertType) || Time.class.equals(convertType)) {
+            return convertLocalDateTimeValue(value.toLocalDateTime(), convertType);
+        }
         if (LocalDateTime.class.equals(convertType)) {
             return value.toInstant().atZone(ZoneId.systemDefault()).toLocalDateTime();
         }

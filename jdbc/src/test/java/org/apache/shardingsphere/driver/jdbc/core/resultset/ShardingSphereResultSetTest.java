@@ -371,6 +371,18 @@ class ShardingSphereResultSetTest {
     }
     
     @Test
+    void assertGetDateConvertedByLocalDateTimeWithColumnIndex() throws SQLException {
+        when(mergeResultSet.getValue(1, Date.class)).thenReturn(LocalDateTime.of(2021, 12, 23, 19, 30, 45));
+        assertThat(shardingSphereResultSet.getDate(1), is(Date.valueOf("2021-12-23")));
+    }
+    
+    @Test
+    void assertGetDateConvertedByTimestampWithColumnIndex() throws SQLException {
+        when(mergeResultSet.getValue(1, Date.class)).thenReturn(Timestamp.valueOf("2021-12-23 19:30:45"));
+        assertThat(shardingSphereResultSet.getDate(1), is(Date.valueOf("2021-12-23")));
+    }
+    
+    @Test
     void assertGetDateWithColumnLabel() throws SQLException {
         when(mergeResultSet.getValue(1, Date.class)).thenReturn(new Date(0L));
         assertThat(shardingSphereResultSet.getDate("label"), is(new Date(0L)));
@@ -407,6 +419,18 @@ class ShardingSphereResultSetTest {
                 Arguments.of("microseconds", LocalTime.of(12, 34, 56, 123456000), new Time(Time.valueOf("12:34:56").getTime() + 123)),
                 Arguments.of("midnight-microsecond", LocalTime.of(0, 0, 0, 1000), Time.valueOf("00:00:00")),
                 Arguments.of("legacy-time", new Time(Time.valueOf("12:34:56").getTime() + 123), new Time(Time.valueOf("12:34:56").getTime() + 123)));
+    }
+    
+    @Test
+    void assertGetTimeConvertedByLocalDateTimeWithColumnIndex() throws SQLException {
+        when(mergeResultSet.getValue(1, Time.class)).thenReturn(LocalDateTime.of(2021, 12, 23, 19, 30, 45));
+        assertThat(shardingSphereResultSet.getTime(1), is(Time.valueOf("19:30:45")));
+    }
+    
+    @Test
+    void assertGetTimeConvertedByTimestampWithColumnIndex() throws SQLException {
+        when(mergeResultSet.getValue(1, Time.class)).thenReturn(Timestamp.valueOf("2021-12-23 19:30:45"));
+        assertThat(shardingSphereResultSet.getTime(1), is(Time.valueOf("19:30:45")));
     }
     
     @Test
