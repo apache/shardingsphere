@@ -32,7 +32,6 @@ import org.apache.shardingsphere.database.connector.core.metadata.identifier.Ide
 import org.apache.shardingsphere.database.connector.core.type.DatabaseTypeRegistry;
 import org.apache.shardingsphere.infra.metadata.identifier.DatabaseIdentifierContext;
 import org.apache.shardingsphere.infra.metadata.identifier.IdentifierCasePolicyResolver;
-import org.apache.shardingsphere.infra.metadata.identifier.ShardingSphereIdentifier;
 import org.jspecify.annotations.Nullable;
 
 import java.sql.Connection;
@@ -150,7 +149,7 @@ public final class StandardPipelineTableMetaDataLoader implements PipelineTableM
             uniqueKeys.forEach((indexName, orderedColumns) -> {
                 Collection<String> columnNames = orderedColumns.values();
                 List<PipelineColumnMetaData> indexColumns = columnNames.stream().map(columnMetaDataMap::get).collect(Collectors.toList());
-                uniqueIndexMetaData.add(new PipelineIndexMetaData(new ShardingSphereIdentifier(indexName), indexColumns, DataConsistencyCheckUtils.compareLists(primaryKeys, columnNames)));
+                uniqueIndexMetaData.add(new PipelineIndexMetaData(indexName, indexColumns, DataConsistencyCheckUtils.compareLists(primaryKeys, columnNames)));
             });
             result.put(new TableMetaDataCacheKey(schemaName, each), new PipelineTableMetaData(each, columnMetaDataMap, uniqueIndexMetaData, columnIdentifierContext));
         }
