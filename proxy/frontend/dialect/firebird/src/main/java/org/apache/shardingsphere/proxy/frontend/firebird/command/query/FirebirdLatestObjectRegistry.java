@@ -130,6 +130,17 @@ public final class FirebirdLatestObjectRegistry {
     }
     
     /**
+     * Judge whether a lazy placeholder handle of connection refers to a BLOB.
+     *
+     * @param connectionId connection ID
+     * @return whether connection is in lazy mode and its latest allocated object is a BLOB
+     */
+    @HighFrequencyInvocation
+    public boolean isLazyBlobLatest(final int connectionId) {
+        return isLazyLatest(connectionId, ObjectType.BLOB);
+    }
+    
+    /**
      * Unregister connection.
      *
      * @param connectionId connection ID

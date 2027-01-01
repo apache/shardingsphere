@@ -20,6 +20,7 @@ package org.apache.shardingsphere.proxy.frontend.firebird.command.query.blob.gen
 import lombok.AccessLevel;
 import lombok.NoArgsConstructor;
 import org.apache.shardingsphere.database.exception.core.exception.protocol.DatabaseProtocolException;
+import org.apache.shardingsphere.infra.annotation.HighFrequencyInvocation;
 import org.apache.shardingsphere.infra.exception.ShardingSpherePreconditions;
 import org.apache.shardingsphere.proxy.frontend.firebird.command.query.FirebirdLatestObjectRegistry;
 
@@ -91,14 +92,15 @@ public final class FirebirdBlobHandleGenerator {
     }
     
     /**
-     * Resolve a BLOB handle, mapping the deferred placeholder handle to the most recently generated one.
+     * Resolve a BLOB handle, mapping the deferred placeholder handle to the most recently generated one when it is the latest object of a lazy connection.
      *
      * @param connectionId connection ID
      * @param blobHandle blob handle received from the client
      * @return resolved blob handle
      */
+    @HighFrequencyInvocation
     public int resolveBlobHandle(final int connectionId, final int blobHandle) {
-        if (INVALID_OBJECT_HANDLE != blobHandle) {
+        if (INVALID_OBJECT_HANDLE != blobHandle || !FirebirdLatestObjectRegistry.getInstance().isLazyBlobLatest(connectionId)) {
             return blobHandle;
         }
         ConnectionBlobHandles connectionBlobHandles = connectionRegistry.get(connectionId);

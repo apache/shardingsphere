@@ -24,6 +24,7 @@ import org.apache.shardingsphere.database.protocol.firebird.err.FirebirdErrorPac
 import org.apache.shardingsphere.database.protocol.firebird.packet.command.query.statement.FirebirdFreeStatementPacket;
 import org.apache.shardingsphere.database.protocol.firebird.packet.generic.FirebirdGenericResponsePacket;
 import org.apache.shardingsphere.database.protocol.packet.DatabasePacket;
+import org.apache.shardingsphere.infra.annotation.HighFrequencyInvocation;
 import org.apache.shardingsphere.proxy.backend.session.ConnectionSession;
 import org.apache.shardingsphere.proxy.frontend.command.executor.CommandExecutor;
 import org.apache.shardingsphere.proxy.frontend.firebird.command.query.batch.FirebirdBatchStatementManager;
@@ -44,6 +45,7 @@ public final class FirebirdFreeStatementCommandExecutor implements CommandExecut
     
     private final ConnectionSession connectionSession;
     
+    @HighFrequencyInvocation
     @Override
     public Collection<DatabasePacket> execute() throws SQLException {
         int statementId = FirebirdStatementIdGenerator.getInstance().resolveStatementId(connectionSession.getConnectionId(), packet.getStatementId());

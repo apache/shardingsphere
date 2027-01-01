@@ -70,15 +70,6 @@ public final class FirebirdPrepareStatementPacket extends FirebirdCommandPacket 
     }
     
     /**
-     * Check whether the statement handle is valid.
-     *
-     * @return whether the statement handle is valid
-     */
-    public boolean isValidStatementHandle() {
-        return 0xFFFF != statementId;
-    }
-    
-    /**
      * Move to the next info item.
      *
      * @return {@code true} if there is a next item, {@code false} otherwise

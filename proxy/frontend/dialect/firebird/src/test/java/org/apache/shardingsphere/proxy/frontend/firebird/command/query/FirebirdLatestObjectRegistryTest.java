@@ -100,6 +100,28 @@ class FirebirdLatestObjectRegistryTest {
     }
     
     @Test
+    void assertIsLazyBlobLatestWithLatestBlob() {
+        registry.enableLazy(CONNECTION_ID);
+        registry.markStatementAllocated(CONNECTION_ID);
+        registry.markBlobAllocated(CONNECTION_ID);
+        assertTrue(registry.isLazyBlobLatest(CONNECTION_ID));
+    }
+    
+    @Test
+    void assertIsLazyBlobLatestWithoutLazyMode() {
+        registry.markBlobAllocated(CONNECTION_ID);
+        assertFalse(registry.isLazyBlobLatest(CONNECTION_ID));
+    }
+    
+    @Test
+    void assertIsLazyBlobLatestWithLatestStatement() {
+        registry.enableLazy(CONNECTION_ID);
+        registry.markBlobAllocated(CONNECTION_ID);
+        registry.markStatementAllocated(CONNECTION_ID);
+        assertFalse(registry.isLazyBlobLatest(CONNECTION_ID));
+    }
+    
+    @Test
     void assertRegisterConnectionKeepsExistingState() {
         registry.enableLazy(CONNECTION_ID);
         registry.markTransactionAllocated(CONNECTION_ID);

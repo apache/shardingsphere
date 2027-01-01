@@ -68,6 +68,7 @@ public final class FirebirdStatementIdGenerator {
      * @param connectionId connection ID
      * @return generated statement ID
      */
+    @HighFrequencyInvocation
     public int nextStatementId(final int connectionId) {
         Set<Integer> allocatedStatements = getAllocatedStatements(connectionId);
         int result = getStatementCounter(connectionId).updateAndGet(each -> getNextAvailableStatementId(each, allocatedStatements));
@@ -76,14 +77,14 @@ public final class FirebirdStatementIdGenerator {
         return result;
     }
     
-    private AtomicInteger getStatementCounter(final int connectionId) {
-        AtomicInteger result = connectionRegistry.get(connectionId);
-        ShardingSpherePreconditions.checkNotNull(result, () -> new IllegalStateException("No statement ID generator found for connectionId: " + connectionId));
+    private Set<Integer> getAllocatedStatements(final int connectionId) {
+        Set<Integer> result = allocatedStatementRegistry.get(connectionId);
+        ShardingSpherePreconditions.checkNotNull(result, () -> new IllegalStateException(String.format("No statement ID generator found for connectionId: %d", connectionId)));
         return result;
     }
     
-    private Set<Integer> getAllocatedStatements(final int connectionId) {
-        Set<Integer> result = allocatedStatementRegistry.get(connectionId);
+    private AtomicInteger getStatementCounter(final int connectionId) {
+        AtomicInteger result = connectionRegistry.get(connectionId);
         ShardingSpherePreconditions.checkNotNull(result, () -> new IllegalStateException(String.format("No statement ID generator found for connectionId: %d", connectionId)));
         return result;
     }

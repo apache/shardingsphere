@@ -24,6 +24,8 @@ import org.apache.shardingsphere.database.connector.firebird.metadata.data.Fireb
 import org.apache.shardingsphere.database.connector.firebird.metadata.data.FirebirdNonFixedLengthColumnSizeRegistry;
 import org.apache.shardingsphere.database.exception.core.exception.protocol.DatabaseProtocolException;
 import org.apache.shardingsphere.database.exception.core.exception.syntax.database.NoDatabaseSelectedException;
+import org.apache.shardingsphere.database.exception.firebird.exception.protocol.InvalidRequestHandleException;
+import org.apache.shardingsphere.database.protocol.firebird.err.FirebirdErrorPacketFactory;
 import org.apache.shardingsphere.database.protocol.firebird.packet.command.query.info.type.sql.FirebirdSQLInfoPacketType;
 import org.apache.shardingsphere.database.protocol.firebird.packet.command.query.info.type.sql.FirebirdSQLInfoReturnValue;
 import org.apache.shardingsphere.database.protocol.firebird.packet.command.query.statement.prepare.FirebirdPrepareStatementPacket;
@@ -121,18 +123,21 @@ public final class FirebirdPrepareStatementCommandExecutor implements CommandExe
     
     private ReturningSegment returningSegment;
     
+    @HighFrequencyInvocation
     @Override
     public Collection<DatabasePacket> execute() throws SQLException {
+        int statementId = FirebirdStatementIdGenerator.getInstance().resolveStatementId(connectionSession.getConnectionId(), packet.getStatementId());
+        // TODO throw InvalidRequestHandleException when FirebirdFrontendEngine stops marking the transaction as failed for it
+        if (!FirebirdStatementIdGenerator.getInstance().isStatementAllocated(connectionSession.getConnectionId(), statementId)) {
+            return Collections.singleton(FirebirdErrorPacketFactory.newInstance(new InvalidRequestHandleException(statementId)));
+        }
         MetaDataContexts metaDataContexts = ProxyContext.getInstance().getContextManager().getMetaDataContexts();
         SQLParserRule sqlParserRule = metaDataContexts.getMetaData().getGlobalRuleMetaData().getSingleRule(SQLParserRule.class);
         DatabaseType databaseType = TypedSPILoader.getService(DatabaseType.class, "Firebird");
         SQLStatement sqlStatement = resolveCurrentDatabase(sqlParserRule.getSQLParserEngine(databaseType).parse(packet.getSQL(), true));
         SQLStatementContext sqlStatementContext = new SQLBindEngine(metaDataContexts.getMetaData(), connectionSession.getCurrentDatabaseName(), packet.getHintValueContext()).bind(sqlStatement);
-        int statementId = getStatementId();
-        if (packet.isValidStatementHandle()) {
-            FirebirdStatementResourceCleaner.clean(connectionSession, statementId, true);
-            connectionSession.getServerPreparedStatementRegistry().removePreparedStatement(statementId);
-        }
+        FirebirdStatementResourceCleaner.clean(connectionSession, statementId, true);
+        connectionSession.getServerPreparedStatementRegistry().removePreparedStatement(statementId);
         FirebirdServerPreparedStatement serverPreparedStatement = new FirebirdServerPreparedStatement(packet.getSQL(), sqlStatementContext, packet.getHintValueContext());
         Collection<DatabasePacket> result = createResponse(sqlStatementContext);
         connectionSession.getServerPreparedStatementRegistry().addPreparedStatement(statementId, serverPreparedStatement);
@@ -146,10 +151,6 @@ public final class FirebirdPrepareStatementCommandExecutor implements CommandExe
         String currentDatabaseName = connectionSession.getUsedDatabaseName();
         ShardingSpherePreconditions.checkNotNull(currentDatabaseName, NoDatabaseSelectedException::new);
         return new DropDatabaseStatement(sqlStatement.getDatabaseType(), currentDatabaseName, ((DropDatabaseStatement) sqlStatement).isIfExists());
-    }
-    
-    private int getStatementId() {
-        return packet.isValidStatementHandle() ? packet.getStatementId() : FirebirdStatementIdGenerator.getInstance().getStatementId(connectionSession.getConnectionId());
     }
     
     private Collection<DatabasePacket> createResponse(final SQLStatementContext sqlStatementContext) {

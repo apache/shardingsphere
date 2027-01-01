@@ -60,16 +60,6 @@ class FirebirdPrepareStatementPacketTest {
     }
     
     @Test
-    void assertIsValidStatementHandle() {
-        assertTrue(createPacket(2, Collections.emptyList()).isValidStatementHandle());
-    }
-    
-    @Test
-    void assertIsValidStatementHandleWhenInvalid() {
-        assertFalse(createPacket(0xFFFF, Collections.emptyList()).isValidStatementHandle());
-    }
-    
-    @Test
     void assertNextItem() {
         assertTrue(createPacket(2, Collections.singletonList(FirebirdSQLInfoPacketType.STMT_TYPE)).nextItem());
     }

@@ -112,6 +112,7 @@ class FirebirdBlobHandleGeneratorTest {
     
     @Test
     void assertResolveBlobHandleWithPlaceholderExpectsLastGeneratedHandle() {
+        FirebirdLatestObjectRegistry.getInstance().enableLazy(CONNECTION_ID);
         GENERATOR.nextBlobHandle(CONNECTION_ID);
         int expected = GENERATOR.nextBlobHandle(CONNECTION_ID);
         assertThat(GENERATOR.resolveBlobHandle(CONNECTION_ID, INVALID_OBJECT_HANDLE), is(expected));
@@ -119,6 +120,21 @@ class FirebirdBlobHandleGeneratorTest {
     
     @Test
     void assertResolveBlobHandleWithPlaceholderAndNoGeneratedHandleExpectsPlaceholder() {
+        FirebirdLatestObjectRegistry.getInstance().enableLazy(CONNECTION_ID);
+        assertThat(GENERATOR.resolveBlobHandle(CONNECTION_ID, INVALID_OBJECT_HANDLE), is(INVALID_OBJECT_HANDLE));
+    }
+    
+    @Test
+    void assertResolveBlobHandleWithPlaceholderAndLatestStatementExpectsPlaceholder() {
+        FirebirdLatestObjectRegistry.getInstance().enableLazy(CONNECTION_ID);
+        GENERATOR.nextBlobHandle(CONNECTION_ID);
+        FirebirdLatestObjectRegistry.getInstance().markStatementAllocated(CONNECTION_ID);
+        assertThat(GENERATOR.resolveBlobHandle(CONNECTION_ID, INVALID_OBJECT_HANDLE), is(INVALID_OBJECT_HANDLE));
+    }
+    
+    @Test
+    void assertResolveBlobHandleWithPlaceholderAndWithoutLazyModeExpectsPlaceholder() {
+        GENERATOR.nextBlobHandle(CONNECTION_ID);
         assertThat(GENERATOR.resolveBlobHandle(CONNECTION_ID, INVALID_OBJECT_HANDLE), is(INVALID_OBJECT_HANDLE));
     }
     
@@ -152,6 +168,7 @@ class FirebirdBlobHandleGeneratorTest {
     
     @Test
     void assertReleaseBlobHandleClearsLastBlobHandle() {
+        FirebirdLatestObjectRegistry.getInstance().enableLazy(CONNECTION_ID);
         int blobHandle = GENERATOR.nextBlobHandle(CONNECTION_ID);
         GENERATOR.releaseBlobHandle(CONNECTION_ID, blobHandle);
         assertThat(GENERATOR.resolveBlobHandle(CONNECTION_ID, INVALID_OBJECT_HANDLE), is(INVALID_OBJECT_HANDLE));
@@ -160,6 +177,7 @@ class FirebirdBlobHandleGeneratorTest {
     
     @Test
     void assertReleaseBlobHandleKeepsLastActiveBlobHandle() {
+        FirebirdLatestObjectRegistry.getInstance().enableLazy(CONNECTION_ID);
         int blobHandle = GENERATOR.nextBlobHandle(CONNECTION_ID);
         int expected = GENERATOR.nextBlobHandle(CONNECTION_ID);
         GENERATOR.releaseBlobHandle(CONNECTION_ID, blobHandle);
