@@ -49,6 +49,10 @@ import org.apache.shardingsphere.proxy.frontend.firebird.command.query.statement
 import org.apache.shardingsphere.proxy.frontend.firebird.command.query.statement.FirebirdStatementResourceCleaner;
 import org.apache.shardingsphere.proxy.frontend.firebird.command.query.statement.fetch.FirebirdFetchStatementCache;
 import org.apache.shardingsphere.proxy.frontend.firebird.command.query.transaction.FirebirdTransactionIdGenerator;
+import org.apache.shardingsphere.sql.parser.statement.core.statement.SQLStatement;
+import org.apache.shardingsphere.sql.parser.statement.core.statement.type.dml.DeleteStatement;
+import org.apache.shardingsphere.sql.parser.statement.core.statement.type.dml.InsertStatement;
+import org.apache.shardingsphere.sql.parser.statement.core.statement.type.dml.UpdateStatement;
 
 import java.sql.SQLException;
 import java.util.Collection;
@@ -77,11 +81,15 @@ public final class FirebirdExecuteStatementCommandExecutor implements CommandExe
             FirebirdServerPreparedStatement preparedStatement = connectionSession.getServerPreparedStatementRegistry().getPreparedStatement(packet.getStatementId());
             ShardingSpherePreconditions.checkNotNull(preparedStatement, () -> new InvalidStatementHandleException(packet.getStatementId()));
             validateTransactionHandle();
+            preparedStatement.setAffectedRows(0L);
             ResponseHeader responseHeader = executePreparedStatement(preparedStatement, packet.getParameterValues());
             if (responseHeader instanceof QueryResponseHeader) {
                 responseType = ResponseType.QUERY;
-                FirebirdFetchStatementCache.getInstance().registerStatement(connectionSession.getConnectionId(), packet.getStatementId(), proxyBackendHandler);
-                connectionSession.getDatabaseConnectionManager().markResourceInUse(proxyBackendHandler);
+                ProxyBackendHandler fetchHandler = isModifyStatement(preparedStatement.getSqlStatementContext().getSqlStatement())
+                        ? new FirebirdReturningRowCountProxyBackendHandler(proxyBackendHandler, preparedStatement)
+                        : proxyBackendHandler;
+                FirebirdFetchStatementCache.getInstance().registerStatement(connectionSession.getConnectionId(), packet.getStatementId(), fetchHandler);
+                connectionSession.getDatabaseConnectionManager().markResourceInUse(fetchHandler);
             } else {
                 responseType = ResponseType.UPDATE;
                 preparedStatement.setAffectedRows(((UpdateResponseHeader) responseHeader).getUpdateCount());
@@ -100,6 +108,10 @@ public final class FirebirdExecuteStatementCommandExecutor implements CommandExe
     private void validateTransactionHandle() {
         ShardingSpherePreconditions.checkState(FirebirdTransactionIdGenerator.getInstance().isTransactionActive(connectionSession.getConnectionId(), packet.getTransactionId()),
                 () -> new InvalidTransactionHandleException(packet.getTransactionId()));
+    }
+    
+    private boolean isModifyStatement(final SQLStatement sqlStatement) {
+        return sqlStatement instanceof InsertStatement || sqlStatement instanceof UpdateStatement || sqlStatement instanceof DeleteStatement;
     }
     
     private ResponseHeader executePreparedStatement(final FirebirdServerPreparedStatement preparedStatement, final List<Object> params) throws SQLException {

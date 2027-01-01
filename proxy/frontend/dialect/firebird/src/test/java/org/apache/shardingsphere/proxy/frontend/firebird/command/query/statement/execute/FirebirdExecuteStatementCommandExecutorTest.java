@@ -103,6 +103,7 @@ import static org.hamcrest.Matchers.isA;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
@@ -215,6 +216,29 @@ class FirebirdExecuteStatementCommandExecutorTest {
         assertThat(FirebirdFetchStatementCache.getInstance().getFetchBackendHandler(CONNECTION_ID, STATEMENT_ID), is(proxyBackendHandler));
         verify(connectionSession).beginPreparedStatementCache(FirebirdStatementResourceCleaner.createPreparedStatementCacheKey(1));
         verify(connectionSession).finishPreparedStatementCache();
+    }
+    
+    @Test
+    void assertQueryResponseForModifyStatementCountsFetchedRows() throws SQLException {
+        when(packet.getStatementId()).thenReturn(2);
+        FirebirdServerPreparedStatement preparedStatement = connectionSession.getServerPreparedStatementRegistry().getPreparedStatement(2);
+        preparedStatement.setAffectedRows(5L);
+        when(proxyBackendHandler.execute()).thenReturn(new QueryResponseHeader(Collections.singletonList(queryHeader)));
+        when(ProxyBackendHandlerFactory.newInstance(eq(DATABASE_TYPE), any(QueryContext.class), eq(connectionSession), eq(true))).thenReturn(proxyBackendHandler);
+        when(proxyBackendHandler.next()).thenReturn(true, false);
+        QueryResponseRow row = new QueryResponseRow(Collections.singletonList(new QueryResponseCell(Types.INTEGER, 1)));
+        when(proxyBackendHandler.getRowData()).thenReturn(row);
+        executor = new FirebirdExecuteStatementCommandExecutor(packet, connectionSession);
+        executor.execute();
+        assertThat(preparedStatement.getAffectedRows(), is(0L));
+        ProxyBackendHandler fetchHandler = FirebirdFetchStatementCache.getInstance().getFetchBackendHandler(CONNECTION_ID, 2);
+        assertTrue(fetchHandler.next());
+        assertThat(preparedStatement.getAffectedRows(), is(1L));
+        assertFalse(fetchHandler.next());
+        assertThat(preparedStatement.getAffectedRows(), is(1L));
+        assertThat(fetchHandler.getRowData(), is(row));
+        fetchHandler.close();
+        verify(proxyBackendHandler).close();
     }
     
     @Test
