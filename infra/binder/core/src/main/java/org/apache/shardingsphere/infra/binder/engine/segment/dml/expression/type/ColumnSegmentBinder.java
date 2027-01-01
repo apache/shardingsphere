@@ -335,8 +335,12 @@ public final class ColumnSegmentBinder {
     private static ColumnSegmentInfo getInputInfoFromTableBinderContexts(final Collection<TableSegmentBinderContext> tableBinderContexts, final ColumnSegment segment,
                                                                          final SegmentType parentSegmentType) {
         ColumnSegment inputColumnSegment = null;
+        TableSegmentBinderContext inputTableBinderContext = null;
         TableSourceType tableSourceType = TableSourceType.TEMPORARY_TABLE;
         for (TableSegmentBinderContext each : tableBinderContexts) {
+            if (each == inputTableBinderContext) {
+                continue;
+            }
             Optional<ProjectionSegment> projectionSegment = each.findProjectionSegmentByColumnLabel(segment.getIdentifier().getValue());
             if (!projectionSegment.isPresent()) {
                 continue;
@@ -346,6 +350,7 @@ public final class ColumnSegmentBinder {
                         () -> new AmbiguousColumnException(segment.getExpression(), SEGMENT_TYPE_MESSAGES.getOrDefault(parentSegmentType, UNKNOWN_SEGMENT_TYPE_MESSAGE)));
             }
             inputColumnSegment = getColumnSegment(projectionSegment.get());
+            inputTableBinderContext = each;
             tableSourceType = TableSourceType.MIXED_TABLE == each.getTableSourceType() ? getTableSourceTypeFromInputColumn(inputColumnSegment) : each.getTableSourceType();
             if (each instanceof SimpleTableSegmentBinderContext && ((SimpleTableSegmentBinderContext) each).isFromWithSegment()) {
                 break;

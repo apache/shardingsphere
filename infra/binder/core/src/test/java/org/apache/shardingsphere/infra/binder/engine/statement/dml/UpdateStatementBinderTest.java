@@ -225,6 +225,23 @@ class UpdateStatementBinderTest {
     }
     
     @Test
+    void assertBindReturningTargetColumnWithRowAliases() {
+        ProjectionsSegment projections = new ProjectionsSegment(0, 0);
+        projections.getProjections().add(new ColumnProjectionSegment(new ColumnSegment(0, 0, new IdentifierValue("status"))));
+        for (String each : Arrays.asList("OLD", "NEW")) {
+            ColumnSegment column = new ColumnSegment(0, 0, new IdentifierValue("status"));
+            column.setOwner(new OwnerSegment(0, 0, new IdentifierValue(each)));
+            projections.getProjections().add(new ColumnProjectionSegment(column));
+        }
+        UpdateStatement updateStatement = UpdateStatement.builder().databaseType(databaseType).table(new SimpleTableSegment(new TableNameSegment(0, 0, new IdentifierValue("t_order"))))
+                .returning(new ReturningSegment(0, 0, projections)).build();
+        UpdateStatement actual = new UpdateStatementBinder().bind(updateStatement, new SQLStatementBinderContext(createMetaData(), "foo_db", new HintValueContext(), updateStatement));
+        for (ProjectionSegment each : actual.getReturning().get().getProjections().getProjections()) {
+            assertThat(((ColumnProjectionSegment) each).getColumn().getColumnBoundInfo().getOriginalTable().getValue(), is("t_order"));
+        }
+    }
+    
+    @Test
     void assertBindReturningSourceColumn() {
         SimpleTableSegment target = new SimpleTableSegment(new TableNameSegment(0, 0, new IdentifierValue("t_order")));
         target.setAlias(new AliasSegment(0, 0, new IdentifierValue("o")));
