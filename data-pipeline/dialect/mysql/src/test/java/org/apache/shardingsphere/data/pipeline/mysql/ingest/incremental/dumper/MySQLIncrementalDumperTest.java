@@ -40,8 +40,8 @@ import org.apache.shardingsphere.data.pipeline.mysql.ingest.incremental.binlog.e
 import org.apache.shardingsphere.data.pipeline.mysql.ingest.incremental.binlog.event.rows.MySQLWriteRowsBinlogEvent;
 import org.apache.shardingsphere.data.pipeline.mysql.ingest.incremental.binlog.position.MySQLBinlogPosition;
 import org.apache.shardingsphere.data.pipeline.mysql.ingest.incremental.client.MySQLBinlogClient;
+import org.apache.shardingsphere.database.connector.core.metadata.identifier.LookupMode;
 import org.apache.shardingsphere.infra.metadata.identifier.DatabaseIdentifierContextFactory;
-import org.apache.shardingsphere.infra.metadata.identifier.ShardingSphereIdentifier;
 import org.apache.shardingsphere.test.infra.fixture.jdbc.MockedDriver;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
@@ -107,8 +107,7 @@ class MySQLIncrementalDumperTest {
         poolProps.put("username", "root");
         poolProps.put("password", "root");
         DumperCommonContext commonContext = new DumperCommonContext(null, new StandardPipelineDataSourceConfiguration(poolProps),
-                new ActualAndLogicTableNameMapper(Collections.singletonMap(new ShardingSphereIdentifier("t_order"), new ShardingSphereIdentifier("t_order"))),
-                new TableAndSchemaNameMapper(Collections.emptyMap()));
+                new ActualAndLogicTableNameMapper(Collections.singletonMap("t_order", "t_order")), new TableAndSchemaNameMapper(Collections.emptyMap()));
         return new IncrementalDumperContext(commonContext, null, false);
     }
     
@@ -144,7 +143,7 @@ class MySQLIncrementalDumperTest {
         when(unsupportedEvent.getTableName()).thenReturn("t_order");
         List<MySQLBaseBinlogEvent> firstPollEvents = getMySQLBinlogEvents(unsupportedEvent);
         PipelineChannel channel = mock(PipelineChannel.class);
-        MySQLIncrementalDumper dumper = new MySQLIncrementalDumper(dumperContext, new MySQLBinlogPosition("binlog-000001", 4L), channel, metaDataLoader);
+        MySQLIncrementalDumper dumper = new MySQLIncrementalDumper(dumperContext, new MySQLBinlogPosition("binlog-000001", 4L), channel, metaDataLoader, LookupMode.EXACT);
         MySQLBinlogClient client = mock(MySQLBinlogClient.class);
         AtomicInteger counter = new AtomicInteger();
         when(client.poll()).thenAnswer(invocation -> {

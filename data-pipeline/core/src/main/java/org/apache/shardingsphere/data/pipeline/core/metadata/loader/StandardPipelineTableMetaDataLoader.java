@@ -104,7 +104,11 @@ public final class StandardPipelineTableMetaDataLoader implements PipelineTableM
     }
     
     private boolean isSameTable(final String storedTableName, final String tableName) {
-        return storedTableName.equals(tableName) || getTableIdentifierCasePolicy().matches(storedTableName, tableName, QuoteCharacter.NONE);
+        if (storedTableName.equals(tableName)) {
+            return true;
+        }
+        IdentifierCasePolicy policy = getTableIdentifierCasePolicy();
+        return policy.matches(storedTableName, tableName, QuoteCharacter.NONE) && policy.matches(tableName, storedTableName, QuoteCharacter.NONE);
     }
     
     private IdentifierCasePolicy getTableIdentifierCasePolicy() {

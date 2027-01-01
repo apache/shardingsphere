@@ -17,6 +17,7 @@
 
 package org.apache.shardingsphere.data.pipeline.core.datanode;
 
+import org.apache.shardingsphere.data.pipeline.core.ingest.dumper.mapper.ActualAndLogicTableNameMapper;
 import org.apache.shardingsphere.infra.datanode.DataNode;
 import org.junit.jupiter.api.Test;
 
@@ -62,5 +63,12 @@ class JobDataNodeLineConvertUtilsTest {
         assertThat(jobDataNodeEntry.getDataNodes().stream().map(DataNode::getTableName).collect(Collectors.toList()), is(Arrays.asList("t_order_0", "t_order_2")));
         jobDataNodeEntry = jobDataNodeLines.get(1).getEntries().iterator().next();
         assertThat(jobDataNodeEntry.getDataNodes().stream().map(DataNode::getTableName).collect(Collectors.toList()), is(Arrays.asList("t_order_1", "t_order_3")));
+    }
+    
+    @Test
+    void assertBuildTableNameMapper() {
+        ActualAndLogicTableNameMapper actual = JobDataNodeLineConvertUtils.buildTableNameMapper(JobDataNodeLine.unmarshal("sales:ds_0.orders|returns:ds_0.Orders"));
+        assertThat(actual.getLogicTableName("orders"), is("sales"));
+        assertThat(actual.getLogicTableName("Orders"), is("returns"));
     }
 }

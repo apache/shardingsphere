@@ -17,9 +17,14 @@
 
 package org.apache.shardingsphere.data.pipeline.mysql.ingest.incremental.dumper;
 
+import org.apache.shardingsphere.data.pipeline.core.datasource.PipelineDataSource;
 import org.apache.shardingsphere.data.pipeline.core.ingest.dumper.incremental.CreateIncrementalDumperParameter;
 import org.apache.shardingsphere.data.pipeline.core.ingest.dumper.incremental.DialectIncrementalDumperCreator;
 import org.apache.shardingsphere.data.pipeline.core.ingest.dumper.incremental.IncrementalDumper;
+import org.apache.shardingsphere.database.connector.core.metadata.database.enums.QuoteCharacter;
+import org.apache.shardingsphere.database.connector.core.metadata.identifier.IdentifierCasePolicy;
+import org.apache.shardingsphere.database.connector.core.metadata.identifier.IdentifierScope;
+import org.apache.shardingsphere.infra.metadata.identifier.IdentifierCasePolicyResolver;
 
 /**
  * MySQL incremental dumper creator.
@@ -28,7 +33,9 @@ public final class MySQLIncrementalDumperCreator implements DialectIncrementalDu
     
     @Override
     public IncrementalDumper create(final CreateIncrementalDumperParameter param) {
-        return new MySQLIncrementalDumper(param.getContext(), param.getPosition(), param.getChannel(), param.getMetaDataLoader());
+        PipelineDataSource dataSource = param.getDataSourceManager().getDataSource(param.getContext().getCommonContext().getDataSourceConfig());
+        IdentifierCasePolicy tablePolicy = IdentifierCasePolicyResolver.resolveStorage(dataSource.getDatabaseType(), dataSource).getPolicy(IdentifierScope.TABLE);
+        return new MySQLIncrementalDumper(param.getContext(), param.getPosition(), param.getChannel(), param.getMetaDataLoader(), tablePolicy.getLookupMode(QuoteCharacter.NONE));
     }
     
     @Override

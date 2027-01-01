@@ -56,9 +56,9 @@ import org.apache.shardingsphere.data.pipeline.core.metadata.model.PipelineColum
 import org.apache.shardingsphere.data.pipeline.core.preparer.inventory.splitter.InventoryDumperContextSplitter;
 import org.apache.shardingsphere.data.pipeline.core.task.PipelineTask;
 import org.apache.shardingsphere.data.pipeline.core.task.progress.IncrementalTaskProgress;
+import org.apache.shardingsphere.database.connector.core.metadata.identifier.IdentifierCasePolicyProvider;
 import org.apache.shardingsphere.database.connector.core.spi.DatabaseTypedSPILoader;
 import org.apache.shardingsphere.infra.algorithm.core.config.AlgorithmConfiguration;
-import org.apache.shardingsphere.infra.metadata.identifier.ShardingSphereIdentifier;
 import org.apache.shardingsphere.test.infra.framework.extension.mock.AutoMockExtension;
 import org.apache.shardingsphere.test.infra.framework.extension.mock.StaticMockSettings;
 import org.junit.jupiter.api.BeforeEach;
@@ -75,7 +75,6 @@ import java.util.Arrays;
 import java.util.Collections;
 import java.util.LinkedList;
 import java.util.List;
-import java.util.Map;
 import java.util.Optional;
 import java.util.Properties;
 
@@ -86,6 +85,7 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.RETURNS_DEEP_STUBS;
 import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.mock;
@@ -124,6 +124,7 @@ class CDCJobPreparerTest {
         IngestPosition ingestPosition = new IngestPlaceholderPosition();
         when(dialectPositionManager.init(any(DataSource.class), any())).thenReturn(ingestPosition);
         when(DatabaseTypedSPILoader.getService(any(), any())).thenReturn(dialectPositionManager);
+        when(DatabaseTypedSPILoader.findService(eq(IdentifierCasePolicyProvider.class), any())).thenReturn(Optional.empty());
         PipelineProcessConfiguration processConfig = new PipelineProcessConfiguration(new PipelineReadConfiguration(1, 1, 1, null), new PipelineWriteConfiguration(1, 1, null),
                 new AlgorithmConfiguration("MEMORY", new Properties()));
         TransmissionProcessContext processContext = mock(TransmissionProcessContext.class, RETURNS_DEEP_STUBS);
@@ -178,8 +179,7 @@ class CDCJobPreparerTest {
     }
     
     private DumperCommonContext createDumperCommonContext(final PipelineDataSourceConfiguration dataSourceConfig) {
-        Map<ShardingSphereIdentifier, ShardingSphereIdentifier> tableNameMap = Collections.singletonMap(new ShardingSphereIdentifier("actual_table_0"), new ShardingSphereIdentifier("logic_table_0"));
-        return new DumperCommonContext("ds_0", dataSourceConfig, new ActualAndLogicTableNameMapper(tableNameMap),
+        return new DumperCommonContext("ds_0", dataSourceConfig, new ActualAndLogicTableNameMapper(Collections.singletonMap("actual_table_0", "logic_table_0")),
                 new TableAndSchemaNameMapper(Collections.singletonMap("logic_table_0", "logic_schema")));
     }
     
