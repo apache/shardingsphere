@@ -37,6 +37,7 @@ import org.apache.shardingsphere.database.connector.core.metadata.identifier.Ide
 import org.apache.shardingsphere.database.connector.core.metadata.identifier.IdentifierNormalizeEngine;
 import org.apache.shardingsphere.database.connector.core.metadata.identifier.IdentifierScope;
 import org.apache.shardingsphere.database.connector.core.metadata.identifier.LookupMode;
+import org.apache.shardingsphere.infra.annotation.HighFrequencyInvocation;
 import org.apache.shardingsphere.infra.exception.generic.UnsupportedSQLOperationException;
 import org.apache.shardingsphere.infra.metadata.identifier.ShardingSphereIdentifier;
 
@@ -92,6 +93,7 @@ public final class WALEventConverter {
      * @return record
      * @throws UnsupportedSQLOperationException unsupported SQL operation exception
      */
+    @HighFrequencyInvocation
     public Record convert(final AbstractWALEvent event) {
         if (!(event instanceof AbstractRowEvent)) {
             return createPlaceholderRecord(event);
@@ -103,7 +105,7 @@ public final class WALEventConverter {
         if (null == logicTableName) {
             return createPlaceholderRecord(event);
         }
-        String expectedSchemaName = dumperContext.getCommonContext().getTableAndSchemaNameMapper().getSchemaName(logicTableName);
+        String expectedSchemaName = dumperContext.getCommonContext().getTableAndSchemaNameMapper().getSchemaName(logicTableName.getValue());
         if (isDifferentSchemaName(rowEvent, expectedSchemaName)) {
             return createPlaceholderRecord(event);
         }
