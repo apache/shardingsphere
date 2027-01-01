@@ -33,6 +33,7 @@ import org.apache.shardingsphere.proxy.backend.mysql.handler.admin.executor.sysv
 import org.apache.shardingsphere.proxy.backend.session.ConnectionSession;
 
 import java.util.Arrays;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
 import java.util.function.Function;
@@ -1022,7 +1023,7 @@ public enum MySQLSystemVariable {
      * @return system variable
      */
     public static Optional<MySQLSystemVariable> findSystemVariable(final String name) {
-        return Optional.ofNullable(ALL_VARIABLES.get(name.toUpperCase()));
+        return Optional.ofNullable(ALL_VARIABLES.get(name.toUpperCase(Locale.ROOT)));
     }
     
     /**
