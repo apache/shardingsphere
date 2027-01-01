@@ -138,4 +138,11 @@ class VolumeBasedRangeShardingAlgorithmTest {
         VolumeBasedRangeShardingAlgorithm shardingAlgorithm = (VolumeBasedRangeShardingAlgorithm) TypedSPILoader.getService(ShardingAlgorithm.class, "VOLUME_RANGE", props);
         assertThat(shardingAlgorithm.getAutoTablesAmount(), is(6));
     }
+    
+    @Test
+    void assertGetAutoTablesAmountNearLongMaxValue() {
+        Properties props = PropertiesBuilder.build(new Property("range-lower", "9223372036854775788"), new Property("range-upper", "9223372036854775803"), new Property("sharding-volume", "10"));
+        ShardingAlgorithm algorithm = TypedSPILoader.getService(ShardingAlgorithm.class, "VOLUME_RANGE", props);
+        assertThat(((VolumeBasedRangeShardingAlgorithm) algorithm).getAutoTablesAmount(), is(4));
+    }
 }
