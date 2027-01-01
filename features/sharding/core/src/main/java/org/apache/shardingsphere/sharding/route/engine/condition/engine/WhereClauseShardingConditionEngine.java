@@ -44,13 +44,9 @@ import org.apache.shardingsphere.sharding.util.ShardingValueTypeConvertUtils;
 import org.apache.shardingsphere.sql.parser.statement.core.extractor.ColumnExtractor;
 import org.apache.shardingsphere.sql.parser.statement.core.extractor.ExpressionExtractor;
 import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.column.ColumnSegment;
-import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.combine.CombineSegment;
 import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.expr.ExpressionSegment;
 import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.predicate.AndPredicate;
 import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.predicate.WhereSegment;
-import org.apache.shardingsphere.sql.parser.statement.core.segment.generic.bound.ColumnSegmentBoundInfo;
-import org.apache.shardingsphere.sql.parser.statement.core.segment.generic.table.SubqueryTableSegment;
-import org.apache.shardingsphere.sql.parser.statement.core.segment.generic.table.TableSegment;
 import org.apache.shardingsphere.sql.parser.statement.core.util.SafeNumberOperationUtils;
 import org.apache.shardingsphere.sql.parser.statement.core.value.identifier.IdentifierValue;
 import org.apache.shardingsphere.timeservice.core.rule.TimestampServiceRule;
@@ -95,7 +91,7 @@ public final class WhereClauseShardingConditionEngine {
         for (WhereSegment each : SQLStatementContextExtractor.getAllWhereSegments(sqlStatementContext)) {
             result.addAll(createShardingConditions(each.getExpr(), params));
         }
-        return result.isEmpty() || isAllCombinesConstrained(sqlStatementContext, result) ? result : Collections.emptyList();
+        return !result.isEmpty() && isNeedFullRoute(sqlStatementContext, params) ? Collections.emptyList() : result;
     }
     
     private Collection<ShardingCondition> createShardingConditions(final ExpressionSegment expression, final List<Object> params) {
@@ -276,120 +272,8 @@ public final class WhereClauseShardingConditionEngine {
     }
     
     @HighFrequencyInvocation
-    private boolean isAllCombinesConstrained(final SQLStatementContext sqlStatementContext, final Collection<ShardingCondition> shardingConditions) {
-        if (sqlStatementContext instanceof SelectStatementContext) {
-            return isAllCombinesConstrained((SelectStatementContext) sqlStatementContext, shardingConditions, false);
-        }
-        for (SelectStatementContext each : SQLStatementContextExtractor.getAllSubqueryContexts(sqlStatementContext)) {
-            if (each.isContainsCombine() && !isConstrained(each, shardingConditions)) {
-                return false;
-            }
-        }
-        return true;
-    }
-    
-    private boolean isAllCombinesConstrained(final SelectStatementContext selectStatementContext, final Collection<ShardingCondition> shardingConditions, final boolean constrainedByOuter) {
-        if (selectStatementContext.isContainsCombine() && !constrainedByOuter && !isConstrained(selectStatementContext, shardingConditions)) {
-            return false;
-        }
-        for (SelectStatementContext each : selectStatementContext.getSubqueryContexts().values()) {
-            boolean constrained = selectStatementContext.isContainsCombine() || each.isContainsCombine() && isConstrainedByOuterCondition(selectStatementContext, each, shardingConditions);
-            if (!isAllCombinesConstrained(each, shardingConditions, constrained)) {
-                return false;
-            }
-        }
-        return true;
-    }
-    
-    private boolean isConstrained(final SelectStatementContext selectStatementContext, final Collection<ShardingCondition> shardingConditions) {
-        if (!selectStatementContext.isContainsCombine()) {
-            return isContainsShardingCondition(selectStatementContext, shardingConditions)
-                    || rule.getShardingLogicTableNames(selectStatementContext.getTablesContext().getTableNames()).isEmpty();
-        }
-        CombineSegment combine = selectStatementContext.getSqlStatement().getCombine().get();
-        SelectStatementContext left = selectStatementContext.getSubqueryContexts().get(combine.getLeft().getStartIndex());
-        SelectStatementContext right = selectStatementContext.getSubqueryContexts().get(combine.getRight().getStartIndex());
-        switch (combine.getCombineType()) {
-            case UNION:
-            case UNION_ALL:
-                return isConstrained(left, shardingConditions) && isConstrained(right, shardingConditions);
-            case INTERSECT:
-            case INTERSECT_ALL:
-                return isConstrained(left, shardingConditions) || isConstrained(right, shardingConditions);
-            default:
-                return isConstrained(left, shardingConditions);
-        }
-    }
-    
-    private boolean isContainsShardingCondition(final SelectStatementContext selectStatementContext, final Collection<ShardingCondition> shardingConditions) {
-        for (WhereSegment each : SQLStatementContextExtractor.getAllWhereSegments(selectStatementContext)) {
-            if (!getShardingConditions(each, shardingConditions).isEmpty()) {
-                return true;
-            }
-        }
-        return false;
-    }
-    
-    private Collection<ShardingCondition> getShardingConditions(final WhereSegment whereSegment, final Collection<ShardingCondition> shardingConditions) {
-        Collection<ShardingCondition> result = new LinkedList<>();
-        for (ShardingCondition each : shardingConditions) {
-            if (whereSegment.getExpr().getStartIndex() == each.getStartIndex()) {
-                result.add(each);
-            }
-        }
-        return result;
-    }
-    
-    private boolean isConstrainedByOuterCondition(final SelectStatementContext outerContext, final SelectStatementContext combineContext, final Collection<ShardingCondition> shardingConditions) {
-        TableSegment from = outerContext.getSqlStatement().getFrom().orElse(null);
-        if (!(from instanceof SubqueryTableSegment) || combineContext != outerContext.getSubqueryContexts().get(((SubqueryTableSegment) from).getSubquery().getStartIndex())) {
-            return false;
-        }
-        for (WhereSegment each : outerContext.getWhereSegments()) {
-            Collection<ShardingCondition> outerShardingConditions = getShardingConditions(each, shardingConditions);
-            if (!outerShardingConditions.isEmpty() && isConstrainAllBranches(combineContext, outerShardingConditions)) {
-                return true;
-            }
-        }
-        return false;
-    }
-    
-    private boolean isConstrainAllBranches(final SelectStatementContext combineContext, final Collection<ShardingCondition> shardingConditions) {
-        for (ShardingCondition each : shardingConditions) {
-            if (!isConstrainAllBranches(combineContext, each)) {
-                return false;
-            }
-        }
-        return true;
-    }
-    
-    private boolean isConstrainAllBranches(final SelectStatementContext combineContext, final ShardingCondition shardingCondition) {
-        for (ShardingConditionValue each : shardingCondition.getValues()) {
-            if (isShardingColumnOfAllBranches(combineContext, each)) {
-                return true;
-            }
-        }
-        return false;
-    }
-    
-    private boolean isShardingColumnOfAllBranches(final SelectStatementContext combineContext, final ShardingConditionValue shardingConditionValue) {
-        for (int i = 1; i <= combineContext.getProjectionsContext().getExpandProjections().size(); i++) {
-            Optional<ColumnSegmentBoundInfo> columnBoundInfo = combineContext.findColumnBoundInfo(i);
-            if (columnBoundInfo.isPresent() && shardingConditionValue.getTableName().equalsIgnoreCase(columnBoundInfo.get().getOriginalTable().getValue())
-                    && shardingConditionValue.getColumnName().equalsIgnoreCase(columnBoundInfo.get().getOriginalColumn().getValue()) && isShardingColumnOfAllBranches(combineContext, i)) {
-                return true;
-            }
-        }
-        return false;
-    }
-    
-    private boolean isShardingColumnOfAllBranches(final SelectStatementContext selectStatementContext, final int columnIndex) {
-        if (selectStatementContext.isContainsCombine()) {
-            CombineSegment combine = selectStatementContext.getSqlStatement().getCombine().get();
-            return isShardingColumnOfAllBranches(selectStatementContext.getSubqueryContexts().get(combine.getLeft().getStartIndex()), columnIndex)
-                    && isShardingColumnOfAllBranches(selectStatementContext.getSubqueryContexts().get(combine.getRight().getStartIndex()), columnIndex);
-        }
-        return selectStatementContext.findColumnBoundInfo(columnIndex)
-                .flatMap(optional -> rule.findShardingColumn(optional.getOriginalColumn().getValue(), optional.getOriginalTable().getValue())).isPresent();
+    private boolean isNeedFullRoute(final SQLStatementContext sqlStatementContext, final List<Object> params) {
+        return sqlStatementContext instanceof SelectStatementContext
+                && new CombineShardingConditionChecker(rule, timestampServiceRule, params).isNeedFullRoute((SelectStatementContext) sqlStatementContext);
     }
 }

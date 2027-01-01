@@ -422,12 +422,14 @@ class ShardingDQLResultMergerTest {
         assertThat(getMergedDistinctRowValues(databaseTypeName, projection, firstShardValues, secondShardValues), is(expectedValues));
     }
     
-    @Test
-    void assertMergeUnionRowsOnMultipleShards() throws SQLException {
-        assertThat(getMergedCombineValues(CombineType.UNION), is(Arrays.asList(7, 8)));
+    @ParameterizedTest(name = "{0}")
+    @MethodSource("mergeCombineArguments")
+    void assertMergeCombine(final String name, final CombineType combineType,
+                            final List<Object> firstShardValues, final List<Object> secondShardValues, final List<Object> expectedValues) throws SQLException {
+        assertThat(getMergedCombineValues(combineType, firstShardValues, secondShardValues), is(expectedValues));
     }
     
-    private List<Object> getMergedCombineValues(final CombineType combineType) throws SQLException {
+    private List<Object> getMergedCombineValues(final CombineType combineType, final List<Object> firstShardValues, final List<Object> secondShardValues) throws SQLException {
         ProjectionsSegment projectionsSegment = new ProjectionsSegment(0, 0);
         projectionsSegment.getProjections().add(new ColumnProjectionSegment(new ColumnSegment(0, 0, new IdentifierValue("col1"))));
         SelectStatement branch = withProjections(buildSelectStatement(mysqlDatabaseType), projectionsSegment);
@@ -435,9 +437,8 @@ class ShardingDQLResultMergerTest {
         SelectStatement selectStatement = SelectStatement.builder().databaseType(mysqlDatabaseType).projections(projectionsSegment).combine(combine).build();
         ShardingSphereDatabase database = mock(ShardingSphereDatabase.class, RETURNS_DEEP_STUBS);
         SelectStatementContext selectStatementContext = new SelectStatementContext(selectStatement, createShardingSphereMetaData(database), "foo_db", Collections.emptyList());
-        MergedResult mergedResult = new ShardingDQLResultMerger(mysqlDatabaseType).merge(
-                Arrays.asList(createSingleColumnQueryResult(Collections.singleton(7)), createSingleColumnQueryResult(Arrays.asList(7, 8))),
-                selectStatementContext, createDatabase(), mock(ConnectionContext.class));
+        List<QueryResult> queryResults = Arrays.asList(createSingleColumnQueryResult(firstShardValues), createSingleColumnQueryResult(secondShardValues));
+        MergedResult mergedResult = new ShardingDQLResultMerger(mysqlDatabaseType).merge(queryResults, selectStatementContext, createDatabase(), mock(ConnectionContext.class));
         List<Object> result = new LinkedList<>();
         while (mergedResult.next()) {
             result.add(mergedResult.getValue(1, Object.class));
@@ -445,9 +446,11 @@ class ShardingDQLResultMergerTest {
         return result;
     }
     
-    @Test
-    void assertMergeUnionAllRowsOnMultipleShards() throws SQLException {
-        assertThat(getMergedCombineValues(CombineType.UNION_ALL), is(Arrays.asList(7, 7, 8)));
+    private static Stream<Arguments> mergeCombineArguments() {
+        return Stream.of(
+                Arguments.of("union_on_ordered_shards", CombineType.UNION, Collections.singletonList(7), Arrays.asList(7, 8), Arrays.asList(7, 8)),
+                Arguments.of("union_on_unordered_shards", CombineType.UNION, Collections.singletonList(7), Arrays.asList(9, 7), Arrays.asList(7, 9)),
+                Arguments.of("union_all", CombineType.UNION_ALL, Collections.singletonList(7), Arrays.asList(7, 8), Arrays.asList(7, 7, 8)));
     }
     
     @Test

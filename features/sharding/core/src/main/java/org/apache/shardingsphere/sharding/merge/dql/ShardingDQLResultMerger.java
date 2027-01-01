@@ -107,10 +107,8 @@ public final class ShardingDQLResultMerger implements ResultMerger {
             setGroupByForDistinctRow(selectStatementContext);
             return getGroupByMergedResult(queryResults, selectStatementContext, columnLabelIndexMap, schema);
         }
-        if (isNeedProcessOrderBy(selectStatementContext)) {
-            return new OrderByStreamMergedResult(queryResults, selectStatementContext, schema);
-        }
-        return new IteratorStreamMergedResult(queryResults);
+        MergedResult result = isNeedProcessOrderBy(selectStatementContext) ? new OrderByStreamMergedResult(queryResults, selectStatementContext, schema) : new IteratorStreamMergedResult(queryResults);
+        return isDistinctUnion(selectStatementContext) ? new DistinctRowMergedResult(result, queryResults.get(0).getMetaData().getColumnCount()) : result;
     }
     
     private boolean isNeedProcessGroupBy(final SelectStatementContext selectStatementContext) {
@@ -118,11 +116,7 @@ public final class ShardingDQLResultMerger implements ResultMerger {
     }
     
     private boolean isNeedProcessDistinctRow(final SelectStatementContext selectStatementContext) {
-        return selectStatementContext.getProjectionsContext().isDistinctRow() || isUnion(selectStatementContext);
-    }
-    
-    private boolean isUnion(final SelectStatementContext selectStatementContext) {
-        return selectStatementContext.isContainsCombine() && CombineType.UNION == selectStatementContext.getSqlStatement().getCombine().get().getCombineType();
+        return selectStatementContext.getProjectionsContext().isDistinctRow();
     }
     
     private void setGroupByForDistinctRow(final SelectStatementContext selectStatementContext) {
@@ -144,6 +138,11 @@ public final class ShardingDQLResultMerger implements ResultMerger {
     
     private boolean isNeedProcessOrderBy(final SelectStatementContext selectStatementContext) {
         return !selectStatementContext.getOrderByContext().getItems().isEmpty();
+    }
+    
+    @HighFrequencyInvocation
+    private boolean isDistinctUnion(final SelectStatementContext selectStatementContext) {
+        return selectStatementContext.isContainsCombine() && CombineType.UNION == selectStatementContext.getSqlStatement().getCombine().get().getCombineType();
     }
     
     private MergedResult decorate(final List<QueryResult> queryResults, final SelectStatementContext selectStatementContext, final MergedResult mergedResult) throws SQLException {
