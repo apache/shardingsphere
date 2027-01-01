@@ -37,6 +37,8 @@ import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.item.Proj
 import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.order.GroupBySegment;
 import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.order.item.ExpressionOrderByItemSegment;
 import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.order.item.OrderByItemSegment;
+import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.pagination.ExpressionPaginationValueSegment;
+import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.pagination.limit.LimitSegment;
 import org.apache.shardingsphere.sql.parser.statement.core.statement.type.dml.SelectStatement;
 
 /**
@@ -57,6 +59,10 @@ public final class ShardingSelectRouteContextChecker implements ShardingRouteCon
         if ("MySQL".equals(databaseType) || "MariaDB".equals(databaseType)) {
             ShardingSpherePreconditions.checkState(selectStatement.getComments().isEmpty() || !containsVersionDependentAggregation(selectStatement),
                     () -> new UnsupportedSQLOperationException("version-dependent GROUP_CONCAT DISTINCT query across multiple data nodes"));
+        }
+        if ("Firebird".equals(databaseType)) {
+            ShardingSpherePreconditions.checkState(!(selectStatement.getLimit().flatMap(LimitSegment::getRowCount).orElse(null) instanceof ExpressionPaginationValueSegment),
+                    () -> new UnsupportedSQLOperationException("Firebird ROWS query with parameters in TO or expression across multiple data nodes"));
         }
         if (!"openGauss".equals(databaseType)) {
             return;

@@ -443,7 +443,7 @@ public abstract class FirebirdStatementVisitor extends FirebirdStatementBaseVisi
         return new CommonExpressionSegment(startIndex, stopIndex, ctx.getText(), getExpressions(ctx.simpleExpr().isEmpty() ? ctx.expr() : ctx.simpleExpr()));
     }
     
-    private Collection<ExpressionSegment> getExpressions(final Collection<? extends ParserRuleContext> contexts) {
+    protected final Collection<ExpressionSegment> getExpressions(final Collection<? extends ParserRuleContext> contexts) {
         Collection<ExpressionSegment> result = new LinkedList<>();
         for (ParserRuleContext each : contexts) {
             result.add((ExpressionSegment) visit(each));

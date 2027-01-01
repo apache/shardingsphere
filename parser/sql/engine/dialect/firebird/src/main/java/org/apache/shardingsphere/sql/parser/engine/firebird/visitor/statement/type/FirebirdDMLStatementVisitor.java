@@ -54,6 +54,7 @@ import org.apache.shardingsphere.sql.parser.autogen.FirebirdStatementParser.Proj
 import org.apache.shardingsphere.sql.parser.autogen.FirebirdStatementParser.ProjectionsContext;
 import org.apache.shardingsphere.sql.parser.autogen.FirebirdStatementParser.QualifiedShorthandContext;
 import org.apache.shardingsphere.sql.parser.autogen.FirebirdStatementParser.ReturningClauseContext;
+import org.apache.shardingsphere.sql.parser.autogen.FirebirdStatementParser.RowsClauseContext;
 import org.apache.shardingsphere.sql.parser.autogen.FirebirdStatementParser.SelectClauseContext;
 import org.apache.shardingsphere.sql.parser.autogen.FirebirdStatementParser.SelectContext;
 import org.apache.shardingsphere.sql.parser.autogen.FirebirdStatementParser.SelectSpecificationContext;
@@ -81,6 +82,7 @@ import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.expr.Case
 import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.expr.ExpressionSegment;
 import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.expr.FunctionSegment;
 import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.expr.complex.CommonExpressionSegment;
+import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.expr.simple.LiteralExpressionSegment;
 import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.expr.simple.ParameterMarkerExpressionSegment;
 import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.expr.subquery.SubqueryExpressionSegment;
 import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.expr.subquery.SubquerySegment;
@@ -95,6 +97,7 @@ import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.order.Gro
 import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.order.OrderBySegment;
 import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.order.item.OrderByItemSegment;
 import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.pagination.PaginationValueSegment;
+import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.pagination.limit.ExpressionLimitValueSegment;
 import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.pagination.limit.LimitSegment;
 import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.pagination.limit.NumberLiteralLimitValueSegment;
 import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.pagination.limit.ParameterMarkerLimitValueSegment;
@@ -354,8 +357,7 @@ public final class FirebirdDMLStatementVisitor extends FirebirdStatementVisitor 
         PaginationValueSegment rowCount = null;
         PaginationValueSegment offset = null;
         if (null != ctx.rowsClause()) {
-            // TODO Add offset and row count support for rowsClause
-            ctx.rowsClause().expr().forEach(this::visit);
+            rowCount = createRowsRowCount(ctx.rowsClause());
         } else {
             OffsetDefinitionContext offsetDefinition = ctx.offsetDefinition();
             if (null != offsetDefinition.offsetClause()) {
@@ -366,6 +368,31 @@ public final class FirebirdDMLStatementVisitor extends FirebirdStatementVisitor 
             }
         }
         return new LimitSegment(ctx.getStart().getStartIndex(), ctx.getStop().getStopIndex(), offset, rowCount);
+    }
+    
+    @Nullable
+    private PaginationValueSegment createRowsRowCount(final RowsClauseContext ctx) {
+        int originalParameterMarkerCount = getParameterMarkerSegments().size();
+        Collection<ExpressionSegment> values = getExpressions(ctx.expr());
+        if (1 == values.size()) {
+            ExpressionSegment value = values.iterator().next();
+            if (value instanceof ParameterMarkerExpressionSegment) {
+                return new ParameterMarkerLimitValueSegment(value.getStartIndex(), value.getStopIndex(), ((ParameterMarkerExpressionSegment) value).getParameterMarkerIndex());
+            }
+            if (value instanceof LiteralExpressionSegment && isIntegralValue(((LiteralExpressionSegment) value).getLiterals())) {
+                return new NumberLiteralLimitValueSegment(value.getStartIndex(), value.getStopIndex(), ((Number) ((LiteralExpressionSegment) value).getLiterals()).longValue());
+            }
+        }
+        // TODO Add pagination value support for TO and expressions in rowsClause
+        int startIndex = ctx.start.getStartIndex();
+        int stopIndex = ctx.stop.getStopIndex();
+        return originalParameterMarkerCount == getParameterMarkerSegments().size()
+                ? null
+                : new ExpressionLimitValueSegment(startIndex, stopIndex, new CommonExpressionSegment(startIndex, stopIndex, getOriginalText(ctx), values));
+    }
+    
+    private boolean isIntegralValue(final Object value) {
+        return value instanceof Integer || value instanceof Long;
     }
     
     @Nullable

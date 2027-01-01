@@ -38,10 +38,13 @@ import org.apache.shardingsphere.sql.parser.statement.core.enums.CombineType;
 import org.apache.shardingsphere.sql.parser.statement.core.enums.OrderDirection;
 import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.combine.CombineSegment;
 import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.expr.ExpressionSegment;
+import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.expr.complex.CommonExpressionSegment;
 import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.item.AggregationProjectionSegment;
 import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.item.ProjectionsSegment;
 import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.order.GroupBySegment;
 import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.order.item.ExpressionOrderByItemSegment;
+import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.pagination.limit.ExpressionLimitValueSegment;
+import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.pagination.limit.LimitSegment;
 import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.predicate.HavingSegment;
 import org.apache.shardingsphere.sql.parser.statement.core.segment.generic.WindowItemSegment;
 import org.apache.shardingsphere.sql.parser.statement.core.statement.SQLStatement;
@@ -224,6 +227,16 @@ class ShardingSelectRouteContextCheckerTest {
         mockBoundMySQLQueryContext(sql);
         when(routeContext.getRouteUnits()).thenReturn(Arrays.asList(createMockRouteUnit("ds1"), createMockRouteUnit("ds2")));
         assertDoesNotThrow(() -> new ShardingSelectRouteContextChecker().check(shardingRule, queryContext, database, mock(), routeContext));
+    }
+    
+    @Test
+    void assertFirebirdParameterizedRowsToWithMultipleRouteUnits() {
+        ExpressionLimitValueSegment rowCount = new ExpressionLimitValueSegment(0, 0, new CommonExpressionSegment(0, 0, "ROWS ? TO ?", Collections.emptyList()));
+        mockQueryContext(SelectStatement.builder().databaseType(createDatabaseType("Firebird")).projections(new ProjectionsSegment(0, 0)).limit(new LimitSegment(0, 0, null, rowCount)).build());
+        when(routeContext.getRouteUnits()).thenReturn(Arrays.asList(createMockRouteUnit("ds1"), createMockRouteUnit("ds1")));
+        UnsupportedSQLOperationException ex = assertThrows(UnsupportedSQLOperationException.class,
+                () -> new ShardingSelectRouteContextChecker().check(shardingRule, queryContext, database, mock(), routeContext));
+        assertThat(ex.getMessage(), is("Unsupported SQL operation: Firebird ROWS query with parameters in TO or expression across multiple data nodes."));
     }
     
     private void mockBoundMySQLQueryContext(final String sql) {
