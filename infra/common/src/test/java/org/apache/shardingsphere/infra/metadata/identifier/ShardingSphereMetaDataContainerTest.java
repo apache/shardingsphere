@@ -18,18 +18,23 @@
 package org.apache.shardingsphere.infra.metadata.identifier;
 
 import org.apache.shardingsphere.database.connector.core.metadata.identifier.IdentifierCasePolicy;
+import org.apache.shardingsphere.database.connector.core.metadata.identifier.IdentifierCasePolicyFactory;
 import org.apache.shardingsphere.database.connector.core.metadata.identifier.IdentifierCasePolicySet;
 import org.apache.shardingsphere.database.connector.core.metadata.identifier.IdentifierScope;
 import org.apache.shardingsphere.database.connector.core.metadata.identifier.LookupMode;
 import org.apache.shardingsphere.infra.exception.kernel.metadata.AmbiguousIdentifierException;
 import org.apache.shardingsphere.sql.parser.statement.core.value.identifier.IdentifierValue;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.MethodSource;
 
 import java.util.Collection;
 import java.util.LinkedHashMap;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
+import java.util.stream.Stream;
 
 import static org.hamcrest.MatcherAssert.assertThat;
 import static org.hamcrest.Matchers.contains;
@@ -118,6 +123,41 @@ class ShardingSphereMetaDataContainerTest {
         ShardingSphereMetaDataContainer<String> container = createContainer(createPostgreSQLRule());
         container.rebuild(createSingleValueMap("foo", "value_1"));
         assertTrue(container.contains("FOO"));
+    }
+    
+    @Test
+    void assertContainsActualNameWithMixedCase() {
+        ShardingSphereMetaDataContainer<String> container = createContainer(createPostgreSQLRule());
+        container.rebuild(createSingleValueMap("Foo", "value_1"));
+        assertTrue(container.contains("Foo"));
+    }
+    
+    @Test
+    void assertContainsWithExactLookupMiss() {
+        ShardingSphereMetaDataContainer<String> container = createContainer(createExactRule());
+        container.rebuild(createSingleValueMap("Foo", "value_1"));
+        assertFalse(container.contains("foo"));
+    }
+    
+    @ParameterizedTest(name = "{0}")
+    @MethodSource("getWithCaseFoldingArguments")
+    void assertGetWithCaseFolding(final String name, final IdentifierCasePolicy policy, final String foldedName, final String lookupName, final String expected) {
+        ShardingSphereMetaDataContainer<String> container = createContainer(policy);
+        Map<String, String> values = new LinkedHashMap<>(2, 1F);
+        values.put("Foo", "value_1");
+        values.put(foldedName, "value_2");
+        container.rebuild(values);
+        assertThat(name, container.get(lookupName), is(expected));
+    }
+    
+    private static Stream<Arguments> getWithCaseFoldingArguments() {
+        IdentifierCasePolicy lowerCase = IdentifierCasePolicyFactory.newLowerCasePolicySet().getPolicy(IdentifierScope.TABLE);
+        IdentifierCasePolicy upperCase = IdentifierCasePolicyFactory.newUpperCasePolicySet().getPolicy(IdentifierScope.TABLE);
+        return Stream.of(
+                Arguments.of("PostgreSQL prefers the actual name", lowerCase, "foo", "Foo", "value_1"),
+                Arguments.of("PostgreSQL falls back to lower case", lowerCase, "foo", "FOO", "value_2"),
+                Arguments.of("Oracle prefers the actual name", upperCase, "FOO", "Foo", "value_1"),
+                Arguments.of("Oracle falls back to upper case", upperCase, "FOO", "foo", "value_2"));
     }
     
     @Test

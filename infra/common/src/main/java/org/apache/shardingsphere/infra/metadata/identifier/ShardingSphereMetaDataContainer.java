@@ -25,6 +25,7 @@ import org.apache.shardingsphere.database.connector.core.metadata.database.enums
 import org.apache.shardingsphere.database.connector.core.metadata.identifier.IdentifierCasePolicy;
 import org.apache.shardingsphere.database.connector.core.metadata.identifier.IdentifierScope;
 import org.apache.shardingsphere.database.connector.core.metadata.identifier.LookupMode;
+import org.apache.shardingsphere.infra.annotation.HighFrequencyInvocation;
 import org.apache.shardingsphere.infra.exception.kernel.metadata.AmbiguousIdentifierException;
 import org.apache.shardingsphere.sql.parser.statement.core.value.identifier.IdentifierValue;
 
@@ -207,28 +208,30 @@ public final class ShardingSphereMetaDataContainer<T> {
     }
     
     /**
-     * Judge whether contains metadata object by unquoted identifier or not.
+     * Check whether a metadata object matches using the lookup rules of {@link #get(String)}.
      *
-     * @param identifier unquoted identifier
-     * @return contains metadata object by unquoted identifier or not
+     * @param identifier name to look up
+     * @return whether a matching metadata object exists
      */
     public boolean contains(final String identifier) {
         return null != get(identifier);
     }
     
     /**
-     * Get metadata object by unquoted identifier.
+     * Look up a metadata object by its exact name first, then by unquoted identifier.
      *
-     * @param identifier unquoted identifier
-     * @return matched metadata object
+     * @param identifier name to look up
+     * @return matching metadata object, or {@code null} if none matches
      */
+    @HighFrequencyInvocation
     public T get(final String identifier) {
         Snapshot<T> currentSnapshot = snapshot;
-        IdentifierCasePolicy policy = identifierContext.getMetaDataPolicy(identifierScope);
-        if (LookupMode.EXACT == policy.getLookupMode(QuoteCharacter.NONE)) {
-            return currentSnapshot.getObjectsByActualName().get(identifier);
+        T result = currentSnapshot.getObjectsByActualName().get(identifier);
+        if (null != result) {
+            return result;
         }
-        return getByNormalizedIdentifier(currentSnapshot, policy, identifier);
+        IdentifierCasePolicy policy = identifierContext.getMetaDataPolicy(identifierScope);
+        return LookupMode.EXACT == policy.getLookupMode(QuoteCharacter.NONE) ? null : getByNormalizedIdentifier(currentSnapshot, policy, identifier);
     }
     
     /**
