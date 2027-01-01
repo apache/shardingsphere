@@ -20,6 +20,7 @@ package org.apache.shardingsphere.sharding.route.engine.condition.value;
 import com.google.common.collect.Range;
 import lombok.Getter;
 import lombok.RequiredArgsConstructor;
+import lombok.Setter;
 import lombok.ToString;
 
 import java.util.Collections;
@@ -42,6 +43,9 @@ public final class RangeShardingConditionValue<T extends Comparable<?>> implemen
     private final Range<T> valueRange;
     
     private final List<Integer> parameterMarkerIndexes;
+    
+    @Setter
+    private boolean integerColumnPredicate;
     
     public RangeShardingConditionValue(final String columnName, final String tableName, final Range<T> valueRange) {
         this(columnName, tableName, valueRange, Collections.emptyList());

@@ -29,6 +29,7 @@ import org.apache.shardingsphere.infra.exception.kernel.metadata.SchemaNotFoundE
 import org.apache.shardingsphere.infra.exception.kernel.metadata.TableNotFoundException;
 import org.apache.shardingsphere.infra.metadata.database.ShardingSphereDatabase;
 import org.apache.shardingsphere.infra.metadata.database.schema.HashColumn;
+import org.apache.shardingsphere.infra.metadata.database.schema.model.ShardingSphereColumn;
 import org.apache.shardingsphere.infra.metadata.database.schema.model.ShardingSphereSchema;
 import org.apache.shardingsphere.sharding.exception.data.ShardingValueDataTypeException;
 import org.apache.shardingsphere.sharding.route.engine.condition.AlwaysFalseShardingCondition;
@@ -43,6 +44,7 @@ import org.apache.shardingsphere.sharding.util.ShardingValueTypeConvertUtils;
 import org.apache.shardingsphere.sql.parser.statement.core.extractor.ColumnExtractor;
 import org.apache.shardingsphere.sql.parser.statement.core.extractor.ExpressionExtractor;
 import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.column.ColumnSegment;
+import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.expr.BetweenExpression;
 import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.expr.ExpressionSegment;
 import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.predicate.AndPredicate;
 import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.predicate.WhereSegment;
@@ -51,6 +53,7 @@ import org.apache.shardingsphere.sql.parser.statement.core.value.identifier.Iden
 import org.apache.shardingsphere.timeservice.core.rule.TimestampServiceRule;
 
 import java.math.BigDecimal;
+import java.sql.Types;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Collections;
@@ -129,13 +132,25 @@ public final class WhereClauseShardingConditionEngine {
             ShardingSpherePreconditions.checkState(database.containsSchema(originalSchema), () -> new SchemaNotFoundException(originalSchema.getValue()));
             ShardingSphereSchema schema = database.getSchema(originalSchema);
             ShardingSpherePreconditions.checkState(schema.containsTable(originalTable), () -> new TableNotFoundException(tableName));
-            HashColumn column = new HashColumn(shardingColumn.get(), tableName, schema.getTable(originalTable).getColumn(shardingColumn.get()).isCaseSensitive());
+            ShardingSphereColumn columnMetaData = schema.getTable(originalTable).getColumn(shardingColumn.get());
+            HashColumn column = new HashColumn(shardingColumn.get(), tableName, columnMetaData.isCaseSensitive());
             Optional<ShardingConditionValue> shardingConditionValue = ConditionValueGeneratorFactory.generate(predicate, column, params, timestampServiceRule);
             if (!shardingConditionValue.isPresent()) {
                 continue;
             }
+            if (shardingConditionValue.get() instanceof RangeShardingConditionValue) {
+                ((RangeShardingConditionValue<?>) shardingConditionValue.get()).setIntegerColumnPredicate(isIntegerColumnPredicate(predicate, columnMetaData.getDataType()));
+            }
             conditionValues.computeIfAbsent(column, unused -> new LinkedList<>()).add(shardingConditionValue.get());
         }
+    }
+    
+    @HighFrequencyInvocation
+    private boolean isIntegerColumnPredicate(final ExpressionSegment predicate, final int columnDataType) {
+        if (predicate instanceof BetweenExpression && !(((BetweenExpression) predicate).getLeft() instanceof ColumnSegment)) {
+            return false;
+        }
+        return Types.TINYINT == columnDataType || Types.SMALLINT == columnDataType || Types.INTEGER == columnDataType || Types.BIGINT == columnDataType;
     }
     
     private ShardingCondition createShardingCondition(final Map<HashColumn, Collection<ShardingConditionValue>> shardingConditionValues) {
@@ -158,6 +173,7 @@ public final class WhereClauseShardingConditionEngine {
     private ShardingConditionValue mergeShardingConditionValues(final HashColumn column, final Collection<ShardingConditionValue> shardingConditionValues) {
         Collection<Comparable<?>> listValue = null;
         Range<Comparable<?>> rangeValue = null;
+        boolean integerColumnPredicate = true;
         Set<Integer> parameterMarkerIndexes = new HashSet<>();
         for (ShardingConditionValue each : shardingConditionValues) {
             parameterMarkerIndexes.addAll(each.getParameterMarkerIndexes());
@@ -167,6 +183,7 @@ public final class WhereClauseShardingConditionEngine {
                     return new AlwaysFalseShardingConditionValue();
                 }
             } else if (each instanceof RangeShardingConditionValue) {
+                integerColumnPredicate &= ((RangeShardingConditionValue) each).isIntegerColumnPredicate();
                 try {
                     rangeValue = mergeRangeShardingValues(((RangeShardingConditionValue) each).getValueRange(), rangeValue);
                 } catch (final IllegalArgumentException ignored) {
@@ -175,7 +192,9 @@ public final class WhereClauseShardingConditionEngine {
             }
         }
         if (null == listValue) {
-            return new RangeShardingConditionValue<>(column.getName(), column.getTableName(), rangeValue, new ArrayList<>(parameterMarkerIndexes));
+            RangeShardingConditionValue<Comparable<?>> result = new RangeShardingConditionValue<>(column.getName(), column.getTableName(), rangeValue, new ArrayList<>(parameterMarkerIndexes));
+            result.setIntegerColumnPredicate(integerColumnPredicate);
+            return result;
         }
         if (null == rangeValue) {
             return new ListShardingConditionValue<>(column.getName(), column.getTableName(), listValue, new ArrayList<>(parameterMarkerIndexes));

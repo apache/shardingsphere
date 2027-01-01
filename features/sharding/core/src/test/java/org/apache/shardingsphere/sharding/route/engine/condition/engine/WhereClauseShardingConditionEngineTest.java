@@ -50,6 +50,7 @@ import org.mockito.junit.jupiter.MockitoExtension;
 
 import java.math.BigDecimal;
 import java.math.BigInteger;
+import java.sql.Types;
 import java.util.Arrays;
 import java.util.Collection;
 import java.util.Collections;
@@ -111,6 +112,36 @@ class WhereClauseShardingConditionEngineTest {
         List<ShardingCondition> actual = shardingConditionEngine.createShardingConditions(sqlStatementContext, Collections.emptyList());
         assertThat(actual.get(0).getStartIndex(), is(0));
         assertThat(actual.get(0).getValues().get(0), isA(RangeShardingConditionValue.class));
+    }
+    
+    @ParameterizedTest(name = "{0}")
+    @MethodSource("integerColumnPredicateArguments")
+    void assertCreateShardingConditionsWithIntegerColumnPredicate(final String name, final ExpressionSegment predicate, final int columnDataType, final boolean expected) {
+        when(table.getColumn("foo_sharding_col")).thenReturn(new ShardingSphereColumn("foo_sharding_col", columnDataType, false, false, false, true, false, false));
+        when(whereSegment.getExpr()).thenReturn(predicate);
+        when(rule.findShardingColumn("foo_sharding_col", "")).thenReturn(Optional.of("foo_sharding_col"));
+        List<ShardingCondition> actual = shardingConditionEngine.createShardingConditions(sqlStatementContext, Collections.emptyList());
+        RangeShardingConditionValue<?> actualValue = (RangeShardingConditionValue<?>) actual.get(0).getValues().get(0);
+        assertThat(actualValue.isIntegerColumnPredicate(), is(expected));
+    }
+    
+    private static Stream<Arguments> integerColumnPredicateArguments() {
+        ColumnSegment column = new ColumnSegment(0, 0, new IdentifierValue("foo_sharding_col"));
+        ExpressionSegment value = new LiteralExpressionSegment(0, 0, 2);
+        ExpressionSegment between = new BetweenExpression(0, 0, column, value, value, false);
+        ExpressionSegment betweenOnExpression = new BetweenExpression(0, 0, new BinaryOperationExpression(0, 0, column, value, "+", null), value, value, false);
+        ExpressionSegment compare = new BinaryOperationExpression(0, 0,
+                new BinaryOperationExpression(0, 0, column, value, ">=", null), new BinaryOperationExpression(0, 0, column, value, "<=", null), "AND", null);
+        return Stream.of(
+                Arguments.of("BETWEEN on TINYINT column", between, Types.TINYINT, true),
+                Arguments.of("BETWEEN on SMALLINT column", between, Types.SMALLINT, true),
+                Arguments.of("BETWEEN on INTEGER column", between, Types.INTEGER, true),
+                Arguments.of("BETWEEN on BIGINT column", between, Types.BIGINT, true),
+                Arguments.of("Comparisons on INTEGER column", compare, Types.INTEGER, true),
+                Arguments.of("BETWEEN on VARCHAR column", between, Types.VARCHAR, false),
+                Arguments.of("BETWEEN on DECIMAL column", between, Types.DECIMAL, false),
+                Arguments.of("BETWEEN on expression of INTEGER column", betweenOnExpression, Types.INTEGER, false),
+                Arguments.of("BETWEEN on INTEGER column and its expression", new BinaryOperationExpression(0, 0, betweenOnExpression, between, "AND", null), Types.INTEGER, false));
     }
     
     @Test

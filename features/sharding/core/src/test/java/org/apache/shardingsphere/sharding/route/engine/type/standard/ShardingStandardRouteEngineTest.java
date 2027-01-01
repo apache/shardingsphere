@@ -19,6 +19,7 @@ package org.apache.shardingsphere.sharding.route.engine.type.standard;
 
 import org.apache.shardingsphere.infra.binder.context.statement.SQLStatementContext;
 import org.apache.shardingsphere.infra.config.props.ConfigurationProperties;
+import org.apache.shardingsphere.infra.datanode.DataNode;
 import org.apache.shardingsphere.infra.hint.HintManager;
 import org.apache.shardingsphere.infra.hint.HintValueContext;
 import org.apache.shardingsphere.infra.route.context.RouteContext;
@@ -30,11 +31,17 @@ import org.apache.shardingsphere.sharding.rule.ShardingRule;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.MethodSource;
 
 import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.Collection;
 import java.util.Collections;
 import java.util.List;
 import java.util.Properties;
+import java.util.stream.Stream;
 
 import static org.hamcrest.MatcherAssert.assertThat;
 import static org.hamcrest.Matchers.is;
@@ -218,6 +225,24 @@ class ShardingStandardRouteEngineTest {
         assertThat(routeUnits.get(0).getTableMappers().size(), is(1));
         assertThat(routeUnits.get(0).getTableMappers().iterator().next().getActualName(), is("t_interval_test_202101"));
         assertThat(routeUnits.get(0).getTableMappers().iterator().next().getLogicName(), is("t_interval_test"));
+    }
+    
+    @ParameterizedTest(name = "{0}")
+    @MethodSource("inlineSingletonRangeArguments")
+    void assertRouteByInlineSingletonRange(final String name, final int shardingValue, final boolean integerColumnPredicate, final Collection<DataNode> expected) {
+        ShardingStandardRouteEngine routeEngine = createShardingStandardRouteEngine("t_order",
+                ShardingRouteEngineFixtureBuilder.createSingletonRangeShardingConditions("t_order", shardingValue, integerColumnPredicate), mock(SQLStatementContext.class), new HintValueContext());
+        RouteContext actual = routeEngine.route(ShardingRouteEngineFixtureBuilder.createInlineRangeShardingRule());
+        assertThat(actual.getOriginalDataNodes(), is(Collections.singletonList(expected)));
+    }
+    
+    private static Stream<Arguments> inlineSingletonRangeArguments() {
+        Collection<DataNode> allDataNodes = Arrays.asList(new DataNode("ds_0", (String) null, "t_order_0"), new DataNode("ds_0", (String) null, "t_order_1"),
+                new DataNode("ds_1", (String) null, "t_order_0"), new DataNode("ds_1", (String) null, "t_order_1"));
+        return Stream.of(
+                Arguments.of("Available target", 3, true, Collections.singletonList(new DataNode("ds_1", (String) null, "t_order_1"))),
+                Arguments.of("Unavailable database target", -1, true, allDataNodes),
+                Arguments.of("Without integer column predicate", 3, false, allDataNodes));
     }
     
     private ShardingStandardRouteEngine createShardingStandardRouteEngine(final String logicTableName, final ShardingConditions shardingConditions, final SQLStatementContext sqlStatementContext,
