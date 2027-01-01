@@ -18,6 +18,7 @@
 package org.apache.shardingsphere.data.pipeline.core.metadata.loader;
 
 import org.apache.shardingsphere.data.pipeline.core.datasource.PipelineDataSource;
+import org.apache.shardingsphere.data.pipeline.core.metadata.model.PipelineIndexMetaData;
 import org.apache.shardingsphere.data.pipeline.core.metadata.model.PipelineTableMetaData;
 import org.apache.shardingsphere.database.connector.core.type.DatabaseType;
 import org.apache.shardingsphere.infra.spi.type.typed.TypedSPILoader;
@@ -37,6 +38,7 @@ import java.sql.SQLException;
 import java.sql.Types;
 import java.util.Arrays;
 import java.util.Collections;
+import java.util.Iterator;
 import java.util.stream.Stream;
 
 import static org.hamcrest.MatcherAssert.assertThat;
@@ -78,10 +80,10 @@ class StandardPipelineTableMetaDataLoaderTest {
         when(primaryKeys.getString("COLUMN_NAME")).thenReturn("id", "Amount");
         when(primaryKeys.getShort("KEY_SEQ")).thenReturn((short) 2, (short) 1);
         ResultSet indexes = databaseMetaData.getIndexInfo("foo_db", "public", "t_order", true, true);
-        when(indexes.next()).thenReturn(true, true, false);
-        when(indexes.getString("INDEX_NAME")).thenReturn("t_order_pkey");
-        when(indexes.getString("COLUMN_NAME")).thenReturn("id", "Amount");
-        when(indexes.getShort("ORDINAL_POSITION")).thenReturn((short) 2, (short) 1);
+        when(indexes.next()).thenReturn(true, true, true, false);
+        when(indexes.getString("INDEX_NAME")).thenReturn("t_order_idx", "t_order_idx", "T_ORDER_IDX");
+        when(indexes.getString("COLUMN_NAME")).thenReturn("id", "Amount", "id");
+        when(indexes.getShort("ORDINAL_POSITION")).thenReturn((short) 2, (short) 1, (short) 1);
         ResultSet columns = databaseMetaData.getColumns("foo_db", "public", "t_order", "%");
         when(columns.next()).thenReturn(true, true, true, true, false);
         when(columns.getString("TABLE_SCHEM")).thenReturn("public");
@@ -92,7 +94,16 @@ class StandardPipelineTableMetaDataLoaderTest {
         assertThat(actual.getColumnNames(), is(Arrays.asList("id", "amount", "Amount")));
         assertThat(actual.getColumnMetaData("AMOUNT").getName(), is("amount"));
         assertThat(actual.getPrimaryKeyColumns(), is(Arrays.asList("Amount", "id")));
-        assertTrue(actual.getUniqueIndexes().iterator().next().isPrimaryKey());
+        assertThat(actual.getUniqueIndexes().size(), is(2));
+        Iterator<PipelineIndexMetaData> actualIndexes = actual.getUniqueIndexes().iterator();
+        PipelineIndexMetaData actualPrimaryKey = actualIndexes.next();
+        assertThat(actualPrimaryKey.getName(), is("t_order_idx"));
+        assertTrue(actualPrimaryKey.isPrimaryKey());
+        PipelineIndexMetaData actualUniqueIndex = actualIndexes.next();
+        assertThat(actualUniqueIndex.getName(), is("T_ORDER_IDX"));
+        assertFalse(actualUniqueIndex.isPrimaryKey());
+        assertThat(actualUniqueIndex.getColumns().size(), is(1));
+        assertThat(actualUniqueIndex.getColumns().get(0).getName(), is("id"));
         assertFalse(actual.getColumnMetaData("amount").isPrimaryKey());
         assertFalse(actual.getColumnMetaData("amount").isUniqueKey());
         assertTrue(actual.getColumnMetaData("Amount").isPrimaryKey());
