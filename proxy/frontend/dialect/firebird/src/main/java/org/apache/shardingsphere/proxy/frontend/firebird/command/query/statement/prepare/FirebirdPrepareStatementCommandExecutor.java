@@ -81,12 +81,16 @@ import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.item.Aggr
 import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.item.ColumnProjectionSegment;
 import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.item.ExpressionProjectionSegment;
 import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.item.ProjectionSegment;
+import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.item.ShorthandProjectionSegment;
+import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.item.SubqueryProjectionSegment;
 import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.predicate.WhereSegment;
 import org.apache.shardingsphere.sql.parser.statement.core.segment.generic.DataTypeSegment;
 import org.apache.shardingsphere.sql.parser.statement.core.segment.generic.OwnerSegment;
 import org.apache.shardingsphere.sql.parser.statement.core.segment.generic.bound.ColumnSegmentBoundInfo;
+import org.apache.shardingsphere.sql.parser.statement.core.segment.generic.table.JoinTableSegment;
 import org.apache.shardingsphere.sql.parser.statement.core.segment.generic.table.SimpleTableSegment;
 import org.apache.shardingsphere.sql.parser.statement.core.segment.generic.table.SubqueryTableSegment;
+import org.apache.shardingsphere.sql.parser.statement.core.segment.generic.table.TableSegment;
 import org.apache.shardingsphere.sql.parser.statement.core.statement.SQLStatement;
 import org.apache.shardingsphere.sql.parser.statement.core.statement.type.ddl.DDLStatement;
 import org.apache.shardingsphere.sql.parser.statement.core.statement.type.ddl.database.DropDatabaseStatement;
@@ -252,21 +256,38 @@ public final class FirebirdPrepareStatementCommandExecutor implements CommandExe
     
     private void processReturnValues(final SQLStatementContext sqlStatementContext, final Supplier<ShardingSphereDatabase> database, final Supplier<Optional<ShardingSphereSchema>> schema,
                                      final Collection<FirebirdReturnColumnPacket> describeColumns, final Collection<FirebirdSQLInfoPacketType> requestedItems) {
+        SelectStatement selectStatement = sqlStatementContext instanceof SelectStatementContext ? ((SelectStatementContext) sqlStatementContext).getSqlStatement() : null;
         int columnCount = 0;
         for (Projection each : getProjections(sqlStatementContext, database, schema)) {
-            if (each instanceof ColumnProjection) {
-                String tableName = ((ColumnProjection) each).getOriginalTable().getValue();
+            columnCount++;
+            Projection projection = each;
+            IdentifierValue alias = each.getAlias().orElse(null);
+            boolean containsCombine = null != selectStatement && selectStatement.getCombine().isPresent();
+            TableSegment from = null == selectStatement ? null : selectStatement.getFrom().orElse(null);
+            Optional<SelectStatement> derivedTable = findDerivedTable(from, projection);
+            while (derivedTable.isPresent()) {
+                projection = createDerivedProjection(derivedTable.get(), (ColumnProjection) projection);
+                alias = null == alias ? projection.getAlias().orElse(null) : alias;
+                containsCombine = containsCombine || derivedTable.get().getCombine().isPresent();
+                from = derivedTable.get().getFrom().orElse(null);
+                derivedTable = findDerivedTable(from, projection);
+            }
+            int combineType = containsCombine ? getProjectionType(selectStatement, columnCount - 1, database, schema) : Types.OTHER;
+            if (isCombineTypeRequired(combineType, projection, database, schema)) {
+                IdentifierValue combineAlias = null == alias && projection instanceof ColumnProjection ? ((ColumnProjection) projection).getOriginalColumn() : alias;
+                processCustomColumn(null, "", combineAlias, combineType, describeColumns, requestedItems, columnCount);
+            } else if (projection instanceof ColumnProjection) {
+                String tableName = ((ColumnProjection) projection).getOriginalTable().getValue();
                 ShardingSphereTable table = getTable(tableName.isEmpty() ? getTableNames(sqlStatementContext).iterator().next() : tableName, database, schema);
-                ShardingSphereColumn column = table.getColumn(((ColumnProjection) each).getOriginalColumn().getValue());
-                processColumn(describeColumns, requestedItems, table, column, ((ColumnProjection) each).getOwner().orElse(null), each.getAlias().orElse(null), ++columnCount);
-            } else if (each instanceof ExpressionProjection) {
-                processExpressionProjection((ExpressionProjection) each, database, schema, describeColumns, requestedItems, ++columnCount);
-            } else if (each instanceof AggregationProjection) {
-                String functionName = ((AggregationProjection) each).getType().name();
-                processCustomColumn(null, functionName, each.getAlias().orElse(null), getFunctionType(functionName), describeColumns, requestedItems, ++columnCount);
-            } else if (each instanceof SubqueryProjection) {
-                SubqueryProjection subquery = (SubqueryProjection) each;
-                processCustomColumn(null, subquery.getColumnName(), subquery.getAlias().orElse(null), Types.INTEGER, describeColumns, requestedItems, ++columnCount);
+                ShardingSphereColumn column = table.getColumn(((ColumnProjection) projection).getOriginalColumn().getValue());
+                processColumn(describeColumns, requestedItems, table, column, ((ColumnProjection) projection).getOwner().orElse(null), alias, columnCount);
+            } else if (projection instanceof ExpressionProjection) {
+                processExpressionProjection((ExpressionProjection) projection, alias, from, database, schema, describeColumns, requestedItems, columnCount);
+            } else if (projection instanceof AggregationProjection) {
+                String functionName = ((AggregationProjection) projection).getType().name();
+                processCustomColumn(null, functionName, alias, getFunctionType(functionName), describeColumns, requestedItems, columnCount);
+            } else if (projection instanceof SubqueryProjection) {
+                processCustomColumn(null, projection.getColumnName(), alias, Types.INTEGER, describeColumns, requestedItems, columnCount);
             }
         }
     }
@@ -275,18 +296,9 @@ public final class FirebirdPrepareStatementCommandExecutor implements CommandExe
                                                   final Supplier<Optional<ShardingSphereSchema>> schema) {
         if (sqlStatementContext instanceof SelectStatementContext) {
             SelectStatementContext selectStatementContext = (SelectStatementContext) sqlStatementContext;
-            if (!(selectStatementContext.getSqlStatement().getFrom().orElse(null) instanceof SubqueryTableSegment)
-                    && selectStatementContext.getProjectionsContext().containsUnexpandedShorthandProjection()) {
-                return resolveUnexpandedShorthandProjections(selectStatementContext, database, schema);
-            }
-            if (selectStatementContext.getSubqueryContexts().isEmpty() || !(selectStatementContext.getSqlStatement().getFrom().orElse(null) instanceof SubqueryTableSegment)) {
-                return selectStatementContext.getProjectionsContext().getExpandProjections();
-            }
-            Collection<Projection> result = new LinkedList<>();
-            for (SelectStatementContext each : selectStatementContext.getSubqueryContexts().values()) {
-                result.addAll(each.getProjectionsContext().getExpandProjections());
-            }
-            return result;
+            return selectStatementContext.getProjectionsContext().containsUnexpandedShorthandProjection()
+                    ? resolveUnexpandedShorthandProjections(selectStatementContext, database, schema)
+                    : selectStatementContext.getProjectionsContext().getExpandProjections();
         }
         if (null == returningSegment) {
             return Collections.emptyList();
@@ -323,6 +335,13 @@ public final class FirebirdPrepareStatementCommandExecutor implements CommandExe
             return projection.getActualColumns();
         }
         Collection<Projection> result = new LinkedList<>();
+        TableSegment from = sqlStatementContext instanceof SelectStatementContext ? ((SelectStatementContext) sqlStatementContext).getSqlStatement().getFrom().orElse(null) : null;
+        if (from instanceof SubqueryTableSegment) {
+            for (ProjectionSegment each : getProjectionSegments(((SubqueryTableSegment) from).getSubquery().getSelect())) {
+                result.add(new ColumnProjection(null, new IdentifierValue(each.getColumnLabel()), null, sqlStatementContext.getSqlStatement().getDatabaseType()));
+            }
+            return result;
+        }
         Optional<IdentifierValue> owner = projection.getOwner();
         for (String each : getTableNames(sqlStatementContext)) {
             if (sqlStatementContext instanceof SelectStatementContext && owner.isPresent() && !owner.get().getValue().equalsIgnoreCase(each)
@@ -336,6 +355,65 @@ public final class FirebirdPrepareStatementCommandExecutor implements CommandExe
             });
         }
         return result;
+    }
+    
+    private List<ProjectionSegment> getProjectionSegments(final SelectStatement selectStatement) {
+        List<ProjectionSegment> result = new ArrayList<>();
+        for (ProjectionSegment each : selectStatement.getProjections().getProjections()) {
+            if (!(each instanceof ShorthandProjectionSegment)) {
+                result.add(each);
+            } else if (((ShorthandProjectionSegment) each).getActualProjectionSegments().isEmpty()) {
+                return Collections.emptyList();
+            } else {
+                result.addAll(((ShorthandProjectionSegment) each).getActualProjectionSegments());
+            }
+        }
+        return result;
+    }
+    
+    private Optional<SelectStatement> findDerivedTable(@Nullable final TableSegment from, final Projection projection) {
+        return projection instanceof ColumnProjection
+                ? findDerivedTable(from, ((ColumnProjection) projection).getOwner().orElse(null), ((ColumnProjection) projection).getName().getValue())
+                : Optional.empty();
+    }
+    
+    private Optional<SelectStatement> findDerivedTable(@Nullable final TableSegment from, @Nullable final IdentifierValue owner, final String columnName) {
+        if (from instanceof JoinTableSegment) {
+            Optional<SelectStatement> result = findDerivedTable(((JoinTableSegment) from).getLeft(), owner, columnName);
+            return result.isPresent() ? result : findDerivedTable(((JoinTableSegment) from).getRight(), owner, columnName);
+        }
+        if (!(from instanceof SubqueryTableSegment) || null != owner && !owner.getValue().equalsIgnoreCase(((SubqueryTableSegment) from).getAliasName().orElse(""))) {
+            return Optional.empty();
+        }
+        SelectStatement result = ((SubqueryTableSegment) from).getSubquery().getSelect();
+        return -1 == getProjectionIndex(result, columnName) ? Optional.empty() : Optional.of(result);
+    }
+    
+    private int getProjectionIndex(final SelectStatement selectStatement, final String columnName) {
+        int result = 0;
+        for (ProjectionSegment each : getProjectionSegments(selectStatement)) {
+            if (columnName.equalsIgnoreCase(each.getColumnLabel())) {
+                return result;
+            }
+            result++;
+        }
+        return -1;
+    }
+    
+    private Projection createDerivedProjection(final SelectStatement derivedTable, final ColumnProjection projection) {
+        ProjectionSegment projectionSegment = getProjectionSegments(derivedTable).get(getProjectionIndex(derivedTable, projection.getName().getValue()));
+        return new ProjectionEngine(derivedTable.getDatabaseType()).createProjection(projectionSegment).orElse(projection);
+    }
+    
+    private boolean isCombineTypeRequired(final int combineType, final Projection projection, final Supplier<ShardingSphereDatabase> database, final Supplier<Optional<ShardingSphereSchema>> schema) {
+        if (!isNumericType(combineType) && !isDateTimeType(combineType)) {
+            return false;
+        }
+        if (projection instanceof ColumnProjection) {
+            return combineType != getColumnType(((ColumnProjection) projection).getColumnBoundInfo(), database, schema);
+        }
+        ExpressionSegment expr = projection instanceof ExpressionProjection ? ((ExpressionProjection) projection).getExpressionSegment().getExpr() : null;
+        return !(expr instanceof LiteralExpressionSegment) || combineType != getLiteralOperandType((LiteralExpressionSegment) expr);
     }
     
     private void skipDescribe() {
@@ -479,19 +557,20 @@ public final class FirebirdPrepareStatementCommandExecutor implements CommandExe
         return false;
     }
     
-    private void processExpressionProjection(final ExpressionProjection expr, final Supplier<ShardingSphereDatabase> database, final Supplier<Optional<ShardingSphereSchema>> schema,
+    private void processExpressionProjection(final ExpressionProjection expr, @Nullable final IdentifierValue alias, @Nullable final TableSegment from,
+                                             final Supplier<ShardingSphereDatabase> database, final Supplier<Optional<ShardingSphereSchema>> schema,
                                              final Collection<FirebirdReturnColumnPacket> describeColumns, final Collection<FirebirdSQLInfoPacketType> requestedItems, final int columnCount) {
         ExpressionSegment exprSegment = expr.getExpressionSegment().getExpr();
         if (exprSegment instanceof FunctionSegment) {
             String functionName = ((FunctionSegment) exprSegment).getFunctionName();
-            processCustomColumn(null, functionName, expr.getAlias().orElse(null), getFunctionType(functionName), describeColumns, requestedItems, columnCount);
+            processCustomColumn(null, functionName, alias, getFunctionType(functionName), describeColumns, requestedItems, columnCount);
         } else if (exprSegment instanceof BinaryOperationExpression) {
             String operationName = getOperationName(((BinaryOperationExpression) exprSegment).getOperator());
-            int operationType = getOperationType((BinaryOperationExpression) exprSegment, database, schema);
-            processCustomColumn(null, operationName, expr.getAlias().orElse(null), operationType, describeColumns, requestedItems, columnCount);
+            int operationType = getOperationType((BinaryOperationExpression) exprSegment, from, database, schema);
+            processCustomColumn(null, operationName, alias, operationType, describeColumns, requestedItems, columnCount);
         } else if (exprSegment instanceof LiteralExpressionSegment) {
             Object value = ((LiteralExpressionSegment) exprSegment).getLiterals();
-            processLiteralColumn(value, expr.getAlias().orElse(null), getLiteralType(value), describeColumns, requestedItems, columnCount);
+            processLiteralColumn(value, alias, getLiteralType((LiteralExpressionSegment) exprSegment), describeColumns, requestedItems, columnCount);
         }
     }
     
@@ -538,12 +617,14 @@ public final class FirebirdPrepareStatementCommandExecutor implements CommandExe
     }
     
     @HighFrequencyInvocation
-    private int getOperationType(final BinaryOperationExpression expr, final Supplier<ShardingSphereDatabase> database, final Supplier<Optional<ShardingSphereSchema>> schema) {
-        int result = getBinaryOperationType(expr, database, schema);
+    private int getOperationType(final BinaryOperationExpression expr, @Nullable final TableSegment from, final Supplier<ShardingSphereDatabase> database,
+                                 final Supplier<Optional<ShardingSphereSchema>> schema) {
+        int result = getBinaryOperationType(expr, from, database, schema);
         return Types.OTHER == result || INT128_TYPE == result ? Types.INTEGER : result;
     }
     
-    private int getBinaryOperationType(final BinaryOperationExpression expr, final Supplier<ShardingSphereDatabase> database, final Supplier<Optional<ShardingSphereSchema>> schema) {
+    private int getBinaryOperationType(final BinaryOperationExpression expr, @Nullable final TableSegment from, final Supplier<ShardingSphereDatabase> database,
+                                       final Supplier<Optional<ShardingSphereSchema>> schema) {
         switch (expr.getOperator()) {
             case "||":
                 return Types.VARCHAR;
@@ -551,15 +632,16 @@ public final class FirebirdPrepareStatementCommandExecutor implements CommandExe
             case "-":
             case "*":
             case "/":
-                return getArithmeticOperationType(expr, database, schema);
+                return getArithmeticOperationType(expr, from, database, schema);
             default:
                 return Types.OTHER;
         }
     }
     
-    private int getArithmeticOperationType(final BinaryOperationExpression expr, final Supplier<ShardingSphereDatabase> database, final Supplier<Optional<ShardingSphereSchema>> schema) {
-        int leftType = getOperandType(expr.getLeft(), database, schema);
-        int rightType = getOperandType(expr.getRight(), database, schema);
+    private int getArithmeticOperationType(final BinaryOperationExpression expr, @Nullable final TableSegment from, final Supplier<ShardingSphereDatabase> database,
+                                           final Supplier<Optional<ShardingSphereSchema>> schema) {
+        int leftType = getOperandType(expr.getLeft(), from, database, schema);
+        int rightType = getOperandType(expr.getRight(), from, database, schema);
         if (Types.OTHER == leftType || Types.OTHER == rightType) {
             return Types.OTHER;
         }
@@ -569,21 +651,22 @@ public final class FirebirdPrepareStatementCommandExecutor implements CommandExe
         return getArithmeticType(expr.getOperator(), Types.NULL == leftType ? rightType : leftType, Types.NULL == rightType ? leftType : rightType);
     }
     
-    private int getOperandType(final ExpressionSegment operand, final Supplier<ShardingSphereDatabase> database, final Supplier<Optional<ShardingSphereSchema>> schema) {
+    private int getOperandType(final ExpressionSegment operand, @Nullable final TableSegment from, final Supplier<ShardingSphereDatabase> database,
+                               final Supplier<Optional<ShardingSphereSchema>> schema) {
         if (operand instanceof ColumnSegment) {
-            return getColumnType(((ColumnSegment) operand).getColumnBoundInfo(), database, schema);
+            return getColumnType((ColumnSegment) operand, from, database, schema);
         }
         if (operand instanceof LiteralExpressionSegment) {
-            return getLiteralOperandType(((LiteralExpressionSegment) operand).getLiterals());
+            return getLiteralOperandType((LiteralExpressionSegment) operand);
         }
         if (operand instanceof FunctionSegment) {
-            return getFunctionOperandType((FunctionSegment) operand, database, schema);
+            return getFunctionOperandType((FunctionSegment) operand, from, database, schema);
         }
         if (operand instanceof BinaryOperationExpression) {
-            return getBinaryOperationType((BinaryOperationExpression) operand, database, schema);
+            return getBinaryOperationType((BinaryOperationExpression) operand, from, database, schema);
         }
         if (operand instanceof AggregationProjectionSegment) {
-            return getAggregationType((AggregationProjectionSegment) operand, database, schema);
+            return getAggregationType((AggregationProjectionSegment) operand, from, database, schema);
         }
         if (operand instanceof SubqueryExpressionSegment) {
             return getSubqueryType(((SubqueryExpressionSegment) operand).getSubquery().getSelect(), database, schema);
@@ -591,8 +674,16 @@ public final class FirebirdPrepareStatementCommandExecutor implements CommandExe
         return operand instanceof ParameterMarkerExpressionSegment ? Types.NULL : Types.OTHER;
     }
     
-    private int getColumnType(final ColumnSegmentBoundInfo boundInfo, final Supplier<ShardingSphereDatabase> database, final Supplier<Optional<ShardingSphereSchema>> schema) {
-        String tableName = boundInfo.getOriginalTable().getValue();
+    private int getColumnType(final ColumnSegment column, @Nullable final TableSegment from, final Supplier<ShardingSphereDatabase> database, final Supplier<Optional<ShardingSphereSchema>> schema) {
+        String columnName = column.getIdentifier().getValue();
+        Optional<SelectStatement> derivedTable = findDerivedTable(from, column.getOwner().map(OwnerSegment::getIdentifier).orElse(null), columnName);
+        return derivedTable.isPresent()
+                ? getProjectionType(derivedTable.get(), getProjectionIndex(derivedTable.get(), columnName), database, schema)
+                : getColumnType(column.getColumnBoundInfo(), database, schema);
+    }
+    
+    private int getColumnType(@Nullable final ColumnSegmentBoundInfo boundInfo, final Supplier<ShardingSphereDatabase> database, final Supplier<Optional<ShardingSphereSchema>> schema) {
+        String tableName = null == boundInfo ? "" : boundInfo.getOriginalTable().getValue();
         if (tableName.isEmpty()) {
             return Types.OTHER;
         }
@@ -603,23 +694,25 @@ public final class FirebirdPrepareStatementCommandExecutor implements CommandExe
         return Types.NUMERIC == column.getDataType() || Types.DECIMAL == column.getDataType() ? SCALED_NUMERIC_TYPE : column.getDataType();
     }
     
-    private int getLiteralOperandType(@Nullable final Object value) {
-        if (value instanceof BigInteger) {
-            return INT128_TYPE;
+    private int getLiteralOperandType(final LiteralExpressionSegment literal) {
+        int result = getLiteralType(literal);
+        if (Types.NUMERIC != result) {
+            return result;
         }
-        return value instanceof BigDecimal ? SCALED_NUMERIC_TYPE : getLiteralType(value);
+        return literal.getLiterals() instanceof BigInteger ? INT128_TYPE : SCALED_NUMERIC_TYPE;
     }
     
-    private int getFunctionOperandType(final FunctionSegment function, final Supplier<ShardingSphereDatabase> database, final Supplier<Optional<ShardingSphereSchema>> schema) {
+    private int getFunctionOperandType(final FunctionSegment function, @Nullable final TableSegment from, final Supplier<ShardingSphereDatabase> database,
+                                       final Supplier<Optional<ShardingSphereSchema>> schema) {
         switch (function.getFunctionName().toLowerCase(Locale.ENGLISH)) {
             case "cast":
                 return getCastType(function);
             case "coalesce":
-                return getCommonType(function.getParameters(), database, schema);
+                return getCommonType(function.getParameters(), from, database, schema);
             case "nullif":
-                return getCommonType(Iterables.limit(function.getParameters(), 1), database, schema);
+                return getCommonType(Iterables.limit(function.getParameters(), 1), from, database, schema);
             case "iif":
-                return getCommonType(Iterables.skip(function.getParameters(), 1), database, schema);
+                return getCommonType(Iterables.skip(function.getParameters(), 1), from, database, schema);
             case "current_time":
                 return Types.TIME_WITH_TIMEZONE;
             case "current_timestamp":
@@ -670,6 +763,7 @@ public final class FirebirdPrepareStatementCommandExecutor implements CommandExe
                 return Types.TIMESTAMP_WITH_TIMEZONE;
             case "FLOAT":
             case "REAL":
+                return Types.FLOAT;
             case "DOUBLE PRECISION":
                 return Types.DOUBLE;
             default:
@@ -677,10 +771,11 @@ public final class FirebirdPrepareStatementCommandExecutor implements CommandExe
         }
     }
     
-    private int getCommonType(final Iterable<ExpressionSegment> params, final Supplier<ShardingSphereDatabase> database, final Supplier<Optional<ShardingSphereSchema>> schema) {
+    private int getCommonType(final Iterable<ExpressionSegment> params, @Nullable final TableSegment from, final Supplier<ShardingSphereDatabase> database,
+                              final Supplier<Optional<ShardingSphereSchema>> schema) {
         int result = Types.NULL;
         for (ExpressionSegment each : params) {
-            result = getCommonDataType(result, getOperandType(each, database, schema));
+            result = getCommonDataType(result, getOperandType(each, from, database, schema));
         }
         return result;
     }
@@ -695,12 +790,15 @@ public final class FirebirdPrepareStatementCommandExecutor implements CommandExe
         if (isNumericType(leftType) && isNumericType(rightType)) {
             return getCommonNumericType(leftType, rightType);
         }
-        return isDateOrTimestampType(leftType) && isDateOrTimestampType(rightType) ? Types.TIMESTAMP : Types.OTHER;
+        return isTimeType(leftType) && isTimeType(rightType) ? Types.TIME_WITH_TIMEZONE : getCommonTimestampType(leftType, rightType);
     }
     
     private int getCommonNumericType(final int leftType, final int rightType) {
-        if (isApproximateNumericType(leftType) || isApproximateNumericType(rightType)) {
+        if (Types.DOUBLE == leftType || Types.DOUBLE == rightType) {
             return Types.DOUBLE;
+        }
+        if (isApproximateNumericType(leftType) || isApproximateNumericType(rightType)) {
+            return Types.FLOAT;
         }
         if (SCALED_NUMERIC_TYPE == leftType || SCALED_NUMERIC_TYPE == rightType) {
             return SCALED_NUMERIC_TYPE;
@@ -723,21 +821,30 @@ public final class FirebirdPrepareStatementCommandExecutor implements CommandExe
         }
     }
     
-    private boolean isDateOrTimestampType(final int dataType) {
-        return Types.DATE == dataType || Types.TIMESTAMP == dataType;
+    private boolean isTimeType(final int dataType) {
+        return Types.TIME == dataType || Types.TIME_WITH_TIMEZONE == dataType;
     }
     
-    private int getAggregationType(final AggregationProjectionSegment aggregation, final Supplier<ShardingSphereDatabase> database, final Supplier<Optional<ShardingSphereSchema>> schema) {
+    private int getCommonTimestampType(final int leftType, final int rightType) {
+        return isTimestampType(leftType) && isTimestampType(rightType) ? Types.TIMESTAMP_WITH_TIMEZONE : Types.OTHER;
+    }
+    
+    private boolean isTimestampType(final int dataType) {
+        return Types.TIMESTAMP == dataType || Types.TIMESTAMP_WITH_TIMEZONE == dataType;
+    }
+    
+    private int getAggregationType(final AggregationProjectionSegment aggregation, @Nullable final TableSegment from, final Supplier<ShardingSphereDatabase> database,
+                                   final Supplier<Optional<ShardingSphereSchema>> schema) {
         switch (aggregation.getType()) {
             case COUNT:
                 return Types.BIGINT;
             case MAX:
             case MIN:
-                return getCommonType(aggregation.getParameters(), database, schema);
+                return getCommonType(aggregation.getParameters(), from, database, schema);
             case SUM:
-                return getSumType(getCommonType(aggregation.getParameters(), database, schema));
+                return getSumType(getCommonType(aggregation.getParameters(), from, database, schema));
             case AVG:
-                return getAvgType(getCommonType(aggregation.getParameters(), database, schema));
+                return getAvgType(getCommonType(aggregation.getParameters(), from, database, schema));
             default:
                 return Types.OTHER;
         }
@@ -752,7 +859,7 @@ public final class FirebirdPrepareStatementCommandExecutor implements CommandExe
             case Types.BIGINT:
                 return INT128_TYPE;
             default:
-                return dataType;
+                return isApproximateNumericType(dataType) ? Types.DOUBLE : dataType;
         }
     }
     
@@ -763,29 +870,38 @@ public final class FirebirdPrepareStatementCommandExecutor implements CommandExe
             case Types.INTEGER:
                 return Types.BIGINT;
             default:
-                return dataType;
+                return isApproximateNumericType(dataType) ? Types.DOUBLE : dataType;
         }
     }
     
     private int getSubqueryType(final SelectStatement subquery, final Supplier<ShardingSphereDatabase> database, final Supplier<Optional<ShardingSphereSchema>> schema) {
-        Optional<CombineSegment> combine = subquery.getCombine();
+        return 1 == getProjectionSegments(subquery).size() ? getProjectionType(subquery, 0, database, schema) : Types.OTHER;
+    }
+    
+    private int getProjectionType(final SelectStatement selectStatement, final int projectionIndex, final Supplier<ShardingSphereDatabase> database,
+                                  final Supplier<Optional<ShardingSphereSchema>> schema) {
+        Optional<CombineSegment> combine = selectStatement.getCombine();
         if (combine.isPresent()) {
-            int leftType = getSubqueryType(combine.get().getLeft().getSelect(), database, schema);
-            int rightType = getSubqueryType(combine.get().getRight().getSelect(), database, schema);
+            int leftType = getProjectionType(combine.get().getLeft().getSelect(), projectionIndex, database, schema);
+            int rightType = getProjectionType(combine.get().getRight().getSelect(), projectionIndex, database, schema);
             return getCommonDataType(leftType, rightType);
         }
-        Collection<ProjectionSegment> projections = subquery.getProjections().getProjections();
-        if (1 != projections.size()) {
+        List<ProjectionSegment> projections = getProjectionSegments(selectStatement);
+        if (projectionIndex >= projections.size()) {
             return Types.OTHER;
         }
-        ProjectionSegment projection = projections.iterator().next();
+        ProjectionSegment projection = projections.get(projectionIndex);
+        TableSegment from = selectStatement.getFrom().orElse(null);
         if (projection instanceof ColumnProjectionSegment) {
-            return getOperandType(((ColumnProjectionSegment) projection).getColumn(), database, schema);
+            return getOperandType(((ColumnProjectionSegment) projection).getColumn(), from, database, schema);
         }
         if (projection instanceof ExpressionProjectionSegment) {
-            return getOperandType(((ExpressionProjectionSegment) projection).getExpr(), database, schema);
+            return getOperandType(((ExpressionProjectionSegment) projection).getExpr(), from, database, schema);
         }
-        return projection instanceof AggregationProjectionSegment ? getOperandType((AggregationProjectionSegment) projection, database, schema) : Types.OTHER;
+        if (projection instanceof SubqueryProjectionSegment) {
+            return getSubqueryType(((SubqueryProjectionSegment) projection).getSubquery().getSelect(), database, schema);
+        }
+        return projection instanceof ExpressionSegment ? getOperandType((ExpressionSegment) projection, from, database, schema) : Types.OTHER;
     }
     
     private int getArithmeticType(final String operator, final int leftType, final int rightType) {
@@ -858,7 +974,8 @@ public final class FirebirdPrepareStatementCommandExecutor implements CommandExe
         return multiplicative && (Types.BIGINT == leftType || Types.BIGINT == rightType) ? INT128_TYPE : Types.BIGINT;
     }
     
-    private int getLiteralType(@Nullable final Object value) {
+    private int getLiteralType(final LiteralExpressionSegment literal) {
+        Object value = literal.getLiterals();
         if (value instanceof String) {
             return Types.VARCHAR;
         }
@@ -868,7 +985,14 @@ public final class FirebirdPrepareStatementCommandExecutor implements CommandExe
         if (value instanceof Long) {
             return Types.BIGINT;
         }
+        if (value instanceof BigDecimal && isExponentLiteral(literal)) {
+            return Types.DOUBLE;
+        }
         return value instanceof Number ? Types.NUMERIC : Types.NULL;
+    }
+    
+    private boolean isExponentLiteral(final LiteralExpressionSegment literal) {
+        return packet.getSQL().substring(literal.getStartIndex(), literal.getStopIndex() + 1).toLowerCase(Locale.ENGLISH).contains("e");
     }
     
     @HighFrequencyInvocation
