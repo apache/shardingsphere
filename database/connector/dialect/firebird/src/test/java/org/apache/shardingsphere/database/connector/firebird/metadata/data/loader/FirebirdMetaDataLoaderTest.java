@@ -70,12 +70,12 @@ class FirebirdMetaDataLoaderTest {
                 MockedStatic<FirebirdNonFixedLengthColumnSizeRegistry> sizeRegistryMocked = mockStatic(FirebirdNonFixedLengthColumnSizeRegistry.class);
                 MockedStatic<FirebirdBlobInfoRegistry> blobRegistryMocked = mockStatic(FirebirdBlobInfoRegistry.class);
                 MockedStatic<FirebirdNumericColumnScaleRegistry> scaleRegistryMocked = mockStatic(FirebirdNumericColumnScaleRegistry.class);
-                MockedConstruction<FirebirdNonFixedLengthColumnSizeLoader> columnSizeLoaderMocked =
-                        mockConstruction(FirebirdNonFixedLengthColumnSizeLoader.class, (mock, context) -> when(mock.load()).thenReturn(allSizes));
+                MockedConstruction<FirebirdNonFixedLengthColumnSizeLoader> columnSizeLoaderMocked = mockConstruction(FirebirdNonFixedLengthColumnSizeLoader.class, (mock, context) -> {
+                    when(mock.load()).thenReturn(allSizes);
+                    when(mock.getNumericColumnScales()).thenReturn(allScales);
+                });
                 MockedConstruction<FirebirdBlobColumnLoader> blobColumnLoaderMocked =
-                        mockConstruction(FirebirdBlobColumnLoader.class, (mock, context) -> when(mock.load()).thenReturn(allBlobColumns));
-                MockedConstruction<FirebirdNumericColumnScaleLoader> columnScaleLoaderMocked =
-                        mockConstruction(FirebirdNumericColumnScaleLoader.class, (mock, context) -> when(mock.load()).thenReturn(allScales))) {
+                        mockConstruction(FirebirdBlobColumnLoader.class, (mock, context) -> when(mock.load()).thenReturn(allBlobColumns))) {
             tableLoaderMocked.when(() -> TableMetaDataLoader.loadNormalized(dataSource, "TEST_TABLE", databaseType)).thenReturn(Optional.of(tableMetaData));
             Collection<SchemaMetaData> actual = dialectMetaDataLoader.load(material);
             assertThat(actual.size(), is(1));
@@ -87,7 +87,6 @@ class FirebirdMetaDataLoaderTest {
             scaleRegistryMocked.verify(() -> FirebirdNumericColumnScaleRegistry.refreshTable("schema", "TEST_TABLE", tableScales));
             verify(columnSizeLoaderMocked.constructed().get(0)).load();
             verify(blobColumnLoaderMocked.constructed().get(0)).load();
-            verify(columnScaleLoaderMocked.constructed().get(0)).load();
         }
     }
 }
