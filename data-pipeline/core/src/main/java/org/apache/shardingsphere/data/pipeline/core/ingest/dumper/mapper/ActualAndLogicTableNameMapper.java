@@ -17,40 +17,60 @@
 
 package org.apache.shardingsphere.data.pipeline.core.ingest.dumper.mapper;
 
-import lombok.Getter;
-import lombok.RequiredArgsConstructor;
 import lombok.ToString;
-import org.apache.shardingsphere.infra.metadata.identifier.ShardingSphereIdentifier;
+import org.apache.shardingsphere.database.connector.core.metadata.identifier.IdentifierScope;
+import org.apache.shardingsphere.database.connector.core.metadata.identifier.LookupMode;
+import org.apache.shardingsphere.infra.annotation.HighFrequencyInvocation;
+import org.apache.shardingsphere.infra.metadata.identifier.DatabaseIdentifierContextFactory;
+import org.apache.shardingsphere.infra.metadata.identifier.ShardingSphereMetaDataContainer;
+import org.jspecify.annotations.Nullable;
 
+import java.util.Collection;
 import java.util.Map;
 
 /**
  * Actual table name and logic table name mapper.
  */
-@RequiredArgsConstructor
-@Getter
 @ToString
 public final class ActualAndLogicTableNameMapper {
     
-    private final Map<ShardingSphereIdentifier, ShardingSphereIdentifier> tableNameMap;
+    private final ShardingSphereMetaDataContainer<String> logicTableNames = new ShardingSphereMetaDataContainer<>(DatabaseIdentifierContextFactory.createDefault(), IdentifierScope.TABLE);
     
-    /**
-     * Get logic table name.
-     *
-     * @param actualTableName actual table name
-     * @return logic table name
-     */
-    public ShardingSphereIdentifier getLogicTableName(final String actualTableName) {
-        return tableNameMap.get(new ShardingSphereIdentifier(actualTableName));
+    public ActualAndLogicTableNameMapper(final Map<String, String> tableNameMap) {
+        logicTableNames.rebuild(tableNameMap);
     }
     
     /**
-     * Whether contains table.
+     * Get actual table names.
+     *
+     * @return actual table names
+     */
+    public Collection<String> getActualTableNames() {
+        return logicTableNames.getAllNames();
+    }
+    
+    /**
+     * Get the logic table name by exact name or a unique case-insensitive match.
      *
      * @param actualTableName actual table name
-     * @return contains or not
+     * @return logic table name, or {@code null} if not found
      */
-    public boolean containsTable(final String actualTableName) {
-        return tableNameMap.containsKey(new ShardingSphereIdentifier(actualTableName));
+    @HighFrequencyInvocation
+    @Nullable
+    public String getLogicTableName(final String actualTableName) {
+        return logicTableNames.get(actualTableName);
+    }
+    
+    /**
+     * Get the logic table name using the source lookup mode.
+     *
+     * @param actualTableName actual table name
+     * @param lookupMode source table lookup mode
+     * @return logic table name, or {@code null} if not found
+     */
+    @HighFrequencyInvocation
+    @Nullable
+    public String getLogicTableName(final String actualTableName, final LookupMode lookupMode) {
+        return LookupMode.EXACT == lookupMode && !logicTableNames.getAllNames().contains(actualTableName) ? null : getLogicTableName(actualTableName);
     }
 }

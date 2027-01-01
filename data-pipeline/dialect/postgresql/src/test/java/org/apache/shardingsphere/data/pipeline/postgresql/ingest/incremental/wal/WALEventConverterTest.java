@@ -42,7 +42,6 @@ import org.apache.shardingsphere.data.pipeline.postgresql.ingest.incremental.wal
 import org.apache.shardingsphere.data.pipeline.postgresql.ingest.incremental.wal.event.WriteRowEvent;
 import org.apache.shardingsphere.database.connector.core.type.DatabaseType;
 import org.apache.shardingsphere.infra.exception.generic.UnsupportedSQLOperationException;
-import org.apache.shardingsphere.infra.metadata.identifier.ShardingSphereIdentifier;
 import org.apache.shardingsphere.infra.spi.type.typed.TypedSPILoader;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -100,8 +99,7 @@ class WALEventConverterTest {
         poolProps.put("username", "root");
         poolProps.put("password", "root");
         DumperCommonContext commonContext = new DumperCommonContext(null, new StandardPipelineDataSourceConfiguration(poolProps),
-                new ActualAndLogicTableNameMapper(Collections.singletonMap(new ShardingSphereIdentifier("t_order"), new ShardingSphereIdentifier("t_order"))),
-                new TableAndSchemaNameMapper(Collections.emptyMap()));
+                new ActualAndLogicTableNameMapper(Collections.singletonMap("t_order", "t_order")), new TableAndSchemaNameMapper(Collections.emptyMap()));
         return new IncrementalDumperContext(commonContext, null, false);
     }
     
@@ -266,6 +264,27 @@ class WALEventConverterTest {
         verifyNoInteractions(metaDataLoader);
     }
     
+    @Test
+    void assertConvertWithUnquotedUpperCaseTable() {
+        PipelineTableMetaDataLoader metaDataLoader = mock(PipelineTableMetaDataLoader.class);
+        when(metaDataLoader.getTableMetaData("public", "upper_table")).thenReturn(pipelineTableMetaData);
+        WALEventConverter converter = createSchemaAwareWALEventConverter("upper_table", "public", metaDataLoader);
+        WriteRowEvent event = createWriteRowEvent("public");
+        event.setTableName("UPPER_TABLE");
+        assertThat(converter.convert(event), isA(DataRecord.class));
+        verify(metaDataLoader).getTableMetaData("public", "upper_table");
+    }
+    
+    @Test
+    void assertConvertWithUnquotedTableMatchingOnlyQuotedName() {
+        PipelineTableMetaDataLoader metaDataLoader = mock(PipelineTableMetaDataLoader.class);
+        WALEventConverter converter = createSchemaAwareWALEventConverter("UPPER_TABLE", "public", metaDataLoader);
+        WriteRowEvent event = createWriteRowEvent("public");
+        event.setTableName("UPPER_TABLE");
+        assertThat(converter.convert(event), isA(PlaceholderRecord.class));
+        verifyNoInteractions(metaDataLoader);
+    }
+    
     @ParameterizedTest(name = "{0}")
     @MethodSource("provideDifferentConcreteSchemaNames")
     void assertConvertWithDifferentConcreteSchema(final String name, final String expectedSchemaName, final String eventSchemaName) {
@@ -332,8 +351,7 @@ class WALEventConverterTest {
     private WALEventConverter createSchemaAwareWALEventConverter(final String actualTableName, final String expectedSchemaName, final PipelineTableMetaDataLoader metaDataLoader) {
         PipelineDataSourceConfiguration dataSourceConfig = mock(PipelineDataSourceConfiguration.class);
         when(dataSourceConfig.getDatabaseType()).thenReturn(databaseType);
-        DumperCommonContext commonContext = new DumperCommonContext(null, dataSourceConfig,
-                new ActualAndLogicTableNameMapper(Collections.singletonMap(new ShardingSphereIdentifier(actualTableName), new ShardingSphereIdentifier("t_order"))),
+        DumperCommonContext commonContext = new DumperCommonContext(null, dataSourceConfig, new ActualAndLogicTableNameMapper(Collections.singletonMap(actualTableName, "t_order")),
                 new TableAndSchemaNameMapper(Collections.singletonMap("t_order", expectedSchemaName)));
         return new WALEventConverter(new IncrementalDumperContext(commonContext, null, false), metaDataLoader);
     }

@@ -43,6 +43,7 @@ import org.apache.shardingsphere.data.pipeline.mysql.ingest.incremental.client.C
 import org.apache.shardingsphere.data.pipeline.mysql.ingest.incremental.client.MySQLBinlogClient;
 import org.apache.shardingsphere.database.connector.core.jdbcurl.parser.ConnectionProperties;
 import org.apache.shardingsphere.database.connector.core.jdbcurl.parser.ConnectionPropertiesParser;
+import org.apache.shardingsphere.database.connector.core.metadata.identifier.LookupMode;
 import org.apache.shardingsphere.database.connector.core.spi.DatabaseTypedSPILoader;
 import org.apache.shardingsphere.database.connector.core.type.DatabaseType;
 import org.apache.shardingsphere.infra.annotation.HighFrequencyInvocation;
@@ -68,15 +69,19 @@ public final class MySQLIncrementalDumper extends AbstractPipelineLifecycleRunna
     
     private final PipelineChannel channel;
     
+    private final LookupMode tableLookupMode;
+    
     private final MySQLBinlogClient client;
     
     private final String catalog;
     
-    public MySQLIncrementalDumper(final IncrementalDumperContext dumperContext, final IngestPosition binlogPosition, final PipelineChannel channel, final PipelineTableMetaDataLoader metaDataLoader) {
+    public MySQLIncrementalDumper(final IncrementalDumperContext dumperContext, final IngestPosition binlogPosition, final PipelineChannel channel, final PipelineTableMetaDataLoader metaDataLoader,
+                                  final LookupMode tableLookupMode) {
         this.dumperContext = dumperContext;
         this.binlogPosition = (MySQLBinlogPosition) binlogPosition;
         this.channel = channel;
         this.metaDataLoader = metaDataLoader;
+        this.tableLookupMode = tableLookupMode;
         StandardPipelineDataSourceConfiguration pipelineDataSourceConfig = (StandardPipelineDataSourceConfiguration) dumperContext.getCommonContext().getDataSourceConfig();
         DatabaseType databaseType = TypedSPILoader.getService(DatabaseType.class, "MySQL");
         ConnectionProperties connectionProps = DatabaseTypedSPILoader.getService(ConnectionPropertiesParser.class, databaseType).parse(pipelineDataSourceConfig.getUrl(), null, null);
@@ -121,18 +126,23 @@ public final class MySQLIncrementalDumper extends AbstractPipelineLifecycleRunna
             return Collections.singletonList(createPlaceholderRecord(event));
         }
         MySQLBaseRowsBinlogEvent rowsEvent = (MySQLBaseRowsBinlogEvent) event;
-        if (!rowsEvent.getDatabaseName().equals(catalog) || !dumperContext.getCommonContext().getTableNameMapper().containsTable(rowsEvent.getTableName())) {
+        if (!rowsEvent.getDatabaseName().equals(catalog)) {
             return Collections.singletonList(createPlaceholderRecord(event));
         }
-        PipelineTableMetaData tableMetaData = getPipelineTableMetaData(rowsEvent.getTableName());
+        String logicTableName = dumperContext.getCommonContext().getTableNameMapper().getLogicTableName(rowsEvent.getTableName(), tableLookupMode);
+        if (null == logicTableName) {
+            return Collections.singletonList(createPlaceholderRecord(event));
+        }
+        String schemaName = dumperContext.getCommonContext().getTableAndSchemaNameMapper().getSchemaName(logicTableName);
+        PipelineTableMetaData tableMetaData = metaDataLoader.getTableMetaData(schemaName, rowsEvent.getTableName());
         if (event instanceof MySQLWriteRowsBinlogEvent writeRowsEvent) {
-            return handleWriteRowsEvent(writeRowsEvent, tableMetaData);
+            return handleWriteRowsEvent(writeRowsEvent, tableMetaData, logicTableName);
         }
         if (event instanceof MySQLUpdateRowsBinlogEvent updateRowsEvent) {
-            return handleUpdateRowsEvent(updateRowsEvent, tableMetaData);
+            return handleUpdateRowsEvent(updateRowsEvent, tableMetaData, logicTableName);
         }
         if (event instanceof MySQLDeleteRowsBinlogEvent deleteRowsEvent) {
-            return handleDeleteRowsEvent(deleteRowsEvent, tableMetaData);
+            return handleDeleteRowsEvent(deleteRowsEvent, tableMetaData, logicTableName);
         }
         return Collections.emptyList();
     }
@@ -143,25 +153,19 @@ public final class MySQLIncrementalDumper extends AbstractPipelineLifecycleRunna
         return result;
     }
     
-    private PipelineTableMetaData getPipelineTableMetaData(final String actualTableName) {
-        String logicTableName = dumperContext.getCommonContext().getTableNameMapper().getLogicTableName(actualTableName).getValue();
-        return metaDataLoader.getTableMetaData(dumperContext.getCommonContext().getTableAndSchemaNameMapper().getSchemaName(logicTableName), actualTableName);
-    }
-    
-    private List<DataRecord> handleWriteRowsEvent(final MySQLWriteRowsBinlogEvent event, final PipelineTableMetaData tableMetaData) {
+    private List<DataRecord> handleWriteRowsEvent(final MySQLWriteRowsBinlogEvent event, final PipelineTableMetaData tableMetaData, final String logicTableName) {
         List<DataRecord> result = new LinkedList<>();
         for (Serializable[] each : event.getAfterRows()) {
-            DataRecord dataRecord = createDataRecord(PipelineSQLOperationType.INSERT, event, each.length);
+            DataRecord dataRecord = createDataRecord(PipelineSQLOperationType.INSERT, event, logicTableName, each.length);
             addInsertColumns(dataRecord, tableMetaData, each);
             result.add(dataRecord);
         }
         return result;
     }
     
-    private DataRecord createDataRecord(final PipelineSQLOperationType type, final MySQLBaseRowsBinlogEvent rowsEvent, final int columnCount) {
-        String tableName = dumperContext.getCommonContext().getTableNameMapper().getLogicTableName(rowsEvent.getTableName()).toString();
+    private DataRecord createDataRecord(final PipelineSQLOperationType type, final MySQLBaseRowsBinlogEvent rowsEvent, final String logicTableName, final int columnCount) {
         IngestPosition binlogPosition = new MySQLBinlogPosition(rowsEvent.getFileName(), rowsEvent.getPosition());
-        DataRecord result = new DataRecord(type, tableName, binlogPosition, columnCount);
+        DataRecord result = new DataRecord(type, logicTableName, binlogPosition, columnCount);
         result.setActualTableName(rowsEvent.getTableName());
         result.setCommitTime(rowsEvent.getTimestamp() * 1000L);
         return result;
@@ -174,12 +178,12 @@ public final class MySQLIncrementalDumper extends AbstractPipelineLifecycleRunna
         }
     }
     
-    private List<DataRecord> handleUpdateRowsEvent(final MySQLUpdateRowsBinlogEvent event, final PipelineTableMetaData tableMetaData) {
+    private List<DataRecord> handleUpdateRowsEvent(final MySQLUpdateRowsBinlogEvent event, final PipelineTableMetaData tableMetaData, final String logicTableName) {
         List<DataRecord> result = new LinkedList<>();
         for (int i = 0; i < event.getBeforeRows().size(); i++) {
             Serializable[] beforeValues = event.getBeforeRows().get(i);
             Serializable[] afterValues = event.getAfterRows().get(i);
-            DataRecord dataRecord = createDataRecord(PipelineSQLOperationType.UPDATE, event, beforeValues.length);
+            DataRecord dataRecord = createDataRecord(PipelineSQLOperationType.UPDATE, event, logicTableName, beforeValues.length);
             addUpdateColumns(dataRecord, tableMetaData, beforeValues, afterValues);
             result.add(dataRecord);
         }
@@ -196,10 +200,10 @@ public final class MySQLIncrementalDumper extends AbstractPipelineLifecycleRunna
         }
     }
     
-    private List<DataRecord> handleDeleteRowsEvent(final MySQLDeleteRowsBinlogEvent event, final PipelineTableMetaData tableMetaData) {
+    private List<DataRecord> handleDeleteRowsEvent(final MySQLDeleteRowsBinlogEvent event, final PipelineTableMetaData tableMetaData, final String logicTableName) {
         List<DataRecord> result = new LinkedList<>();
         for (Serializable[] each : event.getBeforeRows()) {
-            DataRecord dataRecord = createDataRecord(PipelineSQLOperationType.DELETE, event, each.length);
+            DataRecord dataRecord = createDataRecord(PipelineSQLOperationType.DELETE, event, logicTableName, each.length);
             addDeleteColumns(dataRecord, tableMetaData, each);
             result.add(dataRecord);
         }

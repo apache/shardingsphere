@@ -22,7 +22,6 @@ import lombok.NoArgsConstructor;
 import org.apache.commons.lang3.tuple.Pair;
 import org.apache.shardingsphere.data.pipeline.core.ingest.dumper.mapper.ActualAndLogicTableNameMapper;
 import org.apache.shardingsphere.infra.datanode.DataNode;
-import org.apache.shardingsphere.infra.metadata.identifier.ShardingSphereIdentifier;
 
 import java.util.Collection;
 import java.util.LinkedHashMap;
@@ -79,16 +78,16 @@ public final class JobDataNodeLineConvertUtils {
      * @return actual and logic table name mapper
      */
     public static ActualAndLogicTableNameMapper buildTableNameMapper(final JobDataNodeLine dataNodeLine) {
-        Map<ShardingSphereIdentifier, ShardingSphereIdentifier> map = new LinkedHashMap<>();
+        Map<String, String> map = new LinkedHashMap<>();
         for (JobDataNodeEntry each : dataNodeLine.getEntries()) {
             addTableMappings(each, map);
         }
         return new ActualAndLogicTableNameMapper(map);
     }
     
-    private static void addTableMappings(final JobDataNodeEntry dataNodeEntry, final Map<ShardingSphereIdentifier, ShardingSphereIdentifier> map) {
+    private static void addTableMappings(final JobDataNodeEntry dataNodeEntry, final Map<String, String> map) {
         for (DataNode each : dataNodeEntry.getDataNodes()) {
-            map.put(new ShardingSphereIdentifier(each.getTableName()), new ShardingSphereIdentifier(dataNodeEntry.getLogicTableName()));
+            map.put(each.getTableName(), dataNodeEntry.getLogicTableName());
         }
     }
 }

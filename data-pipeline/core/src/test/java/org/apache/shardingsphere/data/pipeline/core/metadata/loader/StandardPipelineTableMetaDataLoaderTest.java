@@ -130,6 +130,17 @@ class StandardPipelineTableMetaDataLoaderTest {
         assertThat(loader.getTableMetaData("public", "tA1").getColumnNames(), is(Collections.singletonList("tA1_id")));
     }
     
+    @ParameterizedTest(name = "PostgreSQL, {0} then {1}")
+    @CsvSource({"orders,Orders", "Orders,orders", "Orders,ORDERS"})
+    void assertGetTableMetaDataWithSeparatelyLoadedCaseDistinctTables(final String firstTableName, final String secondTableName) throws SQLException {
+        DatabaseMetaData databaseMetaData = mock(DatabaseMetaData.class);
+        setUpTableMetaData(databaseMetaData, "public", firstTableName, "first_id");
+        setUpTableMetaData(databaseMetaData, "public", secondTableName, "second_id");
+        StandardPipelineTableMetaDataLoader loader = new StandardPipelineTableMetaDataLoader(createPipelineDataSource(databaseMetaData));
+        assertThat(loader.getTableMetaData("public", firstTableName).getColumnNames(), is(Collections.singletonList("first_id")));
+        assertThat(loader.getTableMetaData("public", secondTableName).getColumnNames(), is(Collections.singletonList("second_id")));
+    }
+    
     @Test
     void assertGetTableMetaDataWithQualifiedCacheIdentity() throws SQLException {
         DatabaseMetaData databaseMetaData = mock(DatabaseMetaData.class);
