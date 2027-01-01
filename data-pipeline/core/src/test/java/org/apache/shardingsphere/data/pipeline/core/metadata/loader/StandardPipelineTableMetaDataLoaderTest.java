@@ -115,6 +115,22 @@ class StandardPipelineTableMetaDataLoaderTest {
     }
     
     @Test
+    void assertGetTableMetaDataWithCaseDistinctTableNames() throws SQLException {
+        DatabaseMetaData databaseMetaData = mock(DatabaseMetaData.class, RETURNS_DEEP_STUBS);
+        ResultSet tables = databaseMetaData.getTables("foo_db", "public", "t_1", null);
+        when(tables.next()).thenReturn(true, true, true, false);
+        when(tables.getString("TABLE_NAME")).thenReturn("t_1", "ta1", "tA1");
+        for (String each : Arrays.asList("t_1", "ta1", "tA1")) {
+            ResultSet columns = mockColumnsResultSet("public", each, each + "_id");
+            when(databaseMetaData.getColumns("foo_db", "public", each, "%")).thenReturn(columns);
+        }
+        StandardPipelineTableMetaDataLoader loader = new StandardPipelineTableMetaDataLoader(createPipelineDataSource(databaseMetaData));
+        loader.getTableMetaData("public", "t_1");
+        assertThat(loader.getTableMetaData("public", "ta1").getColumnNames(), is(Collections.singletonList("ta1_id")));
+        assertThat(loader.getTableMetaData("public", "tA1").getColumnNames(), is(Collections.singletonList("tA1_id")));
+    }
+    
+    @Test
     void assertGetTableMetaDataWithQualifiedCacheIdentity() throws SQLException {
         DatabaseMetaData databaseMetaData = mock(DatabaseMetaData.class);
         setUpTableMetaData(databaseMetaData, "TEST", "T_USER", "UPPER_ID");
