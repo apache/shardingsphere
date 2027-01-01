@@ -158,7 +158,7 @@ ShardingSphere 采用 snowflake 算法作为默认的分布式自增主键策略
 回答：
 
 1. 需要使用 4.1.0 或更高版本。
-2. 调整以下配置项（需要注意的是，此时所有的范围查询将会使用广播的方式查询每一个分表）：
+2. 调整以下配置项（需要注意的是，此时范围查询将会使用广播的方式查询每一个分表；但自 5.5.4 版本起，对于整数类型列，上下界为同一整数的闭区间，如 `BETWEEN 2 AND 2`，在计算出的分片目标可用时会按照 `=` 进行路由）：
 - 4.x 版本：`allow.range.query.with.inline.sharding` 设置为 true 即可（默认为 false）。
 - 5.x 版本：在 InlineShardingStrategy 中将 `allow-range-query-with-inline-sharding` 设置为 true 即可（默认为 false）。
 
