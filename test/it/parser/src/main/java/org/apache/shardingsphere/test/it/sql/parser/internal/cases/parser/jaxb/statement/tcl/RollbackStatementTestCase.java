@@ -32,4 +32,7 @@ public final class RollbackStatementTestCase extends SQLParserTestCase {
     
     @XmlAttribute(name = "savepoint-name")
     private String savepointName;
+    
+    @XmlAttribute(name = "retain")
+    private boolean retain;
 }

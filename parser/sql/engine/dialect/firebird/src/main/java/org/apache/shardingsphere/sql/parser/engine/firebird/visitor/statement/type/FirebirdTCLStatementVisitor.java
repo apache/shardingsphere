@@ -46,12 +46,12 @@ public final class FirebirdTCLStatementVisitor extends FirebirdStatementVisitor 
     
     @Override
     public ASTNode visitCommit(final CommitContext ctx) {
-        return new CommitStatement(getDatabaseType());
+        return new CommitStatement(getDatabaseType(), null != ctx.RETAIN());
     }
     
     @Override
     public ASTNode visitRollback(final RollbackContext ctx) {
-        return new RollbackStatement(getDatabaseType());
+        return new RollbackStatement(getDatabaseType(), null, null != ctx.RETAIN());
     }
     
     @Override

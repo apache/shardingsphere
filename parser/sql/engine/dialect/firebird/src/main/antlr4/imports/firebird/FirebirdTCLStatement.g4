@@ -24,11 +24,11 @@ setTransaction
     ;
 
 commit
-    : COMMIT
+    : COMMIT WORK? (RETAIN SNAPSHOT?)?
     ;
 
 rollback
-    : ROLLBACK
+    : ROLLBACK WORK? (RETAIN SNAPSHOT?)?
     ;
 
 levelOfIsolation

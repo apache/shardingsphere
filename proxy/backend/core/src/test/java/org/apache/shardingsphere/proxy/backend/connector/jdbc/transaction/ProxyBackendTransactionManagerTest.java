@@ -21,6 +21,7 @@ import com.google.common.collect.LinkedHashMultimap;
 import com.google.common.collect.Multimap;
 import lombok.SneakyThrows;
 import org.apache.shardingsphere.database.connector.core.type.DatabaseType;
+import org.apache.shardingsphere.database.connector.core.type.DatabaseTypeFactory;
 import org.apache.shardingsphere.infra.metadata.database.rule.RuleMetaData;
 import org.apache.shardingsphere.infra.rule.ShardingSphereRule;
 import org.apache.shardingsphere.infra.session.connection.ConnectionContext;
@@ -50,16 +51,20 @@ import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
 import org.mockito.Answers;
 import org.mockito.Mock;
+import org.mockito.MockedStatic;
 import org.mockito.internal.configuration.plugins.Plugins;
 import org.mockito.junit.jupiter.MockitoSettings;
 import org.mockito.quality.Strictness;
 
 import java.sql.Connection;
+import java.sql.DatabaseMetaData;
 import java.sql.SQLException;
+import java.sql.SQLFeatureNotSupportedException;
 import java.util.Collection;
 import java.util.Collections;
 import java.util.LinkedList;
 import java.util.Map;
+import java.util.Optional;
 import java.util.stream.Stream;
 
 import static org.hamcrest.MatcherAssert.assertThat;
@@ -75,6 +80,7 @@ import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -361,6 +367,130 @@ class ProxyBackendTransactionManagerTest {
         mockProxyContext(TransactionType.LOCAL, null, Collections.emptyMap());
         new ProxyBackendTransactionManager(databaseConnectionManager).releaseSavepoint("sp");
         verify(savepointManager).releaseSavepoint(connection, "sp");
+    }
+    
+    @Test
+    void assertCommitRetaining() throws SQLException {
+        when(transactionStatus.isInTransaction()).thenReturn(true);
+        transactionContext.setExceptionOccur(true);
+        ConnectionSavepointManager savepointManager = mock(ConnectionSavepointManager.class);
+        when(ConnectionSavepointManager.getInstance()).thenReturn(savepointManager);
+        mockProxyContext(TransactionType.LOCAL, null, Collections.emptyMap());
+        ProxyBackendTransactionManager transactionManager = new ProxyBackendTransactionManager(databaseConnectionManager);
+        setLocalTransactionManager(transactionManager);
+        try (MockedStatic<DatabaseTypeFactory> ignored = mockStorageType(connection, "Firebird")) {
+            transactionManager.commit(true);
+        }
+        verify(localTransactionManager).commitRetaining();
+        verify(localTransactionManager, never()).commit();
+        verify(distributedTransactionManager, never()).commit(anyBoolean());
+        verify(savepointManager, never()).transactionFinished(any());
+        verify(transactionStatus, never()).setInTransaction(false);
+        verify(connectionContext, never()).close();
+        assertFalse(transactionContext.isExceptionOccur());
+    }
+    
+    @Test
+    void assertRollbackRetainingWithHook() throws SQLException {
+        when(transactionStatus.isInTransaction()).thenReturn(true);
+        transactionContext.setExceptionOccur(true);
+        TransactionHook transactionHook = mock(TransactionHook.class);
+        Map<ShardingSphereRule, TransactionHook> transactionHooks = Collections.singletonMap(mock(ShardingSphereRule.class), transactionHook);
+        ConnectionSavepointManager savepointManager = mock(ConnectionSavepointManager.class);
+        when(ConnectionSavepointManager.getInstance()).thenReturn(savepointManager);
+        mockProxyContext(TransactionType.LOCAL, null, transactionHooks);
+        ProxyBackendTransactionManager transactionManager = new ProxyBackendTransactionManager(databaseConnectionManager);
+        setLocalTransactionManager(transactionManager);
+        try (MockedStatic<DatabaseTypeFactory> ignored = mockStorageType(connection, "Firebird")) {
+            transactionManager.rollback(true);
+        }
+        verify(transactionHook).beforeRollback(any(), any(DatabaseType.class), anyCollection(), eq(transactionContext));
+        verify(transactionHook).afterRollback(any(), any(DatabaseType.class), anyCollection(), eq(transactionContext));
+        verify(localTransactionManager).rollbackRetaining();
+        verify(localTransactionManager, never()).rollback();
+        verify(savepointManager, never()).transactionFinished(any());
+        verify(transactionStatus, never()).setInTransaction(false);
+        verify(connectionContext, never()).close();
+        assertFalse(transactionContext.isExceptionOccur());
+    }
+    
+    @Test
+    void assertCommitRetainingWithoutTransaction() throws SQLException {
+        mockProxyContext(TransactionType.LOCAL, null, Collections.emptyMap());
+        ProxyBackendTransactionManager transactionManager = new ProxyBackendTransactionManager(databaseConnectionManager);
+        setLocalTransactionManager(transactionManager);
+        transactionManager.commit(true);
+        verify(localTransactionManager, never()).commitRetaining();
+        verify(transactionStatus, never()).setInTransaction(false);
+    }
+    
+    @Test
+    void assertCommitRetainingWithNonLocalTransactionThrows() throws SQLException {
+        when(transactionStatus.isInTransaction()).thenReturn(true);
+        TransactionHook transactionHook = mock(TransactionHook.class);
+        Map<ShardingSphereRule, TransactionHook> transactionHooks = Collections.singletonMap(mock(ShardingSphereRule.class), transactionHook);
+        ShardingSphereTransactionManagerEngine transactionManagerEngine = mock(ShardingSphereTransactionManagerEngine.class);
+        when(transactionManagerEngine.getTransactionManager(TransactionType.XA)).thenReturn(distributedTransactionManager);
+        mockProxyContext(TransactionType.XA, transactionManagerEngine, transactionHooks);
+        ProxyBackendTransactionManager transactionManager = new ProxyBackendTransactionManager(databaseConnectionManager);
+        setLocalTransactionManager(transactionManager);
+        SQLFeatureNotSupportedException actual = assertThrows(SQLFeatureNotSupportedException.class, () -> transactionManager.commit(true));
+        assertThat(actual.getMessage(), is("Retain transaction is only supported for local transaction."));
+        verify(transactionHook, never()).beforeCommit(any(), any(DatabaseType.class), anyCollection(), eq(transactionContext));
+        verify(localTransactionManager, never()).commitRetaining();
+        verify(distributedTransactionManager, never()).commit(anyBoolean());
+        verify(transactionStatus, never()).setInTransaction(false);
+    }
+    
+    @Test
+    void assertCommitRetainingWithNonFirebirdBackendThrows() throws SQLException {
+        when(transactionStatus.isInTransaction()).thenReturn(true);
+        TransactionHook transactionHook = mock(TransactionHook.class);
+        Map<ShardingSphereRule, TransactionHook> transactionHooks = Collections.singletonMap(mock(ShardingSphereRule.class), transactionHook);
+        mockProxyContext(TransactionType.LOCAL, null, transactionHooks);
+        ProxyBackendTransactionManager transactionManager = new ProxyBackendTransactionManager(databaseConnectionManager);
+        setLocalTransactionManager(transactionManager);
+        try (MockedStatic<DatabaseTypeFactory> ignored = mockStorageType(connection, "MySQL")) {
+            SQLFeatureNotSupportedException actual = assertThrows(SQLFeatureNotSupportedException.class, () -> transactionManager.commit(true));
+            assertThat(actual.getMessage(), is("Retain transaction is only supported for Firebird."));
+        }
+        verify(transactionHook, never()).beforeCommit(any(), any(DatabaseType.class), anyCollection(), eq(transactionContext));
+        verify(localTransactionManager, never()).commitRetaining();
+        verify(transactionStatus, never()).setInTransaction(false);
+    }
+    
+    @Test
+    void assertCommitRetainingFailureFollowedByPlainCommit() throws SQLException {
+        when(transactionStatus.isInTransaction()).thenReturn(true);
+        ConnectionSavepointManager savepointManager = mock(ConnectionSavepointManager.class);
+        when(ConnectionSavepointManager.getInstance()).thenReturn(savepointManager);
+        doThrow(new SQLException("retain failed")).when(localTransactionManager).commitRetaining();
+        mockProxyContext(TransactionType.LOCAL, null, Collections.emptyMap());
+        ProxyBackendTransactionManager transactionManager = new ProxyBackendTransactionManager(databaseConnectionManager);
+        setLocalTransactionManager(transactionManager);
+        try (MockedStatic<DatabaseTypeFactory> ignored = mockStorageType(connection, "Firebird")) {
+            SQLException actual = assertThrows(SQLException.class, () -> transactionManager.commit(true));
+            assertThat(actual.getMessage(), is("retain failed"));
+        }
+        verify(transactionStatus, never()).setInTransaction(false);
+        verify(connectionContext, never()).close();
+        transactionContext.setExceptionOccur(true);
+        transactionManager.commit();
+        verify(localTransactionManager).commit();
+        verify(savepointManager).transactionFinished(connection);
+        verify(transactionStatus).setInTransaction(false);
+        verify(connectionContext).close();
+    }
+    
+    private MockedStatic<DatabaseTypeFactory> mockStorageType(final Connection targetConnection, final String databaseType) throws SQLException {
+        DatabaseMetaData metaData = mock(DatabaseMetaData.class);
+        when(targetConnection.getMetaData()).thenReturn(metaData);
+        DatabaseType storageType = mock(DatabaseType.class);
+        when(storageType.getType()).thenReturn(databaseType);
+        when(storageType.getTrunkDatabaseType()).thenReturn(Optional.empty());
+        MockedStatic<DatabaseTypeFactory> result = mockStatic(DatabaseTypeFactory.class);
+        result.when(() -> DatabaseTypeFactory.get(metaData)).thenReturn(storageType);
+        return result;
     }
     
     private void mockCachedConnections(final Connection... connections) {

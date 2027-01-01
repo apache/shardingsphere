@@ -22,6 +22,7 @@ import org.apache.shardingsphere.proxy.backend.handler.ProxyBackendHandler;
 import org.apache.shardingsphere.proxy.backend.response.header.ResponseHeader;
 import org.apache.shardingsphere.proxy.backend.response.header.update.UpdateResponseHeader;
 import org.apache.shardingsphere.proxy.backend.session.ConnectionSession;
+import org.apache.shardingsphere.sql.parser.statement.core.statement.type.tcl.RollbackStatement;
 import org.apache.shardingsphere.sql.parser.statement.core.statement.type.tcl.TCLStatement;
 
 import java.sql.SQLException;
@@ -42,7 +43,11 @@ public final class RollbackProxyBackendHandler implements ProxyBackendHandler {
     
     @Override
     public ResponseHeader execute() throws SQLException {
-        transactionManager.rollback();
+        if (sqlStatement instanceof RollbackStatement && ((RollbackStatement) sqlStatement).isRetain()) {
+            transactionManager.rollback(true);
+        } else {
+            transactionManager.rollback();
+        }
         return new UpdateResponseHeader(sqlStatement);
     }
 }

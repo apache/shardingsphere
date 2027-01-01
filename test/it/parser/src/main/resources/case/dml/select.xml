@@ -18431,4 +18431,13 @@
             </expr>
         </where>
     </select>
+    <select sql-case-id="select_non_reserved_retain_snapshot_firebird">
+        <projections start-index="7" stop-index="22">
+            <column-projection name="retain" start-index="7" stop-index="12" />
+            <column-projection name="snapshot" start-index="15" stop-index="22" />
+        </projections>
+        <from>
+            <simple-table name="snapshot" start-index="29" stop-index="36" />
+        </from>
+    </select>
 </sql-parser-test-cases>

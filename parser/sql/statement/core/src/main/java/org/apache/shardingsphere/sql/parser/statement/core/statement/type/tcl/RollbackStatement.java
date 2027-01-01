@@ -28,13 +28,20 @@ public final class RollbackStatement extends TCLStatement {
     
     private final String savepointName;
     
+    private final boolean retain;
+    
     public RollbackStatement(final DatabaseType databaseType) {
         this(databaseType, null);
     }
     
     public RollbackStatement(final DatabaseType databaseType, final String savepointName) {
+        this(databaseType, savepointName, false);
+    }
+    
+    public RollbackStatement(final DatabaseType databaseType, final String savepointName, final boolean retain) {
         super(databaseType);
         this.savepointName = savepointName;
+        this.retain = retain;
     }
     
     /**
@@ -44,5 +51,14 @@ public final class RollbackStatement extends TCLStatement {
      */
     public Optional<String> getSavepointName() {
         return Optional.ofNullable(savepointName);
+    }
+    
+    /**
+     * Whether rollback retains the transaction.
+     *
+     * @return retain or not
+     */
+    public boolean isRetain() {
+        return retain;
     }
 }

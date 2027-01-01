@@ -23,6 +23,9 @@ import org.apache.shardingsphere.sql.parser.statement.core.statement.type.tcl.Co
 import org.apache.shardingsphere.test.it.sql.parser.internal.asserts.SQLCaseAssertContext;
 import org.apache.shardingsphere.test.it.sql.parser.internal.cases.parser.jaxb.statement.tcl.CommitStatementTestCase;
 
+import static org.hamcrest.MatcherAssert.assertThat;
+import static org.hamcrest.Matchers.is;
+
 /**
  * Commit statement assert.
  */
@@ -37,5 +40,6 @@ public final class CommitStatementAssert {
      * @param expected expected commit statement test case
      */
     public static void assertIs(final SQLCaseAssertContext assertContext, final CommitStatement actual, final CommitStatementTestCase expected) {
+        assertThat(assertContext.getText("Retain assertion error."), actual.isRetain(), is(expected.isRetain()));
     }
 }

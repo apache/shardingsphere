@@ -78,6 +78,7 @@
 1. SQL Binder: Preserve `RETURNING` clauses when binding `UPDATE` and `DELETE` statements - [#40070](https://github.com/apache/shardingsphere/pull/40070)
 1. Metadata: Load the correct logical table metadata when storage units contain identically named physical tables - [#39157](https://github.com/apache/shardingsphere/pull/39157)
 1. Mode: Remove dropped rules from memory in etcd cluster mode - [#38561](https://github.com/apache/shardingsphere/pull/38561)
+1. Proxy: Support Firebird `COMMIT RETAIN` and `ROLLBACK RETAIN` - [#40287](https://github.com/apache/shardingsphere/issues/40287)
 
 ### Change Logs
 

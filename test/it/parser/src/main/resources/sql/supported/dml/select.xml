@@ -730,4 +730,5 @@
     <sql-case id="select_mysql_named_window_frame_parameters" value="SELECT FIRST_VALUE(id) OVER foo_window FROM t_order WHERE id &gt; ? WINDOW foo_window AS (ORDER BY id ROWS BETWEEN ? PRECEDING AND ? FOLLOWING)" db-types="MySQL" case-types="Placeholder" />
     <sql-case id="select_context_variables_firebird" value="SELECT CURRENT_CONNECTION, CURRENT_TRANSACTION FROM RDB$DATABASE" db-types="Firebird" />
     <sql-case id="select_context_variable_where_firebird" value="SELECT 1 FROM RDB$DATABASE WHERE CURRENT_CONNECTION &gt; 0" db-types="Firebird" />
+    <sql-case id="select_non_reserved_retain_snapshot_firebird" value="SELECT retain, snapshot FROM snapshot" db-types="Firebird" />
 </sql-cases>
