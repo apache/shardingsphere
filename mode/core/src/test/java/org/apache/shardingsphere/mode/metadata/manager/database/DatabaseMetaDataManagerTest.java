@@ -90,6 +90,14 @@ class DatabaseMetaDataManagerTest {
     }
     
     @Test
+    void assertAddDatabaseWithProtocolType() {
+        DatabaseType newDatabaseType = TypedSPILoader.getService(DatabaseType.class, "test");
+        when(metaDataContexts.getMetaData().getProtocolType()).thenReturn(newDatabaseType);
+        databaseMetaDataManager.addDatabase("test");
+        verify(metaDataContexts.getMetaData()).addDatabase(eq("test"), eq(newDatabaseType), any());
+    }
+    
+    @Test
     void assertAddNotExistedDatabase() {
         databaseMetaDataManager.addDatabase("new_db");
         verify(metaDataContexts.getMetaData()).addDatabase(eq("new_db"), any(DatabaseType.class), any(ConfigurationProperties.class));

@@ -54,7 +54,8 @@ public final class DatabaseMetaDataManager {
         if (metaDataContexts.getMetaData().containsDatabase(databaseName)) {
             return;
         }
-        DatabaseType protocolType = DatabaseTypeEngine.getProtocolType(Collections.emptyMap(), metaDataContexts.getMetaData().getProps());
+        DatabaseType protocolType = Optional.ofNullable(metaDataContexts.getMetaData().getProtocolType())
+                .orElseGet(() -> DatabaseTypeEngine.getProtocolType(Collections.emptyMap(), metaDataContexts.getMetaData().getProps()));
         metaDataContexts.getMetaData().addDatabase(databaseName, protocolType, metaDataContexts.getMetaData().getProps());
         metaDataContexts.update(metaDataContexts.getMetaData(), metaDataPersistFacade);
     }
