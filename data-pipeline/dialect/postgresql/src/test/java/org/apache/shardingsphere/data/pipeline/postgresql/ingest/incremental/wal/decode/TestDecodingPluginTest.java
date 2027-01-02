@@ -40,6 +40,7 @@ import java.sql.Date;
 import java.sql.SQLException;
 import java.sql.Time;
 import java.sql.Timestamp;
+import java.util.Arrays;
 import java.util.Calendar;
 import java.util.stream.Stream;
 
@@ -76,7 +77,7 @@ class TestDecodingPluginTest {
     
     @Test
     void assertDecodeWriteRowEvent() {
-        ByteBuffer data = ByteBuffer.wrap(("table public.test: INSERT: data[character varying]:' 1 2 3'' 😊中' t_json_empty[json]:'{}' t_json[json]:'{\"test\":\"中中{中中}' 中\"}'"
+        ByteBuffer data = ByteBuffer.wrap(("table public.test: INSERT: data[character varying]:' 1 2 3'' 😊中' t_json_empty[json]:'{}' t_json[json]:'{\"test\":\"中中{中中}'' 中\"}'"
                 + " t_jsonb[jsonb]:'{\"test\":\"😊Emoji中\"}'").getBytes(StandardCharsets.UTF_8));
         WriteRowEvent actual = (WriteRowEvent) new TestDecodingPlugin(null).decode(data, logSequenceNumber);
         assertThat(actual.getLogSequenceNumber(), is(logSequenceNumber));
@@ -91,7 +92,7 @@ class TestDecodingPluginTest {
     @Test
     void assertDecodeUpdateRowEvent() {
         ByteBuffer data = ByteBuffer.wrap(
-                "table public.test: UPDATE: unicode[character varying]:' 1 2 3'' 😊中 ' t_json_empty[json]:'{}' t_json[json]:'{\"test\":\"中中{中中}' 中\"}'".getBytes(StandardCharsets.UTF_8));
+                "table public.test: UPDATE: unicode[character varying]:' 1 2 3'' 😊中 ' t_json_empty[json]:'{}' t_json[json]:'{\"test\":\"中中{中中}'' 中\"}'".getBytes(StandardCharsets.UTF_8));
         UpdateRowEvent actual = (UpdateRowEvent) new TestDecodingPlugin(null).decode(data, logSequenceNumber);
         assertThat(actual.getLogSequenceNumber(), is(logSequenceNumber));
         assertThat(actual.getTableName(), is("test"));
@@ -209,13 +210,6 @@ class TestDecodingPluginTest {
     }
     
     @Test
-    void assertDecodeJsonWithNoClosingBrace() {
-        ByteBuffer data = ByteBuffer.wrap("table public.test: INSERT: data[json]:'{'".getBytes(StandardCharsets.UTF_8));
-        WriteRowEvent actual = (WriteRowEvent) new TestDecodingPlugin(null).decode(data, logSequenceNumber);
-        assertNull(actual.getAfterRow().get(0));
-    }
-    
-    @Test
     void assertDecodeTimestampSQLException() throws SQLException {
         TimestampUtils timestampUtils = mock(TimestampUtils.class);
         when(timestampUtils.toTimestamp(null, "2020-01-02 03:04:05")).thenThrow(new SQLException(""));
@@ -234,6 +228,13 @@ class TestDecodingPluginTest {
         }
     }
     
+    @ParameterizedTest(name = "{0}")
+    @MethodSource("provideJsonWal")
+    void assertDecodeJsonColumn(final String name, final String wal, final String expected) {
+        WriteRowEvent actual = (WriteRowEvent) new TestDecodingPlugin(null).decode(ByteBuffer.wrap(wal.getBytes(StandardCharsets.UTF_8)), logSequenceNumber);
+        assertThat(actual.getAfterRow(), is(Arrays.asList(expected, 1)));
+    }
+    
     @ParameterizedTest
     @MethodSource("provideIllegalByteaWal")
     void assertDecodeByteaIllegalArgument(final String wal) {
@@ -248,6 +249,16 @@ class TestDecodingPluginTest {
         assertThrows(IngestException.class, () -> new TestDecodingPlugin(null).decode(data, logSequenceNumber));
     }
     
+    private static Stream<Arguments> provideJsonWal() {
+        return Stream.of(
+                Arguments.of("array", "table public.test: INSERT: data[json]:'[1, 2]' id[integer]:1", "[1, 2]"),
+                Arguments.of("string scalar", "table public.test: INSERT: data[jsonb]:'\"foo bar\"' id[integer]:1", "\"foo bar\""),
+                Arguments.of("number scalar", "table public.test: INSERT: data[jsonb]:'123' id[integer]:1", "123"),
+                Arguments.of("brace inside string", "table public.test: INSERT: data[json]:'{\"foo\":\"}\"}' id[integer]:1", "{\"foo\":\"}\"}"),
+                Arguments.of("array of objects", "table public.test: INSERT: data[jsonb]:'[{\"foo\": 1}, {\"bar\": 2}]' id[integer]:1", "[{\"foo\": 1}, {\"bar\": 2}]"),
+                Arguments.of("quote before non-ASCII text", "table public.test: INSERT: data[json]:'[\"foo'' 中文\"]' id[integer]:1", "[\"foo' 中文\"]"));
+    }
+    
     private static Stream<String> provideIllegalByteaWal() {
         return Stream.of("table public.test: INSERT: data[bytea]:'\\xff0'", "table public.test: INSERT: data[bytea]:'\\xzz'", "table public.test: INSERT: data[bytea]:'\\x0z'");
     }
@@ -256,7 +267,7 @@ class TestDecodingPluginTest {
         return Stream.of(
                 "table public.test: UNKNOWN: data[character varying]:'1 2 3'''",
                 "table public.test: SELECT: id[integer]:1",
-                "table public.test: INSERT: data[json]:'{}x'");
+                "table public.test: MERGE: id[integer]:1");
     }
     
     private static Stream<Arguments> provideNullValueWal() {
