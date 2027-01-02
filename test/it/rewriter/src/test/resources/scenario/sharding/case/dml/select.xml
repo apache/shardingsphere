@@ -645,4 +645,15 @@
         <input sql="/* ApplicationName=DBeaver 24.1.0 - SQLEditor &lt;Script-84.sql> */ /* SHARDINGSPHERE_HINT: DATA_SOURCE_NAME=db */ SELECT * FROM t_account WHERE account_id = ?" parameters="100" />
         <output sql="/* ApplicationName=DBeaver 24.1.0 - SQLEditor &lt;Script-84.sql> */  SELECT * FROM t_account WHERE account_id = ?" parameters="100" />
     </rewrite-assertion>
+    <rewrite-assertion id="select_with_order_by_binding_table_owner_not_in_projections" db-types="MySQL">
+        <input sql="SELECT t_account.account_id FROM t_account JOIN t_account_detail ON t_account.account_id = t_account_detail.account_id ORDER BY t_account_detail.amount" />
+        <output sql="SELECT t_account_0.account_id , t_account_detail_0.amount AS ORDER_BY_DERIVED_0 FROM t_account_0 JOIN t_account_detail_0 ON t_account_0.account_id = t_account_detail_0.account_id ORDER BY t_account_detail_0.amount" />
+        <output sql="SELECT t_account_1.account_id , t_account_detail_1.amount AS ORDER_BY_DERIVED_0 FROM t_account_1 JOIN t_account_detail_1 ON t_account_1.account_id = t_account_detail_1.account_id ORDER BY t_account_detail_1.amount" />
+    </rewrite-assertion>
+
+    <rewrite-assertion id="select_with_order_by_broadcast_table_owner_not_in_projections" db-types="MySQL">
+        <input sql="SELECT t_account.account_id FROM t_account JOIN t_config ON t_account.account_id = t_config.id ORDER BY t_config.account_id" />
+        <output sql="SELECT t_account_0.account_id , t_config.account_id AS ORDER_BY_DERIVED_0 FROM t_account_0 JOIN t_config ON t_account_0.account_id = t_config.id ORDER BY t_config.account_id" />
+        <output sql="SELECT t_account_1.account_id , t_config.account_id AS ORDER_BY_DERIVED_0 FROM t_account_1 JOIN t_config ON t_account_1.account_id = t_config.id ORDER BY t_config.account_id" />
+    </rewrite-assertion>
 </rewrite-assertions>

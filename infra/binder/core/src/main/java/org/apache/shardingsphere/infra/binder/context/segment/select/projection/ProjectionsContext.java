@@ -20,6 +20,7 @@ package org.apache.shardingsphere.infra.binder.context.segment.select.projection
 import com.cedarsoftware.util.CaseInsensitiveMap;
 import lombok.Getter;
 import lombok.ToString;
+import org.apache.shardingsphere.infra.annotation.HighFrequencyInvocation;
 import org.apache.shardingsphere.infra.binder.context.segment.select.projection.impl.AggregationDistinctProjection;
 import org.apache.shardingsphere.infra.binder.context.segment.select.projection.impl.AggregationProjection;
 import org.apache.shardingsphere.infra.binder.context.segment.select.projection.impl.ColumnProjection;
@@ -60,6 +61,10 @@ public final class ProjectionsContext {
     
     private final Map<String, Integer> columnLabelAndIndexMap;
     
+    private final Collection<DerivedProjection> derivedProjections;
+    
+    private final int firstDerivedProjectionIndex;
+    
     public ProjectionsContext(final int startIndex, final int stopIndex, final boolean distinctRow, final Collection<Projection> projections) {
         this.startIndex = startIndex;
         this.stopIndex = stopIndex;
@@ -69,6 +74,8 @@ public final class ProjectionsContext {
         expandProjections = createExpandProjections();
         containsLastInsertIdProjection = isContainsLastInsertIdProjection(projections);
         columnLabelAndIndexMap = createColumnLabelAndIndexMap(expandProjections);
+        derivedProjections = createDerivedProjections();
+        firstDerivedProjectionIndex = createFirstDerivedProjectionIndex();
     }
     
     private Collection<AggregationDistinctProjection> createAggregationDistinctProjections() {
@@ -154,11 +161,51 @@ public final class ProjectionsContext {
      * @param projectionName projection name
      * @return projection index
      */
+    @HighFrequencyInvocation
     public Optional<Integer> findProjectionIndex(final String projectionName) {
+        Integer columnLabelIndex = columnLabelAndIndexMap.get(projectionName.substring(projectionName.lastIndexOf('.') + 1));
+        if (null != columnLabelIndex && isSameColumn(expandProjections.get(columnLabelIndex - 1), projectionName)) {
+            return Optional.of(columnLabelIndex);
+        }
         int result = 1;
-        for (Projection each : projections) {
-            if (projectionName.equalsIgnoreCase(SQLUtils.getExactlyValue(each.getExpression()))) {
+        for (Projection each : expandProjections) {
+            if (isSameColumn(each, projectionName)) {
                 return Optional.of(result);
+            }
+            result++;
+        }
+        return Optional.empty();
+    }
+    
+    private boolean isSameColumn(final Projection projection, final String projectionName) {
+        if (!(projection instanceof ColumnProjection)) {
+            return false;
+        }
+        String columnName = ((ColumnProjection) projection).getName().getValue();
+        Optional<IdentifierValue> owner = ((ColumnProjection) projection).getOwner();
+        if (!owner.isPresent()) {
+            return projectionName.equalsIgnoreCase(columnName);
+        }
+        String ownerName = owner.get().getValue();
+        int ownerLength = ownerName.length();
+        return projectionName.length() == ownerLength + 1 + columnName.length() && '.' == projectionName.charAt(ownerLength) && projectionName.regionMatches(true, 0, ownerName, 0, ownerLength)
+                && projectionName.regionMatches(true, ownerLength + 1, columnName, 0, columnName.length());
+    }
+    
+    /**
+     * Find derived projection index.
+     *
+     * @param expression derived projection expression
+     * @param columnLabelIndexMap map for column label and index
+     * @return derived projection index
+     */
+    @HighFrequencyInvocation
+    public Optional<Integer> findDerivedProjectionIndex(final String expression, final Map<String, Integer> columnLabelIndexMap) {
+        int result = firstDerivedProjectionIndex;
+        for (DerivedProjection each : derivedProjections) {
+            if (each.getExpression().equalsIgnoreCase(expression)) {
+                Integer columnLabelIndex = columnLabelIndexMap.get(each.getColumnLabel());
+                return null == columnLabelIndex || columnLabelIndex > expandProjections.size() ? Optional.ofNullable(columnLabelIndex) : Optional.of(result);
             }
             result++;
         }
@@ -184,7 +231,7 @@ public final class ProjectionsContext {
     
     private boolean isContainsLastInsertIdProjection(final Collection<Projection> projections) {
         for (Projection each : projections) {
-            if (LAST_INSERT_ID_FUNCTION_EXPRESSION.equalsIgnoreCase(SQLUtils.getExactlyExpression(each.getExpression()))) {
+            if (!(each instanceof DerivedProjection) && LAST_INSERT_ID_FUNCTION_EXPRESSION.equalsIgnoreCase(SQLUtils.getExactlyExpression(each.getExpression()))) {
                 return true;
             }
         }
@@ -197,6 +244,26 @@ public final class ProjectionsContext {
             Projection projection = expandProjections.get(columnIndex - 1);
             boolean isInternalDerivedLabel = projection instanceof AggregationDistinctProjection && DerivedColumn.isDerivedColumnName(projection.getColumnLabel());
             result.put(isInternalDerivedLabel ? projection.getExpression() : projection.getColumnLabel(), columnIndex);
+        }
+        return result;
+    }
+    
+    private Collection<DerivedProjection> createDerivedProjections() {
+        Collection<DerivedProjection> result = new LinkedList<>();
+        for (Projection each : projections) {
+            if (each instanceof DerivedProjection) {
+                result.add((DerivedProjection) each);
+            }
+        }
+        return result;
+    }
+    
+    private int createFirstDerivedProjectionIndex() {
+        int result = expandProjections.size() + 1;
+        for (Projection each : projections) {
+            if (each instanceof AggregationProjection) {
+                result += ((AggregationProjection) each).getDerivedAggregationProjections().size();
+            }
         }
         return result;
     }
