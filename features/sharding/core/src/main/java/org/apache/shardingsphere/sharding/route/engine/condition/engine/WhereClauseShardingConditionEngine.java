@@ -24,6 +24,7 @@ import org.apache.shardingsphere.infra.annotation.HighFrequencyInvocation;
 import org.apache.shardingsphere.infra.binder.context.available.WhereContextAvailable;
 import org.apache.shardingsphere.infra.binder.context.extractor.SQLStatementContextExtractor;
 import org.apache.shardingsphere.infra.binder.context.statement.SQLStatementContext;
+import org.apache.shardingsphere.infra.binder.context.statement.type.dml.SelectStatementContext;
 import org.apache.shardingsphere.infra.exception.ShardingSpherePreconditions;
 import org.apache.shardingsphere.infra.exception.kernel.metadata.SchemaNotFoundException;
 import org.apache.shardingsphere.infra.exception.kernel.metadata.TableNotFoundException;
@@ -90,7 +91,7 @@ public final class WhereClauseShardingConditionEngine {
         for (WhereSegment each : SQLStatementContextExtractor.getAllWhereSegments(sqlStatementContext)) {
             result.addAll(createShardingConditions(each.getExpr(), params));
         }
-        return result;
+        return !result.isEmpty() && isNeedFullRoute(sqlStatementContext, params) ? Collections.emptyList() : result;
     }
     
     private Collection<ShardingCondition> createShardingConditions(final ExpressionSegment expression, final List<Object> params) {
@@ -273,5 +274,11 @@ public final class WhereClauseShardingConditionEngine {
             }
         }
         return result;
+    }
+    
+    @HighFrequencyInvocation
+    private boolean isNeedFullRoute(final SQLStatementContext sqlStatementContext, final List<Object> params) {
+        return sqlStatementContext instanceof SelectStatementContext
+                && new CombineShardingConditionChecker(rule, timestampServiceRule, params).isNeedFullRoute((SelectStatementContext) sqlStatementContext);
     }
 }

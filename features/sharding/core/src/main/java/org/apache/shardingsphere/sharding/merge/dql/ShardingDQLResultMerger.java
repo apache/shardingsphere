@@ -41,6 +41,7 @@ import org.apache.shardingsphere.sharding.merge.dql.groupby.GroupByMemoryMergedR
 import org.apache.shardingsphere.sharding.merge.dql.groupby.GroupByStreamMergedResult;
 import org.apache.shardingsphere.sharding.merge.dql.orderby.OrderByStreamMergedResult;
 import org.apache.shardingsphere.sharding.merge.dql.pagination.builder.PaginationDecoratorMergedResultBuilder;
+import org.apache.shardingsphere.sql.parser.statement.core.enums.CombineType;
 import org.apache.shardingsphere.sql.parser.statement.core.enums.OrderDirection;
 import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.order.item.IndexOrderByItemSegment;
 import org.apache.shardingsphere.sql.parser.statement.core.util.SQLUtils;
@@ -105,10 +106,8 @@ public final class ShardingDQLResultMerger implements ResultMerger {
             setGroupByForDistinctRow(selectStatementContext);
             return getGroupByMergedResult(queryResults, selectStatementContext, columnLabelIndexMap, schema);
         }
-        if (isNeedProcessOrderBy(selectStatementContext)) {
-            return new OrderByStreamMergedResult(queryResults, selectStatementContext, schema);
-        }
-        return new IteratorStreamMergedResult(queryResults);
+        MergedResult result = isNeedProcessOrderBy(selectStatementContext) ? new OrderByStreamMergedResult(queryResults, selectStatementContext, schema) : new IteratorStreamMergedResult(queryResults);
+        return isDistinctUnion(selectStatementContext) ? new DistinctRowMergedResult(result, queryResults.get(0).getMetaData().getColumnCount()) : result;
     }
     
     private boolean isNeedProcessGroupBy(final SelectStatementContext selectStatementContext) {
@@ -138,6 +137,11 @@ public final class ShardingDQLResultMerger implements ResultMerger {
     
     private boolean isNeedProcessOrderBy(final SelectStatementContext selectStatementContext) {
         return !selectStatementContext.getOrderByContext().getItems().isEmpty();
+    }
+    
+    @HighFrequencyInvocation
+    private boolean isDistinctUnion(final SelectStatementContext selectStatementContext) {
+        return selectStatementContext.isContainsCombine() && CombineType.UNION == selectStatementContext.getSqlStatement().getCombine().get().getCombineType();
     }
     
     private MergedResult decorate(final List<QueryResult> queryResults, final SelectStatementContext selectStatementContext, final MergedResult mergedResult) throws SQLException {

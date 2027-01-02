@@ -17,17 +17,21 @@
 
 package org.apache.shardingsphere.sharding.route.engine.condition.engine;
 
+import org.apache.shardingsphere.database.connector.core.type.DatabaseType;
 import org.apache.shardingsphere.infra.binder.context.statement.type.dml.SelectStatementContext;
 import org.apache.shardingsphere.infra.metadata.database.ShardingSphereDatabase;
 import org.apache.shardingsphere.infra.metadata.database.schema.model.ShardingSphereColumn;
 import org.apache.shardingsphere.infra.metadata.database.schema.model.ShardingSphereSchema;
 import org.apache.shardingsphere.infra.metadata.database.schema.model.ShardingSphereTable;
+import org.apache.shardingsphere.infra.spi.type.typed.TypedSPILoader;
 import org.apache.shardingsphere.sharding.route.engine.condition.AlwaysFalseShardingCondition;
 import org.apache.shardingsphere.sharding.route.engine.condition.ShardingCondition;
 import org.apache.shardingsphere.sharding.route.engine.condition.value.ListShardingConditionValue;
 import org.apache.shardingsphere.sharding.route.engine.condition.value.RangeShardingConditionValue;
 import org.apache.shardingsphere.sharding.rule.ShardingRule;
+import org.apache.shardingsphere.sql.parser.statement.core.enums.CombineType;
 import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.column.ColumnSegment;
+import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.combine.CombineSegment;
 import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.expr.BetweenExpression;
 import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.expr.BinaryOperationExpression;
 import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.expr.ExpressionSegment;
@@ -36,7 +40,12 @@ import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.expr.List
 import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.expr.UnaryOperationExpression;
 import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.expr.simple.LiteralExpressionSegment;
 import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.expr.simple.ParameterMarkerExpressionSegment;
+import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.expr.subquery.SubquerySegment;
+import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.item.ProjectionsSegment;
 import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.predicate.WhereSegment;
+import org.apache.shardingsphere.sql.parser.statement.core.segment.generic.table.SimpleTableSegment;
+import org.apache.shardingsphere.sql.parser.statement.core.segment.generic.table.TableNameSegment;
+import org.apache.shardingsphere.sql.parser.statement.core.statement.type.dml.SelectStatement;
 import org.apache.shardingsphere.sql.parser.statement.core.value.identifier.IdentifierValue;
 import org.apache.shardingsphere.timeservice.core.rule.TimestampServiceRule;
 import org.junit.jupiter.api.BeforeEach;
@@ -53,7 +62,9 @@ import java.math.BigInteger;
 import java.util.Arrays;
 import java.util.Collection;
 import java.util.Collections;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.stream.Stream;
 
@@ -61,11 +72,14 @@ import static org.hamcrest.MatcherAssert.assertThat;
 import static org.hamcrest.Matchers.is;
 import static org.hamcrest.Matchers.isA;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.Mockito.RETURNS_DEEP_STUBS;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
 class WhereClauseShardingConditionEngineTest {
+    
+    private final DatabaseType databaseType = TypedSPILoader.getService(DatabaseType.class, "FIXTURE");
     
     private WhereClauseShardingConditionEngine shardingConditionEngine;
     
@@ -213,5 +227,49 @@ class WhereClauseShardingConditionEngineTest {
         when(rule.findShardingColumn("foo_sharding_col", "")).thenReturn(Optional.of("foo_sharding_col"));
         Collection<ShardingCondition> actual = shardingConditionEngine.createShardingConditions(sqlStatementContext, Collections.emptyList());
         assertTrue(actual.isEmpty());
+    }
+    
+    @Test
+    void assertCreateShardingConditionsForUnionWithShardingConditionInOneBranch() {
+        mockUnionContext(createBranchContext(createShardingWhereSegment(1)), createBranchContext(null));
+        assertTrue(shardingConditionEngine.createShardingConditions(sqlStatementContext, Collections.emptyList()).isEmpty());
+    }
+    
+    private void mockUnionContext(final SelectStatementContext leftContext, final SelectStatementContext rightContext) {
+        SubquerySegment left = new SubquerySegment(0, 9, leftContext.getSqlStatement(), "");
+        SubquerySegment right = new SubquerySegment(10, 19, rightContext.getSqlStatement(), "");
+        CombineSegment combine = new CombineSegment(0, 19, left, CombineType.UNION, right);
+        Map<Integer, SelectStatementContext> subqueryContexts = new HashMap<>(2, 1F);
+        subqueryContexts.put(0, leftContext);
+        subqueryContexts.put(10, rightContext);
+        when(sqlStatementContext.getSqlStatement()).thenReturn(SelectStatement.builder().databaseType(databaseType).combine(combine).build());
+        when(sqlStatementContext.getWhereSegments()).thenReturn(Collections.emptyList());
+        when(sqlStatementContext.getSubqueryContexts()).thenReturn(subqueryContexts);
+        when(sqlStatementContext.isContainsCombine()).thenReturn(true);
+    }
+    
+    private SelectStatementContext createBranchContext(final WhereSegment where) {
+        SimpleTableSegment from = new SimpleTableSegment(new TableNameSegment(0, 0, new IdentifierValue("foo_tbl")));
+        SelectStatement selectStatement = SelectStatement.builder().databaseType(databaseType).projections(new ProjectionsSegment(0, 0)).from(from).where(where).build();
+        SelectStatementContext result = mock(SelectStatementContext.class, RETURNS_DEEP_STUBS);
+        when(result.getSqlStatement()).thenReturn(selectStatement);
+        when(result.getWhereSegments()).thenReturn(null == where ? Collections.emptyList() : Collections.singleton(where));
+        when(result.getSubqueryContexts()).thenReturn(Collections.emptyMap());
+        when(result.getTablesContext().getTableNames()).thenReturn(Collections.singleton("foo_tbl"));
+        when(rule.getShardingLogicTableNames(Collections.singleton("foo_tbl"))).thenReturn(Collections.singleton("foo_tbl"));
+        return result;
+    }
+    
+    private WhereSegment createShardingWhereSegment(final int startIndex) {
+        when(rule.findShardingColumn("foo_sharding_col", "")).thenReturn(Optional.of("foo_sharding_col"));
+        ColumnSegment column = new ColumnSegment(startIndex, startIndex, new IdentifierValue("foo_sharding_col"));
+        LiteralExpressionSegment value = new LiteralExpressionSegment(startIndex, startIndex, startIndex);
+        return new WhereSegment(startIndex, startIndex, new BinaryOperationExpression(startIndex, startIndex, column, value, "=", null));
+    }
+    
+    @Test
+    void assertCreateShardingConditionsForUnionWithShardingConditionInAllBranches() {
+        mockUnionContext(createBranchContext(createShardingWhereSegment(1)), createBranchContext(createShardingWhereSegment(11)));
+        assertThat(shardingConditionEngine.createShardingConditions(sqlStatementContext, Collections.emptyList()).size(), is(2));
     }
 }

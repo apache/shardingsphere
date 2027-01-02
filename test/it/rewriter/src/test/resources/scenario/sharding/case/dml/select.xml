@@ -560,6 +560,95 @@
         <output sql="SELECT id FROM t_single UNION SELECT id FROM t_single_extend" />
     </rewrite-assertion>
 
+    <rewrite-assertion id="select_union_with_sharding_condition_in_one_branch" db-types="MySQL">
+        <input sql="SELECT account_id FROM t_account WHERE account_id = 100 UNION SELECT account_id FROM t_account_detail" />
+        <output sql="SELECT account_id FROM t_account_0 WHERE account_id = 100 UNION SELECT account_id FROM t_account_detail_0" />
+        <output sql="SELECT account_id FROM t_account_1 WHERE account_id = 100 UNION SELECT account_id FROM t_account_detail_1" />
+    </rewrite-assertion>
+
+    <rewrite-assertion id="select_intersect_with_sharding_condition_in_one_branch" db-types="MySQL">
+        <input sql="SELECT account_id FROM t_account WHERE account_id = 100 INTERSECT SELECT account_id FROM t_account" />
+        <output sql="SELECT account_id FROM t_account_0 WHERE account_id = 100 INTERSECT SELECT account_id FROM t_account_0" />
+    </rewrite-assertion>
+
+    <rewrite-assertion id="select_except_with_sharding_condition_in_left_branch" db-types="MySQL">
+        <input sql="SELECT account_id FROM t_account WHERE account_id = 100 EXCEPT SELECT account_id FROM t_account" />
+        <output sql="SELECT account_id FROM t_account_0 WHERE account_id = 100 EXCEPT SELECT account_id FROM t_account_0" />
+    </rewrite-assertion>
+
+    <rewrite-assertion id="select_from_union_all_with_outer_sharding_condition" db-types="MySQL">
+        <input sql="SELECT * FROM (SELECT account_id FROM t_account UNION ALL SELECT account_id FROM t_account_detail) u WHERE account_id = 100" />
+        <output sql="SELECT * FROM (SELECT account_id FROM t_account_0 UNION ALL SELECT account_id FROM t_account_detail_0) u WHERE account_id = 100" />
+    </rewrite-assertion>
+
+    <rewrite-assertion id="select_union_with_sharding_condition_only_in_or_in_subquery" db-types="MySQL">
+        <input sql="SELECT account_id FROM t_account WHERE account_id = 100 UNION SELECT account_id FROM t_account_detail WHERE amount = 7 OR account_id IN (SELECT account_id FROM t_account WHERE account_id = 100)" />
+        <output sql="SELECT account_id FROM t_account_0 WHERE account_id = 100 UNION SELECT account_id FROM t_account_detail_0 WHERE amount = 7 OR account_id IN (SELECT account_id FROM t_account_0 WHERE account_id = 100)" />
+        <output sql="SELECT account_id FROM t_account_1 WHERE account_id = 100 UNION SELECT account_id FROM t_account_detail_1 WHERE amount = 7 OR account_id IN (SELECT account_id FROM t_account_1 WHERE account_id = 100)" />
+    </rewrite-assertion>
+
+    <rewrite-assertion id="select_union_with_aggregation_in_left_branch" db-types="MySQL">
+        <input sql="SELECT COUNT(*) FROM t_account WHERE account_id = 100 UNION SELECT amount FROM t_account_detail" />
+        <output sql="SELECT COUNT(*) FROM t_account_0 WHERE account_id = 100 UNION SELECT amount FROM t_account_detail_0" />
+    </rewrite-assertion>
+
+    <rewrite-assertion id="select_except_with_sharding_condition_in_right_branch" db-types="MySQL">
+        <input sql="SELECT amount FROM t_account_detail EXCEPT SELECT amount FROM t_account WHERE account_id = 100" />
+        <output sql="SELECT amount FROM t_account_detail_0 EXCEPT SELECT amount FROM t_account_0 WHERE account_id = 100" />
+    </rewrite-assertion>
+
+    <rewrite-assertion id="select_except_sharding_column_with_sharding_condition_in_right_branch" db-types="MySQL">
+        <input sql="SELECT account_id FROM t_account_detail EXCEPT SELECT account_id FROM t_account WHERE account_id = 100" />
+        <output sql="SELECT account_id FROM t_account_detail_0 EXCEPT SELECT account_id FROM t_account_0 WHERE account_id = 100" />
+        <output sql="SELECT account_id FROM t_account_detail_1 EXCEPT SELECT account_id FROM t_account_1 WHERE account_id = 100" />
+    </rewrite-assertion>
+
+    <rewrite-assertion id="select_union_all_with_distinct_in_left_branch" db-types="MySQL">
+        <input sql="SELECT DISTINCT amount FROM t_account WHERE account_id = 100 UNION ALL SELECT amount FROM t_account WHERE amount = 7" />
+        <output sql="SELECT DISTINCT amount FROM t_account_0 WHERE account_id = 100 UNION ALL SELECT amount FROM t_account_0 WHERE amount = 7" />
+    </rewrite-assertion>
+
+    <rewrite-assertion id="select_union_all_with_distinct_in_right_branch" db-types="MySQL">
+        <input sql="SELECT account_id FROM t_account WHERE account_id = 100 UNION ALL SELECT DISTINCT amount FROM t_account_detail" />
+        <output sql="SELECT account_id FROM t_account_0 WHERE account_id = 100 UNION ALL SELECT DISTINCT amount FROM t_account_detail_0" />
+    </rewrite-assertion>
+
+    <rewrite-assertion id="select_union_all_with_limit_in_right_branch" db-types="MySQL">
+        <input sql="SELECT account_id FROM t_account WHERE account_id = 100 UNION ALL (SELECT amount FROM t_account_detail ORDER BY amount LIMIT 1)" />
+        <output sql="SELECT account_id FROM t_account_0 WHERE account_id = 100 UNION ALL (SELECT amount FROM t_account_detail_0 ORDER BY amount LIMIT 1)" />
+    </rewrite-assertion>
+
+    <rewrite-assertion id="select_union_all_with_constant_branch" db-types="MySQL">
+        <input sql="SELECT account_id FROM t_account WHERE account_id = 100 UNION ALL SELECT 1 UNION ALL SELECT account_id FROM t_account_detail WHERE amount = 400" />
+        <output sql="SELECT account_id FROM t_account_0 WHERE account_id = 100 UNION ALL SELECT 1 UNION ALL SELECT account_id FROM t_account_detail_0 WHERE amount = 400" />
+    </rewrite-assertion>
+
+    <rewrite-assertion id="select_union_mixed_with_union_all" db-types="MySQL">
+        <input sql="SELECT amount FROM t_account WHERE account_id = 100 UNION SELECT amount FROM t_account_detail UNION ALL SELECT amount FROM t_account WHERE account_id = 100" />
+        <output sql="SELECT amount FROM t_account_0 WHERE account_id = 100 UNION SELECT amount FROM t_account_detail_0 UNION ALL SELECT amount FROM t_account_0 WHERE account_id = 100" />
+    </rewrite-assertion>
+
+    <rewrite-assertion id="select_from_union_without_sharding_column" db-types="MySQL">
+        <input sql="SELECT * FROM (SELECT amount FROM t_account WHERE account_id = 100 UNION SELECT amount FROM t_account_detail) u" />
+        <output sql="SELECT * FROM (SELECT amount FROM t_account_0 WHERE account_id = 100 UNION SELECT amount FROM t_account_detail_0) u" />
+    </rewrite-assertion>
+
+    <rewrite-assertion id="select_from_union_all_with_outer_condition_on_non_sharding_column" db-types="MySQL">
+        <input sql="SELECT * FROM (SELECT account_id AS x, account_id AS y FROM t_account UNION ALL SELECT account_id AS x, amount AS y FROM t_account_detail) u WHERE y = 7" />
+        <output sql="SELECT * FROM (SELECT account_id AS x, account_id AS y FROM t_account_0 UNION ALL SELECT account_id AS x, amount AS y FROM t_account_detail_0) u WHERE y = 7" />
+        <output sql="SELECT * FROM (SELECT account_id AS x, account_id AS y FROM t_account_1 UNION ALL SELECT account_id AS x, amount AS y FROM t_account_detail_1) u WHERE y = 7" />
+    </rewrite-assertion>
+
+    <rewrite-assertion id="select_from_nested_union_all_with_outer_sharding_condition" db-types="MySQL">
+        <input sql="SELECT * FROM (SELECT * FROM (SELECT account_id FROM t_account UNION ALL SELECT account_id FROM t_account_detail) u) v WHERE account_id = 100" />
+        <output sql="SELECT * FROM (SELECT * FROM (SELECT account_id FROM t_account_0 UNION ALL SELECT account_id FROM t_account_detail_0) u) v WHERE account_id = 100" />
+    </rewrite-assertion>
+
+    <rewrite-assertion id="select_from_union_all_join_table_with_sharding_condition" db-types="MySQL">
+        <input sql="SELECT u.account_id FROM (SELECT account_id FROM t_account UNION ALL SELECT account_id FROM t_account_detail) u JOIN t_account a ON u.account_id = a.account_id WHERE a.account_id = 100" />
+        <output sql="SELECT u.account_id FROM (SELECT account_id FROM t_account_0 UNION ALL SELECT account_id FROM t_account_detail_0) u JOIN t_account_0 a ON u.account_id = a.account_id WHERE a.account_id = 100" />
+    </rewrite-assertion>
+
     <rewrite-assertion id="select_with_join_table_with_different_sharding_columns">
         <input sql="SELECT * FROM t_user JOIN t_user_extend ON t_user.id = t_user_extend.user_id WHERE t_user_extend.user_id = ?" parameters="1" />
         <output sql="SELECT * FROM t_user_1 JOIN t_user_extend_1 ON t_user_1.id = t_user_extend_1.user_id WHERE t_user_extend_1.user_id = ?" parameters="1" />
