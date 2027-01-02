@@ -17,18 +17,18 @@
 
 package org.apache.shardingsphere.data.pipeline.core.ingest.dumper.inventory;
 
+import com.cedarsoftware.util.CaseInsensitiveSet;
 import lombok.Getter;
 import lombok.Setter;
 import lombok.ToString;
 import org.apache.shardingsphere.data.pipeline.core.ingest.dumper.DumperCommonContext;
 import org.apache.shardingsphere.data.pipeline.core.metadata.model.PipelineColumnMetaData;
 import org.apache.shardingsphere.data.pipeline.core.ratelimit.JobRateLimitAlgorithm;
-import org.apache.shardingsphere.infra.metadata.identifier.ShardingSphereIdentifier;
 
 import java.util.Collections;
 import java.util.List;
 import java.util.Optional;
-import java.util.stream.Collectors;
+import java.util.Set;
 
 /**
  * Inventory dumper context.
@@ -46,7 +46,7 @@ public final class InventoryDumperContext {
     
     private List<PipelineColumnMetaData> uniqueKeyColumns;
     
-    private List<ShardingSphereIdentifier> targetUniqueKeysNames;
+    private Set<String> targetUniqueKeysNames;
     
     private List<String> insertColumnNames;
     
@@ -68,7 +68,14 @@ public final class InventoryDumperContext {
      */
     public void setUniqueKeyColumns(final List<PipelineColumnMetaData> uniqueKeyColumns) {
         this.uniqueKeyColumns = uniqueKeyColumns;
-        targetUniqueKeysNames = hasUniqueKey() ? uniqueKeyColumns.stream().map(each -> new ShardingSphereIdentifier(each.getName())).collect(Collectors.toList()) : Collections.emptyList();
+        if (!hasUniqueKey()) {
+            targetUniqueKeysNames = Collections.emptySet();
+            return;
+        }
+        targetUniqueKeysNames = new CaseInsensitiveSet<>(uniqueKeyColumns.size(), 1F);
+        for (PipelineColumnMetaData each : uniqueKeyColumns) {
+            targetUniqueKeysNames.add(each.getName());
+        }
     }
     
     /**

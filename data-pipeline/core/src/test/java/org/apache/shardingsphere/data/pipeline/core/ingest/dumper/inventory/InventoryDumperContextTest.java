@@ -21,15 +21,39 @@ import org.apache.shardingsphere.data.pipeline.core.ingest.dumper.DumperCommonCo
 import org.apache.shardingsphere.data.pipeline.core.metadata.model.PipelineColumnMetaData;
 import org.junit.jupiter.api.Test;
 
+import java.sql.Types;
+import java.util.Arrays;
 import java.util.Collections;
 
 import static org.hamcrest.MatcherAssert.assertThat;
+import static org.hamcrest.Matchers.contains;
 import static org.hamcrest.Matchers.is;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.Mockito.mock;
 
 class InventoryDumperContextTest {
+    
+    @Test
+    void assertSetUniqueKeyColumnsWithCompositeKey() {
+        InventoryDumperContext inventoryDumperContext = new InventoryDumperContext(mock(DumperCommonContext.class));
+        PipelineColumnMetaData orderId = new PipelineColumnMetaData(2, "order_id", Types.BIGINT, "bigint", false, true, true);
+        PipelineColumnMetaData userId = new PipelineColumnMetaData(1, "USER_ID", Types.BIGINT, "bigint", false, true, true);
+        inventoryDumperContext.setUniqueKeyColumns(Arrays.asList(orderId, userId));
+        assertThat(inventoryDumperContext.getUniqueKeyColumns(), contains(orderId, userId));
+        assertTrue(inventoryDumperContext.getTargetUniqueKeysNames().contains("ORDER_ID"));
+        assertTrue(inventoryDumperContext.getTargetUniqueKeysNames().contains("user_id"));
+        assertFalse(inventoryDumperContext.getTargetUniqueKeysNames().contains("status"));
+    }
+    
+    @Test
+    void assertSetUniqueKeyColumnsWhenReplaced() {
+        InventoryDumperContext inventoryDumperContext = new InventoryDumperContext(mock(DumperCommonContext.class));
+        inventoryDumperContext.setUniqueKeyColumns(Collections.singletonList(new PipelineColumnMetaData(1, "foo_id", Types.BIGINT, "bigint", false, true, true)));
+        inventoryDumperContext.setUniqueKeyColumns(Collections.singletonList(new PipelineColumnMetaData(2, "bar_id", Types.BIGINT, "bigint", false, true, true)));
+        assertTrue(inventoryDumperContext.getTargetUniqueKeysNames().contains("bar_id"));
+        assertFalse(inventoryDumperContext.getTargetUniqueKeysNames().contains("foo_id"));
+    }
     
     @Test
     void assertHasUniqueKey() {
@@ -49,6 +73,7 @@ class InventoryDumperContextTest {
         InventoryDumperContext inventoryDumperContext = new InventoryDumperContext(mock(DumperCommonContext.class));
         inventoryDumperContext.setUniqueKeyColumns(Collections.emptyList());
         assertFalse(inventoryDumperContext.hasUniqueKey());
+        assertTrue(inventoryDumperContext.getTargetUniqueKeysNames().isEmpty());
     }
     
     @Test
