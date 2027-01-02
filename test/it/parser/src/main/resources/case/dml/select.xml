@@ -14281,9 +14281,24 @@
 
     <select sql-case-id="select_case_expr_firebird">
         <projections start-index="7" stop-index="30">
-            <expression-projection text="CASEWHEN1=1THEN1END" start-index="7" stop-index="30">
+            <expression-projection text="CASE WHEN 1=1 THEN 1 END" start-index="7" stop-index="30">
                 <expr>
-                    <common-expression text="CASEWHEN1=1THEN1END" start-index="7" stop-index="30" />
+                    <case-when-expression>
+                        <when-exprs>
+                            <binary-operation-expression start-index="17" stop-index="19">
+                                <left>
+                                    <literal-expression value="1" start-index="17" stop-index="17" />
+                                </left>
+                                <operator>=</operator>
+                                <right>
+                                    <literal-expression value="1" start-index="19" stop-index="19" />
+                                </right>
+                            </binary-operation-expression>
+                        </when-exprs>
+                        <then-exprs>
+                            <literal-expression value="1" start-index="26" stop-index="26" />
+                        </then-exprs>
+                    </case-when-expression>
                 </expr>
             </expression-projection>
         </projections>
