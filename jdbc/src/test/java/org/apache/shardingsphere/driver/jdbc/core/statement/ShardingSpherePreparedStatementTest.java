@@ -368,7 +368,7 @@ class ShardingSpherePreparedStatementTest {
         when(executor.executeUpdate(any(), any(), any(), any(), any(), any())).thenThrow(expected);
         try (
                 MockedConstruction<DatabaseTypeRegistry> ignored = mockConstruction(DatabaseTypeRegistry.class, withSettings().defaultAnswer(RETURNS_DEEP_STUBS),
-                        (mock, context) -> when(mock.getDialectDatabaseMetaData().getSchemaOption().getDefaultSchema()).thenReturn(Optional.of("public")))) {
+                        (mock, context) -> when(mock.getDialectDatabaseMetaData().getTransactionOption().isReturnRollbackStatementWhenCommitFailed()).thenReturn(true))) {
             assertThat(assertThrows(SQLException.class, preparedStatement::executeUpdate), sameInstance(expected));
             verify(transactionContext).setExceptionOccur(true);
         }
