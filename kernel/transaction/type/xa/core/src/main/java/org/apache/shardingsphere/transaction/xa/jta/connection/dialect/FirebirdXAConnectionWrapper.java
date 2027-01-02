@@ -23,6 +23,7 @@ import org.apache.shardingsphere.transaction.xa.jta.connection.XAConnectionWrapp
 import javax.sql.XAConnection;
 import javax.sql.XADataSource;
 import java.lang.reflect.Constructor;
+import java.lang.reflect.Method;
 import java.sql.Connection;
 import java.sql.SQLException;
 import java.util.Properties;
@@ -36,6 +37,10 @@ public final class FirebirdXAConnectionWrapper implements XAConnectionWrapper {
     
     private Constructor<?> xaConnectionConstructor;
     
+    private Method getManagedConnectionMethod;
+    
+    private Method setManagedEnvironmentMethod;
+    
     @Override
     public XAConnection wrap(final XADataSource xaDataSource, final Connection connection) throws SQLException {
         return createXAConnection(connection.unwrap(jdbcConnectionClass));
@@ -43,6 +48,8 @@ public final class FirebirdXAConnectionWrapper implements XAConnectionWrapper {
     
     @SneakyThrows(ReflectiveOperationException.class)
     private XAConnection createXAConnection(final Connection connection) {
+        Object managedConnection = getManagedConnectionMethod.invoke(connection);
+        setManagedEnvironmentMethod.invoke(managedConnection, true);
         xaConnectionConstructor.setAccessible(true);
         return (XAConnection) xaConnectionConstructor.newInstance(connection);
     }
@@ -55,6 +62,8 @@ public final class FirebirdXAConnectionWrapper implements XAConnectionWrapper {
     private void loadReflection() {
         jdbcConnectionClass = getJdbcConnectionClass();
         xaConnectionConstructor = getXAConnectionConstructor();
+        getManagedConnectionMethod = getManagedConnectionMethod();
+        setManagedEnvironmentMethod = setManagedEnvironmentMethod();
     }
     
     @SuppressWarnings("unchecked")
@@ -66,6 +75,16 @@ public final class FirebirdXAConnectionWrapper implements XAConnectionWrapper {
     @SneakyThrows(ReflectiveOperationException.class)
     private Constructor<?> getXAConnectionConstructor() {
         return Class.forName("org.firebirdsql.ds.FBXAConnection").getDeclaredConstructor(Class.forName("org.firebirdsql.jdbc.FBConnection"));
+    }
+    
+    @SneakyThrows(ReflectiveOperationException.class)
+    private Method getManagedConnectionMethod() {
+        return Class.forName("org.firebirdsql.jdbc.FBConnection").getMethod("getManagedConnection");
+    }
+    
+    @SneakyThrows(ReflectiveOperationException.class)
+    private Method setManagedEnvironmentMethod() {
+        return Class.forName("org.firebirdsql.jaybird.xca.FBManagedConnection").getMethod("setManagedEnvironment", boolean.class);
     }
     
     @Override

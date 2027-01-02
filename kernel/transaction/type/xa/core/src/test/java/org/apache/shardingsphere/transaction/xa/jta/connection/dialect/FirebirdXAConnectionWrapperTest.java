@@ -37,11 +37,12 @@ import javax.transaction.xa.XAResource;
 import java.sql.Connection;
 import java.sql.SQLException;
 
+import static org.mockito.Mockito.RETURNS_DEEP_STUBS;
 import static org.hamcrest.MatcherAssert.assertThat;
 import static org.hamcrest.Matchers.isA;
 import static org.hamcrest.Matchers.sameInstance;
-import static org.mockito.Mockito.RETURNS_DEEP_STUBS;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 class FirebirdXAConnectionWrapperTest {
@@ -57,6 +58,7 @@ class FirebirdXAConnectionWrapperTest {
         XAConnection actual = DatabaseTypedSPILoader.getService(XAConnectionWrapper.class, databaseType).wrap(createXADataSource(), connection);
         assertThat(actual, isA(FBXAConnection.class));
         assertThat(actual.getXAResource(), sameInstance(expected));
+        verify(firebirdConnection.getManagedConnection()).setManagedEnvironment(true);
     }
     
     private Connection mockConnection() throws SQLException {
