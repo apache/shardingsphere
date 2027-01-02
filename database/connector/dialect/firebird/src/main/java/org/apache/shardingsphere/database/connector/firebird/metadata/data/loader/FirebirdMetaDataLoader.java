@@ -24,6 +24,7 @@ import org.apache.shardingsphere.database.connector.core.metadata.data.model.Sch
 import org.apache.shardingsphere.database.connector.core.metadata.data.model.TableMetaData;
 import org.apache.shardingsphere.database.connector.firebird.metadata.data.FirebirdBlobInfoRegistry;
 import org.apache.shardingsphere.database.connector.firebird.metadata.data.FirebirdNonFixedLengthColumnSizeRegistry;
+import org.apache.shardingsphere.database.connector.firebird.metadata.data.FirebirdNumericColumnScaleRegistry;
 
 import java.sql.SQLException;
 import java.util.Collection;
@@ -43,7 +44,7 @@ public final class FirebirdMetaDataLoader implements DialectMetaDataLoader {
             TableMetaDataLoader.loadNormalized(material.getDataSource(), each, material.getStorageType()).ifPresent(tableMetaData::add);
         }
         loadBlobColumns(material);
-        loadNonFixedLengthColumnSizes(material);
+        loadColumnSizesAndScales(material);
         return Collections.singleton(new SchemaMetaData(material.getDefaultSchemaName(), tableMetaData));
     }
     
@@ -54,10 +55,12 @@ public final class FirebirdMetaDataLoader implements DialectMetaDataLoader {
         }
     }
     
-    private void loadNonFixedLengthColumnSizes(final MetaDataLoaderMaterial material) throws SQLException {
-        Map<String, Map<String, Integer>> nonFixedColumnSizes = new FirebirdNonFixedLengthColumnSizeLoader(material).load();
+    private void loadColumnSizesAndScales(final MetaDataLoaderMaterial material) throws SQLException {
+        FirebirdNonFixedLengthColumnSizeLoader loader = new FirebirdNonFixedLengthColumnSizeLoader(material);
+        Map<String, Map<String, Integer>> nonFixedColumnSizes = loader.load();
         for (String each : material.getActualTableNames()) {
             FirebirdNonFixedLengthColumnSizeRegistry.refreshTable(material.getDefaultSchemaName(), each, nonFixedColumnSizes.getOrDefault(each, Collections.emptyMap()));
+            FirebirdNumericColumnScaleRegistry.refreshTable(material.getDefaultSchemaName(), each, loader.getNumericColumnScales().getOrDefault(each, Collections.emptyMap()));
         }
     }
     

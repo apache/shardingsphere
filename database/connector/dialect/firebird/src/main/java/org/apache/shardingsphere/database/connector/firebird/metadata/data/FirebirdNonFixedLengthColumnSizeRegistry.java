@@ -60,7 +60,7 @@ public final class FirebirdNonFixedLengthColumnSizeRegistry {
      * Refresh column sizes for a table.
      *
      * @param schemaName schema name
-     * @param tableName table name
+     * @param tableName actual table name
      * @param columnSizes column sizes map
      */
     public static void refreshTable(final String schemaName, final String tableName, final Map<String, Integer> columnSizes) {
@@ -86,7 +86,7 @@ public final class FirebirdNonFixedLengthColumnSizeRegistry {
      * Find registered column size.
      *
      * @param schemaName schema name
-     * @param tableName table name
+     * @param tableName actual table name
      * @param columnName column name
      * @return column size
      */
@@ -104,15 +104,7 @@ public final class FirebirdNonFixedLengthColumnSizeRegistry {
     
     private static String buildTableKey(final String schemaName, final String tableName) {
         String schemaKey = null == schemaName ? "" : toKey(schemaName);
-        return new StringBuilder(schemaKey).append('.').append(toKey(trimToLogicTableName(tableName))).toString();
-    }
-    
-    private static String trimToLogicTableName(final String tableName) {
-        int end = tableName.length() - 1;
-        while (end >= 0 && !Character.isLetter(tableName.charAt(end))) {
-            end--;
-        }
-        return end < 0 ? tableName : tableName.substring(0, end + 1);
+        return new StringBuilder(schemaKey).append('.').append(toKey(tableName)).toString();
     }
     
     private static String toKey(final String value) {

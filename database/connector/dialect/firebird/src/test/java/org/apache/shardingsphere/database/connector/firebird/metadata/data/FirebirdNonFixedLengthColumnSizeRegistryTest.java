@@ -80,6 +80,14 @@ class FirebirdNonFixedLengthColumnSizeRegistryTest {
         assertThrows(UnsupportedOperationException.class, () -> actual.put("ANOTHER", 32));
     }
     
+    @Test
+    void assertRefreshTableWithPhysicalTableSuffixes() {
+        FirebirdNonFixedLengthColumnSizeRegistry.refreshTable("schema_a", "foo_tbl_1", Collections.singletonMap("size_col", 16));
+        FirebirdNonFixedLengthColumnSizeRegistry.refreshTable("schema_a", "foo_tbl_2", Collections.singletonMap("size_col", 32));
+        assertThat(FirebirdNonFixedLengthColumnSizeRegistry.findColumnSize("schema_a", "foo_tbl_1", "size_col"), is(OptionalInt.of(16)));
+        assertThat(FirebirdNonFixedLengthColumnSizeRegistry.findColumnSize("schema_a", "foo_tbl_2", "size_col"), is(OptionalInt.of(32)));
+    }
+    
     private static Map<String, Integer> createColumnSizesWithMixedNames() {
         Map<String, Integer> result = new HashMap<>(2, 1F);
         result.put("size_col", 64);
@@ -132,7 +140,7 @@ class FirebirdNonFixedLengthColumnSizeRegistryTest {
     private static Stream<Arguments> refreshTableRemoveCases() {
         return Stream.of(
                 Arguments.of("empty_column_sizes", "schema_a", "table_a", Collections.emptyMap(), "SCHEMA_A.TABLE_A"),
-                Arguments.of("empty_column_sizes_with_trimmed_table", null, "table_1", Collections.emptyMap(), ".TABLE"),
+                Arguments.of("empty_column_sizes_without_schema", null, "table_1", Collections.emptyMap(), ".TABLE_1"),
                 Arguments.of("all_column_names_are_null", "schema_b", "123", Collections.singletonMap(null, 9), "SCHEMA_B.123"));
     }
     

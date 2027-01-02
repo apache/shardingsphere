@@ -40,6 +40,7 @@ import org.apache.shardingsphere.sql.parser.autogen.FirebirdStatementParser.From
 import org.apache.shardingsphere.sql.parser.autogen.FirebirdStatementParser.GroupByClauseContext;
 import org.apache.shardingsphere.sql.parser.autogen.FirebirdStatementParser.HavingClauseContext;
 import org.apache.shardingsphere.sql.parser.autogen.FirebirdStatementParser.InsertContext;
+import org.apache.shardingsphere.sql.parser.autogen.FirebirdStatementParser.InsertSelectClauseContext;
 import org.apache.shardingsphere.sql.parser.autogen.FirebirdStatementParser.InsertValuesClauseContext;
 import org.apache.shardingsphere.sql.parser.autogen.FirebirdStatementParser.JoinSpecificationContext;
 import org.apache.shardingsphere.sql.parser.autogen.FirebirdStatementParser.JoinedTableContext;
@@ -53,6 +54,7 @@ import org.apache.shardingsphere.sql.parser.autogen.FirebirdStatementParser.Proj
 import org.apache.shardingsphere.sql.parser.autogen.FirebirdStatementParser.ProjectionsContext;
 import org.apache.shardingsphere.sql.parser.autogen.FirebirdStatementParser.QualifiedShorthandContext;
 import org.apache.shardingsphere.sql.parser.autogen.FirebirdStatementParser.ReturningClauseContext;
+import org.apache.shardingsphere.sql.parser.autogen.FirebirdStatementParser.RowsClauseContext;
 import org.apache.shardingsphere.sql.parser.autogen.FirebirdStatementParser.SelectClauseContext;
 import org.apache.shardingsphere.sql.parser.autogen.FirebirdStatementParser.SelectContext;
 import org.apache.shardingsphere.sql.parser.autogen.FirebirdStatementParser.SelectSpecificationContext;
@@ -76,9 +78,11 @@ import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.column.Co
 import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.column.InsertColumnsSegment;
 import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.combine.CombineSegment;
 import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.expr.BinaryOperationExpression;
+import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.expr.CaseWhenExpression;
 import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.expr.ExpressionSegment;
 import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.expr.FunctionSegment;
 import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.expr.complex.CommonExpressionSegment;
+import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.expr.simple.LiteralExpressionSegment;
 import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.expr.simple.ParameterMarkerExpressionSegment;
 import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.expr.subquery.SubqueryExpressionSegment;
 import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.expr.subquery.SubquerySegment;
@@ -93,6 +97,7 @@ import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.order.Gro
 import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.order.OrderBySegment;
 import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.order.item.OrderByItemSegment;
 import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.pagination.PaginationValueSegment;
+import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.pagination.limit.ExpressionLimitValueSegment;
 import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.pagination.limit.LimitSegment;
 import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.pagination.limit.NumberLiteralLimitValueSegment;
 import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.pagination.limit.ParameterMarkerLimitValueSegment;
@@ -136,26 +141,27 @@ public final class FirebirdDMLStatementVisitor extends FirebirdStatementVisitor 
     
     @Override
     public ASTNode visitInsert(final InsertContext ctx) {
-        InsertStatement insertValuesStatement = (InsertStatement) visit(ctx.insertValuesClause());
+        InsertStatement insertStatement = (InsertStatement) (null == ctx.insertValuesClause() ? visit(ctx.insertSelectClause()) : visit(ctx.insertValuesClause()));
         InsertStatement result = InsertStatement.builder().databaseType(getDatabaseType()).table((SimpleTableSegment) visit(ctx.tableName()))
-                .insertColumns(insertValuesStatement.getInsertColumns().orElse(null)).values(insertValuesStatement.getValues())
+                .insertColumns(insertStatement.getInsertColumns().orElse(null)).insertSelect(insertStatement.getInsertSelect().orElse(null)).values(insertStatement.getValues())
                 .returning(null == ctx.returningClause() ? null : (ReturningSegment) visit(ctx.returningClause())).build();
         result.addParameterMarkers(getParameterMarkerSegments());
         return result;
     }
     
-    @SuppressWarnings("unchecked")
     @Override
     public ASTNode visitInsertValuesClause(final InsertValuesClauseContext ctx) {
-        InsertColumnsSegment insertColumns;
-        if (null != ctx.columnNames()) {
-            ColumnNamesContext columnNames = ctx.columnNames();
-            CollectionValue<ColumnSegment> columnSegments = (CollectionValue<ColumnSegment>) visit(columnNames);
-            insertColumns = new InsertColumnsSegment(columnNames.start.getStartIndex(), columnNames.stop.getStopIndex(), columnSegments.getValue());
-        } else {
-            insertColumns = new InsertColumnsSegment(ctx.start.getStartIndex() - 1, ctx.start.getStartIndex() - 1, Collections.emptyList());
+        return InsertStatement.builder().databaseType(getDatabaseType())
+                .insertColumns(createInsertColumnsSegment(ctx, ctx.columnNames())).values(createInsertValuesSegments(ctx.assignmentValues())).build();
+    }
+    
+    @SuppressWarnings("unchecked")
+    private InsertColumnsSegment createInsertColumnsSegment(final ParserRuleContext ctx, @Nullable final ColumnNamesContext columnNames) {
+        if (null == columnNames) {
+            return new InsertColumnsSegment(ctx.start.getStartIndex() - 1, ctx.start.getStartIndex() - 1, Collections.emptyList());
         }
-        return InsertStatement.builder().databaseType(getDatabaseType()).insertColumns(insertColumns).values(createInsertValuesSegments(ctx.assignmentValues())).build();
+        CollectionValue<ColumnSegment> columnSegments = (CollectionValue<ColumnSegment>) visit(columnNames);
+        return new InsertColumnsSegment(columnNames.start.getStartIndex(), columnNames.stop.getStopIndex(), columnSegments.getValue());
     }
     
     private Collection<InsertValuesSegment> createInsertValuesSegments(final Collection<AssignmentValuesContext> assignmentValuesContexts) {
@@ -164,6 +170,13 @@ public final class FirebirdDMLStatementVisitor extends FirebirdStatementVisitor 
             result.add((InsertValuesSegment) visit(each));
         }
         return result;
+    }
+    
+    @Override
+    public ASTNode visitInsertSelectClause(final InsertSelectClauseContext ctx) {
+        SelectContext select = ctx.select();
+        SubquerySegment insertSelect = new SubquerySegment(select.start.getStartIndex(), select.stop.getStopIndex(), (SelectStatement) visit(select), getOriginalText(select));
+        return InsertStatement.builder().databaseType(getDatabaseType()).insertColumns(createInsertColumnsSegment(ctx, ctx.columnNames())).insertSelect(insertSelect).build();
     }
     
     @Override
@@ -316,11 +329,11 @@ public final class FirebirdDMLStatementVisitor extends FirebirdStatementVisitor 
         if (null != ctx.groupByClause()) {
             selectStatementBuilder.groupBy((GroupBySegment) visit(ctx.groupByClause()));
         }
-        if (null != ctx.orderByClause()) {
-            selectStatementBuilder.orderBy((OrderBySegment) visit(ctx.orderByClause()));
-        }
         if (null != ctx.havingClause()) {
             selectStatementBuilder.having((HavingSegment) visit(ctx.havingClause()));
+        }
+        if (null != ctx.orderByClause()) {
+            selectStatementBuilder.orderBy((OrderBySegment) visit(ctx.orderByClause()));
         }
         if (null != ctx.limitClause()) {
             selectStatementBuilder.limit((LimitSegment) visit(ctx.limitClause()));
@@ -344,10 +357,7 @@ public final class FirebirdDMLStatementVisitor extends FirebirdStatementVisitor 
         PaginationValueSegment rowCount = null;
         PaginationValueSegment offset = null;
         if (null != ctx.rowsClause()) {
-            offset = (PaginationValueSegment) visitLimitValue(ctx.rowsClause().expr(0));
-            if (ctx.rowsClause().expr().size() > 1) {
-                rowCount = (PaginationValueSegment) visitLimitValue(ctx.rowsClause().expr(1));
-            }
+            rowCount = createRowsRowCount(ctx.rowsClause());
         } else {
             OffsetDefinitionContext offsetDefinition = ctx.offsetDefinition();
             if (null != offsetDefinition.offsetClause()) {
@@ -358,6 +368,31 @@ public final class FirebirdDMLStatementVisitor extends FirebirdStatementVisitor 
             }
         }
         return new LimitSegment(ctx.getStart().getStartIndex(), ctx.getStop().getStopIndex(), offset, rowCount);
+    }
+    
+    @Nullable
+    private PaginationValueSegment createRowsRowCount(final RowsClauseContext ctx) {
+        int originalParameterMarkerCount = getParameterMarkerSegments().size();
+        Collection<ExpressionSegment> values = getExpressions(ctx.expr());
+        if (1 == values.size()) {
+            ExpressionSegment value = values.iterator().next();
+            if (value instanceof ParameterMarkerExpressionSegment) {
+                return new ParameterMarkerLimitValueSegment(value.getStartIndex(), value.getStopIndex(), ((ParameterMarkerExpressionSegment) value).getParameterMarkerIndex());
+            }
+            if (value instanceof LiteralExpressionSegment && isIntegralValue(((LiteralExpressionSegment) value).getLiterals())) {
+                return new NumberLiteralLimitValueSegment(value.getStartIndex(), value.getStopIndex(), ((Number) ((LiteralExpressionSegment) value).getLiterals()).longValue());
+            }
+        }
+        // TODO Add pagination value support for TO and expressions in rowsClause
+        int startIndex = ctx.start.getStartIndex();
+        int stopIndex = ctx.stop.getStopIndex();
+        return originalParameterMarkerCount == getParameterMarkerSegments().size()
+                ? null
+                : new ExpressionLimitValueSegment(startIndex, stopIndex, new CommonExpressionSegment(startIndex, stopIndex, getOriginalText(ctx), values));
+    }
+    
+    private boolean isIntegralValue(final Object value) {
+        return value instanceof Integer || value instanceof Long;
     }
     
     @Nullable
@@ -447,7 +482,7 @@ public final class FirebirdDMLStatementVisitor extends FirebirdStatementVisitor 
             result.setAlias(alias);
             return result;
         }
-        if (projection instanceof FunctionSegment || projection instanceof CommonExpressionSegment) {
+        if (projection instanceof FunctionSegment || projection instanceof CommonExpressionSegment || projection instanceof CaseWhenExpression) {
             ExpressionSegment segment = (ExpressionSegment) projection;
             ExpressionProjectionSegment result = new ExpressionProjectionSegment(segment.getStartIndex(), segment.getStopIndex(), segment.getText(), segment);
             result.setAlias(alias);

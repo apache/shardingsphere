@@ -54,7 +54,7 @@ public final class FirebirdReturnColumnPacket extends FirebirdPacket {
     
     private final boolean blobColumn;
     
-    private final Integer blobSubType;
+    private final Integer subType;
     
     @Override
     protected void write(final FirebirdPacketPayload payload) {
@@ -106,10 +106,10 @@ public final class FirebirdReturnColumnPacket extends FirebirdPacket {
     }
     
     private int getSubType(final FirebirdBinaryColumnType columnType) {
-        if (FirebirdBinaryColumnType.BLOB == columnType) {
-            return null == blobSubType ? columnType.getSubtype() : blobSubType;
+        if (null != subType) {
+            return subType;
         }
-        return isOctetsColumn() ? ISCConstants.CS_BINARY : columnType.getSubtype();
+        return FirebirdBinaryColumnType.BLOB != columnType && isOctetsColumn() ? ISCConstants.CS_BINARY : columnType.getSubtype();
     }
     
     private boolean isOctetsColumn() {

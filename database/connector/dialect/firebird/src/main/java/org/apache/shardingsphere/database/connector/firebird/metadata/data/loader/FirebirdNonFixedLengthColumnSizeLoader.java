@@ -17,6 +17,7 @@
 
 package org.apache.shardingsphere.database.connector.firebird.metadata.data.loader;
 
+import lombok.Getter;
 import lombok.RequiredArgsConstructor;
 import org.apache.shardingsphere.database.connector.core.metadata.data.loader.MetaDataLoaderConnection;
 import org.apache.shardingsphere.database.connector.core.metadata.data.loader.MetaDataLoaderMaterial;
@@ -31,12 +32,15 @@ import java.util.Map;
 import java.util.Objects;
 
 /**
- * Loader for Firebird column sizes with not fixed length.
+ * Loader for Firebird column sizes with not fixed length, which also collects NUMERIC and DECIMAL column scales.
  */
 @RequiredArgsConstructor
 final class FirebirdNonFixedLengthColumnSizeLoader {
     
     private final MetaDataLoaderMaterial material;
+    
+    @Getter
+    private final Map<String, Map<String, Integer>> numericColumnScales = new HashMap<>();
     
     Map<String, Map<String, Integer>> load() throws SQLException {
         if (material.getActualTableNames().isEmpty()) {
@@ -53,21 +57,31 @@ final class FirebirdNonFixedLengthColumnSizeLoader {
     
     private Map<String, Integer> loadTableColumnSizes(final MetaDataLoaderConnection connection, final String formattedTableName) throws SQLException {
         Map<String, Integer> result = new HashMap<>();
+        Map<String, Integer> columnScales = new HashMap<>();
         try (ResultSet resultSet = connection.getMetaData().getColumns(connection.getCatalog(), connection.getSchema(), formattedTableName, "%")) {
             while (resultSet.next()) {
-                if (!Objects.equals(formattedTableName, resultSet.getString("TABLE_NAME")) || !isNonFixedLengthType(resultSet.getInt("DATA_TYPE"))) {
+                if (!Objects.equals(formattedTableName, resultSet.getString("TABLE_NAME"))) {
                     continue;
                 }
+                int dataType = resultSet.getInt("DATA_TYPE");
                 String columnName = resultSet.getString("COLUMN_NAME");
                 if (null == columnName) {
                     continue;
                 }
-                int columnSize = resultSet.getInt("COLUMN_SIZE");
-                if (!resultSet.wasNull() && columnSize > 0) {
-                    result.put(columnName.toUpperCase(Locale.ENGLISH), columnSize);
+                if (isNonFixedLengthType(dataType)) {
+                    int columnSize = resultSet.getInt("COLUMN_SIZE");
+                    if (!resultSet.wasNull() && columnSize > 0) {
+                        result.put(columnName.toUpperCase(Locale.ENGLISH), columnSize);
+                    }
+                } else if (Types.NUMERIC == dataType || Types.DECIMAL == dataType) {
+                    int scale = resultSet.getInt("DECIMAL_DIGITS");
+                    if (!resultSet.wasNull()) {
+                        columnScales.put(columnName.toUpperCase(Locale.ENGLISH), scale);
+                    }
                 }
             }
         }
+        numericColumnScales.put(formattedTableName, columnScales);
         return result;
     }
     

@@ -38,6 +38,8 @@ public final class DataTypeSegment implements ExpressionSegment {
     
     private DataTypeLengthSegment dataLength;
     
+    private String characterSet;
+    
     @Override
     public String getText() {
         return dataTypeName;
@@ -50,5 +52,14 @@ public final class DataTypeSegment implements ExpressionSegment {
      */
     public Optional<DataTypeLengthSegment> getDataTypeLength() {
         return Optional.ofNullable(dataLength);
+    }
+    
+    /**
+     * Get declared character set.
+     *
+     * @return declared character set
+     */
+    public Optional<String> getCharacterSet() {
+        return Optional.ofNullable(characterSet);
     }
 }

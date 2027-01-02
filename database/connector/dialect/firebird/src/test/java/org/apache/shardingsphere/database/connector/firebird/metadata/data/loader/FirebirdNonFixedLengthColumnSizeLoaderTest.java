@@ -42,6 +42,7 @@ import static org.hamcrest.MatcherAssert.assertThat;
 import static org.hamcrest.Matchers.hasKey;
 import static org.hamcrest.Matchers.is;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
@@ -101,6 +102,38 @@ class FirebirdNonFixedLengthColumnSizeLoaderTest {
         assertTrue(actual.get("FOO_TBL").isEmpty());
     }
     
+    @ParameterizedTest(name = "{0}")
+    @MethodSource("recordedColumnScaleArguments")
+    void assertLoadWithColumnScale(final String name, final int dataType, final String columnName, final int scale, final Map<String, Integer> expected) throws SQLException {
+        mockLoadPrerequisites();
+        when(columnsResultSet.next()).thenReturn(true, false);
+        when(columnsResultSet.getString("TABLE_NAME")).thenReturn("FOO_TBL");
+        when(columnsResultSet.getInt("DATA_TYPE")).thenReturn(dataType);
+        when(columnsResultSet.getString("COLUMN_NAME")).thenReturn(columnName);
+        when(columnsResultSet.getInt("DECIMAL_DIGITS")).thenReturn(scale);
+        FirebirdNonFixedLengthColumnSizeLoader loader = createColumnSizeLoader();
+        loader.load();
+        assertThat(loader.getNumericColumnScales(), is(Collections.singletonMap("FOO_TBL", expected)));
+        verify(databaseMetaData).getColumns("catalog", "schema", "FOO_TBL", "%");
+    }
+    
+    private FirebirdNonFixedLengthColumnSizeLoader createColumnSizeLoader() {
+        return new FirebirdNonFixedLengthColumnSizeLoader(new MetaDataLoaderMaterial(Collections.singleton("FOO_TBL"), "logic_ds", dataSource, databaseType, "schema"));
+    }
+    
+    @Test
+    void assertLoadWithNullColumnScale() throws SQLException {
+        mockLoadPrerequisites();
+        when(columnsResultSet.next()).thenReturn(true, false);
+        when(columnsResultSet.getString("TABLE_NAME")).thenReturn("FOO_TBL");
+        when(columnsResultSet.getInt("DATA_TYPE")).thenReturn(Types.NUMERIC);
+        when(columnsResultSet.getString("COLUMN_NAME")).thenReturn("numeric_col");
+        when(columnsResultSet.wasNull()).thenReturn(true);
+        FirebirdNonFixedLengthColumnSizeLoader loader = createColumnSizeLoader();
+        loader.load();
+        assertThat(loader.getNumericColumnScales(), is(Collections.singletonMap("FOO_TBL", Collections.emptyMap())));
+    }
+    
     @Test
     void assertLoadWithNoTables() throws SQLException {
         MetaDataLoaderMaterial material = new MetaDataLoaderMaterial(Collections.emptyList(), "logic_ds", dataSource, databaseType, "schema");
@@ -120,6 +153,13 @@ class FirebirdNonFixedLengthColumnSizeLoaderTest {
                 Arguments.of("records char column size", Types.CHAR, "char_col", 128, Collections.singletonMap("CHAR_COL", 128)),
                 Arguments.of("records varchar column size", Types.VARCHAR, "varchar_col", 96, Collections.singletonMap("VARCHAR_COL", 96)),
                 Arguments.of("records varbinary column size", Types.VARBINARY, "varbinary_col", 64, Collections.singletonMap("VARBINARY_COL", 64)));
+    }
+    
+    private static Stream<Arguments> recordedColumnScaleArguments() {
+        return Stream.of(
+                Arguments.of("records numeric column scale", Types.NUMERIC, "numeric_col", 2, Collections.singletonMap("NUMERIC_COL", 2)),
+                Arguments.of("records decimal column scale", Types.DECIMAL, "decimal_col", 4, Collections.singletonMap("DECIMAL_COL", 4)),
+                Arguments.of("records maximum scale", Types.NUMERIC, "max_scale_col", 38, Collections.singletonMap("MAX_SCALE_COL", 38)));
     }
     
     private static Stream<Arguments> emptyColumnMetadataArguments() {
