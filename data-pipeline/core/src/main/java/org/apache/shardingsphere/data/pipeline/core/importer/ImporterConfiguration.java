@@ -17,16 +17,16 @@
 
 package org.apache.shardingsphere.data.pipeline.core.importer;
 
+import com.cedarsoftware.util.CaseInsensitiveMap;
 import lombok.AccessLevel;
 import lombok.Getter;
-import lombok.RequiredArgsConstructor;
 import lombok.ToString;
 import org.apache.shardingsphere.data.pipeline.api.PipelineDataSourceConfiguration;
 import org.apache.shardingsphere.data.pipeline.core.ingest.dumper.mapper.TableAndSchemaNameMapper;
 import org.apache.shardingsphere.data.pipeline.core.ratelimit.JobRateLimitAlgorithm;
 import org.apache.shardingsphere.database.connector.core.metadata.database.metadata.DialectDatabaseMetaData;
 import org.apache.shardingsphere.database.connector.core.type.DatabaseTypeRegistry;
-import org.apache.shardingsphere.infra.metadata.identifier.ShardingSphereIdentifier;
+import org.apache.shardingsphere.infra.annotation.HighFrequencyInvocation;
 
 import java.util.Collection;
 import java.util.Collections;
@@ -36,7 +36,6 @@ import java.util.Optional;
 /**
  * Importer configuration.
  */
-@RequiredArgsConstructor
 @Getter
 @ToString(exclude = {"dataSourceConfig", "tableAndSchemaNameMapper"})
 public final class ImporterConfiguration {
@@ -44,7 +43,7 @@ public final class ImporterConfiguration {
     private final PipelineDataSourceConfiguration dataSourceConfig;
     
     @Getter(AccessLevel.NONE)
-    private final Map<ShardingSphereIdentifier, Collection<String>> tableAndRequiredColumnsMap;
+    private final Map<String, Collection<String>> tableAndRequiredColumnsMap;
     
     private final TableAndSchemaNameMapper tableAndSchemaNameMapper;
     
@@ -56,14 +55,27 @@ public final class ImporterConfiguration {
     
     private final int concurrency;
     
+    public ImporterConfiguration(final PipelineDataSourceConfiguration dataSourceConfig, final Map<String, Collection<String>> tableAndRequiredColumnsMap,
+                                 final TableAndSchemaNameMapper tableAndSchemaNameMapper, final int batchSize, final JobRateLimitAlgorithm rateLimitAlgorithm, final int retryTimes,
+                                 final int concurrency) {
+        this.dataSourceConfig = dataSourceConfig;
+        this.tableAndRequiredColumnsMap = tableAndRequiredColumnsMap instanceof CaseInsensitiveMap ? tableAndRequiredColumnsMap : new CaseInsensitiveMap<>(tableAndRequiredColumnsMap);
+        this.tableAndSchemaNameMapper = tableAndSchemaNameMapper;
+        this.batchSize = batchSize;
+        this.rateLimitAlgorithm = rateLimitAlgorithm;
+        this.retryTimes = retryTimes;
+        this.concurrency = concurrency;
+    }
+    
     /**
      * Get sharding columns.
      *
      * @param logicTableName logic table name
      * @return sharding columns
      */
+    @HighFrequencyInvocation
     public Collection<String> getShardingColumns(final String logicTableName) {
-        return tableAndRequiredColumnsMap.getOrDefault(new ShardingSphereIdentifier(logicTableName), Collections.emptyList());
+        return tableAndRequiredColumnsMap.getOrDefault(logicTableName, Collections.emptyList());
     }
     
     /**

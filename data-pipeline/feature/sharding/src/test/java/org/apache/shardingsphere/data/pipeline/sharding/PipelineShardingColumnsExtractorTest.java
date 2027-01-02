@@ -18,7 +18,6 @@
 package org.apache.shardingsphere.data.pipeline.sharding;
 
 import org.apache.shardingsphere.data.pipeline.core.importer.PipelineRequiredColumnsExtractor;
-import org.apache.shardingsphere.infra.metadata.identifier.ShardingSphereIdentifier;
 import org.apache.shardingsphere.infra.spi.type.ordered.OrderedSPILoader;
 import org.apache.shardingsphere.sharding.api.config.ShardingRuleConfiguration;
 import org.apache.shardingsphere.sharding.api.config.rule.ShardingAutoTableRuleConfiguration;
@@ -59,12 +58,12 @@ class PipelineShardingColumnsExtractorTest {
         ruleConfig.getTables().add(getTableRuleConfiguration("t_ignored"));
         ruleConfig.getAutoTables().add(getShardingAutoTableRuleConfiguration("t_auto"));
         ruleConfig.getAutoTables().add(getShardingAutoTableRuleConfiguration("t_ignored_auto"));
-        Collection<ShardingSphereIdentifier> logicTables = Arrays.asList(new ShardingSphereIdentifier("T_EXPLICIT"), new ShardingSphereIdentifier("t_default"), new ShardingSphereIdentifier("t_auto"));
-        Map<ShardingSphereIdentifier, Collection<String>> actual = extractor.getTableAndRequiredColumnsMap(ruleConfig, logicTables);
+        Collection<String> logicTables = Arrays.asList("T_EXPLICIT", "t_default", "T_AUTO");
+        Map<String, Collection<String>> actual = extractor.getTableAndRequiredColumnsMap(ruleConfig, logicTables);
         assertThat(actual.size(), is(3));
-        assertThat(actual.get(new ShardingSphereIdentifier("t_explicit")), containsInAnyOrder("user_id", "order_id", "item_id"));
-        assertThat(actual.get(new ShardingSphereIdentifier("t_default")), containsInAnyOrder("default_db_col", "default_tbl_col"));
-        assertTrue(actual.get(new ShardingSphereIdentifier("t_auto")).isEmpty());
+        assertThat(actual.get("t_explicit"), containsInAnyOrder("user_id", "order_id", "item_id"));
+        assertThat(actual.get("T_DEFAULT"), containsInAnyOrder("default_db_col", "default_tbl_col"));
+        assertTrue(actual.get("t_auto").isEmpty());
     }
     
     private StandardShardingStrategyConfiguration createStandardShardingStrategyConfiguration(final String column) {

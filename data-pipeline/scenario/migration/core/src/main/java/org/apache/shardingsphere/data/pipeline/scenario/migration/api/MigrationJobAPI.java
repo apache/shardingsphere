@@ -17,6 +17,7 @@
 
 package org.apache.shardingsphere.data.pipeline.scenario.migration.api;
 
+import com.cedarsoftware.util.CaseInsensitiveSet;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.shardingsphere.data.pipeline.api.PipelineDataSourceConfiguration;
 import org.apache.shardingsphere.data.pipeline.api.type.ShardingSpherePipelineDataSourceConfiguration;
@@ -57,7 +58,6 @@ import org.apache.shardingsphere.infra.exception.kernel.metadata.rule.EmptyRuleE
 import org.apache.shardingsphere.infra.metadata.database.ShardingSphereDatabase;
 import org.apache.shardingsphere.infra.metadata.database.resource.unit.StorageUnit;
 import org.apache.shardingsphere.infra.metadata.identifier.DatabaseIdentifierContext;
-import org.apache.shardingsphere.infra.metadata.identifier.ShardingSphereIdentifier;
 import org.apache.shardingsphere.infra.spi.type.typed.TypedSPILoader;
 import org.apache.shardingsphere.infra.util.json.JsonEngine;
 import org.apache.shardingsphere.infra.yaml.config.pojo.YamlRootConfiguration;
@@ -123,11 +123,11 @@ public final class MigrationJobAPI implements TransmissionJobAPI {
     }
     
     private void checkSourceTableNames(final Collection<MigrationSourceTargetEntry> sourceTargetEntries) {
-        Map<String, Set<ShardingSphereIdentifier>> actualTableNames = new HashMap<>(sourceTargetEntries.size(), 1F);
+        Map<String, Set<String>> actualTableNames = new HashMap<>(sourceTargetEntries.size(), 1F);
         for (MigrationSourceTargetEntry each : sourceTargetEntries) {
             String dataSourceName = each.getSource().getDataSourceName();
-            Set<ShardingSphereIdentifier> tableNames = actualTableNames.computeIfAbsent(dataSourceName, key -> new HashSet<>());
-            ShardingSpherePreconditions.checkState(tableNames.add(new ShardingSphereIdentifier(each.getSource().getTableName())),
+            Set<String> tableNames = actualTableNames.computeIfAbsent(dataSourceName, key -> new CaseInsensitiveSet<>());
+            ShardingSpherePreconditions.checkState(tableNames.add(each.getSource().getTableName()),
                     () -> new PipelineInvalidParameterException("More than one source table with the same table name for " + dataSourceName));
         }
     }

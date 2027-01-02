@@ -18,7 +18,6 @@
 package org.apache.shardingsphere.data.pipeline.core.importer;
 
 import org.apache.shardingsphere.infra.config.rule.RuleConfiguration;
-import org.apache.shardingsphere.infra.metadata.identifier.ShardingSphereIdentifier;
 import org.apache.shardingsphere.infra.spi.annotation.SingletonSPI;
 import org.apache.shardingsphere.infra.spi.type.ordered.OrderedSPI;
 
@@ -37,8 +36,8 @@ public interface PipelineRequiredColumnsExtractor<T extends RuleConfiguration> e
      * Get table and required columns map.
      *
      * @param ruleConfig rule configuration
-     * @param logicTableNames logic table names
-     * @return table and required columns map
+     * @param logicTableNames logic table names to match case-insensitively
+     * @return required columns keyed by case-insensitive logic table name
      */
-    Map<ShardingSphereIdentifier, Collection<String>> getTableAndRequiredColumnsMap(T ruleConfig, Collection<ShardingSphereIdentifier> logicTableNames);
+    Map<String, Collection<String>> getTableAndRequiredColumnsMap(T ruleConfig, Collection<String> logicTableNames);
 }

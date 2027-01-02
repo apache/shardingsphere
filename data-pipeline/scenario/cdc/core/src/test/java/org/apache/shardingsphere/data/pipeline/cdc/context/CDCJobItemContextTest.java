@@ -33,7 +33,6 @@ import org.apache.shardingsphere.data.pipeline.core.job.progress.TransmissionJob
 import org.apache.shardingsphere.data.pipeline.core.job.progress.listener.PipelineJobUpdateProgress;
 import org.apache.shardingsphere.data.pipeline.core.job.progress.persist.PipelineJobProgressPersistService;
 import org.apache.shardingsphere.database.connector.core.type.DatabaseType;
-import org.apache.shardingsphere.infra.metadata.identifier.ShardingSphereIdentifier;
 import org.apache.shardingsphere.infra.spi.type.typed.TypedSPILoader;
 import org.junit.jupiter.api.Test;
 import org.mockito.MockedStatic;
@@ -57,6 +56,7 @@ class CDCJobItemContextTest {
     @Test
     void assertContextWithInitProgressAndLazyLoaders() {
         PipelineDataSource pipelineDataSource = mock(PipelineDataSource.class);
+        when(pipelineDataSource.getDatabaseType()).thenReturn(TypedSPILoader.getService(DatabaseType.class, "FIXTURE"));
         PipelineDataSourceManager dataSourceManager = mock(PipelineDataSourceManager.class);
         when(dataSourceManager.getDataSource(any())).thenReturn(pipelineDataSource);
         TransmissionJobItemProgress initProgress = new TransmissionJobItemProgress();
@@ -105,7 +105,7 @@ class CDCJobItemContextTest {
     private CDCTaskConfiguration createTaskConfiguration() {
         DumperCommonContext commonContext = new DumperCommonContext("foo_ds", mock(), new ActualAndLogicTableNameMapper(Collections.emptyMap()), new TableAndSchemaNameMapper(Collections.emptyMap()));
         IncrementalDumperContext dumperContext = new IncrementalDumperContext(commonContext, "foo_job", true);
-        Map<ShardingSphereIdentifier, Collection<String>> tableAndRequiredColumns = Collections.singletonMap(new ShardingSphereIdentifier("t_order"), Collections.singleton("id"));
+        Map<String, Collection<String>> tableAndRequiredColumns = Collections.singletonMap("t_order", Collections.singleton("id"));
         ImporterConfiguration importerConfig = new ImporterConfiguration(mock(), tableAndRequiredColumns, new TableAndSchemaNameMapper(Collections.emptyMap()), 1, null, 1, 1);
         return new CDCTaskConfiguration(dumperContext, importerConfig);
     }
