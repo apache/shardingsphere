@@ -56,8 +56,7 @@ public final class CRC32TableInventoryCheckCalculator extends AbstractTableInven
         try (
                 Connection connection = param.getDataSource().getConnection();
                 PreparedStatement preparedStatement = connection.prepareStatement(sql);
-                ResultSet resultSet = preparedStatement.executeQuery()) {
-            setCurrentStatement(preparedStatement);
+                ResultSet resultSet = executeCancelableQuery(preparedStatement, param.getTable())) {
             resultSet.next();
             long crc32 = resultSet.getLong(1);
             int recordsCount = resultSet.getInt(2);
