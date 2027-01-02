@@ -107,4 +107,4 @@ pre = "<b>10.2. </b>"
 
 `<version>` 为所构建源码的项目版本。
 
-Proxy 发行包的 `lib` 包含运行时依赖，所选 Hive、Seata AT 模块位于 `opt-lib`，`ext-lib` 用于用户补充依赖。
+Proxy 发行包的 `lib` 包含运行时依赖，所选 Firebird、Hive、Seata AT 模块位于 `opt-lib`，`ext-lib` 用于用户补充依赖。
