@@ -37,6 +37,7 @@ import java.util.stream.Stream;
 
 import static org.hamcrest.MatcherAssert.assertThat;
 import static org.hamcrest.Matchers.is;
+import static org.hamcrest.Matchers.isA;
 import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 
 class PostgreSQLComBindPacketTest {
@@ -99,6 +100,15 @@ class PostgreSQLComBindPacketTest {
     void assertReadParameters(final String name, final byte[] packetBytes, final List<PostgreSQLBinaryColumnType> paramTypes, final List<Object> expected) {
         PostgreSQLComBindPacket packet = new PostgreSQLComBindPacket(new PostgreSQLPacketPayload(Unpooled.wrappedBuffer(packetBytes), StandardCharsets.UTF_8));
         assertThat(packet.readParameters(paramTypes), is(expected));
+    }
+    
+    @Test
+    void assertReadParametersWithTextParameterTypes() {
+        PostgreSQLComBindPacket packet = new PostgreSQLComBindPacket(new PostgreSQLPacketPayload(Unpooled.wrappedBuffer(READ_PARAMETERS_MIXED_PACKET_BYTES), StandardCharsets.UTF_8));
+        List<Object> actual = packet.readParameters(Collections.nCopies(2, PostgreSQLBinaryColumnType.INT4), Collections.nCopies(2, PostgreSQLBinaryColumnType.UNSPECIFIED));
+        assertThat(actual.get(0), isA(PostgreSQLTypeUnspecifiedSQLParameter.class));
+        assertThat(actual.get(0).toString(), is("12"));
+        assertThat(actual.get(1), is(3));
     }
     
     @ParameterizedTest(name = "{0}: {1}")

@@ -24,6 +24,7 @@ import lombok.Setter;
 import org.apache.shardingsphere.database.protocol.postgresql.packet.PostgreSQLPacket;
 import org.apache.shardingsphere.database.protocol.postgresql.packet.command.query.PostgreSQLParameterDescriptionPacket;
 import org.apache.shardingsphere.database.protocol.postgresql.packet.command.query.extended.PostgreSQLBinaryColumnType;
+import org.apache.shardingsphere.infra.annotation.HighFrequencyInvocation;
 import org.apache.shardingsphere.infra.binder.context.statement.SQLStatementContext;
 import org.apache.shardingsphere.infra.hint.HintValueContext;
 import org.apache.shardingsphere.proxy.backend.session.ServerPreparedStatement;
@@ -52,6 +53,23 @@ public final class PostgreSQLServerPreparedStatement implements ServerPreparedSt
     
     @Getter(AccessLevel.NONE)
     private PostgreSQLPacket rowDescription;
+    
+    @Getter(AccessLevel.NONE)
+    @Setter(AccessLevel.NONE)
+    private List<PostgreSQLBinaryColumnType> textParameterTypes;
+    
+    /**
+     * Get parameter types for text values, fixed at the first bind.
+     *
+     * @return text parameter types
+     */
+    @HighFrequencyInvocation
+    public List<PostgreSQLBinaryColumnType> getTextParameterTypes() {
+        if (null == textParameterTypes) {
+            textParameterTypes = new ArrayList<>(parameterTypes);
+        }
+        return textParameterTypes;
+    }
     
     /**
      * Describe parameters of the prepared statement.

@@ -70,6 +70,7 @@
 1. Proxy: Fix MySQL binary `TIME` parameter decoding, including fractional seconds and zero-length values - [#39138](https://github.com/apache/shardingsphere/pull/39138) [#39233](https://github.com/apache/shardingsphere/pull/39233)
 1. Proxy: Return the correct MySQL `BIT(1)` values in server-side prepared statements - [#40642](https://github.com/apache/shardingsphere/pull/40642)
 1. Proxy: Fix PostgreSQL and openGauss prepared statement parameter types and result metadata - [#38384](https://github.com/apache/shardingsphere/pull/38384) [#38390](https://github.com/apache/shardingsphere/pull/38390) [#40194](https://github.com/apache/shardingsphere/issues/40194) [#39241](https://github.com/apache/shardingsphere/pull/39241) [#39253](https://github.com/apache/shardingsphere/pull/39253)
+1. Proxy: Fix routing failure for PostgreSQL extended query parameters bound without type OIDs - [#40195](https://github.com/apache/shardingsphere/issues/40195)
 1. Proxy: Decode empty PostgreSQL arrays and preserve backslashes and `NULL` elements in text array parameters - [#39395](https://github.com/apache/shardingsphere/pull/39395) [#39137](https://github.com/apache/shardingsphere/pull/39137)
 1. Proxy Native: Fix startup of the Docker image when the entrypoint fails to expand `LOCAL_PATH` - [#39146](https://github.com/apache/shardingsphere/pull/39146)
 1. Proxy: Fix startup when a storage unit explicitly sets `dataSourceClassName` to `com.zaxxer.hikari.HikariDataSource` - [#40303](https://github.com/apache/shardingsphere/issues/40303)

@@ -17,11 +17,14 @@
 
 package org.apache.shardingsphere.proxy.frontend.postgresql.command.query.extended.bind;
 
+import io.netty.buffer.Unpooled;
 import org.apache.shardingsphere.database.connector.core.type.DatabaseType;
 import org.apache.shardingsphere.database.protocol.packet.DatabasePacket;
 import org.apache.shardingsphere.database.protocol.postgresql.packet.command.query.extended.PostgreSQLBinaryColumnType;
 import org.apache.shardingsphere.database.protocol.postgresql.packet.command.query.extended.bind.PostgreSQLBindCompletePacket;
 import org.apache.shardingsphere.database.protocol.postgresql.packet.command.query.extended.bind.PostgreSQLComBindPacket;
+import org.apache.shardingsphere.database.protocol.postgresql.packet.command.query.extended.bind.PostgreSQLTypeUnspecifiedSQLParameter;
+import org.apache.shardingsphere.database.protocol.postgresql.payload.PostgreSQLPacketPayload;
 import org.apache.shardingsphere.infra.binder.context.statement.SQLStatementContext;
 import org.apache.shardingsphere.infra.binder.context.statement.type.CommonSQLStatementContext;
 import org.apache.shardingsphere.infra.binder.context.statement.type.dml.SelectStatementContext;
@@ -35,6 +38,7 @@ import org.apache.shardingsphere.infra.metadata.database.schema.model.ShardingSp
 import org.apache.shardingsphere.infra.metadata.database.schema.model.ShardingSphereTable;
 import org.apache.shardingsphere.infra.metadata.user.Grantee;
 import org.apache.shardingsphere.infra.parser.ShardingSphereSQLParserEngine;
+import org.apache.shardingsphere.infra.rule.attribute.column.ShardingColumnRuleAttribute;
 import org.apache.shardingsphere.infra.session.connection.ConnectionContext;
 import org.apache.shardingsphere.infra.spi.type.typed.TypedSPILoader;
 import org.apache.shardingsphere.mode.manager.ContextManager;
@@ -49,6 +53,7 @@ import org.apache.shardingsphere.proxy.frontend.postgresql.command.query.extende
 import org.apache.shardingsphere.sql.parser.engine.api.CacheOption;
 import org.apache.shardingsphere.sql.parser.statement.core.statement.SQLStatement;
 import org.apache.shardingsphere.sql.parser.statement.core.statement.type.dal.EmptyStatement;
+import org.apache.shardingsphere.sql.parser.statement.core.statement.type.dml.SelectStatement;
 import org.apache.shardingsphere.sql.parser.statement.core.value.identifier.IdentifierValue;
 import org.apache.shardingsphere.sqltranslator.rule.SQLTranslatorRule;
 import org.apache.shardingsphere.sqltranslator.rule.builder.DefaultSQLTranslatorRuleConfigurationBuilder;
@@ -61,6 +66,7 @@ import org.mockito.Answers;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 
+import java.nio.charset.StandardCharsets;
 import java.sql.Connection;
 import java.sql.ParameterMetaData;
 import java.sql.PreparedStatement;
@@ -70,6 +76,7 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collection;
 import java.util.Collections;
+import java.util.List;
 import java.util.Optional;
 import java.util.Properties;
 
@@ -79,10 +86,12 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.anyList;
 import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.ArgumentMatchers.argThat;
 import static org.mockito.ArgumentMatchers.nullable;
 import static org.mockito.Mockito.RETURNS_DEEP_STUBS;
 import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -129,7 +138,7 @@ class PostgreSQLComBindExecutorTest {
                 new CommonSQLStatementContext(new EmptyStatement(databaseType)), new HintValueContext(), Collections.emptyList(), Collections.emptyList()));
         when(bindPacket.getStatementId()).thenReturn(statementId);
         when(bindPacket.getPortal()).thenReturn("C_1");
-        when(bindPacket.readParameters(anyList())).thenReturn(Collections.emptyList());
+        when(bindPacket.readParameters(anyList(), anyList())).thenReturn(Collections.emptyList());
         when(bindPacket.readResultFormats()).thenReturn(Collections.emptyList());
         ContextManager contextManager = mock(ContextManager.class, Answers.RETURNS_DEEP_STUBS);
         ShardingSphereDatabase database = mock(ShardingSphereDatabase.class);
@@ -162,7 +171,8 @@ class PostgreSQLComBindExecutorTest {
         connectionSession.getServerPreparedStatementRegistry().addPreparedStatement(statementId, serverPreparedStatement);
         when(bindPacket.getStatementId()).thenReturn(statementId);
         when(bindPacket.getPortal()).thenReturn("C_1");
-        when(bindPacket.readParameters(Collections.singletonList(PostgreSQLBinaryColumnType.UNSPECIFIED))).thenReturn(Collections.singletonList(1));
+        List<PostgreSQLBinaryColumnType> unspecifiedTypes = Collections.singletonList(PostgreSQLBinaryColumnType.UNSPECIFIED);
+        when(bindPacket.readParameters(unspecifiedTypes, unspecifiedTypes)).thenReturn(Collections.singletonList(1));
         when(bindPacket.readResultFormats()).thenReturn(Collections.emptyList());
         ContextManager contextManager = mockContextManager();
         when(ProxyContext.getInstance().getContextManager()).thenReturn(contextManager);
@@ -171,7 +181,46 @@ class PostgreSQLComBindExecutorTest {
         assertThat(actual.size(), is(1));
         assertThat(actual.iterator().next(), is(PostgreSQLBindCompletePacket.getInstance()));
         assertThat(serverPreparedStatement.getParameterTypes(), is(Collections.singletonList(PostgreSQLBinaryColumnType.INT4)));
-        verify(bindPacket).readParameters(serverPreparedStatement.getParameterTypes());
+        verify(bindPacket).readParameters(serverPreparedStatement.getParameterTypes(), serverPreparedStatement.getTextParameterTypes());
+    }
+    
+    @Test
+    void assertExecuteBindTwiceWithUnspecifiedIntegerText() throws SQLException {
+        when(connectionSession.getServerPreparedStatementRegistry()).thenReturn(new ServerPreparedStatementRegistry());
+        ProxyDatabaseConnectionManager databaseConnectionManager = mock(ProxyDatabaseConnectionManager.class);
+        when(databaseConnectionManager.getConnectionSession()).thenReturn(connectionSession);
+        when(connectionSession.getDatabaseConnectionManager()).thenReturn(databaseConnectionManager);
+        when(connectionSession.getCurrentDatabaseName()).thenReturn(DATABASE_NAME);
+        when(connectionSession.getUsedDatabaseName()).thenReturn(DATABASE_NAME);
+        ConnectionContext connectionContext = mockConnectionContext();
+        when(connectionSession.getConnectionContext()).thenReturn(connectionContext);
+        SQLStatement sqlStatement = parserEngine.parse(SQL, false);
+        SelectStatementContext sqlStatementContext = mock(SelectStatementContext.class, Answers.RETURNS_DEEP_STUBS);
+        when(sqlStatementContext.getSqlStatement()).thenReturn((SelectStatement) sqlStatement);
+        when(sqlStatementContext.getTablesContext().getDatabaseNames()).thenReturn(Collections.emptyList());
+        connectionSession.getServerPreparedStatementRegistry().addPreparedStatement("S_1", new PostgreSQLServerPreparedStatement(SQL, sqlStatementContext, new HintValueContext(),
+                new ArrayList<>(Collections.singletonList(PostgreSQLBinaryColumnType.UNSPECIFIED)), Collections.singletonList(0)));
+        ContextManager contextManager = mockContextManager();
+        when(contextManager.getDatabase(DATABASE_NAME).getRuleMetaData().getAttributes(ShardingColumnRuleAttribute.class)).thenReturn(Collections.emptyList());
+        when(ProxyContext.getInstance().getContextManager()).thenReturn(contextManager);
+        prepareJdbcBackendConnectionWithParamTypes(databaseConnectionManager);
+        new PostgreSQLComBindExecutor(portalContext, createBindPacket(" 7 "), connectionSession).execute();
+        new PostgreSQLComBindExecutor(portalContext, createBindPacket(" 7 "), connectionSession).execute();
+        verify(sqlStatementContext, times(2)).bindParameters(argThat(params -> params.get(0) instanceof PostgreSQLTypeUnspecifiedSQLParameter && " 7 ".equals(params.get(0).toString())));
+        verify(databaseConnectionManager).getConnections(any(), nullable(String.class), anyInt(), anyInt(), any());
+    }
+    
+    private PostgreSQLComBindPacket createBindPacket(final String paramValue) {
+        PostgreSQLPacketPayload payload = new PostgreSQLPacketPayload(Unpooled.buffer(), StandardCharsets.UTF_8);
+        payload.writeInt4(0);
+        payload.writeStringNul("");
+        payload.writeStringNul("S_1");
+        payload.writeInt2(0);
+        payload.writeInt2(1);
+        payload.writeInt4(paramValue.length());
+        payload.writeStringEOF(paramValue);
+        payload.writeInt2(0);
+        return new PostgreSQLComBindPacket(payload);
     }
     
     private ConnectionContext mockConnectionContext() {

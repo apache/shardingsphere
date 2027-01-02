@@ -36,6 +36,7 @@ import org.apache.shardingsphere.infra.binder.context.segment.select.projection.
 import org.apache.shardingsphere.infra.binder.context.statement.SQLStatementContext;
 import org.apache.shardingsphere.infra.binder.context.statement.type.dml.InsertStatementContext;
 import org.apache.shardingsphere.infra.binder.context.statement.type.dml.SelectStatementContext;
+import org.apache.shardingsphere.infra.binder.context.statement.type.dml.UpdateStatementContext;
 import org.apache.shardingsphere.infra.config.props.ConfigurationProperties;
 import org.apache.shardingsphere.infra.exception.generic.UnsupportedSQLOperationException;
 import org.apache.shardingsphere.infra.executor.sql.execute.engine.ConnectionMode;
@@ -213,6 +214,26 @@ class PostgreSQLComDescribeExecutorTest {
         verify(mockPayload).writeInt2(1);
         verify(mockPayload).writeInt4(PostgreSQLBinaryColumnType.INT4.getValue());
         assertThat(actualIterator.next(), is(PostgreSQLNoDataPacket.getInstance()));
+    }
+    
+    @Test
+    void assertDescribePreparedStatementTwiceWithRepeatedParameter() throws SQLException {
+        when(packet.getType()).thenReturn('S');
+        String statementId = "S_repeated_parameter";
+        when(packet.getName()).thenReturn(statementId);
+        String sql = "UPDATE t_order SET k = ? WHERE id = ?";
+        SQLStatement sqlStatement = SQL_PARSER_ENGINE.parse(sql, false);
+        SQLStatementContext sqlStatementContext = mock(UpdateStatementContext.class);
+        when(sqlStatementContext.getSqlStatement()).thenReturn(sqlStatement);
+        ContextManager contextManager = mockContextManager();
+        when(ProxyContext.getInstance().getContextManager()).thenReturn(contextManager);
+        when(connectionSession.getConnectionContext()).thenReturn(mock(ConnectionContext.class));
+        prepareJdbcBackendConnectionWithParamTypes(sql, new int[]{Types.INTEGER, Types.INTEGER}, new String[]{"int4", "int4"});
+        connectionSession.getServerPreparedStatementRegistry().addPreparedStatement(statementId, new PostgreSQLServerPreparedStatement(sql, sqlStatementContext, new HintValueContext(),
+                Arrays.asList(PostgreSQLBinaryColumnType.UNSPECIFIED, PostgreSQLBinaryColumnType.UNSPECIFIED), Arrays.asList(0, 0)));
+        executor.execute();
+        executor.execute();
+        verify(connectionSession.getDatabaseConnectionManager()).getConnections(any(), nullable(String.class), anyInt(), anyInt(), any(ConnectionMode.class));
     }
     
     @ParameterizedTest(name = "{0}")
