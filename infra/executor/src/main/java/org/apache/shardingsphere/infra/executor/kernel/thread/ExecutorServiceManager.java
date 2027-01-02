@@ -22,6 +22,7 @@ import lombok.Getter;
 
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
 import java.util.concurrent.ThreadFactory;
 import java.util.concurrent.TimeUnit;
 
@@ -58,7 +59,11 @@ public final class ExecutorServiceManager {
             try {
                 executorService.shutdown();
                 while (!executorService.awaitTermination(5L, TimeUnit.SECONDS)) {
-                    executorService.shutdownNow();
+                    for (Runnable each : executorService.shutdownNow()) {
+                        if (each instanceof Future) {
+                            ((Future<?>) each).cancel(false);
+                        }
+                    }
                 }
             } catch (final InterruptedException ignored) {
                 Thread.currentThread().interrupt();

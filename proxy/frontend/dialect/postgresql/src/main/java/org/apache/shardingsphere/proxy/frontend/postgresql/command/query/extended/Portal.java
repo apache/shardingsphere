@@ -150,6 +150,7 @@ public final class Portal {
      * @throws SQLException SQL exception
      */
     public List<DatabasePacket> execute(final int maxRows) throws SQLException {
+        databaseConnectionManager.markCommandExecuting();
         int fetchSize = maxRows > 0 ? maxRows : Integer.MAX_VALUE;
         List<DatabasePacket> result = new LinkedList<>();
         for (int i = 0; i < fetchSize && hasNext(); i++) {

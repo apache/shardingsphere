@@ -129,6 +129,14 @@ import java.util.Collections;
 import java.util.List;
 import java.util.Optional;
 import java.util.Properties;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.ExecutionException;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicInteger;
+import java.util.concurrent.atomic.AtomicReference;
 import java.util.stream.Collectors;
 import java.util.stream.IntStream;
 import java.util.stream.Stream;
@@ -142,6 +150,7 @@ import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assertions.fail;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyList;
 import static org.mockito.ArgumentMatchers.eq;
@@ -1022,6 +1031,116 @@ class StandardDatabaseProxyConnectorTest {
         engine.close();
         verify(preparedStatement, never()).cancel();
         verify(preparedStatement, never()).close();
+    }
+    
+    @Test
+    void assertCancel() throws SQLException {
+        DatabaseProxyConnector engine = createDatabaseProxyConnector(JDBCDriverType.STATEMENT, createQueryContext(createSQLStatementContext(new SQLStatement(databaseType)), mockDatabase()));
+        engine.add(resultSet);
+        engine.add(statement);
+        engine.cancel();
+        verify(resultSet, never()).close();
+        verify(statement).cancel();
+        verify(statement, never()).close();
+    }
+    
+    @Test
+    void assertCancelWithoutCheckingClosedState() throws SQLException {
+        DatabaseProxyConnector engine = createDatabaseProxyConnector(JDBCDriverType.STATEMENT, createQueryContext(createSQLStatementContext(new SQLStatement(databaseType)), mockDatabase()));
+        engine.add(statement);
+        engine.cancel();
+        verify(statement, never()).isClosed();
+        verify(statement).cancel();
+    }
+    
+    @Test
+    void assertCancelSkipCachedPreparedStatement() throws SQLException {
+        DatabaseProxyConnector engine = createDatabaseProxyConnector(JDBCDriverType.STATEMENT, createQueryContext(createSQLStatementContext(new SQLStatement(databaseType)), mockDatabase()));
+        PreparedStatement preparedStatement = mock(PreparedStatement.class);
+        when(databaseConnectionManager.getConnectionSession().getPreparedStatementCacheContext().contains(preparedStatement)).thenReturn(true);
+        engine.add(preparedStatement);
+        engine.cancel();
+        verify(preparedStatement, never()).cancel();
+    }
+    
+    @Test
+    void assertCancelWithExceptionThrown() throws SQLException {
+        DatabaseProxyConnector engine = createDatabaseProxyConnector(JDBCDriverType.STATEMENT, createQueryContext(createSQLStatementContext(new SQLStatement(databaseType)), mockDatabase()));
+        SQLException expected = new SQLException("Statement");
+        doThrow(expected).when(statement).cancel();
+        engine.add(statement);
+        SQLException actual = assertThrows(SQLException.class, engine::cancel);
+        assertThat(actual.getNextException(), sameInstance(expected));
+    }
+    
+    @Test
+    void assertCancelIgnoresNonSQLException() throws SQLException {
+        DatabaseProxyConnector engine = createDatabaseProxyConnector(JDBCDriverType.STATEMENT, createQueryContext(createSQLStatementContext(new SQLStatement(databaseType)), mockDatabase()));
+        doThrow(new NullPointerException("cancel")).when(statement).cancel();
+        engine.add(statement);
+        engine.cancel();
+        verify(statement).cancel();
+    }
+    
+    @Test
+    void assertCancelAndCloseAreSerialized() throws SQLException, InterruptedException, ExecutionException {
+        CountDownLatch cancelStarted = new CountDownLatch(1);
+        CountDownLatch cancelRelease = new CountDownLatch(1);
+        CountDownLatch closeFinished = new CountDownLatch(1);
+        AtomicInteger cancelCount = new AtomicInteger();
+        AtomicReference<Thread> closeThread = new AtomicReference<>();
+        DatabaseProxyConnector engine = createDatabaseProxyConnector(JDBCDriverType.STATEMENT, createQueryContext(createSQLStatementContext(new SQLStatement(databaseType)), mockDatabase()));
+        doAnswer(invocation -> {
+            if (0 == cancelCount.getAndIncrement()) {
+                cancelStarted.countDown();
+                cancelRelease.await(5L, TimeUnit.SECONDS);
+            }
+            return null;
+        }).when(statement).cancel();
+        engine.add(statement);
+        ExecutorService executorService = Executors.newFixedThreadPool(2);
+        try {
+            Future<?> cancelFuture = executorService.submit(() -> {
+                try {
+                    engine.cancel();
+                } catch (final SQLException ex) {
+                    throw new IllegalStateException(ex);
+                }
+            });
+            assertTrue(cancelStarted.await(5L, TimeUnit.SECONDS));
+            Future<?> closeFuture = executorService.submit(() -> {
+                closeThread.set(Thread.currentThread());
+                try {
+                    engine.close();
+                } catch (final SQLException ex) {
+                    throw new IllegalStateException(ex);
+                }
+                closeFinished.countDown();
+            });
+            awaitBlocked(closeThread, closeFuture);
+            assertFalse(closeFinished.await(100L, TimeUnit.MILLISECONDS));
+            assertThat(cancelCount.get(), is(1));
+            cancelRelease.countDown();
+            cancelFuture.get();
+            closeFuture.get();
+        } finally {
+            executorService.shutdownNow();
+            cancelRelease.countDown();
+        }
+        verify(statement, times(2)).cancel();
+        verify(statement).close();
+    }
+    
+    private void awaitBlocked(final AtomicReference<Thread> threadRef, final Future<?> future) throws InterruptedException {
+        long deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(30L);
+        while (!future.isDone() && System.nanoTime() < deadline) {
+            Thread thread = threadRef.get();
+            if (null != thread && Thread.State.BLOCKED == thread.getState()) {
+                return;
+            }
+            TimeUnit.MILLISECONDS.sleep(10L);
+        }
+        fail("The closing thread did not block on the lifecycle lock");
     }
     
     @Test

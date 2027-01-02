@@ -58,6 +58,7 @@ import static org.hamcrest.Matchers.is;
 import static org.hamcrest.Matchers.isA;
 import static org.mockito.Mockito.RETURNS_DEEP_STUBS;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 @ExtendWith(AutoMockExtension.class)
@@ -69,6 +70,23 @@ class DatabaseProxyConnectorFactoryTest {
     @AfterEach
     void tearDown() {
         BackendExecutorContext.getInstance().shutdown();
+    }
+    
+    @Test
+    void assertNewInstanceMarksCommandExecuting() {
+        ProxyDatabaseConnectionManager databaseConnectionManager = mock(ProxyDatabaseConnectionManager.class, RETURNS_DEEP_STUBS);
+        when(databaseConnectionManager.getConnectionSession().getUsedDatabaseName()).thenReturn("foo_db");
+        SQLStatementContext sqlStatementContext = mock(SQLStatementContext.class, RETURNS_DEEP_STUBS);
+        when(sqlStatementContext.getTablesContext().getDatabaseNames()).thenReturn(Collections.emptyList());
+        when(sqlStatementContext.getSqlStatement().getDatabaseType()).thenReturn(databaseType);
+        ShardingSphereDatabase database = mockDatabase();
+        ShardingSphereMetaData metaData = mock(ShardingSphereMetaData.class);
+        when(metaData.getDatabase("foo_db")).thenReturn(database);
+        QueryContext queryContext = new QueryContext(sqlStatementContext, "schemaName", Collections.emptyList(), new HintValueContext(), mockConnectionContext(), metaData);
+        ContextManager contextManager = mockContextManager(database);
+        initBackendExecutorContext(contextManager);
+        DatabaseProxyConnectorFactory.newInstance(queryContext, databaseConnectionManager, false);
+        verify(databaseConnectionManager).markCommandExecuting();
     }
     
     @Test

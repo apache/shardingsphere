@@ -30,6 +30,7 @@ import org.apache.shardingsphere.database.protocol.packet.command.CommandPacketT
 import org.apache.shardingsphere.database.protocol.payload.PacketPayload;
 import org.apache.shardingsphere.infra.config.props.ConfigurationPropertyKey;
 import org.apache.shardingsphere.infra.exception.external.sql.ShardingSphereSQLException;
+import org.apache.shardingsphere.infra.executor.sql.process.ProcessEngine;
 import org.apache.shardingsphere.proxy.backend.context.ProxyContext;
 import org.apache.shardingsphere.proxy.backend.exception.BackendConnectionException;
 import org.apache.shardingsphere.proxy.backend.session.ConnectionSession;
@@ -60,6 +61,8 @@ public final class CommandExecutorTask implements Runnable {
     private final ChannelHandlerContext context;
     
     private final Object message;
+    
+    private final ProcessEngine processEngine = new ProcessEngine();
     
     /**
      * To make sure SkyWalking will be available at the next release of ShardingSphere,
@@ -163,6 +166,7 @@ public final class CommandExecutorTask implements Runnable {
         } catch (final BackendConnectionException ex) {
             exceptions = ex.getExceptions().stream().filter(SQLException.class::isInstance).map(SQLException.class::cast).collect(Collectors.toList());
         }
+        disconnectProcessIfClosed();
         if (isNeedFlush) {
             context.flush();
         }
@@ -175,6 +179,12 @@ public final class CommandExecutorTask implements Runnable {
             releaseCompositeByteBuf((CompositeByteBuf) message);
         }
         ((ByteBuf) message).release();
+    }
+    
+    private void disconnectProcessIfClosed() {
+        if (connectionSession.getDatabaseConnectionManager().getClosed().get() && null != connectionSession.getProcessId()) {
+            processEngine.disconnect(connectionSession.getProcessId());
+        }
     }
     
     private void processClosedExceptions(final Collection<SQLException> exceptions) {

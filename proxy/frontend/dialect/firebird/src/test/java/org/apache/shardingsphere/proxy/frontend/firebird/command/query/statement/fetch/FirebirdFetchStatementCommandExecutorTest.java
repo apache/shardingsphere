@@ -105,6 +105,15 @@ class FirebirdFetchStatementCommandExecutorTest {
     }
     
     @Test
+    void assertExecuteMarksCommandExecuting() throws SQLException {
+        FirebirdFetchStatementCache.getInstance().registerStatement(CONNECTION_ID, STATEMENT_ID, proxyBackendHandler);
+        when(packet.getFetchSize()).thenReturn(1);
+        executor = new FirebirdFetchStatementCommandExecutor(packet, connectionSession);
+        executor.execute();
+        verify(databaseConnectionManager).markCommandExecuting();
+    }
+    
+    @Test
     void assertGetResponseType() {
         executor = new FirebirdFetchStatementCommandExecutor(packet, connectionSession);
         assertThat(executor.getResponseType(), is(ResponseType.QUERY));
