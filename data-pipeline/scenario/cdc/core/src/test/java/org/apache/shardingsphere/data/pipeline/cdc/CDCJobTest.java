@@ -61,7 +61,6 @@ import org.apache.shardingsphere.infra.algorithm.core.config.AlgorithmConfigurat
 import org.apache.shardingsphere.infra.config.rule.RuleConfiguration;
 import org.apache.shardingsphere.infra.datanode.DataNode;
 import org.apache.shardingsphere.infra.instance.metadata.InstanceType;
-import org.apache.shardingsphere.infra.metadata.identifier.ShardingSphereIdentifier;
 import org.apache.shardingsphere.infra.spi.type.ordered.OrderedSPILoader;
 import org.apache.shardingsphere.infra.spi.type.typed.TypedSPILoader;
 import org.apache.shardingsphere.test.infra.framework.extension.log.LogCaptureAssertion;
@@ -248,6 +247,7 @@ class CDCJobTest {
     void assertExecuteInventorySuccessAndSkipIncrementalWhenRunning() {
         CDCJobConfiguration jobConfig = mockJobConfiguration(
                 Collections.singletonList(new JobDataNodeLine(Collections.singletonList(new JobDataNodeEntry("logic_tbl", Collections.singletonList(new DataNode("ds_0.tbl_0")))))));
+        when(jobConfig.getSchemaTableNames()).thenReturn(Collections.singletonList("logic_tbl"));
         prepareJobTypeAndContext(jobConfig);
         PipelineProcessConfiguration processConfig = new PipelineProcessConfiguration(new PipelineReadConfiguration(1, 1, 1, null),
                 new PipelineWriteConfiguration(1, 1, new AlgorithmConfiguration("RATE_LIMIT", new Properties())), new AlgorithmConfiguration("MEMORY", new Properties()));
@@ -258,8 +258,8 @@ class CDCJobTest {
         Collection<RuleConfiguration> ruleConfigs = Collections.singleton(ruleConfig);
         when(jobConfig.getDataSourceConfig().getRuleConfigurations()).thenReturn(ruleConfigs);
         PipelineRequiredColumnsExtractor extractor = mock(PipelineRequiredColumnsExtractor.class);
-        Map<ShardingSphereIdentifier, Collection<String>> requiredColumns = Collections.singletonMap(new ShardingSphereIdentifier("logic_tbl"), Collections.singleton("id"));
-        when(extractor.getTableAndRequiredColumnsMap(eq(ruleConfig), anyCollection())).thenReturn(requiredColumns);
+        Map<String, Collection<String>> requiredColumns = Collections.singletonMap("LOGIC_TBL", Collections.singleton("id"));
+        when(extractor.getTableAndRequiredColumnsMap(ruleConfig, Collections.singletonList("logic_tbl"))).thenReturn(requiredColumns);
         AtomicReference<Collection<RuleConfiguration>> capturedRuleConfigs = new AtomicReference<>();
         when(OrderedSPILoader.getServices(eq(PipelineRequiredColumnsExtractor.class), anyCollection())).thenAnswer(invocation -> {
             capturedRuleConfigs.set(invocation.getArgument(1));

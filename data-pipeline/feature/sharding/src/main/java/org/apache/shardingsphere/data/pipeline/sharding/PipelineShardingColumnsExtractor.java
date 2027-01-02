@@ -17,8 +17,9 @@
 
 package org.apache.shardingsphere.data.pipeline.sharding;
 
+import com.cedarsoftware.util.CaseInsensitiveMap;
+import com.cedarsoftware.util.CaseInsensitiveSet;
 import org.apache.shardingsphere.data.pipeline.core.importer.PipelineRequiredColumnsExtractor;
-import org.apache.shardingsphere.infra.metadata.identifier.ShardingSphereIdentifier;
 import org.apache.shardingsphere.sharding.api.config.ShardingRuleConfiguration;
 import org.apache.shardingsphere.sharding.api.config.rule.ShardingAutoTableRuleConfiguration;
 import org.apache.shardingsphere.sharding.api.config.rule.ShardingTableRuleConfiguration;
@@ -33,7 +34,6 @@ import java.util.Collections;
 import java.util.HashSet;
 import java.util.Map;
 import java.util.Set;
-import java.util.concurrent.ConcurrentHashMap;
 
 /**
  * Pipeline sharding columns extractor.
@@ -41,25 +41,22 @@ import java.util.concurrent.ConcurrentHashMap;
 public final class PipelineShardingColumnsExtractor implements PipelineRequiredColumnsExtractor<ShardingRuleConfiguration> {
     
     @Override
-    public Map<ShardingSphereIdentifier, Collection<String>> getTableAndRequiredColumnsMap(final ShardingRuleConfiguration ruleConfig, final Collection<ShardingSphereIdentifier> logicTableNames) {
+    public Map<String, Collection<String>> getTableAndRequiredColumnsMap(final ShardingRuleConfiguration ruleConfig, final Collection<String> logicTableNames) {
+        Set<String> selectedTableNames = new CaseInsensitiveSet<>(logicTableNames);
         Set<String> defaultDatabaseShardingColumns = extractShardingColumns(ruleConfig.getDefaultDatabaseShardingStrategy());
         Set<String> defaultTableShardingColumns = extractShardingColumns(ruleConfig.getDefaultTableShardingStrategy());
-        // TODO check is it need to be ConcurrentHashMap?
-        // TODO check is it need to be ShardingSphereIdentifier with column names?
-        Map<ShardingSphereIdentifier, Collection<String>> result = new ConcurrentHashMap<>(ruleConfig.getTables().size(), 1F);
+        Map<String, Collection<String>> result = new CaseInsensitiveMap<>(ruleConfig.getTables().size(), 1F);
         for (ShardingTableRuleConfiguration each : ruleConfig.getTables()) {
-            ShardingSphereIdentifier logicTableName = new ShardingSphereIdentifier(each.getLogicTable());
-            if (logicTableNames.contains(logicTableName)) {
+            if (selectedTableNames.contains(each.getLogicTable())) {
                 Collection<String> shardingColumns = new HashSet<>();
                 shardingColumns.addAll(null == each.getDatabaseShardingStrategy() ? defaultDatabaseShardingColumns : extractShardingColumns(each.getDatabaseShardingStrategy()));
                 shardingColumns.addAll(null == each.getTableShardingStrategy() ? defaultTableShardingColumns : extractShardingColumns(each.getTableShardingStrategy()));
-                result.put(logicTableName, shardingColumns);
+                result.put(each.getLogicTable(), shardingColumns);
             }
         }
         for (ShardingAutoTableRuleConfiguration each : ruleConfig.getAutoTables()) {
-            ShardingSphereIdentifier logicTableName = new ShardingSphereIdentifier(each.getLogicTable());
-            if (logicTableNames.contains(logicTableName)) {
-                result.put(logicTableName, extractShardingColumns(each.getShardingStrategy()));
+            if (selectedTableNames.contains(each.getLogicTable())) {
+                result.put(each.getLogicTable(), extractShardingColumns(each.getShardingStrategy()));
             }
         }
         return result;

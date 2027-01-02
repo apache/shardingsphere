@@ -51,7 +51,6 @@ import org.apache.shardingsphere.infra.datasource.pool.props.domain.DataSourcePo
 import org.apache.shardingsphere.infra.instance.metadata.InstanceType;
 import org.apache.shardingsphere.infra.metadata.database.resource.unit.StorageUnit;
 import org.apache.shardingsphere.infra.metadata.database.schema.QualifiedTable;
-import org.apache.shardingsphere.infra.metadata.identifier.ShardingSphereIdentifier;
 import org.apache.shardingsphere.infra.spi.type.ordered.OrderedSPILoader;
 import org.apache.shardingsphere.infra.spi.type.typed.TypedSPILoader;
 import org.apache.shardingsphere.infra.util.yaml.YamlEngine;
@@ -123,8 +122,8 @@ class MigrationJobExecutorCallbackTest {
     void assertBuildJobItemContextWithRuleConfigurations() {
         RuleConfiguration ruleConfig = mock(RuleConfiguration.class);
         PipelineRequiredColumnsExtractor extractor = mock(PipelineRequiredColumnsExtractor.class);
-        Map<ShardingSphereIdentifier, Collection<String>> requiredColumns = Collections.singletonMap(new ShardingSphereIdentifier("t_order"), Collections.singleton("id"));
-        when(extractor.getTableAndRequiredColumnsMap(eq(ruleConfig), anyCollection())).thenReturn(requiredColumns);
+        Map<String, Collection<String>> requiredColumns = Collections.singletonMap("T_ORDER", Collections.singleton("id"));
+        when(extractor.getTableAndRequiredColumnsMap(ruleConfig, Collections.singletonList("t_order"))).thenReturn(requiredColumns);
         AtomicReference<Collection<RuleConfiguration>> capturedRuleConfigs = new AtomicReference<>();
         try (
                 MockedStatic<OrderedSPILoader> orderedSPILoader = mockStatic(OrderedSPILoader.class);

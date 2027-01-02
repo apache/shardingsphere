@@ -17,6 +17,7 @@
 
 package org.apache.shardingsphere.data.pipeline.cdc.api;
 
+import com.cedarsoftware.util.CaseInsensitiveSet;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.shardingsphere.data.pipeline.api.type.ShardingSpherePipelineDataSourceConfiguration;
 import org.apache.shardingsphere.data.pipeline.api.type.StandardPipelineDataSourceConfiguration;
@@ -70,7 +71,6 @@ import org.apache.shardingsphere.infra.exception.ShardingSpherePreconditions;
 import org.apache.shardingsphere.infra.instance.metadata.InstanceType;
 import org.apache.shardingsphere.infra.metadata.database.ShardingSphereDatabase;
 import org.apache.shardingsphere.infra.metadata.database.resource.unit.StorageUnit;
-import org.apache.shardingsphere.infra.metadata.identifier.ShardingSphereIdentifier;
 import org.apache.shardingsphere.infra.util.datetime.DateTimeFormatterFactory;
 import org.apache.shardingsphere.infra.util.yaml.YamlEngine;
 import org.apache.shardingsphere.infra.yaml.config.pojo.YamlRootConfiguration;
@@ -85,7 +85,6 @@ import java.time.LocalDateTime;
 import java.util.Collection;
 import java.util.Collections;
 import java.util.HashMap;
-import java.util.HashSet;
 import java.util.LinkedList;
 import java.util.List;
 import java.util.Map;
@@ -190,10 +189,10 @@ public final class CDCJobAPI implements TransmissionJobAPI {
     }
     
     private void checkSchemaTableNames(final Collection<String> schemaTableNames) {
-        Set<ShardingSphereIdentifier> tableNames = new HashSet<>(schemaTableNames.size(), 1F);
+        Set<String> tableNames = new CaseInsensitiveSet<>(schemaTableNames.size(), 1F);
         for (String each : schemaTableNames) {
             String tableName = each.substring(each.lastIndexOf('.') + 1);
-            ShardingSpherePreconditions.checkState(tableNames.add(new ShardingSphereIdentifier(tableName)),
+            ShardingSpherePreconditions.checkState(tableNames.add(tableName),
                     () -> new PipelineInvalidParameterException(String.format("More than one schema table has the same table name `%s`.", tableName)));
         }
     }
