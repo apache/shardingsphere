@@ -25,6 +25,7 @@ import java.sql.Timestamp;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
 import java.time.OffsetDateTime;
+import java.time.OffsetTime;
 
 import static org.hamcrest.MatcherAssert.assertThat;
 import static org.hamcrest.Matchers.is;
@@ -86,6 +87,17 @@ class FirebirdDateTimeUtilsTest {
         assertThat(FirebirdDateTimeUtils.getTime(452967891), is(LocalTime.of(12, 34, 56, 789_100_000)));
     }
     
+    @ParameterizedTest(name = "{0}")
+    @CsvSource({
+            "00:00:00, 0",
+            "07:11:12.345600, 258723456",
+            "12:34:56.789199999, 452967891",
+            "23:59:59.999999999, 863999999"
+    })
+    void assertGetEncodedTimeWithLocalTime(final String localTime, final int expected) {
+        assertThat(FirebirdDateTimeUtils.getEncodedTime(LocalTime.parse(localTime)), is(expected));
+    }
+    
     @Test
     void assertGetDateTime() {
         Timestamp actualDateTime = FirebirdDateTimeUtils.getDateTime(61315, 452967890);
@@ -108,6 +120,25 @@ class FirebirdDateTimeUtilsTest {
     void assertGetDateTimeWithOffset(final int encodedDate, final int encodedTime, final int encodedTimeZone, final String expected) {
         OffsetDateTime actual = FirebirdDateTimeUtils.getDateTimeWithOffset(encodedDate, encodedTime, encodedTimeZone);
         assertThat(actual, is(OffsetDateTime.parse(expected)));
+    }
+    
+    @ParameterizedTest(name = "{2}")
+    @CsvSource({
+            "432000000, 1439, 12:00:00Z",
+            "258723456, 1619, 10:11:12.345600+03:00",
+            "612000000, 1139, 12:00:00-05:00",
+            "234000000, 1769, 12:00:00+05:30",
+            "612000000, 1919, 01:00:00+08:00",
+            "162000000, 1139, 23:30:00-05:00",
+            "801301234, 1559, 00:15:30.123400+02:00",
+            "755990000, 65064, 23:59:59+03:00",
+            "324000000, 65078, 12:00:00+03:00",
+            "234000000, 65361, 01:30:00-05:00",
+            "474720000, 65332, 10:11:12-03:00"
+    })
+    void assertGetTimeWithOffset(final int encodedTime, final int encodedTimeZone, final String expected) {
+        OffsetTime actual = FirebirdDateTimeUtils.getTimeWithOffset(encodedTime, encodedTimeZone);
+        assertThat(actual, is(OffsetTime.parse(expected)));
     }
     
     @Test

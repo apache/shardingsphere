@@ -60,6 +60,7 @@ class FirebirdBinaryProtocolValueFactoryTest {
                 Arguments.of("float", FirebirdBinaryColumnType.FLOAT, FirebirdFloatBinaryProtocolValue.class),
                 Arguments.of("date", FirebirdBinaryColumnType.DATE, FirebirdDateBinaryProtocolValue.class),
                 Arguments.of("time", FirebirdBinaryColumnType.TIME, FirebirdTimeBinaryProtocolValue.class),
+                Arguments.of("time_tz", FirebirdBinaryColumnType.TIME_TZ, FirebirdTimeTZBinaryProtocolValue.class),
                 Arguments.of("timestamp", FirebirdBinaryColumnType.TIMESTAMP, FirebirdTimestampBinaryProtocolValue.class),
                 Arguments.of("timestamp_tz", FirebirdBinaryColumnType.TIMESTAMP_TZ, FirebirdTimestampTZBinaryProtocolValue.class),
                 Arguments.of("null", FirebirdBinaryColumnType.NULL, FirebirdNullBinaryProtocolValue.class));

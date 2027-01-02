@@ -37,6 +37,7 @@ import org.mockito.junit.jupiter.MockitoExtension;
 
 import java.nio.charset.StandardCharsets;
 import java.time.OffsetDateTime;
+import java.time.OffsetTime;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.stream.Stream;
@@ -98,6 +99,22 @@ class FirebirdExecuteStatementPacketTest {
         FirebirdExecuteStatementPacket actual = new FirebirdExecuteStatementPacket(payload, FirebirdProtocolVersion.PROTOCOL_VERSION13);
         assertThat(actual.getParameterTypes(), is(Collections.singletonList(FirebirdBinaryColumnType.TIMESTAMP_TZ)));
         assertThat(actual.getParameterValues(), is(Collections.singletonList(OffsetDateTime.parse("2024-01-02T00:15:30.123400+02:00"))));
+    }
+    
+    @Test
+    void assertExecuteStatementPacketWithTimeWithTimeZoneParameter() {
+        ByteBuf blr = Unpooled.buffer().writeZero(4).writeByte(2).writeByte(0).writeByte(BlrConstants.blr_sql_time_tz).writeZero(2).writeByte(BlrConstants.blr_end);
+        FirebirdPacketPayload packetPayload = createExecutePayload(blr, 0);
+        try {
+            packetPayload.writeInt4(258723456);
+            packetPayload.writeInt4(1619);
+            FirebirdExecuteStatementPacket actual = new FirebirdExecuteStatementPacket(packetPayload, FirebirdProtocolVersion.PROTOCOL_VERSION13);
+            assertThat(actual.getParameterTypes(), is(Collections.singletonList(FirebirdBinaryColumnType.TIME_TZ)));
+            assertThat(actual.getParameterValues(), is(Collections.singletonList(OffsetTime.parse("10:11:12.345600+03:00"))));
+        } finally {
+            blr.release();
+            packetPayload.getByteBuf().release();
+        }
     }
     
     @Test

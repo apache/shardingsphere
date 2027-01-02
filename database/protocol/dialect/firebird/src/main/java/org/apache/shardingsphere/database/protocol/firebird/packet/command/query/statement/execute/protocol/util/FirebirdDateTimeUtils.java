@@ -22,9 +22,11 @@ import lombok.Setter;
 import org.firebirdsql.gds.ng.tz.TimeZoneMapping;
 
 import java.sql.Timestamp;
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
 import java.time.OffsetDateTime;
+import java.time.OffsetTime;
 import java.time.ZoneOffset;
 
 /**
@@ -43,6 +45,8 @@ public final class FirebirdDateTimeUtils {
     static final int FRACTIONS_PER_MINUTE = 60 * FRACTIONS_PER_SECOND;
     
     static final int FRACTIONS_PER_HOUR = 60 * FRACTIONS_PER_MINUTE;
+    
+    private static final LocalDate TIME_TZ_BASE_DATE = LocalDate.of(2020, 1, 1);
     
     private int year;
     
@@ -143,6 +147,16 @@ public final class FirebirdDateTimeUtils {
     }
     
     /**
+     * Encode {@link LocalTime} to an integer time representation in tenths of a millisecond since midnight.
+     *
+     * @param localTime local time to encode
+     * @return encoded time in tenths of a millisecond since midnight
+     */
+    public static int getEncodedTime(final LocalTime localTime) {
+        return (int) (localTime.toNanoOfDay() / NANOSECONDS_PER_FRACTION);
+    }
+    
+    /**
      * Decode encoded time and set internal hour, minute, second, and fraction fields.
      *
      * @param encodedTime encoded time as integer
@@ -211,5 +225,16 @@ public final class FirebirdDateTimeUtils {
         FirebirdDateTimeUtils dateTime = new FirebirdDateTimeUtils().setDate(encodedDate).setTime(encodedTime);
         return LocalDateTime.of(dateTime.year, dateTime.month, dateTime.day, dateTime.hour, dateTime.minute, dateTime.second, dateTime.fractions * NANOSECONDS_PER_FRACTION).toInstant(ZoneOffset.UTC)
                 .atZone(TimeZoneMapping.getInstance().timeZoneById(encodedTimeZone)).toOffsetDateTime();
+    }
+    
+    /**
+     * Convert encoded UTC time value with a Firebird time zone ID to {@link OffsetTime}.
+     *
+     * @param encodedTime encoded UTC time as integer
+     * @param encodedTimeZone Firebird time zone ID
+     * @return time with the offset for the encoded time zone
+     */
+    public static OffsetTime getTimeWithOffset(final int encodedTime, final int encodedTimeZone) {
+        return TIME_TZ_BASE_DATE.atTime(getTime(encodedTime)).toInstant(ZoneOffset.UTC).atZone(TimeZoneMapping.getInstance().timeZoneById(encodedTimeZone)).toOffsetDateTime().toOffsetTime();
     }
 }
