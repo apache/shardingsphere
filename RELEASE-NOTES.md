@@ -51,6 +51,7 @@
 1. Sharding: Fix routing for one-sided `INTERVAL` ranges outside the configured time bounds - [#39862](https://github.com/apache/shardingsphere/pull/39862)
 1. Sharding: Preserve `BigInteger` precision in `MOD` routing - [#40497](https://github.com/apache/shardingsphere/pull/40497)
 1. Sharding: Fix `AUTO_INTERVAL` routing with decimal commas and zero-padded `MOD` routing with non-ASCII digits in the JVM default locale - [#38806](https://github.com/apache/shardingsphere/pull/38806) [#40646](https://github.com/apache/shardingsphere/issues/40646)
+1. Sharding: Reject invalid `BOUNDARY_RANGE` entries during initialization to prevent incorrect routing - [#40773](https://github.com/apache/shardingsphere/issues/40773)
 1. Sharding: Correct cross-shard `AVG(DISTINCT ...)` results and return `NULL` for `GROUP_CONCAT` when all values are `NULL` - [#39429](https://github.com/apache/shardingsphere/pull/39429) [#39860](https://github.com/apache/shardingsphere/pull/39860)
 1. Sharding: Eliminate duplicate rows in cross-shard `SELECT DISTINCT` queries when `NULL` sorts first - [#40001](https://github.com/apache/shardingsphere/issues/40001)
 1. Sharding: Correct `NULL` ordering when merging sorted results for ClickHouse and Presto - [#40014](https://github.com/apache/shardingsphere/issues/40014)
