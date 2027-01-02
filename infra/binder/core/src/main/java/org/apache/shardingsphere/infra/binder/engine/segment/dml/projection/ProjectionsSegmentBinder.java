@@ -30,6 +30,7 @@ import org.apache.shardingsphere.infra.binder.engine.segment.dml.expression.type
 import org.apache.shardingsphere.infra.binder.engine.segment.dml.expression.type.RowExpressionBinder;
 import org.apache.shardingsphere.infra.binder.engine.segment.dml.from.context.TableSegmentBinderContext;
 import org.apache.shardingsphere.infra.binder.engine.segment.dml.from.context.type.SimpleTableSegmentBinderContext;
+import org.apache.shardingsphere.infra.binder.engine.segment.dml.from.context.type.UsingAliasTableSegmentBinderContextFilter;
 import org.apache.shardingsphere.infra.binder.engine.segment.dml.projection.type.ColumnProjectionSegmentBinder;
 import org.apache.shardingsphere.infra.binder.engine.segment.dml.projection.type.ShorthandProjectionSegmentBinder;
 import org.apache.shardingsphere.infra.binder.engine.segment.dml.projection.type.SubqueryProjectionSegmentBinder;
@@ -120,10 +121,9 @@ public final class ProjectionsSegmentBinder {
         }
         if (projectionSegment instanceof ShorthandProjectionSegment) {
             ShorthandProjectionSegment shorthand = (ShorthandProjectionSegment) projectionSegment;
-            Multimap<CaseInsensitiveString, TableSegmentBinderContext> contexts =
-                    shorthand.getOwner().isPresent() && !tableBinderContexts.containsKey(CaseInsensitiveString.of(shorthand.getOwner().get().getIdentifier().getValue()))
-                            ? outerTableBinderContexts
-                            : tableBinderContexts;
+            Multimap<CaseInsensitiveString, TableSegmentBinderContext> contexts = shorthand.getOwner().isPresent()
+                    ? UsingAliasTableSegmentBinderContextFilter.select(tableBinderContexts, outerTableBinderContexts, shorthand.getOwner().get().getIdentifier())
+                    : tableBinderContexts;
             return ShorthandProjectionSegmentBinder.bind(shorthand, boundTableSegment, contexts);
         }
         if (projectionSegment instanceof SubqueryProjectionSegment) {
@@ -170,9 +170,8 @@ public final class ProjectionsSegmentBinder {
             return Optional.empty();
         }
         ColumnSegment column = (ColumnSegment) child;
-        CaseInsensitiveString owner = CaseInsensitiveString.of(column.getIdentifier().getValue());
-        Multimap<CaseInsensitiveString, TableSegmentBinderContext> contexts = tableBinderContexts.containsKey(owner) ? tableBinderContexts : outerTableBinderContexts;
-        if (!contexts.containsKey(owner)) {
+        Multimap<CaseInsensitiveString, TableSegmentBinderContext> contexts = UsingAliasTableSegmentBinderContextFilter.select(tableBinderContexts, outerTableBinderContexts, column.getIdentifier());
+        if (!contexts.containsKey(CaseInsensitiveString.of(column.getIdentifier().getValue()))) {
             return Optional.empty();
         }
         ShorthandProjectionSegment shorthand = new ShorthandProjectionSegment(projectionSegment.getStartIndex(), projectionSegment.getStopIndex());

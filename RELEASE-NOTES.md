@@ -76,6 +76,7 @@
 1. SQL Parser: Fix parameter indexing in MySQL, Doris and openGauss queries and preserve parameter markers in `INTERVAL`, `BETWEEN` and `NOT` expressions - [#38624](https://github.com/apache/shardingsphere/pull/38624) [#39242](https://github.com/apache/shardingsphere/pull/39242) [#40604](https://github.com/apache/shardingsphere/pull/40604)
 1. SQL Parser: Preserve column nullability in table definitions across PostgreSQL, openGauss, SQL Server, MySQL, Firebird, Hive and SQL92 - [#39412](https://github.com/apache/shardingsphere/pull/39412) [#39421](https://github.com/apache/shardingsphere/pull/39421) [#39430](https://github.com/apache/shardingsphere/pull/39430)
 1. SQL Binder: Preserve `RETURNING` clauses when binding `UPDATE` and `DELETE` statements - [#40070](https://github.com/apache/shardingsphere/pull/40070)
+1. SQL Binder: Fix PostgreSQL JOIN USING alias binding - [#40640](https://github.com/apache/shardingsphere/pull/40640)
 1. Metadata: Load the correct logical table metadata when storage units contain identically named physical tables - [#39157](https://github.com/apache/shardingsphere/pull/39157)
 1. Mode: Remove dropped rules from memory in etcd cluster mode - [#38561](https://github.com/apache/shardingsphere/pull/38561)
 
