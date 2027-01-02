@@ -20,7 +20,8 @@
     <sql-case id="create_view_with_udf" value="CREATE VIEW V_T1_C AS SELECT DB29023216.TESTFUNC()" db-types="MySQL" />
     <sql-case id="create_view_with_udf_nested_fun" value="CREATE VIEW V_T1_C AS SELECT DB29023216.TESTFUNC(NOW())" db-types="MySQL" />
     <sql-case id="create_view_with_udf_arg" value="CREATE VIEW V_T1_C AS SELECT DB29023216.TESTFUNC(1,2,3,4)" db-types="MySQL" />
-    <sql-case id="create_view" value="CREATE VIEW comedies AS SELECT * FROM films WHERE kind = 'Comedy'" db-types="MySQL,PostgreSQL,openGauss,SQLServer,Doris" />
+    <sql-case id="create_view" value="CREATE VIEW comedies AS SELECT * FROM films WHERE kind = 'Comedy'" db-types="MySQL,PostgreSQL,openGauss,SQLServer,Doris,Firebird" />
+    <sql-case id="create_or_alter_view_firebird" value="CREATE OR ALTER VIEW V_AUDIT (A, B) AS SELECT ID, NAME FROM T_PLAIN" db-types="Firebird" />
     <sql-case id="create_view_with_owner_doris" value="CREATE VIEW report.v_sales AS SELECT order_id, user_id FROM t_order" db-types="Doris" />
     <sql-case id="create_view_with_columns_doris" value="CREATE VIEW example_view (c1, c2) AS SELECT k1, k2 FROM example_table" db-types="Doris" />
     <sql-case id="create_view_with_window_doris" value="CREATE VIEW v AS SELECT MAX(order_id) OVER (PARTITION BY user_id) FROM t_order" db-types="Doris" />

@@ -62,6 +62,8 @@ import org.apache.shardingsphere.proxy.frontend.firebird.command.query.statement
 import org.apache.shardingsphere.proxy.frontend.firebird.command.query.statement.fetch.FirebirdFetchStatementCache;
 import org.apache.shardingsphere.sql.parser.engine.api.CacheOption;
 import org.apache.shardingsphere.sql.parser.statement.core.statement.type.ddl.database.DropDatabaseStatement;
+import org.apache.shardingsphere.sql.parser.statement.core.statement.type.ddl.view.CreateViewStatement;
+import org.apache.shardingsphere.sql.parser.statement.core.statement.type.ddl.view.DropViewStatement;
 import org.apache.shardingsphere.test.infra.framework.extension.mock.AutoMockExtension;
 import org.apache.shardingsphere.test.infra.framework.extension.mock.StaticMockSettings;
 import org.firebirdsql.gds.ISCConstants;
@@ -95,6 +97,7 @@ import static org.hamcrest.Matchers.isA;
 import static org.hamcrest.Matchers.sameInstance;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.spy;
@@ -199,6 +202,31 @@ class FirebirdPrepareStatementCommandExecutorTest {
         assertThat(actualReturnPacket.getType(), is(FirebirdSQLInfoReturnValue.DDL));
         FirebirdServerPreparedStatement preparedStatement = connectionSession.getServerPreparedStatementRegistry().getPreparedStatement(1);
         assertThat(((DropDatabaseStatement) preparedStatement.getSqlStatementContext().getSqlStatement()).getDatabaseName(), is("foo_db"));
+    }
+    
+    @Test
+    void assertPrepareCreateViewStatement() throws Exception {
+        when(packet.getSQL()).thenReturn("CREATE OR ALTER VIEW V_AUDIT (A) AS SELECT id FROM foo_tbl");
+        FirebirdPrepareStatementReturnPacket actualReturnPacket = executeAndGetReturnPacket();
+        assertThat(actualReturnPacket.getType(), is(FirebirdSQLInfoReturnValue.DDL));
+        FirebirdServerPreparedStatement preparedStatement = connectionSession.getServerPreparedStatementRegistry().getPreparedStatement(1);
+        assertThat(preparedStatement.getSqlStatementContext().getSqlStatement(), isA(CreateViewStatement.class));
+        CreateViewStatement actual = (CreateViewStatement) preparedStatement.getSqlStatementContext().getSqlStatement();
+        assertTrue(actual.isReplaceView());
+        assertThat(actual.getView().getTableName().getIdentifier().getValue(), is("V_AUDIT"));
+        assertThat(actual.getColumns().size(), is(1));
+        assertThat(actual.getViewDefinition(), is("SELECT id FROM foo_tbl"));
+    }
+    
+    @Test
+    void assertPrepareDropViewStatement() throws Exception {
+        when(packet.getSQL()).thenReturn("DROP VIEW foo_tbl CASCADE");
+        FirebirdPrepareStatementReturnPacket actualReturnPacket = executeAndGetReturnPacket();
+        assertThat(actualReturnPacket.getType(), is(FirebirdSQLInfoReturnValue.DDL));
+        FirebirdServerPreparedStatement preparedStatement = connectionSession.getServerPreparedStatementRegistry().getPreparedStatement(1);
+        assertThat(preparedStatement.getSqlStatementContext().getSqlStatement(), isA(DropViewStatement.class));
+        DropViewStatement actual = (DropViewStatement) preparedStatement.getSqlStatementContext().getSqlStatement();
+        assertThat(actual.getViews().iterator().next().getTableName().getIdentifier().getValue(), is("foo_tbl"));
     }
     
     @Test

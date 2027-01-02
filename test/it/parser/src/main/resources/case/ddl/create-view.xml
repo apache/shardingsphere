@@ -2955,4 +2955,18 @@
             </from>
         </select>
     </create-view>
+    <create-view sql-case-id="create_or_alter_view_firebird" view-definition="SELECT ID, NAME FROM T_PLAIN">
+        <view name="V_AUDIT" start-index="21" stop-index="27" />
+        <column name="A" start-index="30" stop-index="30" />
+        <column name="B" start-index="33" stop-index="33" />
+        <select>
+            <projections start-index="46" stop-index="53">
+                <column-projection name="ID" start-index="46" stop-index="47" />
+                <column-projection name="NAME" start-index="50" stop-index="53" />
+            </projections>
+            <from>
+                <simple-table name="T_PLAIN" start-index="60" stop-index="66" />
+            </from>
+        </select>
+    </create-view>
 </sql-parser-test-cases>

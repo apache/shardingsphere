@@ -57,4 +57,8 @@
             <owner name="db1" start-index="20" stop-index="22" />
         </view>
     </drop-view>
+
+    <drop-view sql-case-id="drop_view_firebird_cascade">
+        <view name="V_AUDIT" start-index="10" stop-index="16" />
+    </drop-view>
 </sql-parser-test-cases>
