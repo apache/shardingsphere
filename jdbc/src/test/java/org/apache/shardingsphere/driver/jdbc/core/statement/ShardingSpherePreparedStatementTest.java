@@ -38,6 +38,7 @@ import org.apache.shardingsphere.infra.spi.type.typed.TypedSPILoader;
 import org.apache.shardingsphere.parser.rule.SQLParserRule;
 import org.apache.shardingsphere.parser.rule.builder.DefaultSQLParserRuleConfigurationBuilder;
 import org.apache.shardingsphere.sql.parser.statement.core.statement.SQLStatement;
+import org.apache.shardingsphere.sql.parser.statement.core.statement.type.dml.DMLStatement;
 import org.apache.shardingsphere.sql.parser.statement.core.statement.type.tcl.CommitStatement;
 import org.apache.shardingsphere.sql.parser.statement.core.statement.type.tcl.RollbackStatement;
 import org.apache.shardingsphere.sqlfederation.rule.SQLFederationRule;
@@ -51,6 +52,7 @@ import org.mockito.MockedStatic;
 import org.mockito.internal.configuration.plugins.Plugins;
 
 import java.lang.reflect.Field;
+import java.sql.BatchUpdateException;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
@@ -223,6 +225,62 @@ class ShardingSpherePreparedStatementTest {
     }
     
     @Test
+    void assertExecuteBatchWithBatchEntriesInManualCommit() throws SQLException, ReflectiveOperationException {
+        ShardingSpherePreparedStatement preparedStatement = createPreparedStatementWithDMLStatement();
+        when(mockBatchExecutor(preparedStatement).hasBatchEntries()).thenReturn(true);
+        preparedStatement.executeBatch();
+        verify(preparedStatement.getConnection()).beginTransactionIfNeededWhenAutoCommitFalse();
+    }
+    
+    private ShardingSpherePreparedStatement createPreparedStatementWithDMLStatement() throws SQLException {
+        return createPreparedStatementWithSQLStatement(new DMLStatement(TypedSPILoader.getService(DatabaseType.class, "SQL92")) {
+        });
+    }
+    
+    private DriverExecuteBatchExecutor mockBatchExecutor(final ShardingSpherePreparedStatement preparedStatement) throws ReflectiveOperationException {
+        DriverExecuteBatchExecutor result = mock(DriverExecuteBatchExecutor.class);
+        Plugins.getMemberAccessor().set(ShardingSpherePreparedStatement.class.getDeclaredField("executeBatchExecutor"), preparedStatement, result);
+        return result;
+    }
+    
+    @Test
+    void assertExecuteBatchWithoutBatchEntriesInManualCommit() throws SQLException {
+        ShardingSpherePreparedStatement preparedStatement = createPreparedStatementWithDMLStatement();
+        assertThat(preparedStatement.executeBatch(), is(new int[0]));
+        verify(preparedStatement.getConnection(), never()).beginTransactionIfNeededWhenAutoCommitFalse();
+    }
+    
+    @Test
+    void assertExecuteBatchWithSQLExceptionInPostgreSQLTransaction() throws SQLException, ReflectiveOperationException {
+        ShardingSpherePreparedStatement preparedStatement = createPreparedStatementWithSQLStatement(new SQLStatement(TypedSPILoader.getService(DatabaseType.class, "PostgreSQL")));
+        TransactionConnectionContext transactionContext = preparedStatement.getConnection().getDatabaseConnectionManager().getConnectionContext().getTransactionContext();
+        when(transactionContext.isInTransaction()).thenReturn(true);
+        SQLException expected = new SQLException("foo_failure");
+        when(mockBatchExecutor(preparedStatement).executeBatch(any(), any(), any(), any(), any(), any(), any())).thenThrow(expected);
+        try (
+                MockedConstruction<DatabaseTypeRegistry> ignored = mockConstruction(DatabaseTypeRegistry.class, withSettings().defaultAnswer(RETURNS_DEEP_STUBS),
+                        (mock, context) -> when(mock.getDialectDatabaseMetaData().getTransactionOption().isReturnRollbackStatementWhenCommitFailed()).thenReturn(true))) {
+            assertThat(assertThrows(SQLException.class, preparedStatement::executeBatch), sameInstance(expected));
+            verify(transactionContext).setExceptionOccur(true);
+        }
+    }
+    
+    @Test
+    void assertExecuteBatchWithSQLExceptionInSQLServerTransaction() throws SQLException, ReflectiveOperationException {
+        ShardingSpherePreparedStatement preparedStatement = createPreparedStatementWithSQLStatement(new SQLStatement(TypedSPILoader.getService(DatabaseType.class, "SQLServer")));
+        TransactionConnectionContext transactionContext = preparedStatement.getConnection().getDatabaseConnectionManager().getConnectionContext().getTransactionContext();
+        when(transactionContext.isInTransaction()).thenReturn(true);
+        BatchUpdateException expected = new BatchUpdateException("foo_failure", new int[]{1, Statement.EXECUTE_FAILED});
+        when(mockBatchExecutor(preparedStatement).executeBatch(any(), any(), any(), any(), any(), any(), any())).thenThrow(expected);
+        try (
+                MockedConstruction<DatabaseTypeRegistry> ignored = mockConstruction(DatabaseTypeRegistry.class, withSettings().defaultAnswer(RETURNS_DEEP_STUBS),
+                        (mock, context) -> when(mock.getDialectDatabaseMetaData().getSchemaOption().getDefaultSchema()).thenReturn(Optional.of("dbo")))) {
+            assertThat(assertThrows(SQLException.class, preparedStatement::executeBatch), sameInstance(expected));
+            verify(transactionContext, never()).setExceptionOccur(anyBoolean());
+        }
+    }
+    
+    @Test
     void assertGetGeneratedKeysByDialectGeneratedKeyColumn() throws SQLException {
         ShardingSpherePreparedStatement preparedStatement = createPreparedStatement(TypedSPILoader.getService(DatabaseType.class, "MySQL"));
         ResultSet generatedKeys = mock(ResultSet.class);
@@ -368,7 +426,7 @@ class ShardingSpherePreparedStatementTest {
         when(executor.executeUpdate(any(), any(), any(), any(), any(), any())).thenThrow(expected);
         try (
                 MockedConstruction<DatabaseTypeRegistry> ignored = mockConstruction(DatabaseTypeRegistry.class, withSettings().defaultAnswer(RETURNS_DEEP_STUBS),
-                        (mock, context) -> when(mock.getDialectDatabaseMetaData().getSchemaOption().getDefaultSchema()).thenReturn(Optional.of("public")))) {
+                        (mock, context) -> when(mock.getDialectDatabaseMetaData().getTransactionOption().isReturnRollbackStatementWhenCommitFailed()).thenReturn(true))) {
             assertThat(assertThrows(SQLException.class, preparedStatement::executeUpdate), sameInstance(expected));
             verify(transactionContext).setExceptionOccur(true);
         }

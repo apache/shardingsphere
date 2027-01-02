@@ -96,6 +96,15 @@ public final class DriverExecuteBatchExecutor {
     }
     
     /**
+     * Judge whether has batch entries.
+     *
+     * @return has batch entries or not
+     */
+    public boolean hasBatchEntries() {
+        return !batchPreparedStatementExecutor.getBatchExecutionUnits().isEmpty();
+    }
+    
+    /**
      * Execute batch.
      *
      * @param database database

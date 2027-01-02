@@ -54,7 +54,9 @@ import java.util.stream.Stream;
 
 import static org.hamcrest.MatcherAssert.assertThat;
 import static org.hamcrest.Matchers.is;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.RETURNS_DEEP_STUBS;
 import static org.mockito.Mockito.doReturn;
@@ -95,6 +97,21 @@ class DriverExecuteBatchExecutorTest {
         storageUnits.put("foo_ds", firstStorageUnit);
         storageUnits.put("bar_ds", secondStorageUnit);
         when(database.getResourceMetaData().getStorageUnits()).thenReturn(storageUnits);
+    }
+    
+    @Test
+    void assertHasBatchEntries() {
+        ExecutionContext executionContext = createExecutionContext(Collections.singletonList("foo_ds"));
+        try (
+                MockedConstruction<KernelProcessor> ignored = mockConstruction(KernelProcessor.class,
+                        (mock, context) -> when(mock.generateExecutionContext(any(), any(), any())).thenReturn(executionContext))) {
+            DriverExecuteBatchExecutor executor = new DriverExecuteBatchExecutor(connection, metaData, statementOption, mock(StatementManager.class), database);
+            assertFalse(executor.hasBatchEntries());
+            executor.addBatch(queryContext, database);
+            assertTrue(executor.hasBatchEntries());
+            executor.clear();
+            assertFalse(executor.hasBatchEntries());
+        }
     }
     
     @ParameterizedTest(name = "first route {0}, last route {1}")

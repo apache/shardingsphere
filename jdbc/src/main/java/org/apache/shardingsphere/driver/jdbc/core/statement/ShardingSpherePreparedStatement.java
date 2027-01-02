@@ -397,6 +397,9 @@ public final class ShardingSpherePreparedStatement extends AbstractPreparedState
             if (!hasBatchGeneratedValues) {
                 generatedValues.clear();
             }
+            if (executeBatchExecutor.hasBatchEntries()) {
+                handleAutoCommitBeforeExecution(sqlStatementContext.getSqlStatement(), connection);
+            }
             return executeBatchExecutor.executeBatch(usedDatabase, sqlStatementContext, generatedValues, statementOption,
                     (StatementAddCallback<PreparedStatement>) (statements, parameterSets) -> this.statements.addAll(statements),
                     this::replaySetParameter,
@@ -405,7 +408,7 @@ public final class ShardingSpherePreparedStatement extends AbstractPreparedState
                         statements.clear();
                     });
             // CHECKSTYLE:OFF
-        } catch (final RuntimeException ex) {
+        } catch (final RuntimeException | SQLException ex) {
             // CHECKSTYLE:ON
             handleExceptionInTransaction(connection, metaData);
             throw SQLExceptionTransformEngine.toSQLException(ex, usedDatabase.getProtocolType());
