@@ -17,6 +17,8 @@
 
 package org.apache.shardingsphere.database.protocol.firebird.constant.buffer.type;
 
+import io.netty.buffer.Unpooled;
+import org.apache.shardingsphere.database.protocol.firebird.constant.buffer.FirebirdParameterBuffer;
 import org.junit.jupiter.api.Test;
 
 import static org.hamcrest.MatcherAssert.assertThat;
@@ -40,6 +42,8 @@ class FirebirdTransactionParameterBufferTypeTest {
     
     @Test
     void assertCreateBuffer() {
-        assertNotNull(FirebirdTransactionParameterBufferType.createBuffer());
+        FirebirdParameterBuffer actual = FirebirdTransactionParameterBufferType.createBuffer();
+        assertNotNull(actual);
+        assertThrows(NullPointerException.class, () -> actual.parseBuffer(Unpooled.wrappedBuffer(new byte[]{3, 99, 0})));
     }
 }
