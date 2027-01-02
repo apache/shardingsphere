@@ -23,6 +23,9 @@ import org.apache.shardingsphere.infra.metadata.user.ShardingSphereUser;
 import org.apache.shardingsphere.proxy.frontend.firebird.authentication.authenticator.FirebirdAuthenticator;
 import org.firebirdsql.util.ByteArrayHelper;
 
+import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
+
 /**
  * SRP authenticator for Firebird.
  * 
@@ -35,7 +38,7 @@ public final class FirebirdSRPAuthenticator implements FirebirdAuthenticator {
         FirebirdSRPAuthenticationData authData = (FirebirdSRPAuthenticationData) authInfo[1];
         String serverProof = ByteArrayHelper.toHexString(authData.serverProof(user.getGrantee().getUsername()));
         String clientProof = (String) authInfo[2];
-        return serverProof.equals(clientProof);
+        return null != clientProof && MessageDigest.isEqual(serverProof.getBytes(StandardCharsets.UTF_8), clientProof.getBytes(StandardCharsets.UTF_8));
     }
     
     @Override
