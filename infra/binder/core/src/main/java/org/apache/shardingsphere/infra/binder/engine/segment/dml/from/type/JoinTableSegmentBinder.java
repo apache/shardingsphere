@@ -94,6 +94,7 @@ public final class JoinTableSegmentBinder {
         result.getDerivedJoinTableProjectionSegments()
                 .addAll(getDerivedJoinTableProjectionSegments(result, binderContext.getSqlStatement().getDatabaseType(), usingColumnsByNaturalJoin, tableBinderContexts));
         binderContext.getJoinTableProjectionSegments().addAll(result.getDerivedJoinTableProjectionSegments());
+        binderContext.setVisibleJoinProjectionSegments(result.getDerivedJoinTableProjectionSegments());
         return result;
     }
     

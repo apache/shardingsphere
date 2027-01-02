@@ -109,7 +109,10 @@ public final class SimpleTableSegmentBinder {
         checkTableMetadata(binderContext, schema.orElse(null), schemaName.map(IdentifierValue::getValue).orElse(null), tableName);
         String tableAliasOrName = segment.getAliasName().orElseGet(tableName::getValue);
         Optional<SimpleTableSegmentBinderContext> tableBinderContext = createSimpleTableBinderContext(segment, schema.orElse(null), databaseName, schemaName.orElse(null), binderContext);
-        tableBinderContext.ifPresent(optional -> tableBinderContexts.put(CaseInsensitiveString.of(tableAliasOrName), optional));
+        tableBinderContext.ifPresent(optional -> {
+            optional.setAliasOrTableName(segment.getAlias().orElse(tableName));
+            tableBinderContexts.put(CaseInsensitiveString.of(tableAliasOrName), optional);
+        });
         TableNameSegment tableNameSegment = new TableNameSegment(segment.getTableName().getStartIndex(), segment.getTableName().getStopIndex(), tableName);
         tableNameSegment.setTableBoundInfo(new TableSegmentBoundInfo(databaseName, schemaName.orElse(null)));
         SimpleTableSegment result = new SimpleTableSegment(tableNameSegment);

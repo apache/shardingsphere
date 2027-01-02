@@ -22,12 +22,15 @@ import com.google.common.collect.LinkedHashMultimap;
 import com.google.common.collect.Multimap;
 import lombok.AccessLevel;
 import lombok.NoArgsConstructor;
+import org.apache.shardingsphere.database.connector.core.type.DatabaseType;
 import org.apache.shardingsphere.database.connector.core.type.DatabaseTypeRegistry;
+import org.apache.shardingsphere.infra.annotation.HighFrequencyInvocation;
 import org.apache.shardingsphere.infra.binder.engine.segment.SegmentType;
 import org.apache.shardingsphere.infra.binder.engine.segment.dml.expression.ExpressionSegmentBinder;
 import org.apache.shardingsphere.infra.binder.engine.segment.dml.expression.type.AggregationDistinctProjectionSegmentBinder;
 import org.apache.shardingsphere.infra.binder.engine.segment.dml.expression.type.AggregationProjectionSegmentBinder;
 import org.apache.shardingsphere.infra.binder.engine.segment.dml.expression.type.RowExpressionBinder;
+import org.apache.shardingsphere.infra.binder.engine.segment.dml.from.context.ScopedTableSegmentBinderContexts;
 import org.apache.shardingsphere.infra.binder.engine.segment.dml.from.context.TableSegmentBinderContext;
 import org.apache.shardingsphere.infra.binder.engine.segment.dml.from.context.type.SimpleTableSegmentBinderContext;
 import org.apache.shardingsphere.infra.binder.engine.segment.dml.projection.type.ColumnProjectionSegmentBinder;
@@ -108,7 +111,8 @@ public final class ProjectionsSegmentBinder {
             if (isWholeRowProjection(projectionSegment, binderContext, boundTableSegment, tableBinderContexts)) {
                 return createWholeRowProjection((ColumnProjectionSegment) projectionSegment);
             }
-            return bind(projectionSegment, binderContext, boundTableSegment, createCurrentTableBinderContexts(binderContext, boundProjections), outerTableBinderContexts);
+            return bind(projectionSegment, binderContext, boundTableSegment, createCurrentTableBinderContexts(binderContext, boundProjections),
+                    ScopedTableSegmentBinderContexts.create(outerTableBinderContexts, tableBinderContexts, binderContext));
         }
     }
     
@@ -120,17 +124,14 @@ public final class ProjectionsSegmentBinder {
         }
         if (projectionSegment instanceof ShorthandProjectionSegment) {
             ShorthandProjectionSegment shorthand = (ShorthandProjectionSegment) projectionSegment;
-            Multimap<CaseInsensitiveString, TableSegmentBinderContext> contexts =
-                    shorthand.getOwner().isPresent() && !tableBinderContexts.containsKey(CaseInsensitiveString.of(shorthand.getOwner().get().getIdentifier().getValue()))
-                            ? outerTableBinderContexts
-                            : tableBinderContexts;
+            Multimap<CaseInsensitiveString, TableSegmentBinderContext> contexts = shorthand.getOwner().isPresent()
+                    ? getOwnerTableBinderContexts(shorthand.getOwner().get(), binderContext, tableBinderContexts, outerTableBinderContexts)
+                    : tableBinderContexts;
             return ShorthandProjectionSegmentBinder.bind(shorthand, boundTableSegment, contexts);
         }
         if (projectionSegment instanceof SubqueryProjectionSegment) {
-            Multimap<CaseInsensitiveString, TableSegmentBinderContext> newOuterTableBinderContexts = LinkedHashMultimap.create();
-            newOuterTableBinderContexts.putAll(outerTableBinderContexts);
-            newOuterTableBinderContexts.putAll(tableBinderContexts);
-            return SubqueryProjectionSegmentBinder.bind((SubqueryProjectionSegment) projectionSegment, binderContext, newOuterTableBinderContexts);
+            return SubqueryProjectionSegmentBinder.bind((SubqueryProjectionSegment) projectionSegment, binderContext,
+                    ScopedTableSegmentBinderContexts.create(outerTableBinderContexts, tableBinderContexts, binderContext));
         }
         if (projectionSegment instanceof ExpressionProjectionSegment) {
             ExpressionSegment boundExpressionSegment = ExpressionSegmentBinder.bind(((ExpressionProjectionSegment) projectionSegment).getExpr(), SegmentType.PROJECTION, binderContext,
@@ -154,6 +155,31 @@ public final class ProjectionsSegmentBinder {
         return projectionSegment;
     }
     
+    @HighFrequencyInvocation
+    private static Multimap<CaseInsensitiveString, TableSegmentBinderContext> getOwnerTableBinderContexts(final OwnerSegment owner, final SQLStatementBinderContext binderContext,
+                                                                                                          final Multimap<CaseInsensitiveString, TableSegmentBinderContext> tableBinderContexts,
+                                                                                                          final Multimap<CaseInsensitiveString, TableSegmentBinderContext> outerTableBinderContexts) {
+        CaseInsensitiveString ownerName = CaseInsensitiveString.of(owner.getIdentifier().getValue());
+        DatabaseType databaseType = binderContext.getSqlStatement().getDatabaseType();
+        Collection<TableSegmentBinderContext> localTableBinderContexts = tableBinderContexts.get(ownerName);
+        Collection<TableSegmentBinderContext> declaredTableBinderContexts = ScopedTableSegmentBinderContexts.getDeclaredTableBinderContexts(localTableBinderContexts, owner, databaseType);
+        if (!declaredTableBinderContexts.isEmpty()) {
+            return localTableBinderContexts.size() == declaredTableBinderContexts.size() ? tableBinderContexts : createOwnerTableBinderContexts(ownerName, declaredTableBinderContexts);
+        }
+        Multimap<CaseInsensitiveString, TableSegmentBinderContext> result = outerTableBinderContexts instanceof ScopedTableSegmentBinderContexts
+                ? createOwnerTableBinderContexts(ownerName, ((ScopedTableSegmentBinderContexts) outerTableBinderContexts).getNearestScopeTableBinderContexts(owner, databaseType))
+                : outerTableBinderContexts;
+        return localTableBinderContexts.isEmpty() || result.containsKey(ownerName) ? result : tableBinderContexts;
+    }
+    
+    @HighFrequencyInvocation
+    private static Multimap<CaseInsensitiveString, TableSegmentBinderContext> createOwnerTableBinderContexts(final CaseInsensitiveString ownerName,
+                                                                                                             final Collection<TableSegmentBinderContext> ownerTableBinderContexts) {
+        Multimap<CaseInsensitiveString, TableSegmentBinderContext> result = LinkedHashMultimap.create(1, ownerTableBinderContexts.size());
+        result.putAll(ownerName, ownerTableBinderContexts);
+        return result;
+    }
+    
     private static Optional<ShorthandProjectionSegment> bindRowExpansionProjection(final ProjectionSegment projectionSegment, final SQLStatementBinderContext binderContext,
                                                                                    final TableSegment boundTableSegment,
                                                                                    final Multimap<CaseInsensitiveString, TableSegmentBinderContext> tableBinderContexts,
@@ -170,13 +196,13 @@ public final class ProjectionsSegmentBinder {
             return Optional.empty();
         }
         ColumnSegment column = (ColumnSegment) child;
-        CaseInsensitiveString owner = CaseInsensitiveString.of(column.getIdentifier().getValue());
-        Multimap<CaseInsensitiveString, TableSegmentBinderContext> contexts = tableBinderContexts.containsKey(owner) ? tableBinderContexts : outerTableBinderContexts;
-        if (!contexts.containsKey(owner)) {
+        OwnerSegment owner = new OwnerSegment(column.getStartIndex(), column.getStopIndex(), column.getIdentifier());
+        Multimap<CaseInsensitiveString, TableSegmentBinderContext> contexts = getOwnerTableBinderContexts(owner, binderContext, tableBinderContexts, outerTableBinderContexts);
+        if (!contexts.containsKey(CaseInsensitiveString.of(column.getIdentifier().getValue()))) {
             return Optional.empty();
         }
         ShorthandProjectionSegment shorthand = new ShorthandProjectionSegment(projectionSegment.getStartIndex(), projectionSegment.getStopIndex());
-        shorthand.setOwner(new OwnerSegment(column.getStartIndex(), column.getStopIndex(), column.getIdentifier()));
+        shorthand.setOwner(owner);
         ((ExpressionProjectionSegment) projectionSegment).getAliasSegment().ifPresent(shorthand::setAlias);
         return Optional.of(ShorthandProjectionSegmentBinder.bind(shorthand, boundTableSegment, contexts));
     }
@@ -221,7 +247,8 @@ public final class ProjectionsSegmentBinder {
         try {
             return ExpressionSegmentBinder.bind(segment, SegmentType.ORDER_BY, binderContext, tableBinderContexts, outerTableBinderContexts);
         } catch (final ColumnNotFoundException ignored) {
-            return ExpressionSegmentBinder.bind(segment, SegmentType.ORDER_BY, binderContext, currentTableBinderContexts, outerTableBinderContexts);
+            return ExpressionSegmentBinder.bind(segment, SegmentType.ORDER_BY, binderContext, currentTableBinderContexts,
+                    ScopedTableSegmentBinderContexts.create(outerTableBinderContexts, tableBinderContexts, binderContext));
         }
     }
     

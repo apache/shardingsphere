@@ -22,6 +22,7 @@ import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.RequiredArgsConstructor;
 import lombok.Setter;
+import org.apache.shardingsphere.infra.annotation.HighFrequencyInvocation;
 import org.apache.shardingsphere.infra.binder.engine.segment.dml.from.context.TableSegmentBinderContext;
 import org.apache.shardingsphere.sql.parser.statement.core.enums.TableSourceType;
 import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.item.ProjectionSegment;
@@ -53,6 +54,8 @@ public final class SimpleTableSegmentBinderContext implements TableSegmentBinder
     private IdentifierValue originalTableName;
     
     private OwnerSegment originalOwner;
+    
+    private IdentifierValue aliasOrTableName;
     
     private boolean fromWithSegment;
     
@@ -99,5 +102,11 @@ public final class SimpleTableSegmentBinderContext implements TableSegmentBinder
     @Override
     public Optional<OwnerSegment> getOriginalOwner() {
         return Optional.ofNullable(originalOwner);
+    }
+    
+    @HighFrequencyInvocation
+    @Override
+    public Optional<IdentifierValue> getAliasOrTableName() {
+        return Optional.ofNullable(aliasOrTableName);
     }
 }

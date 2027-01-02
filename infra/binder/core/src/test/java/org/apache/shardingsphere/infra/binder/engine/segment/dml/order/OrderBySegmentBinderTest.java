@@ -19,6 +19,7 @@ package org.apache.shardingsphere.infra.binder.engine.segment.dml.order;
 
 import com.cedarsoftware.util.CaseInsensitiveMap.CaseInsensitiveString;
 import com.google.common.collect.ImmutableMultimap;
+import com.google.common.collect.ImmutableSetMultimap;
 import com.google.common.collect.Multimap;
 import org.apache.shardingsphere.infra.binder.engine.segment.SegmentType;
 import org.apache.shardingsphere.infra.binder.engine.segment.dml.from.context.TableSegmentBinderContext;
@@ -57,13 +58,16 @@ class OrderBySegmentBinderTest {
     
     private final Multimap<CaseInsensitiveString, TableSegmentBinderContext> outerTables = ImmutableMultimap.of(CaseInsensitiveString.of("t_order"), mock(TableSegmentBinderContext.class));
     
+    private final Multimap<CaseInsensitiveString, TableSegmentBinderContext> scopedOuterTables =
+            ImmutableSetMultimap.<CaseInsensitiveString, TableSegmentBinderContext>builder().putAll(outerTables).putAll(localTables).build();
+    
     @Test
     void assertBindProjectedColumnBeforeOuterTable() {
         OrderByItemSegment boundItem = mock(OrderByItemSegment.class);
         binderContext.setOrderByFromTableBinderContexts(outerTables);
         Collection<Multimap<CaseInsensitiveString, TableSegmentBinderContext>> observedScopes = new LinkedList<>();
         try (MockedStatic<OrderByItemSegmentBinder> mockedBinder = mockStatic(OrderByItemSegmentBinder.class)) {
-            mockedBinder.when(() -> OrderByItemSegmentBinder.bind(item, binderContext, projections, outerTables, SegmentType.ORDER_BY)).thenAnswer(invocation -> {
+            mockedBinder.when(() -> OrderByItemSegmentBinder.bind(item, binderContext, projections, scopedOuterTables, SegmentType.ORDER_BY)).thenAnswer(invocation -> {
                 observedScopes.add(binderContext.getOrderByFromTableBinderContexts());
                 return boundItem;
             });
@@ -73,7 +77,7 @@ class OrderBySegmentBinderTest {
             assertThat(actual.getStopIndex(), is(30));
             assertThat(observedScopes, contains(localTables));
             assertThat(binderContext.getOrderByFromTableBinderContexts(), sameInstance(outerTables));
-            mockedBinder.verify(() -> OrderByItemSegmentBinder.bind(item, binderContext, projections, outerTables, SegmentType.ORDER_BY));
+            mockedBinder.verify(() -> OrderByItemSegmentBinder.bind(item, binderContext, projections, scopedOuterTables, SegmentType.ORDER_BY));
             mockedBinder.verifyNoMoreInteractions();
         }
     }
@@ -82,7 +86,7 @@ class OrderBySegmentBinderTest {
     void assertBindUnprojectedColumnWithLocalTablesBeforeOuterTables() {
         OrderByItemSegment boundItem = mock(OrderByItemSegment.class);
         try (MockedStatic<OrderByItemSegmentBinder> mockedBinder = mockStatic(OrderByItemSegmentBinder.class)) {
-            mockedBinder.when(() -> OrderByItemSegmentBinder.bind(item, binderContext, projections, outerTables, SegmentType.ORDER_BY))
+            mockedBinder.when(() -> OrderByItemSegmentBinder.bind(item, binderContext, projections, scopedOuterTables, SegmentType.ORDER_BY))
                     .thenThrow(new ColumnNotFoundException("user_id", "order clause"));
             mockedBinder.when(() -> OrderByItemSegmentBinder.bind(item, binderContext, localTables, outerTables, SegmentType.ORDER_BY)).thenReturn(boundItem);
             OrderBySegment actual = OrderBySegmentBinder.bind(new OrderBySegment(20, 30, Collections.singleton(item)), binderContext, projections, localTables, outerTables);
@@ -96,7 +100,7 @@ class OrderBySegmentBinderTest {
     void assertBindUnknownColumnPropagatesFailure() {
         ColumnNotFoundException expected = new ColumnNotFoundException("missing", "order clause");
         try (MockedStatic<OrderByItemSegmentBinder> mockedBinder = mockStatic(OrderByItemSegmentBinder.class)) {
-            mockedBinder.when(() -> OrderByItemSegmentBinder.bind(item, binderContext, projections, outerTables, SegmentType.ORDER_BY)).thenThrow(expected);
+            mockedBinder.when(() -> OrderByItemSegmentBinder.bind(item, binderContext, projections, scopedOuterTables, SegmentType.ORDER_BY)).thenThrow(expected);
             mockedBinder.when(() -> OrderByItemSegmentBinder.bind(item, binderContext, localTables, outerTables, SegmentType.ORDER_BY)).thenThrow(expected);
             ColumnNotFoundException actual = assertThrows(ColumnNotFoundException.class,
                     () -> OrderBySegmentBinder.bind(new OrderBySegment(20, 30, Collections.singleton(item)), binderContext, projections, localTables, outerTables));

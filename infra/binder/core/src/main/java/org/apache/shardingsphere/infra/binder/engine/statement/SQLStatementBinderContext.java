@@ -21,8 +21,10 @@ import com.cedarsoftware.util.CaseInsensitiveMap.CaseInsensitiveString;
 import com.cedarsoftware.util.CaseInsensitiveSet;
 import com.google.common.collect.LinkedHashMultimap;
 import com.google.common.collect.Multimap;
+import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.Setter;
+import org.apache.shardingsphere.infra.annotation.HighFrequencyInvocation;
 import org.apache.shardingsphere.infra.binder.engine.segment.dml.from.context.TableSegmentBinderContext;
 import org.apache.shardingsphere.infra.hint.HintValueContext;
 import org.apache.shardingsphere.infra.metadata.ShardingSphereMetaData;
@@ -57,6 +59,12 @@ public final class SQLStatementBinderContext {
     
     private final Collection<ProjectionSegment> joinTableProjectionSegments = new LinkedList<>();
     
+    @Getter(AccessLevel.NONE)
+    private Collection<ProjectionSegment> visibleJoinProjectionSegments = Collections.emptyList();
+    
+    @Getter(AccessLevel.NONE)
+    private Multimap<CaseInsensitiveString, ProjectionSegment> visibleJoinProjectionIndex;
+    
     private final Multimap<CaseInsensitiveString, TableSegmentBinderContext> externalTableBinderContexts = LinkedHashMultimap.create();
     
     @Setter
@@ -78,5 +86,40 @@ public final class SQLStatementBinderContext {
         this.hintValueContext = hintValueContext;
         this.sqlStatement = sqlStatement;
         this.currentSchema = null == currentSchema ? Collections.emptyList() : currentSchema;
+    }
+    
+    /**
+     * Set visible join projection segments.
+     *
+     * @param projectionSegments projection segments exposed by the outermost bound join
+     */
+    @HighFrequencyInvocation
+    public void setVisibleJoinProjectionSegments(final Collection<ProjectionSegment> projectionSegments) {
+        visibleJoinProjectionSegments = projectionSegments;
+        visibleJoinProjectionIndex = null;
+    }
+    
+    /**
+     * Find visible join projection segments.
+     *
+     * @param columnLabel column label
+     * @return projection segments exposed by the outermost bound join with the same case-insensitive column label
+     */
+    @HighFrequencyInvocation
+    public Collection<ProjectionSegment> findVisibleJoinProjectionSegments(final String columnLabel) {
+        if (null == visibleJoinProjectionIndex) {
+            visibleJoinProjectionIndex = createVisibleJoinProjectionIndex();
+        }
+        return visibleJoinProjectionIndex.get(CaseInsensitiveString.of(columnLabel));
+    }
+    
+    private Multimap<CaseInsensitiveString, ProjectionSegment> createVisibleJoinProjectionIndex() {
+        Multimap<CaseInsensitiveString, ProjectionSegment> result = LinkedHashMultimap.create(visibleJoinProjectionSegments.size(), 1);
+        for (ProjectionSegment each : visibleJoinProjectionSegments) {
+            if (null != each.getColumnLabel()) {
+                result.put(CaseInsensitiveString.of(each.getColumnLabel()), each);
+            }
+        }
+        return result;
     }
 }

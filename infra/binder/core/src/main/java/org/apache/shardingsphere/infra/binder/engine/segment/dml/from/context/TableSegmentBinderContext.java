@@ -69,4 +69,13 @@ public interface TableSegmentBinderContext {
     default Optional<OwnerSegment> getOriginalOwner() {
         return Optional.empty();
     }
+    
+    /**
+     * Get declared alias, or table name when no alias is declared.
+     *
+     * @return declared alias or table name
+     */
+    default Optional<IdentifierValue> getAliasOrTableName() {
+        return Optional.empty();
+    }
 }

@@ -226,8 +226,8 @@ class ProjectionsSegmentBinderTest {
                 MockedStatic<ColumnProjectionSegmentBinder> columns = mockStatic(ColumnProjectionSegmentBinder.class);
                 MockedConstruction<DatabaseTypeRegistry> ignored = mockConstruction(DatabaseTypeRegistry.class,
                         (registry, construction) -> when(registry.getDialectDatabaseMetaData()).thenReturn(metadata))) {
-            expressions.when(() -> ExpressionSegmentBinder.bind(any(), eq(SegmentType.PROJECTION), same(context), any(), same(outer))).thenThrow(failure);
-            columns.when(() -> ColumnProjectionSegmentBinder.bind(any(), same(context), any(), same(outer))).thenThrow(failure);
+            expressions.when(() -> ExpressionSegmentBinder.bind(any(), eq(SegmentType.PROJECTION), same(context), any(), any())).thenThrow(failure);
+            columns.when(() -> ColumnProjectionSegmentBinder.bind(any(), same(context), any(), any())).thenThrow(failure);
             ColumnNotFoundException actual = assertThrows(ColumnNotFoundException.class, () -> ProjectionsSegmentBinder.bind(projections, context, null, tables, outer));
             assertThat(actual, sameInstance(failure));
         }

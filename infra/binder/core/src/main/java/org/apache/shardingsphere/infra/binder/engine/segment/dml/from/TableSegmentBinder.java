@@ -21,6 +21,7 @@ import com.cedarsoftware.util.CaseInsensitiveMap.CaseInsensitiveString;
 import com.google.common.collect.Multimap;
 import lombok.AccessLevel;
 import lombok.NoArgsConstructor;
+import org.apache.shardingsphere.infra.annotation.HighFrequencyInvocation;
 import org.apache.shardingsphere.infra.binder.engine.segment.SegmentType;
 import org.apache.shardingsphere.infra.binder.engine.segment.dml.expression.ExpressionSegmentBinder;
 import org.apache.shardingsphere.infra.binder.engine.segment.dml.from.context.TableSegmentBinderContext;
@@ -32,6 +33,7 @@ import org.apache.shardingsphere.infra.binder.engine.segment.dml.from.type.Subqu
 import org.apache.shardingsphere.infra.binder.engine.statement.SQLStatementBinderContext;
 import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.column.ColumnSegment;
 import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.expr.ExpressionSegment;
+import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.expr.FunctionSegment;
 import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.item.ColumnProjectionSegment;
 import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.item.ProjectionSegment;
 import org.apache.shardingsphere.sql.parser.statement.core.segment.generic.OwnerSegment;
@@ -42,8 +44,11 @@ import org.apache.shardingsphere.sql.parser.statement.core.segment.generic.table
 import org.apache.shardingsphere.sql.parser.statement.core.segment.generic.table.SimpleTableSegment;
 import org.apache.shardingsphere.sql.parser.statement.core.segment.generic.table.SubqueryTableSegment;
 import org.apache.shardingsphere.sql.parser.statement.core.segment.generic.table.TableSegment;
+import org.apache.shardingsphere.sql.parser.statement.core.value.identifier.IdentifierValue;
 
+import javax.annotation.Nullable;
 import java.util.Collection;
+import java.util.Collections;
 import java.util.LinkedList;
 
 /**
@@ -83,15 +88,15 @@ public final class TableSegmentBinder {
             result.getColumns().addAll(functionTable.getColumns());
             String name = result.getAliasName().orElseGet(() -> result.getTableFunction().getText());
             if (null != name) {
-                OwnerSegment owner = segment.getAliasSegment().map(optional -> new OwnerSegment(optional.getStartIndex(), optional.getStopIndex(), optional.getIdentifier())).orElse(null);
-                tableBinderContexts.put(CaseInsensitiveString.of(name), new FunctionTableSegmentBinderContext(createProjectionSegments(((FunctionTableSegment) segment).getColumns()), owner));
+                tableBinderContexts.put(CaseInsensitiveString.of(name), new FunctionTableSegmentBinderContext(
+                        createProjectionSegments(((FunctionTableSegment) segment).getColumns()), createAliasOwner(segment), getFunctionName(function)));
             }
             return result;
         }
         if (segment instanceof CollectionTableSegment) {
             String name = segment.getAliasName().orElseGet(() -> ((CollectionTableSegment) segment).getExpressionSegment().getText());
             if (null != name) {
-                tableBinderContexts.put(CaseInsensitiveString.of(name), new FunctionTableSegmentBinderContext());
+                tableBinderContexts.put(CaseInsensitiveString.of(name), new FunctionTableSegmentBinderContext(Collections.emptyList(), createAliasOwner(segment), null));
             }
             return segment;
         }
@@ -102,5 +107,17 @@ public final class TableSegmentBinder {
         Collection<ProjectionSegment> result = new LinkedList<>();
         columns.forEach(each -> result.add(new ColumnProjectionSegment(each)));
         return result;
+    }
+    
+    @HighFrequencyInvocation
+    @Nullable
+    private static OwnerSegment createAliasOwner(final TableSegment segment) {
+        return segment.getAliasSegment().map(optional -> new OwnerSegment(optional.getStartIndex(), optional.getStopIndex(), optional.getIdentifier())).orElse(null);
+    }
+    
+    @HighFrequencyInvocation
+    @Nullable
+    private static IdentifierValue getFunctionName(final ExpressionSegment function) {
+        return function instanceof FunctionSegment ? new IdentifierValue(((FunctionSegment) function).getFunctionName()) : null;
     }
 }
