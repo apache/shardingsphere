@@ -81,6 +81,7 @@ import java.nio.charset.StandardCharsets;
 import java.sql.SQLException;
 import java.sql.Types;
 import java.util.Arrays;
+import java.util.Collection;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
@@ -244,6 +245,258 @@ class FirebirdPrepareStatementCommandExecutorTest {
         when(packet.getSQL()).thenReturn("DROP DATABASE");
         FirebirdPrepareStatementCommandExecutor executor = new FirebirdPrepareStatementCommandExecutor(packet, connectionSession);
         assertThrows(NoDatabaseSelectedException.class, executor::execute);
+    }
+    
+    @ParameterizedTest(name = "{0}")
+    @MethodSource("unionColumnPositionArguments")
+    void assertDescribeUnionColumnPositions(final String projection) throws Exception {
+        ShardingSphereDatabase database = ProxyContext.getInstance().getContextManager().getDatabase("foo_db");
+        ShardingSphereColumn column = new ShardingSphereColumn("big_id", Types.BIGINT, false, false, true, true, false, true);
+        database.findDefaultSchema().get().putTable(new ShardingSphereTable("bar_tbl", Collections.singleton(column), Collections.emptyList(), Collections.emptyList()));
+        when(packet.getSQL()).thenReturn("SELECT foo_tbl.id, foo_tbl.id AS foo_id FROM foo_tbl UNION SELECT CAST(1 AS INTEGER), " + projection);
+        when(packet.getHintValueContext()).thenReturn(createDataSourceHintValueContext());
+        when(packet.nextItem()).thenReturn(true, true, true, true, true, true, true, false);
+        when(packet.getCurrentItem()).thenReturn(FirebirdSQLInfoPacketType.STMT_TYPE, FirebirdSQLInfoPacketType.SELECT, FirebirdSQLInfoPacketType.TYPE, FirebirdSQLInfoPacketType.TYPE,
+                FirebirdSQLInfoPacketType.LENGTH, FirebirdSQLInfoPacketType.LENGTH, FirebirdSQLInfoPacketType.ALIAS, FirebirdSQLInfoPacketType.ALIAS, FirebirdSQLInfoPacketType.DESCRIBE_END,
+                FirebirdSQLInfoPacketType.DESCRIBE_END);
+        FirebirdPrepareStatementCommandExecutor executor = new FirebirdPrepareStatementCommandExecutor(packet, connectionSession);
+        FirebirdPrepareStatementReturnPacket actual = (FirebirdPrepareStatementReturnPacket) ((FirebirdGenericResponsePacket) executor.execute().iterator().next()).getData();
+        assertThat(actual.getDescribeSelect().size(), is(2));
+        FirebirdPacketPayload first = mock(FirebirdPacketPayload.class);
+        when(first.getCharset()).thenReturn(StandardCharsets.UTF_8);
+        actual.getDescribeSelect().get(0).write(first);
+        verify(first).writeInt4LE(FirebirdBinaryColumnType.LONG.getValue() + 1);
+        verify(first).writeInt4LE(4);
+        FirebirdPacketPayload second = mock(FirebirdPacketPayload.class);
+        when(second.getCharset()).thenReturn(StandardCharsets.UTF_8);
+        actual.getDescribeSelect().get(1).write(second);
+        verify(second).writeInt4LE(FirebirdBinaryColumnType.INT64.getValue() + 1);
+        verify(second).writeInt4LE(8);
+        verify(second).writeBytes("foo_id".getBytes(StandardCharsets.UTF_8));
+    }
+    
+    private static Stream<String> unionColumnPositionArguments() {
+        return Stream.of("bar_tbl.* FROM bar_tbl", "big_id FROM bar_tbl", "b.big_id FROM bar_tbl b");
+    }
+    
+    @ParameterizedTest(name = "{0}")
+    @MethodSource("unionColumnOwnerArguments")
+    void assertDescribeUnionColumnOwner(final String sql, final HintValueContext hintValueContext) throws Exception {
+        ShardingSphereDatabase database = ProxyContext.getInstance().getContextManager().getDatabase("foo_db");
+        ShardingSphereColumn column = new ShardingSphereColumn("id", Types.BIGINT, false, false, true, true, false, true);
+        database.findDefaultSchema().get().putTable(new ShardingSphereTable("bar_tbl", Collections.singleton(column), Collections.emptyList(), Collections.emptyList()));
+        when(packet.getSQL()).thenReturn(sql);
+        when(packet.getHintValueContext()).thenReturn(hintValueContext);
+        mockDescribeRequest(FirebirdSQLInfoPacketType.SELECT);
+        FirebirdPrepareStatementCommandExecutor executor = new FirebirdPrepareStatementCommandExecutor(packet, connectionSession);
+        FirebirdPrepareStatementReturnPacket actual = (FirebirdPrepareStatementReturnPacket) ((FirebirdGenericResponsePacket) executor.execute().iterator().next()).getData();
+        assertThat(actual.getDescribeSelect().size(), is(1));
+        assertParameterType(actual.getDescribeSelect().get(0), FirebirdBinaryColumnType.LONG);
+    }
+    
+    private static Stream<Arguments> unionColumnOwnerArguments() {
+        return Stream.of(
+                Arguments.of("SELECT id FROM foo_tbl UNION ALL SELECT (SELECT foo_tbl.id FROM bar_tbl) FROM foo_tbl", new HintValueContext()),
+                Arguments.of("SELECT id FROM foo_tbl UNION ALL SELECT (SELECT f.id FROM bar_tbl foo_tbl) FROM foo_tbl f", new HintValueContext()),
+                Arguments.of("SELECT foo_tbl.id FROM foo_tbl UNION ALL SELECT bar_tbl.id FROM (SELECT id FROM foo_tbl) bar_tbl", createDataSourceHintValueContext()),
+                Arguments.of("SELECT foo_tbl.id FROM foo_tbl UNION ALL SELECT (SELECT bar_tbl.id FROM foo_tbl) FROM foo_tbl bar_tbl", createDataSourceHintValueContext()),
+                Arguments.of("WITH tmp AS (SELECT id FROM foo_tbl) SELECT foo_tbl.id FROM foo_tbl UNION ALL SELECT * FROM tmp", createDataSourceHintValueContext()));
+    }
+    
+    @ParameterizedTest(name = "{0}")
+    @MethodSource("unionDerivedTableArguments")
+    void assertDescribeUnionOverDerivedTable(final String name, final String sql, final HintValueContext hintValueContext) throws Exception {
+        when(packet.getSQL()).thenReturn(sql);
+        when(packet.getHintValueContext()).thenReturn(hintValueContext);
+        mockDescribeRequest(FirebirdSQLInfoPacketType.SELECT);
+        FirebirdPrepareStatementCommandExecutor executor = new FirebirdPrepareStatementCommandExecutor(packet, connectionSession);
+        FirebirdPrepareStatementReturnPacket actual = (FirebirdPrepareStatementReturnPacket) ((FirebirdGenericResponsePacket) executor.execute().iterator().next()).getData();
+        assertThat(actual.getDescribeSelect().size(), is(2));
+        assertParameterType(actual.getDescribeSelect().get(0), FirebirdBinaryColumnType.LONG);
+        assertParameterType(actual.getDescribeSelect().get(1), FirebirdBinaryColumnType.INT64);
+    }
+    
+    private static Stream<Arguments> unionDerivedTableArguments() {
+        String explicit = "SELECT id, id FROM foo_tbl UNION ALL SELECT CAST(1 AS INTEGER), CAST(1 AS BIGINT) FROM (SELECT CAST(1 AS BIGINT) AS foo_id, 1 AS bar_id FROM foo_tbl) d";
+        String shorthand = "SELECT foo_tbl.id, 3000000000 FROM foo_tbl UNION ALL SELECT CAST(1 AS INTEGER), d.* FROM (SELECT CAST(1 AS BIGINT) AS foo_id FROM foo_tbl) d";
+        return Stream.of(
+                Arguments.of("Explicit casts", explicit, new HintValueContext()),
+                Arguments.of("Bound derived shorthand", shorthand, new HintValueContext()),
+                Arguments.of("Hinted derived shorthand", shorthand, createDataSourceHintValueContext()));
+    }
+    
+    @ParameterizedTest(name = "{0}")
+    @MethodSource("unionProjectionArguments")
+    void assertDescribeUnionProjection(final String sql) throws Exception {
+        addSystemSchema(ProxyContext.getInstance().getContextManager().getDatabase("foo_db"));
+        when(packet.getSQL()).thenReturn(sql);
+        mockDescribeRequest(FirebirdSQLInfoPacketType.SELECT);
+        FirebirdPrepareStatementCommandExecutor executor = new FirebirdPrepareStatementCommandExecutor(packet, connectionSession);
+        FirebirdPrepareStatementReturnPacket actual = (FirebirdPrepareStatementReturnPacket) ((FirebirdGenericResponsePacket) executor.execute().iterator().next()).getData();
+        assertThat(actual.getDescribeSelect().size(), is(1));
+        FirebirdPacketPayload payload = mock(FirebirdPacketPayload.class);
+        actual.getDescribeSelect().get(0).write(payload);
+        verify(payload).writeInt4LE(FirebirdBinaryColumnType.INT64.getValue() + 1);
+    }
+    
+    private static Stream<String> unionProjectionArguments() {
+        return Stream.of(
+                "SELECT id FROM foo_tbl WHERE id = -1 UNION ALL SELECT CAST(1 AS BIGINT) FROM RDB$DATABASE",
+                "SELECT CAST(3000000000 AS BIGINT) FROM RDB$DATABASE UNION SELECT id FROM foo_tbl",
+                "SELECT 1 FROM RDB$DATABASE UNION ALL SELECT cast(1 as bigint) FROM RDB$DATABASE UNION ALL SELECT 2 FROM RDB$DATABASE",
+                "SELECT id FROM foo_tbl UNION ALL SELECT 3000000000 FROM RDB$DATABASE",
+                "SELECT 3000000000 FROM RDB$DATABASE UNION ALL SELECT ABS(id) FROM foo_tbl",
+                "SELECT id FROM foo_tbl UNION ALL SELECT COUNT(*) FROM foo_tbl",
+                "SELECT id FROM foo_tbl UNION ALL SELECT ? FROM RDB$DATABASE UNION ALL SELECT CAST(1 AS BIGINT) FROM RDB$DATABASE",
+                "SELECT id FROM foo_tbl UNION ALL SELECT (SELECT CAST(1 AS BIGINT) FROM RDB$DATABASE) FROM RDB$DATABASE",
+                "SELECT MAX(id) FROM foo_tbl UNION ALL SELECT GEN_ID(foo_seq, 0) FROM RDB$DATABASE",
+                "SELECT (SELECT 1 FROM RDB$DATABASE) AS foo_id FROM RDB$DATABASE UNION ALL SELECT CAST(1 AS BIGINT) FROM RDB$DATABASE",
+                "SELECT id + 1 FROM foo_tbl UNION ALL SELECT CAST(1 AS BIGINT) FROM RDB$DATABASE");
+    }
+    
+    @ParameterizedTest(name = "{0}, hint={1}")
+    @MethodSource("unionIntegerTypeArguments")
+    void assertDescribeUnionIntegerTypes(final String sql, final boolean hinted, final Collection<FirebirdBinaryColumnType> expected) throws SQLException {
+        ShardingSphereDatabase database = ProxyContext.getInstance().getContextManager().getDatabase("foo_db");
+        addSystemSchema(database);
+        ShardingSphereColumn column = new ShardingSphereColumn("id", Types.BIGINT, false, false, true, true, false, true);
+        database.findDefaultSchema().get().putTable(new ShardingSphereTable("bar_tbl", Collections.singleton(column), Collections.emptyList(), Collections.emptyList()));
+        ShardingSphereColumn integerColumn = new ShardingSphereColumn("ID", Types.INTEGER, false, false, true, true, false, true);
+        database.findDefaultSchema().get().putTable(new ShardingSphereTable("int_tbl", Collections.singleton(integerColumn), Collections.emptyList(), Collections.emptyList()));
+        when(packet.getSQL()).thenReturn(sql);
+        when(packet.getHintValueContext()).thenReturn(hinted ? createDataSourceHintValueContext() : new HintValueContext());
+        when(packet.nextItem()).thenReturn(true, true, true, true, true, true, false);
+        when(packet.getCurrentItem()).thenReturn(FirebirdSQLInfoPacketType.STMT_TYPE, FirebirdSQLInfoPacketType.SELECT, FirebirdSQLInfoPacketType.TYPE, FirebirdSQLInfoPacketType.TYPE,
+                FirebirdSQLInfoPacketType.LENGTH, FirebirdSQLInfoPacketType.LENGTH, FirebirdSQLInfoPacketType.DESCRIBE_END, FirebirdSQLInfoPacketType.DESCRIBE_END);
+        FirebirdPrepareStatementCommandExecutor executor = new FirebirdPrepareStatementCommandExecutor(packet, connectionSession);
+        FirebirdPrepareStatementReturnPacket actual = (FirebirdPrepareStatementReturnPacket) ((FirebirdGenericResponsePacket) executor.execute().iterator().next()).getData();
+        assertThat(actual.getDescribeSelect().size(), is(expected.size()));
+        int index = 0;
+        for (FirebirdBinaryColumnType each : expected) {
+            FirebirdPacketPayload payload = mock(FirebirdPacketPayload.class);
+            actual.getDescribeSelect().get(index++).write(payload);
+            verify(payload).writeInt4LE(each.getValue() + 1);
+            verify(payload).writeInt4LE(each.getLength());
+        }
+    }
+    
+    private static Stream<Arguments> unionIntegerTypeArguments() {
+        Collection<FirebirdBinaryColumnType> integer = Collections.singletonList(FirebirdBinaryColumnType.LONG);
+        Collection<FirebirdBinaryColumnType> bigint = Collections.singletonList(FirebirdBinaryColumnType.INT64);
+        String firstBranch = "SELECT 1 FROM RDB$DATABASE UNION ALL SELECT ";
+        return Stream.of(
+                Arguments.of("SELECT foo_tbl.id FROM foo_tbl UNION ALL SELECT (SELECT FIRST 1 \"x\".id FROM bar_tbl \"X\") FROM foo_tbl \"x\"", false, integer),
+                Arguments.of("SELECT foo_tbl.id FROM foo_tbl UNION ALL SELECT (SELECT FIRST 1 \"x\".id FROM bar_tbl \"X\") FROM foo_tbl \"x\"", true, integer),
+                Arguments.of("SELECT foo_tbl.id FROM foo_tbl UNION ALL SELECT (SELECT b.id FROM RDB$DATABASE) FROM bar_tbl b", false, bigint),
+                Arguments.of("SELECT foo_tbl.id FROM foo_tbl UNION ALL SELECT (SELECT b.id FROM RDB$DATABASE) FROM bar_tbl b", true, bigint),
+                Arguments.of("SELECT 1 FROM RDB$DATABASE UNION ALL SELECT (SELECT FIRST 1 \"X\".id FROM foo_tbl \"x\") FROM bar_tbl \"X\"", true, bigint),
+                Arguments.of("SELECT 1 FROM RDB$DATABASE UNION ALL SELECT (SELECT FIRST 1 x.id FROM foo_tbl x) FROM bar_tbl x", true, integer),
+                Arguments.of("WITH t AS (SELECT 1 AS n FROM RDB$DATABASE) SELECT 1 FROM t UNION ALL SELECT id FROM bar_tbl", false, bigint),
+                Arguments.of("WITH t AS (SELECT 1 AS n FROM RDB$DATABASE) SELECT 1 FROM t UNION ALL SELECT id FROM bar_tbl", true, bigint),
+                Arguments.of("WITH bar_tbl AS (SELECT 1 AS id FROM RDB$DATABASE) SELECT 1 FROM RDB$DATABASE UNION ALL SELECT id FROM bar_tbl", true, integer),
+                Arguments.of("WITH t AS (SELECT CAST(1 AS BIGINT) AS id FROM RDB$DATABASE) SELECT 1 FROM RDB$DATABASE UNION ALL SELECT t.id FROM t", false, bigint),
+                Arguments.of("WITH t AS (SELECT CAST(1 AS BIGINT) AS id FROM RDB$DATABASE) SELECT 1 FROM RDB$DATABASE UNION ALL SELECT t.* FROM t", true, bigint),
+                Arguments.of("SELECT 1, 1 FROM RDB$DATABASE UNION ALL SELECT CAST(1 AS BIGINT), d.* FROM (SELECT 1 AS id FROM RDB$DATABASE) d", true,
+                        Arrays.asList(FirebirdBinaryColumnType.INT64, FirebirdBinaryColumnType.LONG)),
+                Arguments.of("SELECT 1, 1, 1 FROM RDB$DATABASE UNION ALL SELECT 1, d.*, 1 FROM (SELECT CAST(1 AS BIGINT) AS id FROM RDB$DATABASE) d", true,
+                        Arrays.asList(FirebirdBinaryColumnType.LONG, FirebirdBinaryColumnType.INT64, FirebirdBinaryColumnType.LONG)),
+                Arguments.of("SELECT 1, 1 FROM RDB$DATABASE UNION ALL SELECT d.*, CAST(1 AS BIGINT) FROM (SELECT 1 AS id FROM RDB$DATABASE) d", true,
+                        Arrays.asList(FirebirdBinaryColumnType.LONG, FirebirdBinaryColumnType.INT64)),
+                Arguments.of("SELECT 1 FROM RDB$DATABASE UNION ALL SELECT d.x FROM (SELECT CAST(1 AS BIGINT) AS x FROM RDB$DATABASE) d", false, bigint),
+                Arguments.of("SELECT 1 FROM RDB$DATABASE UNION ALL SELECT d.x FROM (SELECT CAST(1 AS BIGINT) AS x FROM RDB$DATABASE) d", true, bigint),
+                Arguments.of("SELECT 1 FROM RDB$DATABASE UNION ALL SELECT d.* FROM (SELECT CAST(1 AS BIGINT) AS x FROM RDB$DATABASE) d", false, bigint),
+                Arguments.of("SELECT 1 FROM RDB$DATABASE UNION ALL SELECT d.* FROM (SELECT CAST(1 AS BIGINT) AS x FROM RDB$DATABASE) d", true, bigint),
+                Arguments.of("SELECT 1, 1 FROM RDB$DATABASE UNION ALL SELECT d.y, d.x FROM (SELECT 1 AS x, CAST(1 AS BIGINT) AS y FROM RDB$DATABASE) d", false,
+                        Arrays.asList(FirebirdBinaryColumnType.INT64, FirebirdBinaryColumnType.LONG)),
+                Arguments.of("SELECT 1 FROM RDB$DATABASE UNION ALL SELECT d.x FROM (SELECT 1 AS x FROM RDB$DATABASE UNION ALL SELECT CAST(2 AS BIGINT) FROM RDB$DATABASE) d", false, bigint),
+                Arguments.of("SELECT 1 FROM RDB$DATABASE UNION ALL SELECT (SELECT 1 FROM RDB$DATABASE WHERE 1 = 0 UNION ALL SELECT CAST(1 AS BIGINT) FROM RDB$DATABASE) FROM RDB$DATABASE", false,
+                        bigint),
+                Arguments.of("SELECT 1 FROM RDB$DATABASE UNION ALL SELECT (SELECT 1 FROM RDB$DATABASE WHERE 1 = 0 UNION ALL SELECT CAST(1 AS BIGINT) FROM RDB$DATABASE) FROM RDB$DATABASE", true,
+                        bigint),
+                Arguments.of("SELECT 1, 1, 1, 1 FROM RDB$DATABASE UNION ALL SELECT SUM(id), AVG(id), MAX(id), MIN(id) FROM foo_tbl", false,
+                        Arrays.asList(FirebirdBinaryColumnType.INT64, FirebirdBinaryColumnType.INT64, FirebirdBinaryColumnType.LONG, FirebirdBinaryColumnType.LONG)),
+                Arguments.of("SELECT 1, 1 FROM RDB$DATABASE UNION ALL SELECT MIN(id), MAX(id) FROM bar_tbl", true, Arrays.asList(FirebirdBinaryColumnType.INT64, FirebirdBinaryColumnType.INT64)),
+                Arguments.of("SELECT COALESCE(CAST(1 AS BIGINT), 1) FROM RDB$DATABASE UNION ALL SELECT 1 FROM RDB$DATABASE", false, bigint),
+                Arguments.of("SELECT COALESCE(1, 2) FROM RDB$DATABASE UNION ALL SELECT CAST(1 AS BIGINT) FROM RDB$DATABASE", false, bigint),
+                Arguments.of(firstBranch + "SUM(1) FROM RDB$DATABASE", false, bigint),
+                Arguments.of(firstBranch + "AVG(1) FROM RDB$DATABASE", false, bigint),
+                Arguments.of(firstBranch + "MAX(CAST(1 AS BIGINT)) FROM RDB$DATABASE", false, bigint),
+                Arguments.of(firstBranch + "MIN(1) FROM RDB$DATABASE", false, integer),
+                Arguments.of(firstBranch + "MAX(CAST(1 AS INTEGER)) FROM RDB$DATABASE", false, integer),
+                Arguments.of(firstBranch + "1 + 1 FROM RDB$DATABASE", false, bigint),
+                Arguments.of(firstBranch + "2 - 1 FROM RDB$DATABASE", false, bigint),
+                Arguments.of(firstBranch + "2 * 2 FROM RDB$DATABASE", false, bigint),
+                Arguments.of(firstBranch + "2 / 1 FROM RDB$DATABASE", false, bigint),
+                Arguments.of(firstBranch + "ABS(1) FROM RDB$DATABASE", false, bigint),
+                Arguments.of("SELECT 1 FROM RDB$DATABASE UNION ALL SELECT COALESCE(CAST(1 AS BIGINT), 1) FROM RDB$DATABASE", false, bigint),
+                Arguments.of("SELECT 1 FROM RDB$DATABASE UNION ALL SELECT COALESCE(1, CAST(1 AS BIGINT)) FROM RDB$DATABASE", false, bigint),
+                Arguments.of(firstBranch + "COALESCE(1, 2) FROM RDB$DATABASE", false, integer),
+                Arguments.of(firstBranch + "CAST(1 + 1 AS INTEGER) FROM RDB$DATABASE", false, integer),
+                Arguments.of(firstBranch + "-2147483648 FROM RDB$DATABASE", false, integer),
+                Arguments.of(firstBranch + "-2147483647 FROM RDB$DATABASE", false, integer),
+                Arguments.of(firstBranch + "-2147483649 FROM RDB$DATABASE", false, bigint),
+                Arguments.of("SELECT 1 FROM RDB$DATABASE UNION ALL SELECT CAST(-2147483648 AS INTEGER) FROM RDB$DATABASE", false, integer),
+                Arguments.of(firstBranch + "2147483647 FROM RDB$DATABASE", false, integer),
+                Arguments.of("SELECT 1 FROM RDB$DATABASE UNION ALL SELECT CAST(-2147483648 AS BIGINT) FROM RDB$DATABASE", false, bigint),
+                Arguments.of("SELECT 1 FROM RDB$DATABASE UNION ALL SELECT 2147483648 FROM RDB$DATABASE", false, bigint),
+                Arguments.of("SELECT COALESCE(1, 2) FROM RDB$DATABASE UNION ALL SELECT 3 FROM RDB$DATABASE", false, integer),
+                Arguments.of("SELECT d.x FROM (SELECT CAST(1 AS BIGINT) AS x FROM RDB$DATABASE) d UNION ALL SELECT 1 FROM RDB$DATABASE", false, bigint),
+                Arguments.of("SELECT d.x FROM (SELECT CAST(1 AS BIGINT) AS x FROM RDB$DATABASE) d UNION ALL SELECT 1 FROM RDB$DATABASE", true, bigint),
+                Arguments.of("SELECT d.* FROM (SELECT CAST(1 AS BIGINT) AS x FROM RDB$DATABASE) d UNION ALL SELECT 1 FROM RDB$DATABASE", false, bigint),
+                Arguments.of("SELECT d.* FROM (SELECT CAST(1 AS BIGINT) AS x FROM RDB$DATABASE) d UNION ALL SELECT 1 FROM RDB$DATABASE", true, bigint),
+                Arguments.of("SELECT d.y, d.x FROM (SELECT CAST(1 AS BIGINT) AS x, 1 AS y FROM RDB$DATABASE) d UNION ALL SELECT 1, 1 FROM RDB$DATABASE", false,
+                        Arrays.asList(FirebirdBinaryColumnType.LONG, FirebirdBinaryColumnType.INT64)),
+                Arguments.of("SELECT d.y, d.x FROM (SELECT CAST(1 AS BIGINT) AS x, 1 AS y FROM RDB$DATABASE) d UNION ALL SELECT 1, 1 FROM RDB$DATABASE", true,
+                        Arrays.asList(FirebirdBinaryColumnType.LONG, FirebirdBinaryColumnType.INT64)),
+                Arguments.of("WITH t AS (SELECT CAST(1 AS BIGINT) AS id FROM RDB$DATABASE) SELECT id FROM t UNION ALL SELECT 1 FROM RDB$DATABASE", false, bigint),
+                Arguments.of("WITH t AS (SELECT CAST(1 AS BIGINT) AS id FROM RDB$DATABASE) SELECT id FROM t UNION ALL SELECT 1 FROM RDB$DATABASE", true, bigint),
+                Arguments.of("WITH t(n) AS (SELECT CAST(1 AS BIGINT) FROM RDB$DATABASE) SELECT 1 FROM RDB$DATABASE UNION ALL SELECT n FROM t", true, bigint),
+                Arguments.of("SELECT 1, 1 FROM RDB$DATABASE UNION ALL SELECT d.\"x\", d.\"X\" FROM (SELECT 1 AS \"X\", CAST(1 AS BIGINT) AS \"x\" FROM RDB$DATABASE) d", true,
+                        Arrays.asList(FirebirdBinaryColumnType.INT64, FirebirdBinaryColumnType.LONG)),
+                Arguments.of("SELECT 1 FROM RDB$DATABASE UNION ALL SELECT b.id FROM foo_tbl f JOIN bar_tbl b ON 1=1", true, bigint),
+                Arguments.of("SELECT 1 FROM RDB$DATABASE UNION ALL SELECT (SELECT FIRST 1 x.id FROM foo_tbl \"x\") FROM bar_tbl \"X\"", true, bigint),
+                Arguments.of("SELECT 1 FROM RDB$DATABASE UNION ALL SELECT ABS((SELECT 1 FROM RDB$DATABASE)) FROM RDB$DATABASE", true, bigint),
+                Arguments.of("SELECT 1 FROM RDB$DATABASE UNION ALL SELECT COALESCE(id,1) FROM bar_tbl", true, bigint),
+                Arguments.of("SELECT 1 FROM RDB$DATABASE UNION ALL SELECT b.* FROM bar_tbl b", true, bigint),
+                Arguments.of("SELECT 1 FROM RDB$DATABASE UNION ALL SELECT d.\"id\" FROM (SELECT * FROM bar_tbl) d", true, bigint),
+                Arguments.of("WITH d AS (SELECT * FROM bar_tbl) SELECT 1 FROM RDB$DATABASE UNION ALL SELECT d.\"id\" FROM d", true, bigint),
+                Arguments.of("SELECT * FROM int_tbl UNION ALL SELECT id FROM bar_tbl", true, bigint),
+                Arguments.of("SELECT * FROM bar_tbl UNION ALL SELECT id FROM int_tbl", true, bigint),
+                Arguments.of("SELECT f.* FROM int_tbl f UNION ALL SELECT f.id FROM bar_tbl f", true, bigint),
+                Arguments.of("SELECT * FROM int_tbl f JOIN bar_tbl b ON 1 = 1 UNION ALL SELECT 1, 1 FROM RDB$DATABASE", true,
+                        Arrays.asList(FirebirdBinaryColumnType.LONG, FirebirdBinaryColumnType.INT64)),
+                Arguments.of("SELECT * FROM int_tbl f JOIN (SELECT id AS x FROM bar_tbl) d ON 1 = 1 UNION ALL SELECT 1, 1 FROM bar_tbl", true,
+                        Arrays.asList(FirebirdBinaryColumnType.LONG, FirebirdBinaryColumnType.INT64)),
+                Arguments.of("SELECT * FROM (SELECT id AS x FROM bar_tbl) d JOIN int_tbl f ON 1 = 1 UNION ALL SELECT 1, 1 FROM bar_tbl", true,
+                        Arrays.asList(FirebirdBinaryColumnType.INT64, FirebirdBinaryColumnType.LONG)),
+                Arguments.of("SELECT d.* FROM (SELECT id AS x FROM bar_tbl) d JOIN int_tbl f ON 1 = 1 UNION ALL SELECT 1 FROM bar_tbl", true, bigint),
+                Arguments.of("WITH d AS (SELECT id AS x FROM bar_tbl) SELECT d.* FROM int_tbl f JOIN d ON 1 = 1 UNION ALL SELECT 1 FROM bar_tbl", true, bigint),
+                Arguments.of("SELECT * FROM int_tbl f JOIN (SELECT id AS x, 1 AS n FROM bar_tbl) d ON 1 = 1 UNION ALL SELECT 1, 1, 1 FROM bar_tbl", false,
+                        Arrays.asList(FirebirdBinaryColumnType.LONG, FirebirdBinaryColumnType.INT64, FirebirdBinaryColumnType.LONG)),
+                Arguments.of("SELECT * FROM int_tbl f JOIN (SELECT id AS x, 1 AS n FROM bar_tbl) d ON 1 = 1 UNION ALL SELECT 1, 1, 1 FROM bar_tbl", true,
+                        Arrays.asList(FirebirdBinaryColumnType.LONG, FirebirdBinaryColumnType.INT64, FirebirdBinaryColumnType.LONG)),
+                Arguments.of(firstBranch + "COUNT(id) FROM foo_tbl", false, bigint),
+                Arguments.of(firstBranch + "COALESCE(MAX(id), 1) FROM bar_tbl", false, bigint),
+                Arguments.of(firstBranch + "COALESCE(MAX(id), 1) FROM foo_tbl", true, integer),
+                Arguments.of(firstBranch + "b.* FROM bar_tbl b", false, bigint),
+                Arguments.of(firstBranch + "b.id FROM foo_tbl f JOIN bar_tbl b ON 1 = 1", false, bigint),
+                Arguments.of(firstBranch + "id FROM bar_tbl JOIN RDB$DATABASE ON 1 = 1", false, bigint),
+                Arguments.of("SELECT 1, 1 FROM RDB$DATABASE UNION ALL SELECT CAST(1 AS BIGINT), u.* FROM unknown_tbl u", true,
+                        Arrays.asList(FirebirdBinaryColumnType.INT64, FirebirdBinaryColumnType.LONG)),
+                Arguments.of("SELECT 1, 1 FROM RDB$DATABASE UNION ALL SELECT u.*, CAST(1 AS BIGINT) FROM unknown_tbl u", true,
+                        Arrays.asList(FirebirdBinaryColumnType.LONG, FirebirdBinaryColumnType.INT64)),
+                Arguments.of("SELECT 1, 1, 1 FROM RDB$DATABASE UNION ALL SELECT u.*, CAST(1 AS BIGINT) FROM unknown_tbl u", true,
+                        Arrays.asList(FirebirdBinaryColumnType.LONG, FirebirdBinaryColumnType.LONG, FirebirdBinaryColumnType.INT64)),
+                Arguments.of("SELECT 1, 1 FROM RDB$DATABASE UNION ALL SELECT * FROM (SELECT 1 AS x FROM RDB$DATABASE) f JOIN bar_tbl b ON 1 = 1", true,
+                        Arrays.asList(FirebirdBinaryColumnType.LONG, FirebirdBinaryColumnType.INT64)),
+                Arguments.of("SELECT 1, 1 FROM RDB$DATABASE UNION ALL SELECT * FROM bar_tbl b JOIN (SELECT 1 AS x FROM RDB$DATABASE) f ON 1 = 1", true,
+                        Arrays.asList(FirebirdBinaryColumnType.INT64, FirebirdBinaryColumnType.LONG)),
+                Arguments.of(firstBranch + "id FROM bar_tbl JOIN RDB$DATABASE ON 1 = 1", true, bigint),
+                Arguments.of(firstBranch + "MIN(id) FROM RDB$DATABASE JOIN bar_tbl ON 1 = 1", true, bigint),
+                Arguments.of(firstBranch + "id FROM foo_tbl JOIN RDB$DATABASE ON 1 = 1", true, integer),
+                Arguments.of("SELECT (WITH bar_tbl AS (SELECT 1 AS id FROM RDB$DATABASE) SELECT id FROM bar_tbl) FROM RDB$DATABASE UNION ALL SELECT id FROM bar_tbl", true, bigint),
+                Arguments.of(firstBranch + "(SELECT id FROM RDB$DATABASE) FROM bar_tbl", true, bigint),
+                Arguments.of(firstBranch + "MAX(1 + 1) FROM RDB$DATABASE", false, bigint));
     }
     
     @Test
@@ -683,7 +936,7 @@ class FirebirdPrepareStatementCommandExecutorTest {
         assertThat(actualReturnPacket.getDescribeSelect().size(), is(1));
     }
     
-    private HintValueContext createDataSourceHintValueContext() {
+    private static HintValueContext createDataSourceHintValueContext() {
         HintValueContext result = new HintValueContext();
         result.setDataSourceName("foo_ds");
         return result;
