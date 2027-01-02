@@ -32,6 +32,7 @@ import java.util.UUID;
 import static org.hamcrest.MatcherAssert.assertThat;
 import static org.hamcrest.Matchers.is;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class ExportUtilsTest {
@@ -67,4 +68,29 @@ class ExportUtilsTest {
             Files.deleteIfExists(filePath);
         }
     }
+    @Test
+    void assertExportToFileRejectsProxyConfigDirectory() throws IOException {
+        String previous = System.getProperty("shardingsphere.proxy.config.path");
+        try {
+            System.setProperty("shardingsphere.proxy.config.path", tempDir.toString());
+            Path filePath = tempDir.resolve("database-db_a.yaml");
+            assertThrows(FileIOException.class, () -> ExportUtils.exportToFile(filePath.toString(), "malicious: true"));
+            assertFalse(Files.exists(filePath));
+        } finally {
+            if (null == previous) {
+                System.clearProperty("shardingsphere.proxy.config.path");
+            } else {
+                System.setProperty("shardingsphere.proxy.config.path", previous);
+            }
+        }
+    }
+    
+    @Test
+    void assertExportToFileRejectsSymlinkTarget() throws IOException {
+        Path realTarget = tempDir.resolve("real.yaml");
+        Path linkTarget = tempDir.resolve("link.yaml");
+        Files.createSymbolicLink(linkTarget, realTarget);
+        assertThrows(FileIOException.class, () -> ExportUtils.exportToFile(linkTarget.toString(), "any"));
+    }
+
 }
