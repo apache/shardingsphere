@@ -20,13 +20,20 @@ package org.apache.shardingsphere.proxy.backend.connector;
 import com.google.common.base.Preconditions;
 import com.google.common.collect.LinkedHashMultimap;
 import com.google.common.collect.Multimap;
+import com.zaxxer.hikari.HikariDataSource;
 import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.shardingsphere.database.connector.core.type.DatabaseType;
+import org.apache.shardingsphere.infra.annotation.HighFrequencyInvocation;
+import org.apache.shardingsphere.infra.datasource.pool.CatalogSwitchableDataSource;
+import org.apache.shardingsphere.infra.exception.ShardingSpherePreconditions;
 import org.apache.shardingsphere.infra.executor.sql.execute.engine.ConnectionMode;
 import org.apache.shardingsphere.infra.executor.sql.prepare.driver.DatabaseConnectionManager;
+import org.apache.shardingsphere.infra.metadata.ShardingSphereMetaData;
+import org.apache.shardingsphere.infra.metadata.database.ShardingSphereDatabase;
+import org.apache.shardingsphere.infra.metadata.database.resource.unit.StorageUnit;
 import org.apache.shardingsphere.infra.rule.ShardingSphereRule;
 import org.apache.shardingsphere.infra.spi.type.ordered.OrderedSPILoader;
 import org.apache.shardingsphere.infra.spi.type.typed.TypedSPILoader;
@@ -37,15 +44,18 @@ import org.apache.shardingsphere.proxy.backend.context.ProxyContext;
 import org.apache.shardingsphere.proxy.backend.exception.BackendConnectionException;
 import org.apache.shardingsphere.proxy.backend.handler.ProxyBackendHandler;
 import org.apache.shardingsphere.proxy.backend.session.ConnectionSession;
+import org.apache.shardingsphere.proxy.backend.session.transaction.TransactionStatus;
 import org.apache.shardingsphere.proxy.backend.util.TransactionUtils;
 import org.apache.shardingsphere.transaction.spi.TransactionHook;
 
+import javax.sql.DataSource;
 import java.sql.Connection;
 import java.sql.SQLException;
 import java.sql.Statement;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Collections;
+import java.util.LinkedHashSet;
 import java.util.LinkedList;
 import java.util.List;
 import java.util.Map;
@@ -82,6 +92,8 @@ public final class ProxyDatabaseConnectionManager implements DatabaseConnectionM
     
     private final Object closeLock = new Object();
     
+    private volatile boolean unlockedDataSourceAllowed;
+    
     @SuppressWarnings("rawtypes")
     private final Map<ShardingSphereRule, TransactionHook> transactionHooks = OrderedSPILoader.getServices(TransactionHook.class,
             ProxyContext.getInstance().getContextManager().getMetaDataContexts().getMetaData().getGlobalRuleMetaData().getRules());
@@ -97,6 +109,7 @@ public final class ProxyDatabaseConnectionManager implements DatabaseConnectionM
         }
         List<Connection> result;
         int maxConnectionSize = connectionOffset + connectionSize;
+        checkTableLockedConnectionReuse(dataSourceName, connections, maxConnectionSize);
         if (connections.size() >= maxConnectionSize) {
             result = new ArrayList<>(connections).subList(connectionOffset, maxConnectionSize);
         } else if (connections.isEmpty()) {
@@ -120,6 +133,28 @@ public final class ProxyDatabaseConnectionManager implements DatabaseConnectionM
         return result;
     }
     
+    @HighFrequencyInvocation
+    private void checkTableLockedConnectionReuse(final String dataSourceName, final Collection<Connection> cachedConnections, final int maxConnectionSize) throws SQLException {
+        if (!connectionSession.getTransactionStatus().isTableLocked()) {
+            return;
+        }
+        boolean lockedDataSource = connectionSession.getTransactionStatus().getTableLockedDataSourceNames().contains(dataSourceName);
+        ShardingSpherePreconditions.checkState(!lockedDataSource || cachedConnections.size() >= maxConnectionSize,
+                () -> new SQLException(String.format("Additional connections of data source `%s` are not available because tables are locked by the current session", dataSourceName)));
+        ShardingSpherePreconditions.checkState(lockedDataSource || unlockedDataSourceAllowed,
+                () -> new SQLException(String.format("Statements accessing tables are not supported on data source `%s` because tables are locked by the current session", dataSourceName)));
+    }
+    
+    /**
+     * Set whether the current execution may use the data sources that are not locked by the session.
+     *
+     * @param allowed allowed or not
+     */
+    @HighFrequencyInvocation
+    public void setUnlockedDataSourceAllowed(final boolean allowed) {
+        unlockedDataSourceAllowed = allowed;
+    }
+    
     private String getKey(final String databaseName, final String dataSourceName) {
         return databaseName.toLowerCase() + "." + dataSourceName;
     }
@@ -127,7 +162,12 @@ public final class ProxyDatabaseConnectionManager implements DatabaseConnectionM
     private List<Connection> createNewConnections(final String databaseName, final String dataSourceName, final int connectionSize, final ConnectionMode connectionMode) throws SQLException {
         List<Connection> result = ProxyContext.getInstance().getBackendDataSource()
                 .getConnections(databaseName.toLowerCase(), dataSourceName, connectionSize, connectionMode, this::replayTransactionOptions);
-        setSessionVariablesIfNecessary(result);
+        try {
+            setSessionVariablesIfNecessary(result);
+        } catch (final SQLException ex) {
+            releaseConnection(result, ex);
+            throw ex;
+        }
         if (connectionSession.getConnectionContext().getTransactionContext().isTransactionStarted()) {
             for (Connection each : result) {
                 processConnectionPostProcessors(each);
@@ -172,8 +212,10 @@ public final class ProxyDatabaseConnectionManager implements DatabaseConnectionM
         try {
             setSessionVariablesIfNecessary(replayConnections);
         } catch (final SQLException ex) {
-            synchronized (cachedConnections) {
-                cachedConnections.values().removeAll(replayConnections);
+            if (connectionSession.getTransactionStatus().isInTransaction() && connectionSession.getTransactionStatus().isTableLocked()) {
+                discardConnectionsAndTableLocks();
+            } else {
+                releaseDroppedConnections(removeCachedConnections(replayConnections));
             }
             throw ex;
         } finally {
@@ -181,24 +223,68 @@ public final class ProxyDatabaseConnectionManager implements DatabaseConnectionM
         }
     }
     
+    private Collection<ConnectionCacheEntry> removeCachedConnections(final Collection<Connection> connections) {
+        Collection<ConnectionCacheEntry> result = new LinkedList<>();
+        synchronized (cachedConnections) {
+            for (Entry<String, Connection> entry : cachedConnections.entries()) {
+                if (connections.contains(entry.getValue())) {
+                    result.add(new ConnectionCacheEntry(entry.getKey(), entry.getValue()));
+                }
+            }
+            for (ConnectionCacheEntry each : result) {
+                cachedConnections.remove(each.getCacheKey(), each.getConnection());
+            }
+        }
+        return result;
+    }
+    
+    private void releaseDroppedConnections(final Collection<ConnectionCacheEntry> connections) {
+        if (!connectionSession.getTransactionStatus().isTableLocked()) {
+            for (ConnectionCacheEntry each : connections) {
+                closeConnection(each.getConnection());
+            }
+            return;
+        }
+        for (ConnectionCacheEntry each : connections) {
+            releaseLockedConnection(each.getCacheKey(), each.getConnection());
+        }
+    }
+    
+    private void releaseLockedConnection(final String cacheKey, final Connection connection) {
+        if (connectionSession.getTransactionStatus().isInTransaction() && !rollbackConnection(connection)) {
+            terminateConnection(cacheKey, connection);
+            return;
+        }
+        if (executeUnlockTables(connection, new LinkedList<>(), new LinkedList<>())) {
+            closeConnection(connection);
+        } else {
+            terminateConnection(cacheKey, connection);
+        }
+    }
+    
+    private boolean rollbackConnection(final Connection connection) {
+        try {
+            connection.rollback();
+            return true;
+        } catch (final SQLException ex) {
+            log.warn("Rollback connection {} failed.", connection, ex);
+            return false;
+        }
+    }
+    
     private void setSessionVariablesIfNecessary(final List<Connection> connections) throws SQLException {
         if (connectionSession.getRequiredSessionVariableRecorder().isEmpty() || connections.isEmpty()) {
             return;
         }
-        try {
-            Optional<String> databaseType = getReplayDatabaseType(connections.iterator().next().getMetaData().getDatabaseProductName());
-            if (!databaseType.isPresent()) {
-                return;
-            }
-            List<String> setSQLs = connectionSession.getRequiredSessionVariableRecorder().toSetSQLs(databaseType.get());
-            if (setSQLs.isEmpty()) {
-                return;
-            }
-            executeSetSessionVariables(connections, setSQLs);
-        } catch (final SQLException ex) {
-            releaseConnection(connections, ex);
-            throw ex;
+        Optional<String> databaseType = getReplayDatabaseType(connections.iterator().next().getMetaData().getDatabaseProductName());
+        if (!databaseType.isPresent()) {
+            return;
         }
+        List<String> setSQLs = connectionSession.getRequiredSessionVariableRecorder().toSetSQLs(databaseType.get());
+        if (setSQLs.isEmpty()) {
+            return;
+        }
+        executeSetSessionVariables(connections, setSQLs);
     }
     
     private Optional<String> getReplayDatabaseType(final String databaseType) {
@@ -232,9 +318,178 @@ public final class ProxyDatabaseConnectionManager implements DatabaseConnectionM
         }
     }
     
+    /**
+     * Apply registered connection post processors to cached connections.
+     *
+     * @throws SQLException exception when connection post processors fail
+     */
+    public void processConnectionPostProcessors() throws SQLException {
+        Collection<SQLException> exceptions = new LinkedList<>();
+        synchronized (cachedConnections) {
+            Collection<ConnectionCacheEntry> failedConnections = new LinkedList<>();
+            for (Entry<String, Connection> entry : cachedConnections.entries()) {
+                try {
+                    processConnectionPostProcessors(entry.getValue());
+                } catch (final SQLException ex) {
+                    log.warn("Process connection post processors for connection {} failed.", entry.getValue(), ex);
+                    exceptions.add(ex);
+                    failedConnections.add(new ConnectionCacheEntry(entry.getKey(), entry.getValue()));
+                }
+            }
+            discardConnections(failedConnections);
+        }
+        ShardingSpherePreconditions.checkMustEmpty(exceptions, () -> exceptions.iterator().next());
+    }
+    
     private void processConnectionPostProcessors(final Connection target) throws SQLException {
         for (ConnectionPostProcessor each : connectionPostProcessors) {
             each.process(target);
+        }
+    }
+    
+    /**
+     * Clear connection post processors registered for the finished transaction.
+     */
+    public void clearConnectionPostProcessors() {
+        connectionPostProcessors.clear();
+    }
+    
+    /**
+     * Restore the session auto commit state for cached connections kept after a transaction.
+     *
+     * @throws SQLException exception when auto commit state can not be restored
+     */
+    public void restoreAutoCommitState() throws SQLException {
+        Collection<SQLException> exceptions = new LinkedList<>();
+        synchronized (cachedConnections) {
+            Collection<ConnectionCacheEntry> failedConnections = new LinkedList<>();
+            for (Entry<String, Connection> entry : cachedConnections.entries()) {
+                try {
+                    entry.getValue().setAutoCommit(connectionSession.isAutoCommit());
+                } catch (final SQLException ex) {
+                    log.warn("Restore auto commit state for connection {} failed.", entry.getValue(), ex);
+                    exceptions.add(ex);
+                    failedConnections.add(new ConnectionCacheEntry(entry.getKey(), entry.getValue()));
+                }
+            }
+            discardConnections(failedConnections);
+        }
+        ShardingSpherePreconditions.checkMustEmpty(exceptions, () -> exceptions.iterator().next());
+    }
+    
+    /**
+     * Discard all cached connections without releasing table locks and clear the table lock state of the session.
+     */
+    public void discardConnectionsAndTableLocks() {
+        Collection<ConnectionCacheEntry> discardedConnections = new LinkedList<>();
+        synchronized (cachedConnections) {
+            for (Entry<String, Connection> entry : cachedConnections.entries()) {
+                discardedConnections.add(new ConnectionCacheEntry(entry.getKey(), entry.getValue()));
+            }
+            discardConnections(discardedConnections);
+            pendingReplayConnections.clear();
+        }
+        connectionSession.getTransactionStatus().setTableLockedDataSourceNames(Collections.emptySet());
+        connectionSession.getTransactionStatus().setTableLocked(false);
+    }
+    
+    private void discardConnections(final Collection<ConnectionCacheEntry> connections) {
+        for (ConnectionCacheEntry each : connections) {
+            discardConnection(each.getCacheKey(), each.getConnection());
+        }
+    }
+    
+    private void discardConnection(final String cacheKey, final Connection connection) {
+        cachedConnections.remove(cacheKey, connection);
+        removeTableLockedDataSourceNameIfNecessary(cacheKey);
+        terminateConnection(cacheKey, connection);
+    }
+    
+    private void removeTableLockedDataSourceNameIfNecessary(final String cacheKey) {
+        TransactionStatus status = connectionSession.getTransactionStatus();
+        if (!status.isTableLocked()) {
+            return;
+        }
+        String dataSourceName = getDataSourceNameOfCacheKey(cacheKey);
+        for (String each : cachedConnections.keySet()) {
+            if (dataSourceName.equals(getDataSourceNameOfCacheKey(each)) && !cachedConnections.get(each).isEmpty()) {
+                return;
+            }
+        }
+        Collection<String> lockedDataSourceNames = new LinkedHashSet<>(status.getTableLockedDataSourceNames());
+        if (lockedDataSourceNames.remove(dataSourceName)) {
+            status.setTableLockedDataSourceNames(lockedDataSourceNames);
+            status.setTableLocked(!lockedDataSourceNames.isEmpty());
+        }
+    }
+    
+    private void terminateConnection(final String cacheKey, final Connection connection) {
+        if (!connection.getClass().getName().startsWith("com.zaxxer.hikari.")) {
+            abortConnection(connection);
+            return;
+        }
+        Optional<DataSource> dataSource = findDataSource(cacheKey);
+        if (dataSource.isPresent() && dataSource.get() instanceof HikariDataSource) {
+            ((HikariDataSource) dataSource.get()).evictConnection(connection);
+            return;
+        }
+        abortConnection(connection);
+    }
+    
+    private Optional<DataSource> findDataSource(final String cacheKey) {
+        String[] split = cacheKey.split("\\.", 2);
+        if (2 != split.length) {
+            return Optional.empty();
+        }
+        ShardingSphereMetaData metaData = ProxyContext.getInstance().getContextManager().getMetaDataContexts().getMetaData();
+        Optional<ShardingSphereDatabase> database = Optional.ofNullable(metaData.getDatabase(split[0]));
+        if (!database.isPresent()) {
+            for (ShardingSphereDatabase each : metaData.getAllDatabases()) {
+                if (split[0].equalsIgnoreCase(each.getName())) {
+                    database = Optional.of(each);
+                    break;
+                }
+            }
+        }
+        if (!database.isPresent()) {
+            return Optional.empty();
+        }
+        StorageUnit storageUnit = database.get().getResourceMetaData().getStorageUnits().get(split[1]);
+        if (null == storageUnit) {
+            return Optional.empty();
+        }
+        DataSource dataSource = storageUnit.getDataSource();
+        if (dataSource instanceof CatalogSwitchableDataSource) {
+            dataSource = ((CatalogSwitchableDataSource) dataSource).getDataSource();
+        }
+        return Optional.ofNullable(dataSource);
+    }
+    
+    private void abortConnection(final Connection connection) {
+        try {
+            connection.abort(Runnable::run);
+        } catch (final SQLException ex) {
+            log.warn("Abort connection {} failed.", connection, ex);
+            closeConnection(connection);
+        }
+    }
+    
+    private void closeConnection(final Connection connection) {
+        try {
+            connection.close();
+        } catch (final SQLException ex) {
+            log.warn("Close connection {} failed.", connection, ex);
+        }
+    }
+    
+    private void closeConnectionAndCollectException(final Connection connection, final Collection<SQLException> exceptions) {
+        try {
+            connection.close();
+        } catch (final SQLException ex) {
+            if (!isConnectionClosed(connection)) {
+                log.warn("Close connection {} failed.", connection, ex);
+                exceptions.add(ex);
+            }
         }
     }
     
@@ -314,8 +569,10 @@ public final class ProxyDatabaseConnectionManager implements DatabaseConnectionM
     
     /**
      * Handle auto commit.
+     *
+     * @throws SQLException SQL exception
      */
-    public void handleAutoCommit() {
+    public void handleAutoCommit() throws SQLException {
         if (!connectionSession.isAutoCommit() && !connectionSession.getTransactionStatus().isInTransaction()) {
             ProxyBackendTransactionManager transactionManager = new ProxyBackendTransactionManager(this);
             transactionManager.begin();
@@ -330,7 +587,8 @@ public final class ProxyDatabaseConnectionManager implements DatabaseConnectionM
     public void closeExecutionResources() throws BackendConnectionException {
         synchronized (closeLock) {
             Collection<Exception> result = new LinkedList<>(closeHandlers(false));
-            if (!connectionSession.getTransactionStatus().isInConnectionHeldTransaction(TransactionUtils.getTransactionType(connectionSession.getConnectionContext().getTransactionContext()))) {
+            if (!connectionSession.getTransactionStatus().isInConnectionHeldTransaction(TransactionUtils.getTransactionType(connectionSession.getConnectionContext().getTransactionContext()))
+                    && !connectionSession.getTransactionStatus().isTableLocked()) {
                 result.addAll(closeHandlers(true));
                 result.addAll(closeConnections(false));
             } else if (closed.get()) {
@@ -342,6 +600,69 @@ public final class ProxyDatabaseConnectionManager implements DatabaseConnectionM
             }
             throw new BackendConnectionException(result);
         }
+    }
+    
+    /**
+     * Release table locks held by connections of the current session.
+     *
+     * @return exceptions occurred during releasing table locks
+     */
+    public Collection<SQLException> releaseTableLocks() {
+        return releaseTableLocks(new LinkedList<>());
+    }
+    
+    private Collection<SQLException> releaseTableLocks(final Collection<Connection> failedConnections) {
+        Collection<SQLException> result = new LinkedList<>();
+        Collection<String> lockedDataSourceNames = connectionSession.getTransactionStatus().getTableLockedDataSourceNames();
+        Collection<String> remainingDataSourceNames = new LinkedHashSet<>(lockedDataSourceNames.size(), 1F);
+        synchronized (cachedConnections) {
+            for (String each : lockedDataSourceNames) {
+                if (!releaseTableLock(each, result, failedConnections)) {
+                    remainingDataSourceNames.add(each);
+                }
+            }
+        }
+        connectionSession.getTransactionStatus().setTableLockedDataSourceNames(remainingDataSourceNames);
+        connectionSession.getTransactionStatus().setTableLocked(!remainingDataSourceNames.isEmpty());
+        return result;
+    }
+    
+    private boolean releaseTableLock(final String dataSourceName, final Collection<SQLException> exceptions, final Collection<Connection> failedConnections) {
+        boolean result = true;
+        for (Entry<String, Connection> entry : cachedConnections.entries()) {
+            if (dataSourceName.equals(getDataSourceNameOfCacheKey(entry.getKey()))) {
+                result = executeUnlockTables(entry.getValue(), exceptions, failedConnections) && result;
+            }
+        }
+        return result;
+    }
+    
+    private boolean executeUnlockTables(final Connection connection, final Collection<SQLException> exceptions, final Collection<Connection> failedConnections) {
+        try (Statement statement = connection.createStatement()) {
+            statement.execute("UNLOCK TABLES");
+            return true;
+        } catch (final SQLException ex) {
+            if (isConnectionClosed(connection)) {
+                return true;
+            }
+            exceptions.add(ex);
+            failedConnections.add(connection);
+            return false;
+        }
+    }
+    
+    /**
+     * Release table locks and throw the first failure, keeping the lock ownership of data sources whose unlock failed.
+     *
+     * @throws SQLException exception of the failed unlock
+     */
+    public void releaseTableLocksOrThrow() throws SQLException {
+        Collection<SQLException> exceptions = releaseTableLocks();
+        ShardingSpherePreconditions.checkMustEmpty(exceptions, () -> exceptions.iterator().next());
+    }
+    
+    private String getDataSourceNameOfCacheKey(final String cacheKey) {
+        return cacheKey.split("\\.", 2)[1];
     }
     
     /**
@@ -357,6 +678,15 @@ public final class ProxyDatabaseConnectionManager implements DatabaseConnectionM
             result.addAll(closeConnections(true));
             return result;
         }
+    }
+    
+    /**
+     * Judge whether connection manager is closed.
+     *
+     * @return closed or not
+     */
+    public boolean isClosed() {
+        return closed.get();
     }
     
     /**
@@ -394,31 +724,55 @@ public final class ProxyDatabaseConnectionManager implements DatabaseConnectionM
         Collection<SQLException> result = new LinkedList<>();
         synchronized (cachedConnections) {
             resetSessionVariablesIfNecessary(cachedConnections.values(), result);
-            for (Connection each : cachedConnections.values()) {
-                try {
-                    if (forceRollback && connectionSession.getTransactionStatus().isInTransaction()) {
-                        each.rollback();
-                    }
-                } catch (final SQLException ignored) {
-                } finally {
-                    try {
-                        each.close();
-                    } catch (final SQLException ex) {
-                        if (!isClosed(each)) {
-                            log.warn("Close connection {} failed.", each, ex);
-                            result.add(ex);
-                        }
-                    }
+            Collection<Connection> failedRollbackConnections = new LinkedList<>();
+            if (forceRollback && connectionSession.getTransactionStatus().isInTransaction()) {
+                rollbackConnections(result, failedRollbackConnections);
+            }
+            for (ConnectionCacheEntry each : removeCachedConnections(failedRollbackConnections)) {
+                terminateConnection(each.getCacheKey(), each.getConnection());
+            }
+            Collection<Connection> failedUnlockConnections = new LinkedList<>();
+            if (connectionSession.getTransactionStatus().isTableLocked()) {
+                result.addAll(releaseTableLocks(failedUnlockConnections));
+            }
+            for (Entry<String, Connection> entry : cachedConnections.entries()) {
+                if (failedUnlockConnections.contains(entry.getValue())) {
+                    terminateConnection(entry.getKey(), entry.getValue());
+                } else {
+                    closeConnectionAndCollectException(entry.getValue(), result);
                 }
             }
             cachedConnections.clear();
             pendingReplayConnections.clear();
+            connectionSession.getTransactionStatus().setTableLockedDataSourceNames(Collections.emptySet());
+            connectionSession.getTransactionStatus().setTableLocked(false);
         }
         connectionSession.getPreparedStatementCacheContext().closeAll();
         if (!forceRollback) {
             connectionPostProcessors.clear();
         }
         return result;
+    }
+    
+    private void rollbackConnections(final Collection<SQLException> exceptions, final Collection<Connection> failedConnections) {
+        for (Connection each : cachedConnections.values()) {
+            try {
+                each.rollback();
+            } catch (final SQLException ex) {
+                exceptions.add(ex);
+                failedConnections.add(each);
+            }
+        }
+    }
+    
+    private boolean isConnectionClosed(final Connection connection) {
+        try {
+            if (connection.isClosed()) {
+                return true;
+            }
+        } catch (final SQLException ignored) {
+        }
+        return false;
     }
     
     private void resetSessionVariablesIfNecessary(final Collection<Connection> values, final Collection<SQLException> exceptions) {
@@ -443,13 +797,12 @@ public final class ProxyDatabaseConnectionManager implements DatabaseConnectionM
         connectionSession.getRequiredSessionVariableRecorder().removeVariablesWithDefaultValue();
     }
     
-    private boolean isClosed(final Connection connection) {
-        try {
-            if (connection.isClosed()) {
-                return true;
-            }
-        } catch (final SQLException ignored) {
-        }
-        return false;
+    @RequiredArgsConstructor
+    @Getter
+    private static final class ConnectionCacheEntry {
+        
+        private final String cacheKey;
+        
+        private final Connection connection;
     }
 }

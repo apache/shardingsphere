@@ -124,7 +124,7 @@ class FirebirdBatchReleaseCommandExecutorTest {
         verify(backendConnection, never()).rollback();
     }
     
-    private ConnectionSession createConnectionSessionInTransaction() {
+    private ConnectionSession createConnectionSessionInTransaction() throws SQLException {
         TransactionRule transactionRule = mock(TransactionRule.class);
         when(transactionRule.getDefaultType()).thenReturn(TransactionType.LOCAL);
         when(ProxyContext.getInstance().getContextManager().getMetaDataContexts().getMetaData()).thenReturn(

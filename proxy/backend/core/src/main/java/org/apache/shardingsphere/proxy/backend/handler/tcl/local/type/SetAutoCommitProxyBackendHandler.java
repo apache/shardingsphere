@@ -56,6 +56,9 @@ public final class SetAutoCommitProxyBackendHandler implements ProxyBackendHandl
             transactionManager.commit();
         }
         connectionSession.setAutoCommit(((SetAutoCommitStatement) sqlStatement).isAutoCommit());
+        if (connectionSession.getTransactionStatus().isTableLocked() && !connectionSession.getTransactionStatus().isInTransaction()) {
+            connectionSession.getDatabaseConnectionManager().restoreAutoCommitState();
+        }
         return new UpdateResponseHeader(sqlStatement);
     }
 }

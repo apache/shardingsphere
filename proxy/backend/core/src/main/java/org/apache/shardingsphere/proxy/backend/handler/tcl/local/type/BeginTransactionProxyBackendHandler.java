@@ -58,7 +58,14 @@ public final class BeginTransactionProxyBackendHandler implements ProxyBackendHa
                 throw new InTransactionException();
             }
         }
+        releaseTableLocks();
         transactionManager.begin();
         return new UpdateResponseHeader(sqlStatement);
+    }
+    
+    private void releaseTableLocks() throws SQLException {
+        if (connectionSession.getTransactionStatus().isTableLocked()) {
+            connectionSession.getDatabaseConnectionManager().releaseTableLocksOrThrow();
+        }
     }
 }

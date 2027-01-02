@@ -44,6 +44,6 @@ public final class OracleLCLStatementVisitor extends OracleStatementVisitor impl
     
     @Override
     public ASTNode visitLock(final LockContext ctx) {
-        return new LockStatement(getDatabaseType(), Collections.emptyList());
+        return new LockStatement(getDatabaseType(), Collections.emptyList(), Collections.emptyList());
     }
 }

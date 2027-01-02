@@ -38,7 +38,10 @@ import java.util.Collections;
 
 import static org.hamcrest.MatcherAssert.assertThat;
 import static org.hamcrest.Matchers.is;
+import static org.hamcrest.Matchers.sameInstance;
 import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockConstruction;
 import static org.mockito.Mockito.mockStatic;
@@ -70,6 +73,75 @@ class SetAutoCommitProxyBackendHandlerTest {
             verify(transactionManager).commit();
             verify(connectionSession).setAutoCommit(true);
             assertThat(((UpdateResponseHeader) actual).getSqlStatement(), is(sqlStatement));
+        }
+    }
+    
+    @Test
+    void assertExecuteRestoresAutoCommitWhenTableLocked() throws SQLException {
+        DialectDatabaseMetaData dialectDatabaseMetaData = mockDialectDatabaseMetaData(false);
+        TransactionStatus transactionStatus = new TransactionStatus();
+        transactionStatus.setTableLocked(true);
+        ConnectionSession connectionSession = mock(ConnectionSession.class);
+        ProxyDatabaseConnectionManager connectionManager = mock(ProxyDatabaseConnectionManager.class);
+        when(connectionSession.getTransactionStatus()).thenReturn(transactionStatus);
+        when(connectionSession.getProtocolType()).thenReturn(databaseType);
+        when(connectionSession.getDatabaseConnectionManager()).thenReturn(connectionManager);
+        SetAutoCommitStatement sqlStatement = mock(SetAutoCommitStatement.class);
+        when(sqlStatement.isAutoCommit()).thenReturn(true);
+        // TODO AutoMockExtension cannot scope the DatabaseTypedSPILoader static mock and ProxyBackendTransactionManager construction mock to this test, use direct mocking instead
+        try (
+                MockedStatic<DatabaseTypedSPILoader> mockedStatic = mockStatic(DatabaseTypedSPILoader.class);
+                MockedConstruction<ProxyBackendTransactionManager> ignored = mockConstruction(ProxyBackendTransactionManager.class)) {
+            mockedStatic.when(() -> DatabaseTypedSPILoader.getService(DialectDatabaseMetaData.class, databaseType)).thenReturn(dialectDatabaseMetaData);
+            new SetAutoCommitProxyBackendHandler(sqlStatement, connectionSession).execute();
+            verify(connectionManager).restoreAutoCommitState();
+        }
+    }
+    
+    @Test
+    void assertExecuteThrowsWhenRestoreAutoCommitFails() throws SQLException {
+        DialectDatabaseMetaData dialectDatabaseMetaData = mockDialectDatabaseMetaData(false);
+        TransactionStatus transactionStatus = new TransactionStatus();
+        transactionStatus.setTableLocked(true);
+        ConnectionSession connectionSession = mock(ConnectionSession.class);
+        ProxyDatabaseConnectionManager connectionManager = mock(ProxyDatabaseConnectionManager.class);
+        when(connectionSession.getTransactionStatus()).thenReturn(transactionStatus);
+        when(connectionSession.getProtocolType()).thenReturn(databaseType);
+        when(connectionSession.getDatabaseConnectionManager()).thenReturn(connectionManager);
+        SetAutoCommitStatement sqlStatement = mock(SetAutoCommitStatement.class);
+        when(sqlStatement.isAutoCommit()).thenReturn(true);
+        SQLException expected = new SQLException("");
+        doThrow(expected).when(connectionManager).restoreAutoCommitState();
+        // TODO AutoMockExtension cannot scope the DatabaseTypedSPILoader static mock and ProxyBackendTransactionManager construction mock to this test, use direct mocking instead
+        try (
+                MockedStatic<DatabaseTypedSPILoader> mockedStatic = mockStatic(DatabaseTypedSPILoader.class);
+                MockedConstruction<ProxyBackendTransactionManager> ignored = mockConstruction(ProxyBackendTransactionManager.class)) {
+            mockedStatic.when(() -> DatabaseTypedSPILoader.getService(DialectDatabaseMetaData.class, databaseType)).thenReturn(dialectDatabaseMetaData);
+            SQLException actual = assertThrows(SQLException.class, () -> new SetAutoCommitProxyBackendHandler(sqlStatement, connectionSession).execute());
+            assertThat(actual, sameInstance(expected));
+        }
+    }
+    
+    @Test
+    void assertExecuteWithoutRestoreWhenTableLockedInTransaction() throws SQLException {
+        DialectDatabaseMetaData dialectDatabaseMetaData = mockDialectDatabaseMetaData(false);
+        TransactionStatus transactionStatus = new TransactionStatus();
+        transactionStatus.setTableLocked(true);
+        transactionStatus.setInTransaction(true);
+        ConnectionSession connectionSession = mock(ConnectionSession.class);
+        ProxyDatabaseConnectionManager connectionManager = mock(ProxyDatabaseConnectionManager.class);
+        when(connectionSession.getTransactionStatus()).thenReturn(transactionStatus);
+        when(connectionSession.getProtocolType()).thenReturn(databaseType);
+        when(connectionSession.getDatabaseConnectionManager()).thenReturn(connectionManager);
+        SetAutoCommitStatement sqlStatement = mock(SetAutoCommitStatement.class);
+        when(sqlStatement.isAutoCommit()).thenReturn(true);
+        // TODO AutoMockExtension cannot scope the DatabaseTypedSPILoader static mock and ProxyBackendTransactionManager construction mock to this test, use direct mocking instead
+        try (
+                MockedStatic<DatabaseTypedSPILoader> mockedStatic = mockStatic(DatabaseTypedSPILoader.class);
+                MockedConstruction<ProxyBackendTransactionManager> ignored = mockConstruction(ProxyBackendTransactionManager.class)) {
+            mockedStatic.when(() -> DatabaseTypedSPILoader.getService(DialectDatabaseMetaData.class, databaseType)).thenReturn(dialectDatabaseMetaData);
+            new SetAutoCommitProxyBackendHandler(sqlStatement, connectionSession).execute();
+            verify(connectionManager, never()).restoreAutoCommitState();
         }
     }
     

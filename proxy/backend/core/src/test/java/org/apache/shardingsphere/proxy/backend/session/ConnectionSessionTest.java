@@ -124,7 +124,7 @@ class ConnectionSessionTest {
     }
     
     @Test
-    void assertSwitchSchemaWhileBegin() {
+    void assertSwitchSchemaWhileBegin() throws SQLException {
         connectionSession.setCurrentDatabaseName("db");
         ContextManager contextManager = mockContextManager();
         when(ProxyContext.getInstance().getContextManager()).thenReturn(contextManager);

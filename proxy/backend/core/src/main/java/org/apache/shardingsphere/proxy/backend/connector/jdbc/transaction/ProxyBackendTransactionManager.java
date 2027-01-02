@@ -18,6 +18,8 @@
 package org.apache.shardingsphere.proxy.backend.connector.jdbc.transaction;
 
 import org.apache.shardingsphere.database.connector.core.type.DatabaseType;
+import org.apache.shardingsphere.infra.exception.ShardingSpherePreconditions;
+import org.apache.shardingsphere.infra.exception.generic.UnsupportedSQLOperationException;
 import org.apache.shardingsphere.infra.rule.ShardingSphereRule;
 import org.apache.shardingsphere.infra.session.connection.transaction.TransactionConnectionContext;
 import org.apache.shardingsphere.infra.spi.type.ordered.OrderedSPILoader;
@@ -76,15 +78,27 @@ public final class ProxyBackendTransactionManager {
     
     /**
      * Begin transaction.
+     *
+     * @throws SQLException SQL exception
      */
-    public void begin() {
+    public void begin() throws SQLException {
+        boolean tableLocked = connection.getConnectionSession().getTransactionStatus().isTableLocked();
+        if (tableLocked) {
+            ShardingSpherePreconditions.checkState(TransactionType.LOCAL == TransactionUtils.getTransactionType(transactionContext),
+                    () -> new UnsupportedSQLOperationException("XA and BASE transactions are not supported while tables are locked by the current session"));
+        }
         if (!connection.getConnectionSession().getTransactionStatus().isInTransaction()) {
             connection.closeHandlers(true);
-            connection.closeConnections(false);
+            if (!tableLocked) {
+                connection.closeConnections(false);
+            }
             connection.getConnectionSession().getTransactionStatus().setInTransaction(true);
             transactionContext.beginTransaction(transactionType.name(), distributedTransactionManager);
         }
         doBegin();
+        if (tableLocked) {
+            connection.processConnectionPostProcessors();
+        }
     }
     
     private void doBegin() {
@@ -146,12 +160,19 @@ public final class ProxyBackendTransactionManager {
         return false;
     }
     
-    private void clear() {
+    private void clear() throws SQLException {
         for (Connection each : connection.getCachedConnections().values()) {
             ConnectionSavepointManager.getInstance().transactionFinished(each);
         }
         connection.getConnectionSession().getTransactionStatus().setInTransaction(false);
         connection.getConnectionSession().getConnectionContext().close();
+        if (connection.getConnectionSession().getTransactionStatus().isTableLocked()) {
+            try {
+                connection.restoreAutoCommitState();
+            } finally {
+                connection.clearConnectionPostProcessors();
+            }
+        }
     }
     
     /**
@@ -174,12 +195,21 @@ public final class ProxyBackendTransactionManager {
                 } else {
                     distributedTransactionManager.rollback();
                 }
+            } catch (final SQLException ex) {
+                discardTableLockedConnectionsIfNecessary();
+                throw ex;
             } finally {
                 for (Entry<ShardingSphereRule, TransactionHook> entry : transactionHooks.entrySet()) {
                     entry.getValue().afterRollback(entry.getKey(), databaseType, connection.getCachedConnections().values(), transactionContext);
                 }
                 clear();
             }
+        }
+    }
+    
+    private void discardTableLockedConnectionsIfNecessary() {
+        if (connection.getConnectionSession().getTransactionStatus().isTableLocked()) {
+            connection.discardConnectionsAndTableLocks();
         }
     }
     

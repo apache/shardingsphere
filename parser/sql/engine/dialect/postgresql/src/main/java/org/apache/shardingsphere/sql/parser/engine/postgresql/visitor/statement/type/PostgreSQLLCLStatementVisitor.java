@@ -41,7 +41,7 @@ public final class PostgreSQLLCLStatementVisitor extends PostgreSQLStatementVisi
     
     @Override
     public ASTNode visitLock(final LockContext ctx) {
-        return new LockStatement(getDatabaseType(), null == ctx.relationExprList() ? Collections.emptyList() : getLockTables(ctx.relationExprList().relationExpr()));
+        return new LockStatement(getDatabaseType(), null == ctx.relationExprList() ? Collections.emptyList() : getLockTables(ctx.relationExprList().relationExpr()), Collections.emptyList());
     }
     
     private Collection<SimpleTableSegment> getLockTables(final Collection<RelationExprContext> relationExprContexts) {
