@@ -47,11 +47,26 @@ class MonthTemporalHandlerTest {
         assertFalse(temporalHandler.isAfter(Month.JANUARY, Month.FEBRUARY, 1));
         assertTrue(temporalHandler.isAfter(Month.FEBRUARY, Month.JANUARY, 1));
         assertFalse(temporalHandler.isAfter(Month.OCTOBER, Month.DECEMBER, 1));
-        assertTrue(temporalHandler.isAfter(Month.OCTOBER, Month.NOVEMBER, 3));
+        assertFalse(temporalHandler.isAfter(Month.OCTOBER, Month.NOVEMBER, 3));
     }
     
     @Test
     void assertAdd() {
         assertThat(temporalHandler.add(Month.JANUARY, 1, ChronoUnit.MONTHS), is(Month.FEBRUARY));
+    }
+    
+    @Test
+    void assertIsCompleteCycleWithStepBelowCycle() {
+        assertFalse(temporalHandler.isCompleteCycle(11, ChronoUnit.MONTHS));
+    }
+    
+    @Test
+    void assertIsCompleteCycleWithStepEqualToCycle() {
+        assertTrue(temporalHandler.isCompleteCycle(12, ChronoUnit.MONTHS));
+    }
+    
+    @Test
+    void assertIsCompleteCycleWithStepAboveCycle() {
+        assertTrue(temporalHandler.isCompleteCycle(13, ChronoUnit.MONTHS));
     }
 }

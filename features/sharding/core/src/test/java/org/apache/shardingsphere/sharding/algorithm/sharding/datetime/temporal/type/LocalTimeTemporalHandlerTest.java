@@ -26,6 +26,7 @@ import java.time.temporal.ChronoUnit;
 import static org.hamcrest.MatcherAssert.assertThat;
 import static org.hamcrest.Matchers.is;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class LocalTimeTemporalHandlerTest {
     
@@ -49,5 +50,25 @@ class LocalTimeTemporalHandlerTest {
     @Test
     void assertAdd() {
         assertThat(temporalHandler.add(LocalTime.of(0, 0, 0), 1, ChronoUnit.HOURS), is(LocalTime.of(1, 0, 0)));
+    }
+    
+    @Test
+    void assertIsCompleteCycleWithStepBelowCycle() {
+        assertFalse(temporalHandler.isCompleteCycle(23, ChronoUnit.HOURS));
+    }
+    
+    @Test
+    void assertIsCompleteCycleWithStepEqualToCycle() {
+        assertTrue(temporalHandler.isCompleteCycle(24, ChronoUnit.HOURS));
+    }
+    
+    @Test
+    void assertIsCompleteCycleWithStepAboveCycle() {
+        assertTrue(temporalHandler.isCompleteCycle(1500, ChronoUnit.MINUTES));
+    }
+    
+    @Test
+    void assertIsCompleteCycleWithUnsupportedUnit() {
+        assertFalse(temporalHandler.isCompleteCycle(2, ChronoUnit.FOREVER));
     }
 }

@@ -19,6 +19,7 @@ package org.apache.shardingsphere.sharding.algorithm.sharding.datetime;
 
 import com.google.common.collect.Range;
 import org.apache.shardingsphere.infra.algorithm.core.exception.AlgorithmInitializationException;
+import org.apache.shardingsphere.infra.annotation.HighFrequencyInvocation;
 import org.apache.shardingsphere.infra.exception.ShardingSpherePreconditions;
 import org.apache.shardingsphere.infra.exception.generic.UnsupportedSQLOperationException;
 import org.apache.shardingsphere.sharding.algorithm.sharding.datetime.temporal.TemporalHandler;
@@ -39,7 +40,6 @@ import java.time.temporal.TemporalAccessor;
 import java.util.Collection;
 import java.util.HashSet;
 import java.util.Properties;
-import java.util.stream.Collectors;
 
 /**
  * Interval sharding algorithm.
@@ -74,6 +74,8 @@ public final class IntervalShardingAlgorithm implements StandardShardingAlgorith
     
     private ChronoUnit stepUnit;
     
+    private boolean completeCycleStep;
+    
     @Override
     public void init(final Properties props) {
         dateTimePatternString = getDateTimePattern(props);
@@ -82,8 +84,9 @@ public final class IntervalShardingAlgorithm implements StandardShardingAlgorith
         dateTimeLower = getDateTimeLower(props, dateTimePatternString);
         dateTimeUpper = getDateTimeUpper(props, dateTimePatternString);
         tableSuffixPattern = getTableSuffixPattern(props);
-        stepAmount = Integer.parseInt(props.getOrDefault(INTERVAL_AMOUNT_KEY, 1).toString());
+        stepAmount = getStepAmount(props);
         stepUnit = props.containsKey(INTERVAL_UNIT_KEY) ? getStepUnit(props.getProperty(INTERVAL_UNIT_KEY)) : ChronoUnit.DAYS;
+        completeCycleStep = TemporalHandlerFactory.newInstance(dateTimeLower).isCompleteCycle(stepAmount, stepUnit);
     }
     
     private String getDateTimePattern(final Properties props) {
@@ -114,6 +117,12 @@ public final class IntervalShardingAlgorithm implements StandardShardingAlgorith
         return DateTimeFormatter.ofPattern(suffix);
     }
     
+    private int getStepAmount(final Properties props) {
+        int result = Integer.parseInt(props.getOrDefault(INTERVAL_AMOUNT_KEY, 1).toString());
+        ShardingSpherePreconditions.checkState(result > 0, () -> new AlgorithmInitializationException(this, String.format("%s must be positive.", INTERVAL_AMOUNT_KEY)));
+        return result;
+    }
+    
     private ChronoUnit getStepUnit(final String stepUnit) {
         for (ChronoUnit each : ChronoUnit.values()) {
             if (each.toString().equalsIgnoreCase(stepUnit)) {
@@ -135,6 +144,7 @@ public final class IntervalShardingAlgorithm implements StandardShardingAlgorith
         return getMatchedTables(availableTargetNames, shardingValue.getValueRange());
     }
     
+    @HighFrequencyInvocation
     @SuppressWarnings("unchecked")
     private <T extends TemporalAccessor & Comparable<?>> Collection<String> getMatchedTables(final Collection<String> availableTargetNames, final Range<Comparable<?>> range) {
         Collection<String> result = new HashSet<>();
@@ -142,17 +152,30 @@ public final class IntervalShardingAlgorithm implements StandardShardingAlgorith
         T dateTimeUpper = temporalHandler.convertTo(this.dateTimeUpper);
         T calculateTimeAsView = temporalHandler.convertTo(dateTimeLower);
         while (!temporalHandler.isAfter(calculateTimeAsView, dateTimeUpper, stepAmount)) {
-            if (hasIntersection(Range.closedOpen(calculateTimeAsView, temporalHandler.add(calculateTimeAsView, stepAmount, stepUnit)), range, temporalHandler)) {
+            T nextCalculateTime = temporalHandler.add(calculateTimeAsView, stepAmount, stepUnit);
+            boolean wrappedAround = !temporalHandler.isAfter(nextCalculateTime, calculateTimeAsView, stepAmount) || completeCycleStep;
+            Range<T> calculateRange = wrappedAround ? Range.atLeast(calculateTimeAsView) : Range.closedOpen(calculateTimeAsView, nextCalculateTime);
+            if (hasIntersection(calculateRange, range, temporalHandler)) {
                 result.addAll(getMatchedTables(calculateTimeAsView, availableTargetNames, temporalHandler));
             }
-            calculateTimeAsView = temporalHandler.add(calculateTimeAsView, stepAmount, stepUnit);
+            if (wrappedAround) {
+                break;
+            }
+            calculateTimeAsView = nextCalculateTime;
         }
         return result;
     }
     
     private <T extends TemporalAccessor & Comparable<?>> Collection<String> getMatchedTables(final TemporalAccessor calculateTimeAsView, final Collection<String> availableTargetNames,
                                                                                              final TemporalHandler<T> temporalHandler) {
-        return availableTargetNames.parallelStream().filter(each -> each.endsWith(tableSuffixPattern.format(temporalHandler.convertTo(calculateTimeAsView)))).collect(Collectors.toSet());
+        String tableSuffix = tableSuffixPattern.format(temporalHandler.convertTo(calculateTimeAsView));
+        Collection<String> result = new HashSet<>();
+        for (String each : availableTargetNames) {
+            if (each.endsWith(tableSuffix)) {
+                result.add(each);
+            }
+        }
+        return result;
     }
     
     private <T extends TemporalAccessor & Comparable<?>> boolean hasIntersection(final Range<T> calculateRange, final Range<Comparable<?>> range, final TemporalHandler<T> temporalHandler) {

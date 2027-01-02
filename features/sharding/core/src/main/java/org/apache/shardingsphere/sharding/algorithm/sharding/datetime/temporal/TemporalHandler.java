@@ -64,4 +64,15 @@ public interface TemporalHandler<T extends TemporalAccessor> {
      * @return added temporal
      */
     T add(T temporal, long stepAmount, TemporalUnit unit);
+    
+    /**
+     * Judge whether step covers at least one complete cycle of cyclic temporal.
+     *
+     * @param stepAmount step amount
+     * @param unit temporal unit
+     * @return step covers at least one complete cycle or not
+     */
+    default boolean isCompleteCycle(final int stepAmount, final TemporalUnit unit) {
+        return false;
+    }
 }
