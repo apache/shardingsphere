@@ -23,6 +23,7 @@ import org.apache.shardingsphere.database.protocol.firebird.packet.command.query
 import org.apache.shardingsphere.database.protocol.firebird.packet.generic.FirebirdGenericResponsePacket;
 import org.apache.shardingsphere.database.protocol.packet.DatabasePacket;
 import org.apache.shardingsphere.proxy.backend.session.ConnectionSession;
+import org.apache.shardingsphere.proxy.frontend.firebird.command.query.FirebirdLatestObjectRegistry;
 import org.apache.shardingsphere.proxy.frontend.firebird.command.query.blob.cache.FirebirdBlobReadCache;
 import org.apache.shardingsphere.proxy.frontend.firebird.command.query.blob.cache.FirebirdBlobWriteCache;
 import org.apache.shardingsphere.proxy.frontend.firebird.command.query.blob.generator.FirebirdBlobHandleGenerator;
@@ -30,11 +31,15 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.MethodSource;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 import java.util.Collection;
 import java.util.Collections;
+import java.util.stream.Stream;
 
 import static org.hamcrest.MatcherAssert.assertThat;
 import static org.hamcrest.Matchers.is;
@@ -107,8 +112,30 @@ class FirebirdBlobInfoExecutorTest {
         assertThat(getBlobLength(actual), is(0));
     }
     
+    @ParameterizedTest(name = "{0}")
+    @MethodSource("deferredPlaceholderHandleArguments")
+    void assertExecuteWithDeferredPlaceholderHandle(final String name, final boolean lazy, final boolean statementLatest, final int expectedLength) {
+        if (lazy) {
+            FirebirdLatestObjectRegistry.getInstance().enableLazy(CONNECTION_ID);
+        }
+        FirebirdBlobReadCache.getInstance().registerBlob(CONNECTION_ID, FirebirdBlobHandleGenerator.getInstance().nextBlobHandle(CONNECTION_ID), new byte[]{1, 2, 3}, false);
+        if (statementLatest) {
+            FirebirdLatestObjectRegistry.getInstance().markStatementAllocated(CONNECTION_ID);
+        }
+        when(packet.getHandle()).thenReturn(0xFFFF);
+        Collection<DatabasePacket> actual = new FirebirdBlobInfoExecutor(packet, connectionSession).execute();
+        assertThat(getBlobLength(actual), is(expectedLength));
+    }
+    
     private int getBlobLength(final Collection<DatabasePacket> actual) {
         FirebirdGenericResponsePacket actualResponsePacket = (FirebirdGenericResponsePacket) actual.iterator().next();
         return ((FirebirdBlobInfoReturnPacket) actualResponsePacket.getData()).getBlobLength();
+    }
+    
+    private static Stream<Arguments> deferredPlaceholderHandleArguments() {
+        return Stream.of(
+                Arguments.of("latest BLOB on lazy connection", true, false, 3),
+                Arguments.of("latest statement on lazy connection", true, true, 0),
+                Arguments.of("latest BLOB on connection without lazy send", false, false, 0));
     }
 }

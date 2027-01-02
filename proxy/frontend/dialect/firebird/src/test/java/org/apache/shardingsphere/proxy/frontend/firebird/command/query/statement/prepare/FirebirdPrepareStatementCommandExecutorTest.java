@@ -17,11 +17,14 @@
 
 package org.apache.shardingsphere.proxy.frontend.firebird.command.query.statement.prepare;
 
+import io.netty.buffer.ByteBuf;
+import io.netty.buffer.Unpooled;
 import org.apache.shardingsphere.database.connector.core.type.DatabaseType;
 import org.apache.shardingsphere.database.connector.firebird.metadata.data.FirebirdBlobInfoRegistry;
 import org.apache.shardingsphere.database.connector.firebird.metadata.data.FirebirdNonFixedLengthColumnSizeRegistry;
 import org.apache.shardingsphere.database.exception.core.exception.syntax.database.NoDatabaseSelectedException;
 import org.apache.shardingsphere.database.exception.core.exception.syntax.database.UnknownDatabaseException;
+import org.apache.shardingsphere.database.protocol.firebird.packet.command.FirebirdCommandPacketType;
 import org.apache.shardingsphere.database.protocol.firebird.packet.command.query.FirebirdBinaryColumnType;
 import org.apache.shardingsphere.database.protocol.firebird.packet.command.query.info.type.sql.FirebirdSQLInfoPacketType;
 import org.apache.shardingsphere.database.protocol.firebird.packet.command.query.info.type.sql.FirebirdSQLInfoReturnValue;
@@ -30,6 +33,7 @@ import org.apache.shardingsphere.database.protocol.firebird.packet.command.query
 import org.apache.shardingsphere.database.protocol.firebird.packet.command.query.statement.prepare.FirebirdReturnColumnPacket;
 import org.apache.shardingsphere.database.protocol.firebird.packet.generic.FirebirdGenericResponsePacket;
 import org.apache.shardingsphere.database.protocol.firebird.payload.FirebirdPacketPayload;
+import org.apache.shardingsphere.database.protocol.packet.DatabasePacket;
 import org.apache.shardingsphere.infra.binder.context.statement.type.dml.SelectStatementContext;
 import org.apache.shardingsphere.infra.config.props.ConfigurationProperties;
 import org.apache.shardingsphere.infra.exception.generic.UnsupportedSQLOperationException;
@@ -57,7 +61,9 @@ import org.apache.shardingsphere.proxy.backend.context.ProxyContext;
 import org.apache.shardingsphere.proxy.backend.handler.ProxyBackendHandler;
 import org.apache.shardingsphere.proxy.backend.session.ConnectionSession;
 import org.apache.shardingsphere.proxy.backend.session.ServerPreparedStatementRegistry;
+import org.apache.shardingsphere.proxy.frontend.firebird.command.query.FirebirdLatestObjectRegistry;
 import org.apache.shardingsphere.proxy.frontend.firebird.command.query.FirebirdServerPreparedStatement;
+import org.apache.shardingsphere.proxy.frontend.firebird.command.query.statement.FirebirdStatementIdGenerator;
 import org.apache.shardingsphere.proxy.frontend.firebird.command.query.statement.FirebirdStatementResourceCleaner;
 import org.apache.shardingsphere.proxy.frontend.firebird.command.query.statement.fetch.FirebirdFetchStatementCache;
 import org.apache.shardingsphere.sql.parser.engine.api.CacheOption;
@@ -74,6 +80,7 @@ import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
 import org.mockito.Answers;
 import org.mockito.Mock;
+import org.mockito.internal.configuration.plugins.Plugins;
 import org.mockito.junit.jupiter.MockitoSettings;
 import org.mockito.quality.Strictness;
 
@@ -81,12 +88,14 @@ import java.nio.charset.StandardCharsets;
 import java.sql.SQLException;
 import java.sql.Types;
 import java.util.Arrays;
+import java.util.Collection;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Properties;
+import java.util.concurrent.atomic.AtomicInteger;
 import java.util.stream.Stream;
 
 import static org.hamcrest.MatcherAssert.assertThat;
@@ -122,6 +131,8 @@ class FirebirdPrepareStatementCommandExecutorTest {
     
     @BeforeEach
     void setUp() {
+        FirebirdStatementIdGenerator.getInstance().registerConnection(CONNECTION_ID);
+        FirebirdStatementIdGenerator.getInstance().nextStatementId(CONNECTION_ID);
         FirebirdFetchStatementCache.getInstance().registerConnection(CONNECTION_ID);
         when(connectionSession.getServerPreparedStatementRegistry()).thenReturn(new ServerPreparedStatementRegistry());
         when(connectionSession.getCurrentDatabaseName()).thenReturn("foo_db");
@@ -129,7 +140,6 @@ class FirebirdPrepareStatementCommandExecutorTest {
         when(connectionSession.getConnectionId()).thenReturn(CONNECTION_ID);
         when(packet.getSQL()).thenReturn("SELECT 1");
         when(packet.getHintValueContext()).thenReturn(new HintValueContext());
-        when(packet.isValidStatementHandle()).thenReturn(true);
         when(packet.getStatementId()).thenReturn(1);
         when(packet.nextItem()).thenReturn(true, false);
         when(packet.getCurrentItem()).thenReturn(FirebirdSQLInfoPacketType.STMT_TYPE);
@@ -157,6 +167,7 @@ class FirebirdPrepareStatementCommandExecutorTest {
     
     @AfterEach
     void tearDown() {
+        FirebirdStatementIdGenerator.getInstance().unregisterConnection(CONNECTION_ID);
         FirebirdFetchStatementCache.getInstance().unregisterConnection(CONNECTION_ID);
         FirebirdBlobInfoRegistry.refreshTable("foo_db", "foo_tbl", Collections.emptyMap());
         FirebirdBlobInfoRegistry.refreshTable("foo_db", "foo_tbl_0", Collections.emptyMap());
@@ -412,6 +423,60 @@ class FirebirdPrepareStatementCommandExecutorTest {
         FirebirdPrepareStatementCommandExecutor executor = new FirebirdPrepareStatementCommandExecutor(packet, connectionSession);
         executor.execute();
         verify(connectionSession).invalidatePreparedStatementCache(FirebirdStatementResourceCleaner.createPreparedStatementCacheKey(1));
+    }
+    
+    @Test
+    void assertExecuteWithSignExtendedStatementHandle() throws Exception {
+        getStatementCounter().set(0x8000);
+        int statementId = FirebirdStatementIdGenerator.getInstance().nextStatementId(CONNECTION_ID);
+        executeWithEncodedHandle(0xFFFF8001);
+        assertThat(connectionSession.getServerPreparedStatementRegistry().getPreparedStatement(statementId).getSql(), is("SELECT id FROM foo_tbl"));
+    }
+    
+    @SuppressWarnings("unchecked")
+    private AtomicInteger getStatementCounter() throws ReflectiveOperationException {
+        Map<Integer, AtomicInteger> connectionRegistry = (Map<Integer, AtomicInteger>) Plugins.getMemberAccessor().get(FirebirdStatementIdGenerator.class.getDeclaredField("connectionRegistry"),
+                FirebirdStatementIdGenerator.getInstance());
+        return connectionRegistry.get(CONNECTION_ID);
+    }
+    
+    private Collection<DatabasePacket> executeWithEncodedHandle(final int encodedHandle) throws SQLException {
+        ByteBuf byteBuf = Unpooled.buffer().writeInt(FirebirdCommandPacketType.PREPARE_STATEMENT.getValue()).writeInt(1).writeInt(encodedHandle).writeInt(3).writeInt(22)
+                .writeBytes("SELECT id FROM foo_tbl".getBytes(StandardCharsets.UTF_8)).writeZero(2).writeInt(1).writeByte(FirebirdSQLInfoPacketType.STMT_TYPE.getCode()).writeZero(3).writeInt(100);
+        FirebirdPrepareStatementPacket prepareStatementPacket = new FirebirdPrepareStatementPacket(new FirebirdPacketPayload(byteBuf, StandardCharsets.UTF_8));
+        return new FirebirdPrepareStatementCommandExecutor(prepareStatementPacket, connectionSession).execute();
+    }
+    
+    @Test
+    void assertExecuteWithLastStatementHandle() throws Exception {
+        FirebirdLatestObjectRegistry.getInstance().enableLazy(CONNECTION_ID);
+        int statementId = FirebirdStatementIdGenerator.getInstance().nextStatementId(CONNECTION_ID);
+        executeWithEncodedHandle(0xFFFFFFFF);
+        assertThat(connectionSession.getServerPreparedStatementRegistry().getPreparedStatement(statementId).getSql(), is("SELECT id FROM foo_tbl"));
+    }
+    
+    @ParameterizedTest(name = "{0}")
+    @MethodSource("invalidStatementHandleArguments")
+    void assertExecuteWithInvalidStatementHandle(final String name, final int encodedHandle, final boolean lazy, final boolean transactionLatest) throws Exception {
+        if (lazy) {
+            FirebirdLatestObjectRegistry.getInstance().enableLazy(CONNECTION_ID);
+        }
+        if (transactionLatest) {
+            FirebirdLatestObjectRegistry.getInstance().markTransactionAllocated(CONNECTION_ID);
+        }
+        connectionSession.getServerPreparedStatementRegistry().addPreparedStatement(1, new FirebirdServerPreparedStatement("SELECT 0", mock(SelectStatementContext.class), new HintValueContext()));
+        Collection<DatabasePacket> actual = executeWithEncodedHandle(encodedHandle);
+        assertThat(((FirebirdGenericResponsePacket) actual.iterator().next()).getErrorCode(), is(ISCConstants.isc_bad_req_handle));
+        assertThat(connectionSession.getServerPreparedStatementRegistry().getPreparedStatement(1).getSql(), is("SELECT 0"));
+        assertNull(connectionSession.getServerPreparedStatementRegistry().getPreparedStatement(encodedHandle & 0xFFFF));
+    }
+    
+    private static Stream<Arguments> invalidStatementHandleArguments() {
+        return Stream.of(
+                Arguments.of("placeholder with latest transaction", 0xFFFF, true, true),
+                Arguments.of("sign-extended placeholder with latest transaction", 0xFFFFFFFF, true, true),
+                Arguments.of("placeholder without lazy send", 0xFFFFFFFF, false, false),
+                Arguments.of("never allocated handle", 0x7FFF, true, false));
     }
     
     @Test

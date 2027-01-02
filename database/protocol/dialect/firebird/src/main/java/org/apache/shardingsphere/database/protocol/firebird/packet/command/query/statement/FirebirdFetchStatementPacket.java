@@ -42,7 +42,7 @@ public final class FirebirdFetchStatementPacket extends FirebirdCommandPacket {
     
     public FirebirdFetchStatementPacket(final FirebirdPacketPayload payload) {
         payload.skipReserved(4);
-        statementId = payload.readInt4();
+        statementId = payload.readObjectHandle();
         outputMetadata = FirebirdBlrRowMetadata.parseBLR(payload.readBuffer());
         parameterTypes = outputMetadata.getColumnTypes();
         message = payload.readInt4();

@@ -33,7 +33,7 @@ public final class FirebirdBatchExecuteCommandPacket extends FirebirdCommandPack
     
     public FirebirdBatchExecuteCommandPacket(final FirebirdPacketPayload payload) {
         payload.skipReserved(4);
-        statementHandle = payload.readInt4();
+        statementHandle = payload.readObjectHandle();
         transactionHandle = payload.readInt4();
     }
     

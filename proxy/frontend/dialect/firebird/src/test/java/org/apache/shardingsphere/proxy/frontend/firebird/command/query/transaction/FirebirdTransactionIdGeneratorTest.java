@@ -100,14 +100,14 @@ class FirebirdTransactionIdGeneratorTest {
     void assertIsTransactionActiveRejectsLazyResponseSentinelWhenLatestObjectIsNotTransaction() {
         FirebirdLatestObjectRegistry.getInstance().enableLazy(CONNECTION_ID);
         FirebirdTransactionIdGenerator.getInstance().nextTransactionId(CONNECTION_ID);
-        FirebirdLatestObjectRegistry.getInstance().markNonTransactionAllocated(CONNECTION_ID);
+        FirebirdLatestObjectRegistry.getInstance().markBlobAllocated(CONNECTION_ID);
         assertFalse(FirebirdTransactionIdGenerator.getInstance().isTransactionActive(CONNECTION_ID, 0xFFFF));
     }
     
     @Test
     void assertNextTransactionIdMarksTransactionAllocated() {
         FirebirdLatestObjectRegistry.getInstance().enableLazy(CONNECTION_ID);
-        FirebirdLatestObjectRegistry.getInstance().markNonTransactionAllocated(CONNECTION_ID);
+        FirebirdLatestObjectRegistry.getInstance().markBlobAllocated(CONNECTION_ID);
         FirebirdTransactionIdGenerator.getInstance().nextTransactionId(CONNECTION_ID);
         assertTrue(FirebirdLatestObjectRegistry.getInstance().isLazyTransactionLatest(CONNECTION_ID));
     }

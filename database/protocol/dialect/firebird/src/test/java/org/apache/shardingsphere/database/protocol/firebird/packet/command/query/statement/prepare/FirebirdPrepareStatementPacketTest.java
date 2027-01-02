@@ -60,16 +60,6 @@ class FirebirdPrepareStatementPacketTest {
     }
     
     @Test
-    void assertIsValidStatementHandle() {
-        assertTrue(createPacket(2, Collections.emptyList()).isValidStatementHandle());
-    }
-    
-    @Test
-    void assertIsValidStatementHandleWhenInvalid() {
-        assertFalse(createPacket(0xFFFF, Collections.emptyList()).isValidStatementHandle());
-    }
-    
-    @Test
     void assertNextItem() {
         assertTrue(createPacket(2, Collections.singletonList(FirebirdSQLInfoPacketType.STMT_TYPE)).nextItem());
     }
@@ -108,7 +98,8 @@ class FirebirdPrepareStatementPacketTest {
     }
     
     private FirebirdPrepareStatementPacket createPacket(final int statementId, final List<FirebirdSQLInfoPacketType> infoItems) {
-        when(payload.readInt4()).thenReturn(1, statementId, 3, 10);
+        when(payload.readInt4()).thenReturn(1, 3, 10);
+        when(payload.readObjectHandle()).thenReturn(statementId);
         when(payload.readString()).thenReturn("SELECT 1");
         when(payload.readBuffer()).thenReturn(byteBuf);
         int[] idx = new int[1];
