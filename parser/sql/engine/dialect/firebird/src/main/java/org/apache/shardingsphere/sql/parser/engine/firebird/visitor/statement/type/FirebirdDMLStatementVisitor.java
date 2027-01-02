@@ -34,6 +34,7 @@ import org.apache.shardingsphere.sql.parser.autogen.FirebirdStatementParser.Comb
 import org.apache.shardingsphere.sql.parser.autogen.FirebirdStatementParser.DeleteContext;
 import org.apache.shardingsphere.sql.parser.autogen.FirebirdStatementParser.DuplicateSpecificationContext;
 import org.apache.shardingsphere.sql.parser.autogen.FirebirdStatementParser.EscapedTableReferenceContext;
+import org.apache.shardingsphere.sql.parser.autogen.FirebirdStatementParser.ExprContext;
 import org.apache.shardingsphere.sql.parser.autogen.FirebirdStatementParser.FirstSkipClauseContext;
 import org.apache.shardingsphere.sql.parser.autogen.FirebirdStatementParser.FirstValueContext;
 import org.apache.shardingsphere.sql.parser.autogen.FirebirdStatementParser.FromClauseContext;
@@ -79,6 +80,7 @@ import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.expr.Bina
 import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.expr.ExpressionSegment;
 import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.expr.FunctionSegment;
 import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.expr.complex.CommonExpressionSegment;
+import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.expr.simple.LiteralExpressionSegment;
 import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.expr.simple.ParameterMarkerExpressionSegment;
 import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.expr.subquery.SubqueryExpressionSegment;
 import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.expr.subquery.SubquerySegment;
@@ -362,12 +364,30 @@ public final class FirebirdDMLStatementVisitor extends FirebirdStatementVisitor 
     
     @Nullable
     private ASTNode visitLimitValue(final ParserRuleContext ctx) {
+        if (ctx instanceof ExprContext) {
+            return visitLimitExpression((ExprContext) ctx);
+        }
         if (ctx.getChild(0) instanceof NumberLiteralsContext) {
             return new NumberLiteralLimitValueSegment(ctx.getStart().getStartIndex(), ctx.getStop().getStopIndex(), ((NumberLiteralValue) visit(ctx.getChild(0))).getValue().longValue());
         }
         if (ctx.getChild(0) instanceof ParameterMarkerContext) {
             ParameterMarkerSegment result =
                     new ParameterMarkerLimitValueSegment(ctx.getStart().getStartIndex(), ctx.getStop().getStopIndex(), ((ParameterMarkerValue) visit(ctx.getChild(0))).getValue());
+            getParameterMarkerSegments().add(result);
+            return result;
+        }
+        return null;
+    }
+    
+    private ASTNode visitLimitExpression(final ExprContext ctx) {
+        ASTNode expr = visit(ctx);
+        if (expr instanceof LiteralExpressionSegment && ((LiteralExpressionSegment) expr).getLiterals() instanceof Number) {
+            return new NumberLiteralLimitValueSegment(ctx.getStart().getStartIndex(), ctx.getStop().getStopIndex(), ((Number) ((LiteralExpressionSegment) expr).getLiterals()).longValue());
+        }
+        if (expr instanceof ParameterMarkerExpressionSegment) {
+            ParameterMarkerExpressionSegment parameterMarker = (ParameterMarkerExpressionSegment) expr;
+            getParameterMarkerSegments().remove(parameterMarker);
+            ParameterMarkerSegment result = new ParameterMarkerLimitValueSegment(ctx.getStart().getStartIndex(), ctx.getStop().getStopIndex(), parameterMarker.getParameterIndex());
             getParameterMarkerSegments().add(result);
             return result;
         }

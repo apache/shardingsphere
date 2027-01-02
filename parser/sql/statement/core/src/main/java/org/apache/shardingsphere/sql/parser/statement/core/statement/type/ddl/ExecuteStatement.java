@@ -38,6 +38,9 @@ public final class ExecuteStatement extends DDLStatement {
     
     private final List<ExpressionSegment> arguments = new LinkedList<>();
     
+    @Setter
+    private boolean returningResultSet;
+    
     public ExecuteStatement(final DatabaseType databaseType) {
         super(databaseType);
     }

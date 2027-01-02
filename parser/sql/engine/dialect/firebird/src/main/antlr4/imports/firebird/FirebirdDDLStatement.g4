@@ -374,7 +374,7 @@ executeStmt
     ;
 
 executeProcedure
-    : EXECUTE PROCEDURE procedureName exprClause? returningValuesClause?
+    : EXECUTE PROCEDURE (packageName DOT_)? procedureName (exprClause | expr (COMMA_ expr)*)? returningValuesClause?
     ;
 
 exprClause
@@ -490,7 +490,7 @@ executeBlock
       announcementClause?
       BEGIN
       statementBlock
-      END SEMI_
+      END
     ;
 
 inputArgumentList

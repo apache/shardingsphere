@@ -20,5 +20,8 @@
     <sql-case id="execute_with_expected_db_table" value="EXECUTE ps1 USING @expected, @db, @table" db-types="MySQL" />
     <sql-case id="execute_without_parameter" value="EXECUTE q" db-types="PostgreSQL" />
     <sql-case id="execute_block_with_parameter_firebird" value="EXECUTE BLOCK (n INTEGER = ?) RETURNS (r INTEGER) AS BEGIN r = n; SUSPEND; END;" db-types="Firebird" case-types="Placeholder" />
+    <sql-case id="execute_block_without_returns_firebird" value="EXECUTE BLOCK (n INTEGER = ?) AS BEGIN END;" db-types="Firebird" case-types="Placeholder" />
+    <sql-case id="execute_procedure_with_parameter_firebird" value="EXECUTE PROCEDURE foo_proc(?)" db-types="Firebird" case-types="Placeholder" />
+    <sql-case id="execute_procedure_without_parentheses_firebird" value="EXECUTE PROCEDURE foo_proc ?" db-types="Firebird" case-types="Placeholder" />
     <sql-case id="execute_named_control_pg" value="EXECUTE p" db-types="PostgreSQL" />
 </sql-cases>

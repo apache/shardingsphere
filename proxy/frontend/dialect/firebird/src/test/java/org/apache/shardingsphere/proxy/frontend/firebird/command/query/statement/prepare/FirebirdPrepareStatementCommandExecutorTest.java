@@ -785,4 +785,26 @@ class FirebirdPrepareStatementCommandExecutorTest {
         TableNotFoundException actual = assertThrows(TableNotFoundException.class, executor::execute);
         assertThat(actual.getMessage(), is("Table or view 'foo_tbl' does not exist."));
     }
+    
+    @ParameterizedTest(name = "{0}")
+    @MethodSource("prepareStatementsWithParametersArguments")
+    void assertPrepareStatementsWithParameters(final String name, final String sql, final FirebirdSQLInfoReturnValue expectedType, final int expectedParameterCount) throws Exception {
+        FirebirdPrepareStatementReturnPacket actual = describeBind(sql);
+        assertThat(actual.getType(), is(expectedType));
+        assertThat(actual.getDescribeBind().size(), is(expectedParameterCount));
+        assertThat(connectionSession.getServerPreparedStatementRegistry().getPreparedStatement(1).getSqlStatementContext().getSqlStatement().getParameterCount(), is(expectedParameterCount));
+    }
+    
+    private static Stream<Arguments> prepareStatementsWithParametersArguments() {
+        return Stream.of(
+                Arguments.of("executable_block_with_parameter", "EXECUTE BLOCK (n INTEGER = ?) AS BEGIN END;", FirebirdSQLInfoReturnValue.EXEC_PROCEDURE, 1),
+                Arguments.of("executable_block_without_parameter", "EXECUTE BLOCK AS BEGIN END;", FirebirdSQLInfoReturnValue.EXEC_PROCEDURE, 0),
+                Arguments.of("selectable_block_with_parameter", "EXECUTE BLOCK (n INTEGER = ?) RETURNS (r INTEGER) AS BEGIN r = n; SUSPEND; END;", FirebirdSQLInfoReturnValue.SELECT, 1),
+                Arguments.of("selectable_block_without_parameter", "EXECUTE BLOCK RETURNS (r INTEGER) AS BEGIN r = 1; SUSPEND; END;", FirebirdSQLInfoReturnValue.SELECT, 0),
+                Arguments.of("execute_procedure_with_parameter", "EXECUTE PROCEDURE foo_proc(?)", FirebirdSQLInfoReturnValue.EXEC_PROCEDURE, 1),
+                Arguments.of("execute_procedure_without_parameter", "EXECUTE PROCEDURE foo_proc", FirebirdSQLInfoReturnValue.EXEC_PROCEDURE, 0),
+                Arguments.of("delete_with_unary_cast_parameter", "DELETE FROM foo_tbl WHERE id = -CAST(? AS INTEGER)", FirebirdSQLInfoReturnValue.DELETE, 1),
+                Arguments.of("delete_with_case_parameter", "DELETE FROM foo_tbl WHERE id = CASE WHEN id = ? THEN 1 ELSE 0 END", FirebirdSQLInfoReturnValue.DELETE, 1),
+                Arguments.of("insert_with_unary_cast_parameter", "INSERT INTO foo_tbl (id) VALUES (-CAST(? AS INTEGER))", FirebirdSQLInfoReturnValue.INSERT, 1));
+    }
 }

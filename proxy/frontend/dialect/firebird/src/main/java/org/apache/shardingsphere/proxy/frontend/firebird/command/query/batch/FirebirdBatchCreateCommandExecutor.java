@@ -27,6 +27,7 @@ import org.apache.shardingsphere.database.exception.firebird.exception.protocol.
 import org.apache.shardingsphere.database.exception.firebird.exception.protocol.InvalidBatchParameterVersionException;
 import org.apache.shardingsphere.database.exception.firebird.exception.protocol.InvalidBatchStatementTypeException;
 import org.apache.shardingsphere.database.exception.firebird.exception.protocol.InvalidStatementHandleException;
+import org.apache.shardingsphere.database.exception.firebird.exception.protocol.UnpreparedStatementException;
 import org.apache.shardingsphere.database.protocol.firebird.packet.command.query.batch.FirebirdBatchCreateCommandPacket;
 import org.apache.shardingsphere.database.protocol.firebird.packet.command.query.batch.FirebirdBatchRegistry;
 import org.apache.shardingsphere.database.protocol.firebird.packet.command.query.batch.FirebirdParseBatchBlr;
@@ -36,7 +37,13 @@ import org.apache.shardingsphere.infra.exception.ShardingSpherePreconditions;
 import org.apache.shardingsphere.proxy.backend.session.ConnectionSession;
 import org.apache.shardingsphere.proxy.frontend.command.executor.CommandExecutor;
 import org.apache.shardingsphere.proxy.frontend.firebird.command.query.FirebirdServerPreparedStatement;
-import org.apache.shardingsphere.sql.parser.statement.core.statement.type.dml.SelectStatement;
+import org.apache.shardingsphere.sql.parser.statement.core.statement.SQLStatement;
+import org.apache.shardingsphere.sql.parser.statement.core.statement.type.ddl.ExecuteStatement;
+import org.apache.shardingsphere.sql.parser.statement.core.statement.type.dml.DMLStatement;
+import org.apache.shardingsphere.sql.parser.statement.core.statement.type.dml.DeleteStatement;
+import org.apache.shardingsphere.sql.parser.statement.core.statement.type.dml.InsertStatement;
+import org.apache.shardingsphere.sql.parser.statement.core.statement.type.dml.MergeStatement;
+import org.apache.shardingsphere.sql.parser.statement.core.statement.type.dml.UpdateStatement;
 
 import java.util.Collection;
 import java.util.Collections;
@@ -76,12 +83,18 @@ public final class FirebirdBatchCreateCommandExecutor implements CommandExecutor
         ShardingSpherePreconditions.checkNotNull(preparedStatement, () -> new InvalidStatementHandleException(statementId));
         int connectionId = connectionSession.getConnectionId();
         ShardingSpherePreconditions.checkState(null == FirebirdBatchStatementManager.getInstance().getBatchStatement(connectionId, statementId), () -> new BatchAlreadyOpenedException(statementId));
-        if (preparedStatement.getSqlStatementContext().getSqlStatement() instanceof SelectStatement) {
-            ByteBuf batchBlr = packet.getBatchBlr();
-            validateMessageLength(FirebirdParseBatchBlr.parseForFraming(batchBlr, batchBlr.readableBytes()).getMessageLength());
-            FirebirdBatchRegistry.getInstance().registerRejectedBatchFormat(connectionId, statementId, batchBlr);
-            BatchParameters.validateWireParameters(packet.getBatchParametersBuffer());
+        SQLStatement sqlStatement = preparedStatement.getSqlStatementContext().getSqlStatement();
+        if (!isBatchCapableStatement(sqlStatement)) {
+            preflightRejectedBatch(connectionId, statementId);
+            throw new UnpreparedStatementException();
+        }
+        if (!isSupportedBatchStatement(sqlStatement)) {
+            preflightRejectedBatch(connectionId, statementId);
             throw new InvalidBatchStatementTypeException();
+        }
+        if (0 == sqlStatement.getParameterCount()) {
+            preflightRejectedBatch(connectionId, statementId);
+            throw new BatchParametersRequiredException(statementId);
         }
         ByteBuf batchBlr = packet.getBatchBlr();
         FirebirdParseBatchBlr messageFormat = FirebirdParseBatchBlr.parse(batchBlr, batchBlr.readableBytes());
@@ -93,9 +106,37 @@ public final class FirebirdBatchCreateCommandExecutor implements CommandExecutor
         return Collections.singleton(new FirebirdGenericResponsePacket().setHandle(statementId));
     }
     
+    private boolean isBatchCapableStatement(final SQLStatement sqlStatement) {
+        return sqlStatement instanceof DMLStatement || sqlStatement instanceof ExecuteStatement;
+    }
+    
+    private void preflightRejectedBatch(final int connectionId, final int statementId) {
+        ByteBuf batchBlr = packet.getBatchBlr();
+        validateMessageLength(FirebirdParseBatchBlr.parseForFraming(batchBlr, batchBlr.readableBytes()).getMessageLength());
+        FirebirdBatchRegistry.getInstance().registerRejectedBatchFormat(connectionId, statementId, batchBlr);
+        BatchParameters.validateWireParameters(packet.getBatchParametersBuffer());
+    }
+    
     private void validateMessageLength(final int expectedMessageLength) {
         ShardingSpherePreconditions.checkState(expectedMessageLength == packet.getBatchMessageLength(),
                 () -> new InvalidBatchMessageFormatException(String.format("invalid message length: computed %d from BLR but client sent %d", expectedMessageLength, packet.getBatchMessageLength())));
+    }
+    
+    private boolean isSupportedBatchStatement(final SQLStatement sqlStatement) {
+        if (sqlStatement instanceof InsertStatement) {
+            InsertStatement insertStatement = (InsertStatement) sqlStatement;
+            return !insertStatement.getInsertSelect().isPresent() || !insertStatement.getReturning().isPresent();
+        }
+        if (sqlStatement instanceof UpdateStatement) {
+            return !((UpdateStatement) sqlStatement).getReturning().isPresent();
+        }
+        if (sqlStatement instanceof DeleteStatement) {
+            return !((DeleteStatement) sqlStatement).getReturning().isPresent();
+        }
+        if (sqlStatement instanceof MergeStatement) {
+            return !((MergeStatement) sqlStatement).getReturning().isPresent();
+        }
+        return sqlStatement instanceof ExecuteStatement && !((ExecuteStatement) sqlStatement).isReturningResultSet();
     }
     
     @RequiredArgsConstructor

@@ -279,7 +279,7 @@ simpleExpr
     | literals
     | simpleExpr CONCAT_ simpleExpr
     | columnName
-    | simpleExpr COLLATE (STRING_ | identifier)
+    | simpleExpr COLLATE collateName
     | variable
     | (PLUS_ | MINUS_ | TILDE_ | NOT_) simpleExpr
     | LP_ expr (COMMA_ expr)* RP_
@@ -334,7 +334,15 @@ substringFunction
     ;
 
 extractFunction
-    : EXTRACT LP_ identifier FROM expr RP_
+    : EXTRACT LP_ extractField FROM expr RP_
+    ;
+
+extractField
+    : identifier | intervalUnit | TIMEZONE_HOUR | TIMEZONE_MINUTE
+    ;
+
+collateName
+    : STRING_ | identifier | sortOrder
     ;
 
 trimFunction
