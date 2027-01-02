@@ -18,6 +18,7 @@
 package org.apache.shardingsphere.sharding.route.engine.fixture;
 
 import com.google.common.collect.ImmutableMap;
+import com.google.common.collect.Range;
 import lombok.AccessLevel;
 import lombok.NoArgsConstructor;
 import lombok.SneakyThrows;
@@ -40,6 +41,7 @@ import org.apache.shardingsphere.sharding.api.config.strategy.sharding.StandardS
 import org.apache.shardingsphere.sharding.route.engine.condition.ShardingCondition;
 import org.apache.shardingsphere.sharding.route.engine.condition.ShardingConditions;
 import org.apache.shardingsphere.sharding.route.engine.condition.value.ListShardingConditionValue;
+import org.apache.shardingsphere.sharding.route.engine.condition.value.RangeShardingConditionValue;
 import org.apache.shardingsphere.sharding.route.engine.condition.value.ShardingConditionValue;
 import org.apache.shardingsphere.sharding.rule.ShardingRule;
 import org.apache.shardingsphere.single.config.SingleRuleConfiguration;
@@ -80,6 +82,21 @@ public final class ShardingRouteEngineFixtureBuilder {
         shardingRuleConfig.getShardingAlgorithms().put("ds_inline", new AlgorithmConfiguration("INLINE", PropertiesBuilder.build(new Property("algorithm-expression", "ds_${user_id % 2}"))));
         shardingRuleConfig.getShardingAlgorithms().put(
                 "t_order_inline", new AlgorithmConfiguration("INLINE", PropertiesBuilder.build(new Property("algorithm-expression", "t_order_${order_id % 2}"))));
+        return new ShardingRule(shardingRuleConfig, createDataSources(), mock(ComputeNodeInstanceContext.class), Collections.emptyList());
+    }
+    
+    /**
+     * Create inline range sharding rule.
+     *
+     * @return created sharding rule
+     */
+    public static ShardingRule createInlineRangeShardingRule() {
+        ShardingRuleConfiguration shardingRuleConfig = new ShardingRuleConfiguration();
+        shardingRuleConfig.getTables().add(createInlineTableRuleConfiguration("t_order", "ds_${0..1}.t_order_${0..1}", "t_order_${order_id % 2}", "ds_${order_id % 2}"));
+        shardingRuleConfig.getShardingAlgorithms().put("ds_inline", new AlgorithmConfiguration("INLINE", PropertiesBuilder.build(
+                new Property("algorithm-expression", "ds_${order_id % 2}"), new Property("allow-range-query-with-inline-sharding", Boolean.TRUE.toString()))));
+        shardingRuleConfig.getShardingAlgorithms().put("t_order_inline", new AlgorithmConfiguration("INLINE", PropertiesBuilder.build(
+                new Property("algorithm-expression", "t_order_${order_id % 2}"), new Property("allow-range-query-with-inline-sharding", Boolean.TRUE.toString()))));
         return new ShardingRule(shardingRuleConfig, createDataSources(), mock(ComputeNodeInstanceContext.class), Collections.emptyList());
     }
     
@@ -281,6 +298,22 @@ public final class ShardingRouteEngineFixtureBuilder {
         shardingCondition.getValues().add(shardingConditionValue2);
         result.add(shardingCondition);
         return new ShardingConditions(result, mock(SQLStatementContext.class), mock(ShardingRule.class));
+    }
+    
+    /**
+     * Create singleton range sharding conditions.
+     *
+     * @param tableName table name
+     * @param shardingValue sharding value
+     * @param integerColumnPredicate integer column predicate
+     * @return created sharding conditions
+     */
+    public static ShardingConditions createSingletonRangeShardingConditions(final String tableName, final int shardingValue, final boolean integerColumnPredicate) {
+        RangeShardingConditionValue<Integer> shardingConditionValue = new RangeShardingConditionValue<>("order_id", tableName, Range.closed(shardingValue, shardingValue));
+        shardingConditionValue.setIntegerColumnPredicate(integerColumnPredicate);
+        ShardingCondition shardingCondition = new ShardingCondition();
+        shardingCondition.getValues().add(shardingConditionValue);
+        return new ShardingConditions(Collections.singletonList(shardingCondition), mock(SQLStatementContext.class), mock(ShardingRule.class));
     }
     
     /**

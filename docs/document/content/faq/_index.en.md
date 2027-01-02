@@ -160,7 +160,7 @@ In 3.1.0 version, the problem of ending with even numbers has been totally solve
 Answer:
 
 1. Update to 4.1.0 above.
-2. Configure(A tip here: then each range query will be broadcast to every sharding table):
+2. Configure(A tip here: then each range query will be broadcast to every sharding table, except that since version 5.5.4 a closed range on an integer column with the same integer as both bounds, such as `BETWEEN 2 AND 2`, is routed like `=` when the calculated target is available):
 - Version 4.x: `allow.range.query.with.inline.sharding` to `true` (Default value is `false`).
 - Version 5.x: `allow-range-query-with-inline-sharding` to `true` in InlineShardingStrategy (Default value is `false`).
 

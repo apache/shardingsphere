@@ -18,10 +18,13 @@
 package org.apache.shardingsphere.sharding.route.strategy.type.standard;
 
 import com.cedarsoftware.util.CaseInsensitiveSet;
+import com.google.common.collect.Range;
 import lombok.Getter;
+import org.apache.shardingsphere.infra.annotation.HighFrequencyInvocation;
 import org.apache.shardingsphere.infra.config.props.ConfigurationProperties;
 import org.apache.shardingsphere.infra.datanode.DataNodeInfo;
 import org.apache.shardingsphere.infra.exception.ShardingSpherePreconditions;
+import org.apache.shardingsphere.sharding.algorithm.sharding.inline.InlineShardingAlgorithm;
 import org.apache.shardingsphere.sharding.api.sharding.standard.PreciseShardingValue;
 import org.apache.shardingsphere.sharding.api.sharding.standard.RangeShardingValue;
 import org.apache.shardingsphere.sharding.api.sharding.standard.StandardShardingAlgorithm;
@@ -31,6 +34,7 @@ import org.apache.shardingsphere.sharding.route.engine.condition.value.RangeShar
 import org.apache.shardingsphere.sharding.route.engine.condition.value.ShardingConditionValue;
 import org.apache.shardingsphere.sharding.route.strategy.ShardingStrategy;
 
+import java.math.BigInteger;
 import java.util.Collection;
 import java.util.Collections;
 
@@ -76,10 +80,25 @@ public final class StandardShardingStrategy implements ShardingStrategy {
         return result;
     }
     
+    @HighFrequencyInvocation
     @SuppressWarnings({"unchecked", "rawtypes"})
     private Collection<String> doSharding(final Collection<String> availableTargetNames, final RangeShardingConditionValue<?> shardingValue, final DataNodeInfo dataNodeInfo) {
         Collection<String> result = shardingAlgorithm.doSharding(availableTargetNames,
                 new RangeShardingValue(shardingValue.getTableName(), shardingValue.getColumnName(), dataNodeInfo, shardingValue.getValueRange()));
+        if (shardingAlgorithm instanceof InlineShardingAlgorithm && isSingletonIntegerKey(shardingValue)) {
+            String target = shardingAlgorithm.doSharding(availableTargetNames,
+                    new PreciseShardingValue(shardingValue.getTableName(), shardingValue.getColumnName(), dataNodeInfo, shardingValue.getValueRange().lowerEndpoint()));
+            return availableTargetNames.contains(target) ? Collections.singleton(target) : new CaseInsensitiveSet<>(result);
+        }
         return new CaseInsensitiveSet<>(result);
+    }
+    
+    private boolean isSingletonIntegerKey(final RangeShardingConditionValue<?> shardingValue) {
+        Range<?> valueRange = shardingValue.getValueRange();
+        return shardingValue.isIntegerColumnPredicate() && valueRange.hasLowerBound() && isInteger(valueRange.lowerEndpoint()) && Range.singleton(valueRange.lowerEndpoint()).equals(valueRange);
+    }
+    
+    private boolean isInteger(final Comparable<?> value) {
+        return value instanceof Integer || value instanceof Long || value instanceof BigInteger;
     }
 }

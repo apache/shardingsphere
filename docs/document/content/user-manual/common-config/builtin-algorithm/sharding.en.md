@@ -88,10 +88,10 @@ Type: INLINE
 
 Attributes:
 
-| *Name*                                     | *DataType* | *Description*                                                                                            | *Default Value* |
-|--------------------------------------------|------------|----------------------------------------------------------------------------------------------------------|-----------------|
-| algorithm-expression                       | String     | Inline expression sharding algorithm                                                                     | -               |
-| allow-range-query-with-inline-sharding (?) | boolean    | Whether range query is allowed. Note: range query will ignore sharding strategy and conduct full routing | false           |
+| *Name*                                     | *DataType* | *Description*                                                                                                                                                                                                                                             | *Default Value* |
+|--------------------------------------------|------------|-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|-----------------|
+| algorithm-expression                       | String     | Inline expression sharding algorithm                                                                                                                                                                                                                      | -               |
+| allow-range-query-with-inline-sharding (?) | boolean    | Whether range query is allowed. Note: range query will ignore sharding strategy and conduct full routing, except that a closed range on an integer column with the same integer as both bounds is routed like `=` when the calculated target is available | false           |
 
 #### Interval Sharding Algorithm
 
