@@ -157,10 +157,16 @@ public final class TestDecodingPlugin implements DecodingPlugin {
     
     private String readColumnType(final ByteBuffer data) {
         StringBuilder eventType = new StringBuilder();
+        int level = 0;
         while (data.hasRemaining()) {
             char c = (char) data.get();
-            if (']' == c) {
-                return eventType.toString();
+            if ('[' == c) {
+                level++;
+            } else if (']' == c) {
+                if (0 == level) {
+                    return eventType.toString();
+                }
+                level--;
             }
             eventType.append(c);
         }
@@ -177,6 +183,9 @@ public final class TestDecodingPlugin implements DecodingPlugin {
             return null;
         }
         data.reset();
+        if (columnType.endsWith("[]")) {
+            return readNextString(data);
+        }
         if (columnType.startsWith("numeric")) {
             return new BigDecimal(readNextSegment(data));
         }
