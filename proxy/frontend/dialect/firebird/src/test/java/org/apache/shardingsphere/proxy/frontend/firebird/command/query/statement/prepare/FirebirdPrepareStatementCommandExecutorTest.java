@@ -73,6 +73,7 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
 import org.mockito.Answers;
+import org.mockito.InOrder;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoSettings;
 import org.mockito.quality.Strictness;
@@ -96,6 +97,7 @@ import static org.hamcrest.Matchers.sameInstance;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.Mockito.doReturn;
+import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.spy;
 import static org.mockito.Mockito.times;
@@ -363,8 +365,210 @@ class FirebirdPrepareStatementCommandExecutorTest {
         FirebirdPacketPayload arithmeticPayload = mock(FirebirdPacketPayload.class);
         when(arithmeticPayload.getCharset()).thenReturn(StandardCharsets.UTF_8);
         actualReturnPacket.getDescribeSelect().get(1).write(arithmeticPayload);
-        verify(arithmeticPayload).writeBytes("+".getBytes(StandardCharsets.UTF_8));
-        verify(arithmeticPayload).writeInt4LE(FirebirdBinaryColumnType.LONG.getValue() + 1);
+        verify(arithmeticPayload).writeBytes("ADD".getBytes(StandardCharsets.UTF_8));
+        verify(arithmeticPayload).writeInt4LE(FirebirdBinaryColumnType.INT64.getValue() + 1);
+    }
+    
+    @Test
+    void assertDescribeArithmeticExpressions() throws Exception {
+        when(packet.getSQL()).thenReturn("SELECT id - 1, id * 2, id / 2, id + 1 - 2 AS SHIFTED FROM foo_tbl");
+        when(packet.nextItem()).thenReturn(true, true, true, true, true, true, true, false);
+        when(packet.getCurrentItem()).thenReturn(
+                FirebirdSQLInfoPacketType.STMT_TYPE,
+                FirebirdSQLInfoPacketType.SELECT,
+                FirebirdSQLInfoPacketType.FIELD,
+                FirebirdSQLInfoPacketType.FIELD,
+                FirebirdSQLInfoPacketType.ALIAS,
+                FirebirdSQLInfoPacketType.ALIAS,
+                FirebirdSQLInfoPacketType.TYPE,
+                FirebirdSQLInfoPacketType.TYPE,
+                FirebirdSQLInfoPacketType.DESCRIBE_END,
+                FirebirdSQLInfoPacketType.DESCRIBE_END);
+        FirebirdPrepareStatementReturnPacket actualReturnPacket = executeAndGetReturnPacket();
+        assertThat(actualReturnPacket.getDescribeSelect().size(), is(4));
+        verify(writeArithmeticColumn(actualReturnPacket.getDescribeSelect().get(0)), times(2)).writeBytes("SUBTRACT".getBytes(StandardCharsets.UTF_8));
+        verify(writeArithmeticColumn(actualReturnPacket.getDescribeSelect().get(1)), times(2)).writeBytes("MULTIPLY".getBytes(StandardCharsets.UTF_8));
+        verify(writeArithmeticColumn(actualReturnPacket.getDescribeSelect().get(2)), times(2)).writeBytes("DIVIDE".getBytes(StandardCharsets.UTF_8));
+        FirebirdPacketPayload aliasPayload = writeArithmeticColumn(actualReturnPacket.getDescribeSelect().get(3));
+        verify(aliasPayload).writeBytes("SUBTRACT".getBytes(StandardCharsets.UTF_8));
+        verify(aliasPayload).writeBytes("SHIFTED".getBytes(StandardCharsets.UTF_8));
+    }
+    
+    private FirebirdPacketPayload writeArithmeticColumn(final FirebirdReturnColumnPacket columnPacket) {
+        FirebirdPacketPayload result = mock(FirebirdPacketPayload.class);
+        when(result.getCharset()).thenReturn(StandardCharsets.UTF_8);
+        columnPacket.write(result);
+        verify(result).writeInt4LE(FirebirdBinaryColumnType.INT64.getValue() + 1);
+        return result;
+    }
+    
+    @ParameterizedTest(name = "{0}")
+    @MethodSource("describeExpressionNameArguments")
+    void assertDescribeExpressionName(final String name, final String sql, final String expectedField, final String expectedAlias) throws Exception {
+        when(packet.getSQL()).thenReturn(sql);
+        when(packet.nextItem()).thenReturn(true, true, true, true, true, true, false);
+        when(packet.getCurrentItem()).thenReturn(
+                FirebirdSQLInfoPacketType.STMT_TYPE,
+                FirebirdSQLInfoPacketType.SELECT,
+                FirebirdSQLInfoPacketType.FIELD,
+                FirebirdSQLInfoPacketType.FIELD,
+                FirebirdSQLInfoPacketType.ALIAS,
+                FirebirdSQLInfoPacketType.ALIAS,
+                FirebirdSQLInfoPacketType.DESCRIBE_END,
+                FirebirdSQLInfoPacketType.DESCRIBE_END);
+        FirebirdPrepareStatementReturnPacket actualReturnPacket = executeAndGetReturnPacket();
+        assertThat(actualReturnPacket.getDescribeSelect().size(), is(1));
+        FirebirdPacketPayload payload = mock(FirebirdPacketPayload.class);
+        when(payload.getCharset()).thenReturn(StandardCharsets.UTF_8);
+        actualReturnPacket.getDescribeSelect().get(0).write(payload);
+        InOrder inOrder = inOrder(payload);
+        inOrder.verify(payload).writeBytes(expectedField.getBytes(StandardCharsets.UTF_8));
+        inOrder.verify(payload).writeBytes(expectedAlias.getBytes(StandardCharsets.UTF_8));
+    }
+    
+    private static Stream<Arguments> describeExpressionNameArguments() {
+        return Stream.of(
+                Arguments.of("Multiplication before addition", "SELECT id * 2 + 1 FROM foo_tbl", "ADD", "ADD"),
+                Arguments.of("Addition before multiplication", "SELECT id + 1 * 2 FROM foo_tbl", "ADD", "ADD"),
+                Arguments.of("Subtraction before addition", "SELECT id - 1 + 2 FROM foo_tbl", "ADD", "ADD"),
+                Arguments.of("Union uses first branch alias", "SELECT id + 1 AS V FROM foo_tbl UNION ALL SELECT CAST(id AS DOUBLE PRECISION) AS W FROM foo_tbl", "", "V"),
+                Arguments.of("Union expression", "SELECT id + 1 FROM foo_tbl UNION ALL SELECT id + 1 FROM foo_tbl", "", ""),
+                Arguments.of("Union converted column", "SELECT id FROM foo_tbl UNION ALL SELECT id + 1 FROM foo_tbl", "", "id"),
+                Arguments.of("Union same type columns", "SELECT id FROM foo_tbl UNION ALL SELECT id FROM foo_tbl", "id", "id"),
+                Arguments.of("Union same type literals", "SELECT 1 FROM foo_tbl UNION ALL SELECT id FROM foo_tbl", "CONSTANT", "CONSTANT"),
+                Arguments.of("Union converted literal", "SELECT 1 FROM foo_tbl UNION ALL SELECT id + 1 FROM foo_tbl", "", ""),
+                Arguments.of("Derived union column", "SELECT d.v FROM (SELECT id + 1 AS V FROM foo_tbl UNION ALL SELECT id FROM foo_tbl) d", "", "V"),
+                Arguments.of("Derived table arithmetic", "SELECT dt.x - dt.x FROM (SELECT CURRENT_DATE + 1 AS X FROM foo_tbl) dt", "SUBTRACT", "SUBTRACT"),
+                Arguments.of("Derived table cast", "SELECT CAST(d.v AS INTEGER) AS C FROM (SELECT id + 1 AS V FROM foo_tbl) d", "CAST", "C"),
+                Arguments.of("Derived table column", "SELECT d.v FROM (SELECT id + 1 AS V FROM foo_tbl) d", "ADD", "V"),
+                Arguments.of("Aliased derived table column", "SELECT d.v AS W FROM (SELECT id + 1 AS V FROM foo_tbl) d", "ADD", "W"));
+    }
+    
+    @ParameterizedTest(name = "{0}")
+    @MethodSource("describeArithmeticExpressionTypeArguments")
+    void assertDescribeArithmeticExpressionType(final String name, final String sql, final FirebirdBinaryColumnType expectedColumnType) throws Exception {
+        ShardingSphereColumn startDateColumn = new ShardingSphereColumn("start_date", Types.DATE, false, false, false, true, false, true);
+        ShardingSphereColumn endDateColumn = new ShardingSphereColumn("end_date", Types.DATE, false, false, false, true, false, true);
+        ShardingSphereColumn startTimeColumn = new ShardingSphereColumn("start_time", Types.TIME, false, false, false, true, false, true);
+        ShardingSphereColumn createdAtColumn = new ShardingSphereColumn("created_at", Types.TIMESTAMP, false, false, false, true, false, true);
+        ShardingSphereColumn priceColumn = new ShardingSphereColumn("price", Types.DOUBLE, false, false, false, true, false, true);
+        ShardingSphereColumn amountColumn = new ShardingSphereColumn("amount", Types.NUMERIC, false, false, false, true, false, true);
+        ShardingSphereColumn quantityColumn = new ShardingSphereColumn("quantity", Types.BIGINT, false, false, false, true, false, true);
+        ProxyContext.getInstance().getContextManager().getDatabase("foo_db").getSchema("foo_db").putTable(new ShardingSphereTable("bar_tbl",
+                Arrays.asList(startDateColumn, endDateColumn, startTimeColumn, createdAtColumn, priceColumn, amountColumn, quantityColumn), Collections.emptyList(), Collections.emptyList()));
+        when(packet.getSQL()).thenReturn(sql);
+        when(packet.nextItem()).thenReturn(true, true, true, true, true, true, true, false);
+        when(packet.getCurrentItem()).thenReturn(
+                FirebirdSQLInfoPacketType.STMT_TYPE,
+                FirebirdSQLInfoPacketType.SELECT,
+                FirebirdSQLInfoPacketType.TYPE,
+                FirebirdSQLInfoPacketType.TYPE,
+                FirebirdSQLInfoPacketType.SUB_TYPE,
+                FirebirdSQLInfoPacketType.SUB_TYPE,
+                FirebirdSQLInfoPacketType.LENGTH,
+                FirebirdSQLInfoPacketType.LENGTH,
+                FirebirdSQLInfoPacketType.DESCRIBE_END,
+                FirebirdSQLInfoPacketType.DESCRIBE_END);
+        FirebirdPrepareStatementReturnPacket actualReturnPacket = executeAndGetReturnPacket();
+        assertThat(actualReturnPacket.getDescribeSelect().size(), is(1));
+        FirebirdPacketPayload payload = mock(FirebirdPacketPayload.class);
+        actualReturnPacket.getDescribeSelect().get(0).write(payload);
+        verify(payload).writeInt4LE(expectedColumnType.getValue() + 1);
+        verify(payload).writeInt4LE(expectedColumnType.getSubtype());
+        verify(payload).writeInt4LE(expectedColumnType.getLength());
+    }
+    
+    private static Stream<Arguments> describeArithmeticExpressionTypeArguments() {
+        return Stream.of(
+                Arguments.of("Integer arithmetic", "SELECT id * 2 FROM foo_tbl", FirebirdBinaryColumnType.INT64),
+                Arguments.of("Date subtraction", "SELECT end_date - start_date FROM bar_tbl", FirebirdBinaryColumnType.LONG),
+                Arguments.of("Nested date subtraction", "SELECT start_date + 1 - end_date FROM bar_tbl", FirebirdBinaryColumnType.LONG),
+                Arguments.of("Date plus integer", "SELECT start_date + 1 FROM bar_tbl", FirebirdBinaryColumnType.DATE),
+                Arguments.of("Time plus integer", "SELECT start_time + 60 FROM bar_tbl", FirebirdBinaryColumnType.TIME),
+                Arguments.of("Timestamp subtraction", "SELECT created_at - start_date FROM bar_tbl", FirebirdBinaryColumnType.LONG),
+                Arguments.of("Date plus time with time zone", "SELECT CURRENT_DATE + CAST(CURRENT_TIME AS TIME WITH TIME ZONE) FROM bar_tbl", FirebirdBinaryColumnType.TIMESTAMP_TZ),
+                Arguments.of("Date plus current time", "SELECT start_date + CURRENT_TIME FROM bar_tbl", FirebirdBinaryColumnType.TIMESTAMP_TZ),
+                Arguments.of("Current timestamp plus integer", "SELECT CURRENT_TIMESTAMP + 1 FROM bar_tbl", FirebirdBinaryColumnType.TIMESTAMP_TZ),
+                Arguments.of("Date plus time", "SELECT start_date + start_time FROM bar_tbl", FirebirdBinaryColumnType.TIMESTAMP),
+                Arguments.of("Nested integer multiplication", "SELECT (id + 1) * 2 FROM foo_tbl", FirebirdBinaryColumnType.LONG),
+                Arguments.of("Nested integer division", "SELECT (id + 1) / 2 FROM foo_tbl", FirebirdBinaryColumnType.LONG),
+                Arguments.of("Nested integer addition", "SELECT (id * 2) + 1 FROM foo_tbl", FirebirdBinaryColumnType.INT64),
+                Arguments.of("Bigint multiplication", "SELECT quantity * 2 FROM bar_tbl", FirebirdBinaryColumnType.LONG),
+                Arguments.of("Int128 addition", "SELECT (quantity * 2) + 1 FROM bar_tbl", FirebirdBinaryColumnType.LONG),
+                Arguments.of("Sum multiplication", "SELECT SUM(quantity) * 2 FROM bar_tbl", FirebirdBinaryColumnType.LONG),
+                Arguments.of("Bigint overflow multiplication", "SELECT CAST(9223372036854775807 AS BIGINT) * 2 FROM bar_tbl", FirebirdBinaryColumnType.LONG),
+                Arguments.of("Avg bigint arithmetic", "SELECT AVG(quantity) + 1 FROM bar_tbl", FirebirdBinaryColumnType.INT64),
+                Arguments.of("Avg integer arithmetic", "SELECT AVG(id) + 1 FROM foo_tbl", FirebirdBinaryColumnType.INT64),
+                Arguments.of("Fractional literal arithmetic", "SELECT id + 0.5 FROM foo_tbl", FirebirdBinaryColumnType.LONG),
+                Arguments.of("Numeric column arithmetic", "SELECT amount * 2 FROM bar_tbl", FirebirdBinaryColumnType.LONG),
+                Arguments.of("Numeric column with double arithmetic", "SELECT amount * price FROM bar_tbl", FirebirdBinaryColumnType.DOUBLE),
+                Arguments.of("Current date subtraction", "SELECT CURRENT_DATE - CURRENT_DATE FROM bar_tbl", FirebirdBinaryColumnType.LONG),
+                Arguments.of("Date minus current date", "SELECT end_date - CURRENT_DATE FROM bar_tbl", FirebirdBinaryColumnType.LONG),
+                Arguments.of("Date minus local timestamp", "SELECT end_date - LOCALTIMESTAMP FROM bar_tbl", FirebirdBinaryColumnType.LONG),
+                Arguments.of("Cast date subtraction", "SELECT CAST('2026-10-28' AS DATE) - CAST(start_date AS DATE) FROM bar_tbl", FirebirdBinaryColumnType.LONG),
+                Arguments.of("Cast timestamp minus date", "SELECT CAST(created_at AS TIMESTAMP) - end_date FROM bar_tbl", FirebirdBinaryColumnType.LONG),
+                Arguments.of("Cast double arithmetic", "SELECT CAST(2 AS DOUBLE PRECISION) * 2 FROM bar_tbl", FirebirdBinaryColumnType.DOUBLE),
+                Arguments.of("Null arithmetic", "SELECT NULL + NULL FROM bar_tbl", FirebirdBinaryColumnType.LONG),
+                Arguments.of("Date minus null", "SELECT end_date - NULL FROM bar_tbl", FirebirdBinaryColumnType.LONG),
+                Arguments.of("Null minus current date", "SELECT NULL - CURRENT_DATE FROM bar_tbl", FirebirdBinaryColumnType.LONG),
+                Arguments.of("Coalesce date subtraction", "SELECT COALESCE(end_date, start_date) - COALESCE(NULL, start_date) FROM bar_tbl", FirebirdBinaryColumnType.LONG),
+                Arguments.of("Nullif date subtraction", "SELECT NULLIF(end_date, start_date) - NULLIF(start_date, end_date) FROM bar_tbl", FirebirdBinaryColumnType.LONG),
+                Arguments.of("Coalesce mixed numeric arithmetic", "SELECT COALESCE(1, CAST(2 AS DOUBLE PRECISION)) + 1 FROM bar_tbl", FirebirdBinaryColumnType.DOUBLE),
+                Arguments.of("Nullif mixed numeric arithmetic", "SELECT NULLIF(1, CAST(2 AS DOUBLE PRECISION)) + 1 FROM bar_tbl", FirebirdBinaryColumnType.INT64),
+                Arguments.of("Iif date subtraction", "SELECT IIF(price > 0, end_date, start_date) - IIF(price > 0, start_date, end_date) FROM bar_tbl", FirebirdBinaryColumnType.LONG),
+                Arguments.of("Iif mixed numeric arithmetic", "SELECT IIF(price > 0, 1, price) * 2 FROM bar_tbl", FirebirdBinaryColumnType.DOUBLE),
+                Arguments.of("Case date subtraction", "SELECT CASE WHEN price > 0 THEN end_date ELSE start_date END - start_date FROM bar_tbl", FirebirdBinaryColumnType.LONG),
+                Arguments.of("Nested case date subtraction", "SELECT (CASE WHEN price > 0 THEN end_date ELSE start_date END + 1) - start_date FROM bar_tbl", FirebirdBinaryColumnType.LONG),
+                Arguments.of("Count arithmetic", "SELECT COUNT(*) + 1 FROM bar_tbl", FirebirdBinaryColumnType.INT64),
+                Arguments.of("Subquery date subtraction", "SELECT (SELECT start_date FROM bar_tbl) - end_date FROM bar_tbl", FirebirdBinaryColumnType.LONG),
+                Arguments.of("Aggregation subquery date subtraction", "SELECT (SELECT MAX(end_date) FROM bar_tbl) - start_date FROM bar_tbl", FirebirdBinaryColumnType.LONG),
+                Arguments.of("Union subquery mixed numeric arithmetic", "SELECT (SELECT 1 FROM bar_tbl UNION ALL SELECT price FROM bar_tbl WHERE 1 = 0) + 1 FROM bar_tbl",
+                        FirebirdBinaryColumnType.DOUBLE),
+                Arguments.of("Union subquery with null branch arithmetic", "SELECT (SELECT NULL FROM bar_tbl WHERE 1 = 0 UNION ALL SELECT 1 FROM bar_tbl) + 1 FROM bar_tbl",
+                        FirebirdBinaryColumnType.INT64),
+                Arguments.of("Union subquery date subtraction", "SELECT (SELECT start_date FROM bar_tbl UNION ALL SELECT end_date FROM bar_tbl) - start_date FROM bar_tbl",
+                        FirebirdBinaryColumnType.LONG),
+                Arguments.of("Insert returning date subtraction", "INSERT INTO bar_tbl (price) VALUES (1) RETURNING end_date - CURRENT_DATE", FirebirdBinaryColumnType.LONG),
+                Arguments.of("Update returning date subtraction", "UPDATE bar_tbl SET price = 2 RETURNING end_date - CURRENT_DATE", FirebirdBinaryColumnType.LONG),
+                Arguments.of("Delete returning date subtraction", "DELETE FROM bar_tbl RETURNING end_date - CURRENT_DATE", FirebirdBinaryColumnType.LONG),
+                Arguments.of("Returning date plus integer", "UPDATE bar_tbl SET price = 2 RETURNING end_date + 1", FirebirdBinaryColumnType.DATE),
+                Arguments.of("Returning derived column date subtraction",
+                        "UPDATE bar_tbl SET price = 2 RETURNING (SELECT dt.price FROM (SELECT FIRST 1 CURRENT_DATE AS price FROM bar_tbl) dt) - CURRENT_DATE", FirebirdBinaryColumnType.LONG),
+                Arguments.of("Approximate numeric arithmetic", "SELECT price * 2 FROM bar_tbl", FirebirdBinaryColumnType.DOUBLE),
+                Arguments.of("Multiplication before addition", "SELECT id * 2 + 1 FROM foo_tbl", FirebirdBinaryColumnType.INT64),
+                Arguments.of("Addition before multiplication", "SELECT id + 1 * 2 FROM foo_tbl", FirebirdBinaryColumnType.INT64),
+                Arguments.of("Subtraction before addition", "SELECT id - 1 + 2 FROM foo_tbl", FirebirdBinaryColumnType.INT64),
+                Arguments.of("Exponent literal arithmetic", "SELECT id + 2.34e-5 FROM foo_tbl", FirebirdBinaryColumnType.DOUBLE),
+                Arguments.of("Upper case exponent literal arithmetic", "SELECT id + 1E3 FROM foo_tbl", FirebirdBinaryColumnType.DOUBLE),
+                Arguments.of("Exponent literal", "SELECT 2.34e-5 FROM foo_tbl", FirebirdBinaryColumnType.DOUBLE),
+                Arguments.of("Scaled literal arithmetic", "SELECT id + 2.34 FROM foo_tbl", FirebirdBinaryColumnType.LONG),
+                Arguments.of("Scaled literal", "SELECT 2.34 FROM foo_tbl", FirebirdBinaryColumnType.NUMERIC),
+                Arguments.of("Coalesce mixed timestamp arithmetic", "SELECT COALESCE(CURRENT_TIMESTAMP, LOCALTIMESTAMP) + 1 FROM bar_tbl", FirebirdBinaryColumnType.TIMESTAMP_TZ),
+                Arguments.of("Coalesce mixed time arithmetic", "SELECT CURRENT_DATE + COALESCE(LOCALTIME, CURRENT_TIME) FROM bar_tbl", FirebirdBinaryColumnType.TIMESTAMP_TZ),
+                Arguments.of("Iif mixed timestamp arithmetic", "SELECT IIF(price > 0, created_at, CURRENT_TIMESTAMP) + 1 FROM bar_tbl", FirebirdBinaryColumnType.TIMESTAMP_TZ),
+                Arguments.of("Union subquery mixed time arithmetic",
+                        "SELECT (SELECT start_time FROM bar_tbl UNION ALL SELECT CURRENT_TIME FROM bar_tbl) + CURRENT_DATE FROM bar_tbl", FirebirdBinaryColumnType.TIMESTAMP_TZ),
+                Arguments.of("Union subquery mixed timestamp arithmetic",
+                        "SELECT (SELECT created_at FROM bar_tbl UNION ALL SELECT CURRENT_TIMESTAMP FROM bar_tbl) + 1 FROM bar_tbl", FirebirdBinaryColumnType.TIMESTAMP_TZ),
+                Arguments.of("Union integer and double arithmetic", "SELECT id + 1 FROM foo_tbl UNION ALL SELECT CAST(id AS DOUBLE PRECISION) + 1 FROM foo_tbl", FirebirdBinaryColumnType.DOUBLE),
+                Arguments.of("Union integer and bigint columns", "SELECT id FROM foo_tbl UNION ALL SELECT quantity FROM bar_tbl", FirebirdBinaryColumnType.INT64),
+                Arguments.of("Union same type columns", "SELECT start_date FROM bar_tbl UNION ALL SELECT end_date FROM bar_tbl", FirebirdBinaryColumnType.DATE),
+                Arguments.of("Union null and bigint", "SELECT NULL FROM foo_tbl UNION ALL SELECT quantity FROM bar_tbl", FirebirdBinaryColumnType.INT64),
+                Arguments.of("Union float and integer casts", "SELECT CAST(1 AS FLOAT) FROM foo_tbl UNION ALL SELECT id FROM foo_tbl", FirebirdBinaryColumnType.FLOAT),
+                Arguments.of("Union mixed time columns", "SELECT start_time FROM bar_tbl UNION ALL SELECT CURRENT_TIME FROM bar_tbl", FirebirdBinaryColumnType.TIME_TZ),
+                Arguments.of("Union mixed timestamp columns", "SELECT created_at FROM bar_tbl UNION ALL SELECT CURRENT_TIMESTAMP FROM bar_tbl", FirebirdBinaryColumnType.TIMESTAMP_TZ),
+                Arguments.of("Union with wider third branch", "SELECT id FROM foo_tbl UNION ALL SELECT id FROM foo_tbl UNION ALL SELECT price FROM bar_tbl", FirebirdBinaryColumnType.DOUBLE),
+                Arguments.of("Derived table date subtraction", "SELECT dt.x - dt.x FROM (SELECT CURRENT_DATE + 1 AS x FROM foo_tbl) dt", FirebirdBinaryColumnType.LONG),
+                Arguments.of("Derived table cast", "SELECT CAST(d.v AS INTEGER) AS C FROM (SELECT id + 1 AS V FROM foo_tbl) d", FirebirdBinaryColumnType.LONG),
+                Arguments.of("Derived table column", "SELECT v FROM (SELECT id + 1 AS V FROM foo_tbl) d", FirebirdBinaryColumnType.INT64),
+                Arguments.of("Derived table shorthand", "SELECT d.* FROM (SELECT id + 1 AS V FROM foo_tbl) d", FirebirdBinaryColumnType.INT64),
+                Arguments.of("Nested derived table arithmetic", "SELECT o.w - CURRENT_DATE FROM (SELECT i.v AS W FROM (SELECT start_date + 1 AS V FROM bar_tbl) i) o", FirebirdBinaryColumnType.LONG),
+                Arguments.of("Joined derived table arithmetic",
+                        "SELECT d.v + 1 FROM foo_tbl f JOIN (SELECT CAST(id AS DOUBLE PRECISION) AS V FROM foo_tbl) d ON f.id = d.v", FirebirdBinaryColumnType.DOUBLE),
+                Arguments.of("Joined derived table column", "SELECT d.v FROM foo_tbl f JOIN (SELECT id + 1 AS V FROM foo_tbl) d ON f.id = d.v", FirebirdBinaryColumnType.INT64),
+                Arguments.of("Derived union arithmetic", "SELECT d.v + 1 FROM (SELECT id AS V FROM foo_tbl UNION ALL SELECT price FROM bar_tbl) d", FirebirdBinaryColumnType.DOUBLE),
+                Arguments.of("Derived union column", "SELECT d.v FROM (SELECT id AS V FROM foo_tbl UNION ALL SELECT price FROM bar_tbl) d", FirebirdBinaryColumnType.DOUBLE),
+                Arguments.of("Derived table with predicate subquery", "SELECT d.v FROM (SELECT id + 1 AS V FROM foo_tbl) d WHERE d.v IN (SELECT id FROM foo_tbl)", FirebirdBinaryColumnType.INT64));
     }
     
     @Test

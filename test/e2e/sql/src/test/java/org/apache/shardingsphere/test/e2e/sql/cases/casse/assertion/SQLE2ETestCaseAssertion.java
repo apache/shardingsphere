@@ -45,6 +45,9 @@ public final class SQLE2ETestCaseAssertion {
     @XmlAttribute(name = "target-data-source-name")
     private String targetDataSourceName;
     
+    @XmlAttribute(name = "fresh-connection")
+    private boolean freshConnection;
+    
     @XmlAttribute(name = "expected-data-file")
     private String expectedDataFile;
     

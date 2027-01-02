@@ -18156,6 +18156,122 @@
         </projections>
     </select>
 
+    <select sql-case-id="select_multiply_before_add_firebird">
+        <projections start-index="7" stop-index="22">
+            <expression-projection text="order_id * 2 + 1" start-index="7" stop-index="22">
+                <expr>
+                    <binary-operation-expression start-index="7" stop-index="22">
+                        <left>
+                            <binary-operation-expression start-index="7" stop-index="18">
+                                <left>
+                                    <column name="order_id" start-index="7" stop-index="14" />
+                                </left>
+                                <operator>*</operator>
+                                <right>
+                                    <literal-expression value="2" start-index="18" stop-index="18" />
+                                </right>
+                            </binary-operation-expression>
+                        </left>
+                        <operator>+</operator>
+                        <right>
+                            <literal-expression value="1" start-index="22" stop-index="22" />
+                        </right>
+                    </binary-operation-expression>
+                </expr>
+            </expression-projection>
+        </projections>
+        <from>
+            <simple-table name="t_order" start-index="29" stop-index="35" />
+        </from>
+    </select>
+
+    <select sql-case-id="select_add_before_multiply_firebird">
+        <projections start-index="7" stop-index="22">
+            <expression-projection text="order_id + 1 * 2" start-index="7" stop-index="22">
+                <expr>
+                    <binary-operation-expression start-index="7" stop-index="22">
+                        <left>
+                            <column name="order_id" start-index="7" stop-index="14" />
+                        </left>
+                        <operator>+</operator>
+                        <right>
+                            <binary-operation-expression start-index="18" stop-index="22">
+                                <left>
+                                    <literal-expression value="1" start-index="18" stop-index="18" />
+                                </left>
+                                <operator>*</operator>
+                                <right>
+                                    <literal-expression value="2" start-index="22" stop-index="22" />
+                                </right>
+                            </binary-operation-expression>
+                        </right>
+                    </binary-operation-expression>
+                </expr>
+            </expression-projection>
+        </projections>
+        <from>
+            <simple-table name="t_order" start-index="29" stop-index="35" />
+        </from>
+    </select>
+
+    <select sql-case-id="select_subtract_before_add_firebird">
+        <projections start-index="7" stop-index="22">
+            <expression-projection text="order_id - 1 + 2" start-index="7" stop-index="22">
+                <expr>
+                    <binary-operation-expression start-index="7" stop-index="22">
+                        <left>
+                            <binary-operation-expression start-index="7" stop-index="18">
+                                <left>
+                                    <column name="order_id" start-index="7" stop-index="14" />
+                                </left>
+                                <operator>-</operator>
+                                <right>
+                                    <literal-expression value="1" start-index="18" stop-index="18" />
+                                </right>
+                            </binary-operation-expression>
+                        </left>
+                        <operator>+</operator>
+                        <right>
+                            <literal-expression value="2" start-index="22" stop-index="22" />
+                        </right>
+                    </binary-operation-expression>
+                </expr>
+            </expression-projection>
+        </projections>
+        <from>
+            <simple-table name="t_order" start-index="29" stop-index="35" />
+        </from>
+    </select>
+
+    <select sql-case-id="select_divide_before_multiply_firebird">
+        <projections start-index="7" stop-index="22">
+            <expression-projection text="order_id / 2 * 3" start-index="7" stop-index="22">
+                <expr>
+                    <binary-operation-expression start-index="7" stop-index="22">
+                        <left>
+                            <binary-operation-expression start-index="7" stop-index="18">
+                                <left>
+                                    <column name="order_id" start-index="7" stop-index="14" />
+                                </left>
+                                <operator>/</operator>
+                                <right>
+                                    <literal-expression value="2" start-index="18" stop-index="18" />
+                                </right>
+                            </binary-operation-expression>
+                        </left>
+                        <operator>*</operator>
+                        <right>
+                            <literal-expression value="3" start-index="22" stop-index="22" />
+                        </right>
+                    </binary-operation-expression>
+                </expr>
+            </expression-projection>
+        </projections>
+        <from>
+            <simple-table name="t_order" start-index="29" stop-index="35" />
+        </from>
+    </select>
+
     <select sql-case-id="select_scientific_literal_1e0_firebird">
         <projections start-index="7" stop-index="9">
             <expression-projection text="1" start-index="7" stop-index="9">

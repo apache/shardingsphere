@@ -18,6 +18,7 @@
 package org.apache.shardingsphere.test.e2e.sql.it.sql.dql;
 
 import com.google.common.base.Splitter;
+import com.zaxxer.hikari.HikariDataSource;
 import org.apache.shardingsphere.test.e2e.env.runtime.E2ETestEnvironment;
 import org.apache.shardingsphere.test.e2e.sql.cases.casse.assertion.SQLE2ETestCaseAssertionSQL;
 import org.apache.shardingsphere.test.e2e.sql.cases.value.SQLValue;
@@ -33,9 +34,11 @@ import org.junit.jupiter.api.parallel.ExecutionMode;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ArgumentsSource;
 
+import javax.sql.DataSource;
 import javax.xml.bind.JAXBException;
 import java.io.IOException;
 import java.sql.Connection;
+import java.sql.DriverManager;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
@@ -80,18 +83,22 @@ class GeneralDQLE2EIT extends BaseDQLE2EIT {
     }
     
     private void assertQueryForStatementWithXmlExpected(final SQLE2EITContext context) throws SQLException {
-        try (
-                Connection connection = getEnvironmentEngine().getTargetDataSource(context.getAssertion().getTargetDataSourceName()).getConnection();
-                Statement statement = connection.createStatement();
-                ResultSet resultSet = statement.executeQuery(context.getSQL())) {
+        try (Connection connection = getTargetConnection(context); Statement statement = connection.createStatement(); ResultSet resultSet = statement.executeQuery(context.getSQL())) {
             assertResultSet(context, resultSet);
         }
     }
     
+    private Connection getTargetConnection(final SQLE2EITContext context) throws SQLException {
+        DataSource targetDataSource = getEnvironmentEngine().getTargetDataSource(context.getAssertion().getTargetDataSourceName());
+        if (!context.getAssertion().isFreshConnection()) {
+            return targetDataSource.getConnection();
+        }
+        HikariDataSource hikariDataSource = targetDataSource.unwrap(HikariDataSource.class);
+        return DriverManager.getConnection(hikariDataSource.getJdbcUrl(), hikariDataSource.getUsername(), hikariDataSource.getPassword());
+    }
+    
     private void assertQueryForPreparedStatementWithXmlExpected(final SQLE2EITContext context) throws SQLException {
-        try (
-                Connection connection = getEnvironmentEngine().getTargetDataSource(context.getAssertion().getTargetDataSourceName()).getConnection();
-                PreparedStatement preparedStatement = connection.prepareStatement(context.getSQL())) {
+        try (Connection connection = getTargetConnection(context); PreparedStatement preparedStatement = connection.prepareStatement(context.getSQL())) {
             for (SQLValue each : context.getAssertion().getSQLValues()) {
                 preparedStatement.setObject(each.getIndex(), each.getValue());
             }
@@ -102,9 +109,7 @@ class GeneralDQLE2EIT extends BaseDQLE2EIT {
     }
     
     private void assertExecuteQueryWithExpectedDataSource(final AssertionTestParameter testParam, final SQLE2EITContext context) throws SQLException {
-        try (
-                Connection expectedConnection = getExpectedDataSource().getConnection();
-                Connection actualConnection = getEnvironmentEngine().getTargetDataSource(context.getAssertion().getTargetDataSourceName()).getConnection()) {
+        try (Connection expectedConnection = getExpectedDataSource().getConnection(); Connection actualConnection = getTargetConnection(context)) {
             if (SQLExecuteType.LITERAL == context.getSqlExecuteType()) {
                 assertExecuteQueryForStatement(context, actualConnection, expectedConnection, testParam);
             } else {
@@ -206,7 +211,7 @@ class GeneralDQLE2EIT extends BaseDQLE2EIT {
     }
     
     private void assertExecuteForStatementWithXmlExpected(final SQLE2EITContext context) throws SQLException {
-        try (Connection connection = getEnvironmentEngine().getTargetDataSource(context.getAssertion().getTargetDataSourceName()).getConnection(); Statement statement = connection.createStatement()) {
+        try (Connection connection = getTargetConnection(context); Statement statement = connection.createStatement()) {
             assertTrue(statement.execute(context.getSQL()), "Not a query statement.");
             ResultSet resultSet = statement.getResultSet();
             assertResultSet(context, resultSet);
@@ -214,9 +219,7 @@ class GeneralDQLE2EIT extends BaseDQLE2EIT {
     }
     
     private void assertExecuteForPreparedStatementWithXmlExpected(final SQLE2EITContext context) throws SQLException {
-        try (
-                Connection connection = getEnvironmentEngine().getTargetDataSource(context.getAssertion().getTargetDataSourceName()).getConnection();
-                PreparedStatement preparedStatement = connection.prepareStatement(context.getSQL())) {
+        try (Connection connection = getTargetConnection(context); PreparedStatement preparedStatement = connection.prepareStatement(context.getSQL())) {
             for (SQLValue each : context.getAssertion().getSQLValues()) {
                 preparedStatement.setObject(each.getIndex(), each.getValue());
             }
@@ -228,9 +231,7 @@ class GeneralDQLE2EIT extends BaseDQLE2EIT {
     }
     
     private void assertExecuteWithExpectedDataSource(final AssertionTestParameter testParam, final SQLE2EITContext context) throws SQLException {
-        try (
-                Connection actualConnection = getEnvironmentEngine().getTargetDataSource(context.getAssertion().getTargetDataSourceName()).getConnection();
-                Connection expectedConnection = getExpectedDataSource().getConnection()) {
+        try (Connection actualConnection = getTargetConnection(context); Connection expectedConnection = getExpectedDataSource().getConnection()) {
             if (SQLExecuteType.LITERAL == context.getSqlExecuteType()) {
                 assertExecuteForStatement(context, actualConnection, expectedConnection, testParam);
             } else {
