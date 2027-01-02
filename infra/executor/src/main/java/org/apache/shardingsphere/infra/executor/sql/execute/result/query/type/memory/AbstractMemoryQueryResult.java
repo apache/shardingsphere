@@ -17,18 +17,18 @@
 
 package org.apache.shardingsphere.infra.executor.sql.execute.result.query.type.memory;
 
+import com.google.common.io.CharSource;
 import lombok.Getter;
 import lombok.SneakyThrows;
+import org.apache.shardingsphere.infra.annotation.HighFrequencyInvocation;
 import org.apache.shardingsphere.infra.executor.sql.execute.result.query.QueryResult;
 import org.apache.shardingsphere.infra.executor.sql.execute.result.query.QueryResultMetaData;
 import org.apache.shardingsphere.infra.executor.sql.execute.result.query.type.memory.row.MemoryQueryResultDataRow;
 
 import java.io.ByteArrayInputStream;
-import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.InputStreamReader;
-import java.io.ObjectOutputStream;
 import java.io.Reader;
 import java.io.StringReader;
 import java.nio.charset.StandardCharsets;
@@ -89,21 +89,52 @@ public abstract class AbstractMemoryQueryResult implements QueryResult {
         return result;
     }
     
+    @HighFrequencyInvocation
     @Override
-    public final InputStream getInputStream(final int columnIndex, final String type) {
+    public final InputStream getInputStream(final int columnIndex, final String type) throws SQLException {
         Object value = currentRow.getValue().get(columnIndex - 1);
         wasNull = null == value;
-        return getInputStream(value);
+        if (null == value) {
+            return null;
+        }
+        if (value instanceof byte[]) {
+            return new ByteArrayInputStream((byte[]) value);
+        }
+        if (value instanceof Blob) {
+            return ((Blob) value).getBinaryStream();
+        }
+        if ("Unicode".equals(type)) {
+            return getUnicodeStream(value);
+        }
+        if (value instanceof Clob) {
+            return ((Clob) value).getAsciiStream();
+        }
+        if (value instanceof SQLXML) {
+            return "Ascii".equals(type) ? new ByteArrayInputStream(((SQLXML) value).getString().getBytes(StandardCharsets.US_ASCII)) : ((SQLXML) value).getBinaryStream();
+        }
+        // TODO Support connection property character encoding
+        return new ByteArrayInputStream(value.toString().getBytes("Ascii".equals(type) ? StandardCharsets.US_ASCII : StandardCharsets.UTF_8));
+    }
+    
+    private InputStream getUnicodeStream(final Object value) throws SQLException {
+        if (value instanceof Clob) {
+            return encodeUnicodeStream(((Clob) value).getCharacterStream());
+        }
+        if (value instanceof SQLXML) {
+            return encodeUnicodeStream(((SQLXML) value).getCharacterStream());
+        }
+        return new ByteArrayInputStream(value.toString().getBytes(StandardCharsets.UTF_16BE));
     }
     
     @SneakyThrows(IOException.class)
-    private InputStream getInputStream(final Object value) {
-        ByteArrayOutputStream byteArrayOutputStream = new ByteArrayOutputStream();
-        ObjectOutputStream objectOutputStream = new ObjectOutputStream(byteArrayOutputStream);
-        objectOutputStream.writeObject(value);
-        objectOutputStream.flush();
-        objectOutputStream.close();
-        return new ByteArrayInputStream(byteArrayOutputStream.toByteArray());
+    private InputStream encodeUnicodeStream(final Reader characterStream) {
+        return new CharSource() {
+            
+            @Override
+            public Reader openStream() {
+                return characterStream;
+            }
+        }.asByteSource(StandardCharsets.UTF_16BE).openStream();
     }
     
     @Override
