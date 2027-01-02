@@ -181,7 +181,7 @@ public final class TestDecodingPlugin implements DecodingPlugin {
             return new BigDecimal(readNextSegment(data));
         }
         if (columnType.startsWith("bit") || columnType.startsWith("bit varying")) {
-            return readNextSegment(data);
+            return readNextBitString(data);
         }
         switch (columnType) {
             case "smallint":
@@ -217,6 +217,11 @@ public final class TestDecodingPlugin implements DecodingPlugin {
             default:
                 return readNextString(data);
         }
+    }
+    
+    private String readNextBitString(final ByteBuffer data) {
+        String result = readNextSegment(data);
+        return result.length() > 2 && result.startsWith("B'") && result.endsWith("'") ? result.substring(2, result.length() - 1) : result;
     }
     
     private String readNextString(final ByteBuffer data) {
